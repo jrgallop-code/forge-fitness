@@ -41,3 +41,29 @@
         padding-right: 5px;
     }
 }
+
+
+/* iOS WKWebView: avoid a page-height blurred shadow and live backdrop
+   sampling over long chart-heavy scrolling surfaces. Keep horizontal
+   carousels, chart interactions and theme colours intact. This stylesheet
+   change is confined to the native iOS release branch. */
+@supports (-webkit-touch-callout: none) {
+    #content > .progress-page.section-card {
+        box-shadow: none !important;
+        background-clip: padding-box;
+    }
+
+    body:has(#content > .progress-page) .bottom-nav,
+    body:has(#content > .progress-page) .bottom-nav .ios-tab-glass {
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+    }
+
+    body:has(#content > .progress-page) .bottom-nav {
+        background: var(--surface-raised, var(--ios-surface-1, #1c1c22)) !important;
+    }
+
+    body:has(#content > .progress-page) .bottom-nav .ios-tab-glass {
+        background: var(--line, rgba(128,128,128,.18)) !important;
+    }
+}
