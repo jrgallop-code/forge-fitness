@@ -79,13 +79,18 @@ function initializeNativeTabGlass(nav) {
         pill.style.width = `${active.offsetWidth - 4}px`;
         pill.style.height = `${active.offsetHeight - 4}px`;
         pill.hidden = false;
-        nav.classList.add("has-ios-tab-glass");
+        if (!nav.classList.contains("has-ios-tab-glass")) nav.classList.add("has-ios-tab-glass");
     };
     const schedule = () => {
         if (!frame) frame = requestAnimationFrame(sync);
     };
 
-    new MutationObserver(schedule).observe(nav, {
+    // Observe only actual tab selection changes. The glass sync itself writes
+    // classes; observing those writes can schedule another frame indefinitely.
+    const tabObserver = new MutationObserver(records => {
+        if (records.some(record => record.target.classList.contains("nav-btn"))) schedule();
+    });
+    tabObserver.observe(nav, {
         subtree: true, attributes: true, attributeFilter: ["class"]
     });
     new ResizeObserver(schedule).observe(nav);
