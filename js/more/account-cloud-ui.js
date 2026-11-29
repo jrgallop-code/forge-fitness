@@ -130,6 +130,13 @@ async function handleGoogleCredential(response) {
             auth: false,
             body: { credential: response?.credential, ...await analyticsRuntimeContext() }
         });
+        const owner = localStorage.getItem(LOCAL_DATA_OWNER_KEY);
+        const previous = readJson(ACCOUNT_KEY);
+        const incoming = String(session.user?.id || "");
+        if (!incoming || (owner && owner !== incoming && !(owner.includes("@") && owner.toLowerCase() === String(session.user?.email || "").toLowerCase())) || (!owner && previous?.id && String(previous.id) !== incoming)) {
+            throw new Error("This device belongs to another Level Up account. Sign in with the original account. Your data has not been erased.");
+        }
+        if (!owner) localStorage.setItem(LOCAL_DATA_OWNER_KEY, incoming);
         localStorage.setItem(SESSION_KEY, JSON.stringify({ token: session.token, expiresAt: session.expiresAt }));
         localStorage.setItem(ACCOUNT_KEY, JSON.stringify(session.user));
         localStorage.removeItem(GUEST_MODE_KEY);
@@ -207,7 +214,7 @@ async function signOut() {
         await window.Capacitor?.Plugins?.LevelUpSpotify?.disconnect?.().catch(() => {});
         const account = readJson(ACCOUNT_KEY);
         const owner = account?.id || account?.email;
-        if (owner) localStorage.setItem(LOCAL_DATA_OWNER_KEY, String(owner));
+        if (owner && !localStorage.getItem(LOCAL_DATA_OWNER_KEY)) localStorage.setItem(LOCAL_DATA_OWNER_KEY, String(owner));
         clearSession({ requireLogin: true });
         void revokeRequest;
         window.location.reload();
