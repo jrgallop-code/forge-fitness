@@ -786,3 +786,5 @@ Retry Flux Range release after verified certificate reference repair.
 Release enhanced Flux Range graph visibility (2026-11-26).
 
 2026-11-29: User-requested TestFlight upload of account ownership and reauthentication safeguards; preserve local data and existing signing protections.
+
+2026-11-29: Retry authentication release using verified processed build 505 provisioning profile (run 46014780842); retain certificate safety guards.
