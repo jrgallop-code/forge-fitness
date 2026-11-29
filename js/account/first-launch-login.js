@@ -248,8 +248,9 @@ async function activateSession(payload) {
     const previousAccount = readJson(ACCOUNT_KEY);
     const previousOwner = localStorage.getItem(LOCAL_DATA_OWNER_KEY);
     const localDataPresent = hasMeaningfulLocalData();
-    const sameAccount = accountsMatch(previousAccount, payload.user);
+    const sameAccount = !previousOwner && accountsMatch(previousAccount, payload.user);
     const sameOwner = ownerMatches(previousOwner, payload.user);
+    if (!payload.user?.id) throw new Error("The server did not return a verified account identity. Your local data is unchanged.");
 
     // Reauthentication must never erase newer offline-first data. Legacy iOS
     // installs may not have an owner marker yet, so an unowned local history
@@ -363,9 +364,9 @@ function accountsMatch(left, right) {
 
 function ownerMatches(owner, account) {
     if (!owner || !account) return false;
-    const normalizedOwner = String(owner).toLowerCase();
-    return normalizedOwner === String(account.id || "").toLowerCase() ||
-        normalizedOwner === String(account.email || "").toLowerCase();
+    const savedOwner = String(owner);
+    return savedOwner === String(account.id || "") ||
+        (savedOwner.includes("@") && savedOwner.toLowerCase() === String(account.email || "").toLowerCase());
 }
 
 function readJson(key) {
