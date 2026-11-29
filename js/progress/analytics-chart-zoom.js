@@ -1286,7 +1286,7 @@ function refreshInstances() {
     }
     document.querySelectorAll("#weight-trend-chart, [data-expenditure-chart]").forEach(createInstance);
     liveInstances.forEach(instance => {
-        if (!instance.hasPreview) renderInstance(instance);
+        if (!instance.hasPreview && instance.stage.getClientRects().length && instance.stage.clientWidth > 0) renderInstance(instance);
     });
 }
 function scheduleAttach() {
@@ -1318,7 +1318,19 @@ window.addEventListener("resize", scheduleAttach, { passive: true });
 ["levelup:units-changed", "levelup:theme-changed", "levelup:appearance-changed", "levelup:nutrition-updated", "levelup:weight-updated", "levelup:food-log-updated", "levelup:nutrition-phase-updated"]
     .forEach(name => window.addEventListener(name, scheduleAttach));
 const mutationRoot = document.getElementById("content") || document.body;
-if (mutationRoot) new MutationObserver(() => scheduleAttach()).observe(mutationRoot, { childList: true, subtree: true, characterData: true });
+if (mutationRoot) {
+    const chartSelector = "#weight-trend-chart, [data-expenditure-chart]";
+    const containsChart = node => node.nodeType === 1 &&
+        (node.matches(chartSelector) || node.querySelector(chartSelector));
+    new MutationObserver(records => {
+        // Only chart mounts/removals and legacy chart data changes require
+        // reattachment. Ignore our own status/scrubber text and unrelated cards.
+        if (records.some(record =>
+            record.target.nodeType === 1 && record.target.matches(chartSelector) ||
+            [...record.addedNodes, ...record.removedNodes].some(containsChart)
+        )) scheduleAttach();
+    }).observe(mutationRoot, { childList: true, subtree: true });
+}
 scheduleAttach();
 
 
