@@ -1,4 +1,4 @@
-const CACHE_VERSION = "ios-wednesday-nav-20261123";
+const CACHE_VERSION = "muscle-strength-20261130";
 const CACHE_PREFIX = "level-up-";
 const SHELL_CACHE = `${CACHE_PREFIX}shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `${CACHE_PREFIX}runtime-${CACHE_VERSION}`;
