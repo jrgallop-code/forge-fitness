@@ -660,3 +660,25 @@ input[type="radio"] {
         animation-iteration-count: 1 !important;
     }
 }
+
+
+/* Native iOS Progress: reduce costly scroll-time compositing in WKWebView.
+   Restrict to the mounted Progress screen; other screens and the PWA are
+   deliberately unchanged. In particular avoid offscreen blur layers and
+   long soft shadows that can produce checkerboard/black flashes. */
+html.levelup-native-ios #content:has(.progress-tabs) {
+    background-color: var(--bg, #000);
+}
+html.levelup-native-ios #content:has(.progress-tabs) .section-card,
+html.levelup-native-ios #content:has(.progress-tabs) .analytics-card,
+html.levelup-native-ios #content:has(.progress-tabs) .weight-chart-card,
+html.levelup-native-ios #content:has(.progress-tabs) .metric-card,
+html.levelup-native-ios #content:has(.progress-tabs) .training-summary-card {
+    box-shadow: none;
+}
+html.levelup-native-ios #content:has(.progress-tabs) .progress-tabs,
+html.levelup-native-ios #content:has(.progress-tabs) .training-progress-tabs,
+html.levelup-native-ios #content:has(.progress-tabs) .training-analytics-carousel {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
