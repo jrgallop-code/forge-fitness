@@ -67,3 +67,47 @@
         background: var(--line, rgba(128,128,128,.18)) !important;
     }
 }
+
+
+/*
+ * WKWebView/iOS compositor fallback (2026-11-30).
+ * WebKit has documented blank composited layers during scroll/layout changes,
+ * and blur/backdrop filters can add severe paint cost. Use an opaque, static
+ * nav indicator on Progress rather than sampling the moving page beneath it.
+ * This keeps scroll containers, swipeable charts and chart rendering intact.
+ */
+@supports (-webkit-touch-callout: none) {
+    body:has(#content > .progress-page) .ios-tab-glass {
+        display: none !important;
+        animation: none !important;
+        transition: none !important;
+        filter: none !important;
+        -webkit-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+        box-shadow: none !important;
+    }
+
+    body:has(#content > .progress-page) .bottom-nav.has-ios-tab-glass .nav-btn.active {
+        background: var(--accent-soft, rgba(242, 31, 44, .12)) !important;
+    }
+
+    /* The Progress canvas has many chart/metric cards: avoid per-card
+       backdrop sampling and large GPU shadows while vertically scrolling. */
+    #content > .progress-page,
+    #content > .progress-page .section-card,
+    #content > .progress-page .metric-card,
+    #content > .progress-page .analytics-card,
+    #content > .progress-page .weight-chart-card,
+    #content > .progress-page .training-summary-card {
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+        box-shadow: none !important;
+    }
+
+    /* Keep explicit backgrounds to avoid exposing WebView's backing surface
+       between rasterized tiles during fast vertical scrolling. */
+    #content > .progress-page {
+        background-color: var(--surface, var(--bg, #09090b));
+    }
+}
