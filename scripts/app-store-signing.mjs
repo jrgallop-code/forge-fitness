@@ -158,7 +158,11 @@ async function createSigningAssets() {
     const selected = (existing?.data || []).find(item =>
       item.id === selectedCertificateId &&
       item.attributes?.certificateType === 'DISTRIBUTION' &&
-      (item.attributes?.displayName || item.attributes?.name) === 'John Gallop' &&
+      // Apple's displayName is not guaranteed to equal the certificate owner;
+      // the exact verified Level Up provisioning profile already establishes
+      // ownership, and ID + serial + expiration must still match.
+      (item.attributes?.name === 'John Gallop' ||
+        String(item.attributes?.displayName || '').includes('John Gallop')) &&
       item.attributes?.serialNumber === expectedSerial &&
       item.attributes?.expirationDate === expectedExpiration
     );
