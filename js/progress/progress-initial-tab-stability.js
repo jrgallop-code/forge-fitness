@@ -36,6 +36,13 @@ function stabilizeInitialProgressTab(root = document) {
 }
 
 function observeProgressMount() {
+    // Only enable the reduced-compositing path in the packaged iOS app.
+    // The PWA keeps its current (smooth) rendering.
+    try {
+        if (window.Capacitor?.getPlatform?.() === "ios" && window.Capacitor?.isNativePlatform?.()) {
+            document.documentElement.classList.add("levelup-native-ios");
+        }
+    } catch {}
     const root = document.getElementById("content") || document.body;
     if (!root) return;
 
