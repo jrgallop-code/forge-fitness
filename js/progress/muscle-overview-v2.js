@@ -1,4 +1,4 @@
-import { collectMuscleStrength, muscleStrengthRange } from "./muscle-strength-model.js?v=muscle-strength-1";
+import { collectMuscleStrength, muscleStrengthRange } from "./muscle-strength-model.js?v=muscle-strength-2";
 import { drawStrengthIndexChart } from "./strength-index-chart-renderer.js?v=analytics-summary-polish-1";
 import { isStaticHold } from "../workouts/static-holds.js";
 import { renderSetRangeLegend, setBandStyle, getSetBandColor } from "../core/muscle-map-colors.js?v=set-spectrum-1";
@@ -487,22 +487,22 @@ function escapeHtml(value) {
         .replace(/'/g, "&#039;");
 }
 
-let strengthCacheRaw, strengthTracks=[], strengthRange="90", strengthSelected="";
+let strengthCacheRaw, strengthTracks=[], strengthRange="all", strengthSelected="";
 function renderMuscleStrength(root) {
  const raw=localStorage.getItem(SESSION_STORAGE_KEY)||"[]";
  if(raw!==strengthCacheRaw){
   strengthTracks=collectMuscleStrength(getSessions(),ex=>{
    const definition=getExerciseById(ex.exerciseId);
-   if(!definition || /bodyweight|assisted/i.test(String(definition.equipment||"")) || isStaticHold(ex))return null;
+   if(/bodyweight|assisted/i.test(String(definition?.equipment||ex.equipment||"")) || isStaticHold(ex))return null;
    const groups=[...getExerciseImpacts(ex)].filter(([,credit])=>credit===1).map(([name])=>name);
-   return {name:definition.name||ex.name||ex.exerciseId,groups};
+   return {name:definition?.name||ex.name||ex.exerciseName||ex.exerciseId,groups};
   });
   strengthCacheRaw=raw;
  }
  const end=localDateValue(),start=strengthRange==="all"?"0000-01-01":shiftDate(end,1-Number(strengthRange));
- const groups=muscleStrengthRange(strengthTracks,start,end);
  const configKey=[raw,strengthRange,strengthSelected,getAnatomyConfig("front").sex,end].join("|");
  if(root.__strengthKey===configKey)return;
+ const groups=muscleStrengthRange(strengthTracks,start,end);
  const valid=groups.filter(g=>g.change!==null);
  const active=groups.find(g=>g.name===strengthSelected)||valid[0]||groups[0];
  const names=[...new Set([...Object.keys(getAnatomyConfig("front").regions),...Object.keys(getAnatomyConfig("back").regions),...groups.map(g=>g.name)])].sort();
@@ -510,16 +510,16 @@ function renderMuscleStrength(root) {
  const tone=v=>v===null||v===undefined?"var(--muted)":v>3?"var(--success-text)":v< -3?"var(--danger-text)":"var(--text)";
  root.innerHTML=`<div class="analytics-card muscle-strength-card"><h4>Muscle Strength</h4><p class="analytics-note">Estimated strength change across comparable exercises, not muscle growth.</p>
  <label>Timeframe <select data-strength-range>${[["30","1 month"],["90","3 months"],["180","6 months"],["365","1 year"],["all","All time"]].map(([v,l])=>`<option value="${v}" ${v===strengthRange?"selected":""}>${l}</option>`).join("")}</select></label>
- <p class="analytics-note">${valid.filter(g=>g.change>3).length} of ${valid.length} measured muscle groups improving</p>
+ <p class="analytics-note">${valid.filter(g=>g.change>3&&!g.stale).length} of ${valid.filter(g=>!g.stale).length} recently measured muscle groups improving · ${strengthTracks.length} historical exercise/machine tracks</p>
  <div class="seven-day-volume-bodies">${anatomyMarkup("front")}${anatomyMarkup("back")}</div>
  <p class="analytics-note">Green: improving · Red: declining · Neutral: stable or insufficient data (see scores below)</p>
- <div class="muscle-strength-rows">${names.map(name=>{const g=groups.find(x=>x.name===name);return `<button type="button" class="secondary-btn" data-strength-group="${escapeHtml(name)}" aria-pressed="${active?.name===name}"><span>${escapeHtml(name)}</span><strong style="color:${tone(g?.change)}">${signed(g?.change)}</strong></button>`;}).join("")}</div>
+ <div class="muscle-strength-rows">${names.map(name=>{const g=groups.find(x=>x.name===name);return `<button type="button" class="secondary-btn" data-strength-group="${escapeHtml(name)}" aria-pressed="${active?.name===name}"><span>${escapeHtml(name)}</span><strong style="color:${tone(g?.change)}">${signed(g?.change)}${g?.stale?" · older":g?.confidence==="Preliminary"?" · prelim.":""}</strong></button>`;}).join("")}</div>
  </div><div class="analytics-card muscle-strength-card"><h4>${escapeHtml(active?.name||"Muscle")} strength</h4>
- ${active?.change!=null?`<strong style="font-size:28px;color:${tone(active.change)}">${signed(active.change)}</strong><p class="analytics-note">Index ${(100+active.change).toFixed(1)} · ${active.count} comparable exercises</p><canvas class="training-chart" data-muscle-strength-chart aria-label="Muscle strength index over time"></canvas>`:"<p class='analytics-note'>More data needed: at least two exercises with six qualifying workout dates each in this timeframe.</p>"}
+ ${active?.change!=null?`<strong style="font-size:28px;color:${tone(active.change)}">${signed(active.change)}</strong><p class="analytics-note">Index ${(100+active.change).toFixed(1)} · ${active.count} comparable exercises · ${active.confidence} confidence${active.stale?" · older data":""}</p><canvas class="training-chart" data-muscle-strength-chart aria-label="Muscle strength index over time"></canvas>`:"<p class='analytics-note'>More data needed: two comparable workout dates for at least one exercise in this timeframe. Try All time.</p>"}
  ${active?.tracks.map(t=>`<div class="muscle-strength-contribution"><span>${escapeHtml(t.name)}${t.machine?" · "+escapeHtml(t.machine):""}</span><strong style="color:${tone(t.change)}">${signed(t.change)}</strong></div>`).join("")||""}
- <details><summary>How this works</summary><p class="analytics-note">First three versus last three qualifying dates, using median estimated 1RM. Exercises are equally weighted; machine variants are normalized separately. Warm-ups, drop sets, recorded supersets, low-effort sets and bodyweight exercises are excluded. Data older than 42 days is not scored. Changes within ±3% are shown as neutral; this is a display threshold, not a validated clinical cutoff.</p></details></div>`;
+ <details><summary>How this works</summary><p class="analytics-note">First versus latest qualifying dates, using up to three non-overlapping dates on each side and median estimated 1RM. Two dates establish a preliminary trend. Sets of 1–15 reps are accepted; higher-rep estimates are less precise. Exercises are equally weighted; machine variants are normalized separately. Warm-ups, drop sets, recorded supersets and bodyweight exercises are excluded. Older data is labeled, not erased. Changes within ±3% are shown as neutral; this is a display threshold, not a validated clinical cutoff.</p></details></div>`;
  root.querySelectorAll("[data-seven-day-muscle]").forEach(node=>{
-  const v=groups.find(g=>g.name===node.dataset.sevenDayMuscle)?.change;
+  const match=groups.find(g=>g.name===node.dataset.sevenDayMuscle);const v=match?.stale?null:match?.change;
   node.style.setProperty("fill",v>3?"var(--success)":v< -3?"var(--danger)":"var(--muted)","important");
   node.style.setProperty("fill-opacity",v==null?"0":"0.85","important");
   node.style.setProperty("stroke-opacity","0","important");
@@ -536,3 +536,5 @@ function renderMuscleStrength(root) {
 }
 
 window.addEventListener("levelup:workout-completed",()=>{const p=document.querySelector("[data-muscle-strength-panel]:not([hidden])");if(p)renderMuscleStrength(p);});
+
+for(const event of ["focus","storage","levelup:profile-updated"]){window.addEventListener(event,()=>{const p=document.querySelector("[data-muscle-strength-panel]:not([hidden])");if(p&&!p.closest("[hidden]"))renderMuscleStrength(p);});}

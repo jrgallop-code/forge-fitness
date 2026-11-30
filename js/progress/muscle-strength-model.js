@@ -1,5 +1,5 @@
 
-const median = values => [...values].sort((a,b)=>a-b)[Math.floor(values.length/2)];
+const median = values => {const a=[...values].sort((a,b)=>a-b);const i=Math.floor(a.length/2);return a.length%2?a[i]:(a[i-1]+a[i])/2;};
 const average = values => values.reduce((a,b)=>a+b,0)/values.length;
 export function collectMuscleStrength(sessions, classify) {
  const tracks = new Map();
@@ -7,13 +7,13 @@ export function collectMuscleStrength(sessions, classify) {
   const date = String(session.date || "");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
   for (const ex of session.exercises || []) {
-   if (!ex.exerciseId || ex.trackingType === "notes" || ex.supersetId || ex.supersetGroupId || ex.isSuperset) continue;
+   if (!ex.exerciseId || ex.trackingType === "notes" || ex.supersetId || ex.supersetGroupId || ex.supersetGroup || ex.isSuperset) continue;
    const info = classify(ex);
    if (!info?.groups?.length) continue;
    for (const set of ex.sets || []) {
     const type = String(set.type || set.setType || "").toLowerCase();
     const w = Number(set.weight), reps = Number(set.reps);
-    if (set.completed === false || set.isWarmup || set.warmup || /warm|drop|super/.test(type) || set.supersetId || set.isSuperset || set.dropSets?.length || !Number.isFinite(w) || w <= 0 || !Number.isInteger(reps) || reps < 1 || reps > 10 || (set.rir != null && set.rir !== "" && Number(set.rir)>3)) continue;
+    if (set.isWarmup || set.warmup || /warm|drop|super/.test(type) || set.supersetId || set.isSuperset || set.dropSets?.length || !Number.isFinite(w) || w <= 0 || !Number.isInteger(reps) || reps < 1 || reps > 15 || (set.rir != null && set.rir !== "" && Number(set.rir)>4)) continue;
     const machine = set.equipmentProfileId || ex.equipmentProfileId || "default";
     const key = JSON.stringify([ex.exerciseId,machine]);
     if (!tracks.has(key)) tracks.set(key,{id:ex.exerciseId,name:info.name, machine:machine === "default" ? "" : (set.equipmentProfileName || ex.equipmentProfileName || machine),groups:info.groups, days:new Map()});
@@ -28,31 +28,32 @@ export function muscleStrengthRange(tracks,start,end) {
  const groups = new Map();
  for (const t of tracks) {
   const records=t.records.filter(([d])=>d>=start && d<=end);
-  if(records.length<6) continue;
-  const baseline=median(records.slice(0,3).map(r=>r[1]));
-  const current=median(records.slice(-3).map(r=>r[1]));
+  if(records.length<2) continue;
+  const sample=Math.min(3,Math.floor(records.length/2));
+  const baseline=median(records.slice(0,sample).map(r=>r[1]));
+  const current=median(records.slice(-sample).map(r=>r[1]));
   const last=records.at(-1)[0];
-  if ((Date.parse(end)-Date.parse(last))/86400000>42) continue;
+  const stale=(Date.parse(end)-Date.parse(last))/86400000>42;
   for(const group of t.groups) {
    if(!groups.has(group)) groups.set(group,[]);
-   groups.get(group).push({...t,records,baseline,current,change:100*(current/baseline-1)});
+   groups.get(group).push({...t,records,baseline,current,sample,stale,change:100*(current/baseline-1)});
   }
  }
  return [...groups].map(([name,tracks])=>{
   const byExercise=new Map();
   for(const t of tracks) {if(!byExercise.has(t.id))byExercise.set(t.id,[]);byExercise.get(t.id).push(t);}
   const count=byExercise.size;
-  const dates=[...new Set(tracks.flatMap(t=>t.records.slice(2).map(r=>r[0])))].sort();
+  const dates=[...new Set(tracks.flatMap(t=>t.records.slice(t.sample-1).map(r=>r[0])))].sort();
   const points=dates.flatMap(date=>{
    const values=[];
    for(const variants of byExercise.values()){
-    const v=variants.map(t=>{const r=t.records.filter(x=>x[0]<=date);return r.length>=3?100*median(r.slice(-3).map(x=>x[1]))/t.baseline:null;});
+    const v=variants.map(t=>{const r=t.records.filter(x=>x[0]<=date);return r.length>=t.sample?100*median(r.slice(-t.sample).map(x=>x[1]))/t.baseline:null;});
     if(v.some(x=>x===null))return [];
     values.push(average(v));
    }
    return [{date,value:average(values),exerciseCount:count}];
   });
   const change=average([...byExercise.values()].map(v=>average(v.map(t=>t.change))));
-  return {name,count,tracks,points,change:count>=2?change:null};
+  return {name,count,tracks,points,change,confidence:count>=2 && tracks.every(t=>t.sample===3 && !t.stale)?"Higher":count>=2?"Moderate":"Preliminary",stale:tracks.every(t=>t.stale)};
  }).sort((a,b)=>a.name.localeCompare(b.name));
 }
