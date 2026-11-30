@@ -721,3 +721,23 @@ input[type="radio"] {
     .ios-tab-glass { transition: none; }
     .ios-tab-glass.is-pressed { transform: translate3d(var(--glass-x), var(--glass-y), 0); }
 }
+
+
+/* Native iOS Progress: reduce costly scroll-time compositing in WKWebView.
+   Restricted to the mounted Progress screen; other screens are unchanged. */
+html.levelup-native-ios #content:has(.progress-tabs) {
+    background-color: var(--bg, #000);
+}
+html.levelup-native-ios #content:has(.progress-tabs) .section-card,
+html.levelup-native-ios #content:has(.progress-tabs) .analytics-card,
+html.levelup-native-ios #content:has(.progress-tabs) .weight-chart-card,
+html.levelup-native-ios #content:has(.progress-tabs) .metric-card,
+html.levelup-native-ios #content:has(.progress-tabs) .training-summary-card {
+    box-shadow: none;
+}
+html.levelup-native-ios #content:has(.progress-tabs) .progress-tabs,
+html.levelup-native-ios #content:has(.progress-tabs) .training-progress-tabs,
+html.levelup-native-ios #content:has(.progress-tabs) .training-analytics-carousel {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
