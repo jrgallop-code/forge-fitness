@@ -792,3 +792,5 @@ Release enhanced Flux Range graph visibility (2026-11-26).
 2026-11-29: User-requested iOS TestFlight deployment of Progress scrolling compositing optimization; verified prior release 508.
 
 Release request 2026-11-30: native iOS Progress scroll/compositor optimization, head 7a85d12927ad1f8bbbb2c2b64cee84f149d45bb6.
+
+Retry 2026-11-30: use latest verified successful release 46337807681-1 to resolve obsolete signing certificate reference safely.
