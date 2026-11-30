@@ -40,6 +40,12 @@ function stabilizeInitialProgressTab(root = document) {
 }
 
 function observeProgressMount() {
+    // Native-only rendering optimizations; PWA is unaffected.
+    try {
+        if (window.Capacitor?.getPlatform?.() === "ios" && window.Capacitor?.isNativePlatform?.()) {
+            document.documentElement.classList.add("levelup-native-ios");
+        }
+    } catch {}
     const root = document.getElementById("content") || document.body;
     if (!root) return;
 
