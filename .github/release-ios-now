@@ -20,3 +20,4 @@ Muscle strength historical chart and SVG rendering repair
 2026-12-01: Release opt-in Progress frame timing, DOM mutation and supported heap diagnostics.
 
 2026-12-01: Deploy diagnostic-driven range control mutation fix and version 2 performance recorder.
+2026-12-01: Reduce redundant Weight chart rendering, history mutations and Body Composition observer updates.
