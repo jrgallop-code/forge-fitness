@@ -1,3 +1,5 @@
+const progressIcons = {"chart":"<path d=\"M4 19V5M4 19h16M7 15l4-4 3 2 5-6\"/>","weight":"<path d=\"M12 4v15M7 5h10M4.5 8 2.5 13h4L4.5 8Zm15 0-2 5h4l-2-5ZM7.5 20h9\"/>","lifting":"<path d=\"M3 3.4h18M3 1.9v3M5 1.3v4.2M19 1.3v4.2M21 1.9v3M10 10.2 7 4.2M14 10.2l3-6M10 10.2h4l.8 5.1M10 10.2l-.8 5.1M9.2 15.3 7 21M14.8 15.3 17 21M9.2 15.3h5.6\"/><circle cx=\"12\" cy=\"7.2\" r=\"1.7\"/>","photo":"<path d=\"M4.5 7.5h3l1.4-2h6.2l1.4 2h3A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5V9a1.5 1.5 0 0 1 1.5-1.5Z\"/><circle cx=\"12\" cy=\"13.5\" r=\"3.5\"/>"};
+function progressIcon(name) { return `<svg class="app-inline-icon" viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round">${progressIcons[name]}</svg>`; }
 import { renderCalorieStats } from "../nutrition/calorie-stats.js?v=progress-insight-rate-1";
 import { renderPhotoJournal } from "./photo-journal.js?v=progress-photo-share-1";
 
@@ -6,14 +8,14 @@ import { renderPhotoJournal } from "./photo-journal.js?v=progress-photo-share-1"
 export function renderStepsProgressDestination() {
     return `
       <section class="section-card progress-page progress-steps-destination" data-progress-destination="steps">
-        <h2>📈 Progress</h2>
+        <h2>${progressIcon("chart")} Progress</h2>
         <div class="progress-tabs" data-initial-tab="steps" data-current-tab="steps" role="tablist" aria-label="Progress sections">
-          <button type="button" class="progress-tab" data-progress-destination-tab="weight" role="tab" aria-selected="false">⚖️ Weight</button>
-          <button type="button" class="progress-tab" data-progress-destination-tab="lifting" role="tab" aria-selected="false">🏋️ Lifting</button>
+          <button type="button" class="progress-tab" data-progress-destination-tab="weight" role="tab" aria-selected="false">${progressIcon("weight")} Weight</button>
+          <button type="button" class="progress-tab" data-progress-destination-tab="lifting" role="tab" aria-selected="false">${progressIcon("lifting")} Lifting</button>
           <button type="button" class="progress-tab" data-progress-destination-tab="nutrition" role="tab" aria-selected="false">Nutrition</button>
           <button type="button" class="progress-tab" data-progress-destination-tab="cardio" role="tab" aria-selected="false">Cardio</button>
           <button type="button" class="progress-tab active" id="steps-progress-tab" data-progress-destination-tab="steps" role="tab" aria-selected="true">Steps</button>
-          <button type="button" class="progress-tab" data-progress-destination-tab="photo" role="tab" aria-selected="false">📷 Photos</button>
+          <button type="button" class="progress-tab" data-progress-destination-tab="photo" role="tab" aria-selected="false">${progressIcon("photo")} Photos</button>
         </div>
         <div id="steps-progress" role="tabpanel" aria-labelledby="steps-progress-tab">
            <section class="cardio-progress-shell">
@@ -29,16 +31,16 @@ export function renderStepsProgressDestination() {
 // Other tabs still navigate to the regular Progress experience.
 export function renderPhotosProgressDestination() {
     const tabs = [
-        ["weight", "⚖️ Weight"],
-        ["lifting", "🏋️ Lifting"],
+        ["weight", `${progressIcon("weight")} Weight`],
+        ["lifting", `${progressIcon("lifting")} Lifting`],
         ["nutrition", "Nutrition"],
         ["cardio", "Cardio"],
         ["steps", "Steps"],
-        ["photo", "📷 Photos"]
+        ["photo", `${progressIcon("photo")} Photos`]
     ];
     return `
       <section class="section-card progress-page progress-photo-destination" data-progress-destination="photo">
-        <h2>📈 Progress</h2>
+        <h2>${progressIcon("chart")} Progress</h2>
         <div class="progress-tabs" data-initial-tab="photo" data-current-tab="photo" role="tablist" aria-label="Progress sections">
           ${tabs.map(([name, label]) => `<button type="button"
               class="progress-tab ${name === "photo" ? "active" : ""}"
@@ -59,7 +61,7 @@ export function renderProgress({ initialTab = "lifting" } = {}) {
 
         <section class="section-card progress-page">
 
-            <h2>📈 Progress</h2>
+            <h2>${progressIcon("chart")} Progress</h2>
 
             <p class="section-description">
                 Track weight, lifting, nutrition, cardio, daily steps and progress photos over time.
@@ -73,7 +75,7 @@ export function renderProgress({ initialTab = "lifting" } = {}) {
                     id="weight-tab"
                     type="button"
                 >
-                    ⚖️ Weight
+                    ${progressIcon("weight")} Weight
                 </button>
 
                 <button
@@ -81,7 +83,7 @@ export function renderProgress({ initialTab = "lifting" } = {}) {
                     id="lifting-tab"
                     type="button"
                 >
-                    🏋️ Lifting
+                    ${progressIcon("lifting")} Lifting
                 </button>
 
                 <button
@@ -113,7 +115,7 @@ export function renderProgress({ initialTab = "lifting" } = {}) {
                     id="photo-log-tab"
                     type="button"
                 >
-                    📷 Photos
+                    ${progressIcon("photo")} Photos
                 </button>
 
             </div>
