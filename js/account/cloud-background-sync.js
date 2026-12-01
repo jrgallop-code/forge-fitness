@@ -97,9 +97,12 @@ function startCloudBackgroundSync() {
     // Navigation and scrolling are read-only. Keep explicit data-change
     // backups and periodic checks, without snapshotting on every Progress tap.
     const progressActive = () => !!document.querySelector("#content > .progress-page");
-    window.addEventListener("scroll", () => {
-        if (progressActive()) lastProgressScrollAt = Date.now();
-    }, { passive: true, capture: true });
+    // The full snapshot serializes local history. Avoid starting that work
+    // during active interaction on any native page, not only Progress.
+    const noteInteraction = () => { lastProgressScrollAt = Date.now(); };
+    window.addEventListener("scroll", noteInteraction, { passive: true, capture: true });
+    window.addEventListener("pointerdown", noteInteraction, { passive: true, capture: true });
+    window.addEventListener("touchmove", noteInteraction, { passive: true, capture: true });
     document.addEventListener("change", event => {
         if (!progressActive() || event.target.closest?.("form")) scheduleBackup(BACKUP_DEBOUNCE_MS);
     }, true);
@@ -147,11 +150,10 @@ function scheduleBackup(delay) {
         backupDueAt = 0;
         const now = Date.now();
         if (document.visibilityState === "visible" &&
-            document.querySelector("#content > .progress-page") &&
-            now - lastProgressScrollAt < 500) {
+            now - lastProgressScrollAt < 900) {
             if (!scrollDeferralStarted) scrollDeferralStarted = now;
-            if (now - scrollDeferralStarted < 5000) {
-                scheduleBackup(550);
+            if (now - scrollDeferralStarted < 15000) {
+                scheduleBackup(950);
                 return;
             }
         }
