@@ -78,8 +78,9 @@ export function initializeWeightTracker() {
 
     ensureWeightRateSummary();
     initializeProgressTabs();
-    initializeStepsProgress();
-    updateWeightDisplay();
+    const active = document.querySelector(".progress-tabs")?.dataset.currentTab || document.querySelector(".progress-tabs")?.dataset.initialTab;
+    if (active === "steps") initializeStepsProgress();
+    if (active === "weight") updateWeightDisplay();
 }
 
 
@@ -801,12 +802,12 @@ export function selectProgressTab(name, { center = true } = {}) {
         const target = Math.max(0, button.offsetLeft - (tabStrip.clientWidth - button.offsetWidth) / 2);
         tabStrip.scrollLeft = target;
     } else if (center) {
-        tabs[name].scrollIntoView?.({ behavior: "auto", block: "nearest", inline: "center" });
+        if (tabStrip) tabStrip.scrollLeft += tabs[name].getBoundingClientRect().left - tabStrip.getBoundingClientRect().left - (tabStrip.clientWidth - tabs[name].offsetWidth) / 2;
     }
     if (name === "weight") requestAnimationFrame(updateWeightDisplay);
-    if (name === "lifting") window.dispatchEvent(new Event("resize"));
-    if (name === "steps") window.dispatchEvent(new CustomEvent("levelup:steps-progress-opened"));
-    if (name === "nutrition") window.dispatchEvent(new CustomEvent("levelup:nutrition-updated", { detail: { source: "progress-nutrition-opened" } }));
+    // Lifting components initialize via the tab lifecycle, not a global resize.
+    if (name === "steps") initializeStepsProgress();
+    // Opening a read-only panel is not a nutrition data mutation.
     return true;
 }
 
