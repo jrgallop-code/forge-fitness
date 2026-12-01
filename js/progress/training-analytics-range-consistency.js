@@ -1,3 +1,4 @@
+import { measureProgress } from "./progress-diagnostics.js";
 import { drawStrengthIndexChart, renderStrengthIndexSummary } from "./strength-index-chart-renderer.js?v=analytics-summary-polish-1";
 
 const SESSION_STORAGE_KEY = "forge_workout_sessions";
@@ -235,6 +236,10 @@ function formatShortDate(value) {
 }
 
 function renderOverallStrengthIndexForRange() {
+    return measureProgress("renderOverallStrengthIndexForRange", () => renderOverallStrengthIndexForRangeMeasured());
+}
+
+function renderOverallStrengthIndexForRangeMeasured() {
     const canvas = document.getElementById("overall-strength-index-chart");
     const summary = document.getElementById("overall-strength-index-summary");
     if (!canvas || !summary || canvas.closest("[hidden]")) return;
@@ -270,6 +275,10 @@ function renderOverallStrengthIndexForRange() {
 }
 
 function refreshExerciseTrendSummary() {
+    return measureProgress("refreshExerciseTrendSummary", () => refreshExerciseTrendSummaryMeasured());
+}
+
+function refreshExerciseTrendSummaryMeasured() {
     const select = document.getElementById("exercise-progress-select");
     if (!select) return;
     select.dispatchEvent(new Event("change", { bubbles: true }));
