@@ -37,7 +37,30 @@ document.addEventListener("levelup:navigate",event=>{
     document.querySelectorAll(".nav-btn[data-page]").forEach(button=>button.classList.toggle("active",button.dataset.page===navPage));
     navigate(page, { tab: event.detail?.tab || null });
 });
-if(content)new MutationObserver(()=>scheduleIconDecoration(()=>decorateAppIcons(content))).observe(content,{childList:true,subtree:true});
+if(content){
+    const pendingIconRoots = new Set();
+    new MutationObserver(records=>{
+        for(const record of records){
+            for(const node of record.addedNodes){
+                if(node.nodeType===Node.TEXT_NODE){
+                    if(ICON_TOKENS.some(token=>node.nodeValue?.includes(token))) pendingIconRoots.add(node.parentElement);
+                }else if(node.nodeType===Node.ELEMENT_NODE && !node.matches("svg, svg *, canvas, script, style")){
+                    pendingIconRoots.add(node);
+                }
+            }
+        }
+        if(!pendingIconRoots.size)return;
+        scheduleIconDecoration(()=>{
+            const roots=[...pendingIconRoots].filter(root=>root?.isConnected);
+            pendingIconRoots.clear();
+            for(const root of roots){
+                if(roots.some(other=>other!==root && other.contains(root)))continue;
+                decorateAppIcons(root);
+                if(root.matches(EXERCISE_ICON_BUTTON_SELECTOR))addExerciseButtonIcons(root.parentElement);
+            }
+        });
+    }).observe(content,{childList:true,subtree:true});
+}
 navigate("home");
 decorateAppIcons(content||document);
 
