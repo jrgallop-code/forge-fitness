@@ -56,7 +56,8 @@ export function renderPhotosProgressDestination() {
 }
 
 export function renderProgress({ initialTab = "lifting" } = {}) {
-    const initialSteps = initialTab === "steps";
+    const activeTab = name => initialTab === name ? "active" : "";
+    const hideTab = name => initialTab === name ? "" : "hidden";
     return `
 
         <section class="section-card progress-page">
@@ -68,10 +69,10 @@ export function renderProgress({ initialTab = "lifting" } = {}) {
             </p>
 
 
-            <div class="progress-tabs" data-initial-tab="${initialSteps ? "steps" : "lifting"}">
+            <div class="progress-tabs" data-initial-tab="${initialTab}" data-current-tab="${initialTab}">
 
                 <button
-                    class="progress-tab ${initialSteps ? "" : "active"}"
+                    class="progress-tab ${activeTab("weight")}"
                     id="weight-tab"
                     type="button"
                 >
@@ -79,7 +80,7 @@ export function renderProgress({ initialTab = "lifting" } = {}) {
                 </button>
 
                 <button
-                    class="progress-tab"
+                    class="progress-tab ${activeTab("lifting")}"
                     id="lifting-tab"
                     type="button"
                 >
@@ -87,7 +88,7 @@ export function renderProgress({ initialTab = "lifting" } = {}) {
                 </button>
 
                 <button
-                    class="progress-tab"
+                    class="progress-tab ${activeTab("nutrition")}"
                     id="nutrition-progress-tab"
                     type="button"
                 >
@@ -95,7 +96,7 @@ export function renderProgress({ initialTab = "lifting" } = {}) {
                 </button>
 
                 <button
-                    class="progress-tab"
+                    class="progress-tab ${activeTab("cardio")}"
                     id="cardio-progress-tab"
                     type="button"
                 >
@@ -103,7 +104,7 @@ export function renderProgress({ initialTab = "lifting" } = {}) {
                 </button>
 
                 <button
-                    class="progress-tab ${initialSteps ? "active" : ""}"
+                    class="progress-tab ${activeTab("steps")}"
                     id="steps-progress-tab"
                     type="button"
                 >
@@ -111,7 +112,7 @@ export function renderProgress({ initialTab = "lifting" } = {}) {
                 </button>
 
                 <button
-                    class="progress-tab"
+                    class="progress-tab ${activeTab("photo")}"
                     id="photo-log-tab"
                     type="button"
                 >
@@ -121,7 +122,7 @@ export function renderProgress({ initialTab = "lifting" } = {}) {
             </div>
 
 
-            <div id="weight-progress" ${initialSteps ? "hidden" : ""}>
+            <div id="weight-progress" ${hideTab("weight")}>
 
                 <div class="weight-section-header">
 
@@ -301,7 +302,7 @@ export function renderProgress({ initialTab = "lifting" } = {}) {
 
             <div
                 id="lifting-progress"
-                hidden
+                ${hideTab("lifting")}
             >
 
                 <div class="training-progress-header">
@@ -519,11 +520,11 @@ export function renderProgress({ initialTab = "lifting" } = {}) {
 
             </div>
 
-            <div id="calorie-progress" hidden>
+            <div id="calorie-progress" ${hideTab("nutrition")}>
                 ${renderCalorieStats()}
             </div>
 
-            <div id="cardio-progress" hidden>
+            <div id="cardio-progress" ${hideTab("cardio")}>
                 <section class="cardio-progress-shell">
                     <header class="cardio-progress-header">
                         <div>
@@ -579,13 +580,13 @@ export function renderProgress({ initialTab = "lifting" } = {}) {
                 </section>
             </div>
 
-            <div id="steps-progress" ${initialSteps ? "" : "hidden"}>
+            <div id="steps-progress" ${hideTab("steps")}>
                 <section class="cardio-progress-shell">
                     <div data-levelup-steps-detail></div>
                 </section>
             </div>
 
-            <div id="photo-log-progress" hidden>
+            <div id="photo-log-progress" ${hideTab("photo")}>
                 ${renderPhotoJournal()}
             </div>
 
