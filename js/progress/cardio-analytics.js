@@ -240,7 +240,7 @@ function applyProgressLiftingPriority() {
     tabs.insertBefore(nutritionButton, weightButton.nextElementSibling);
     if (isNativeIos() && photoButton) {
         tabs.dataset.nativePhotos = "true";
-        photoButton.textContent = "📷 Photos";
+        // Keep the inline SVG from the initial Progress markup.
         tabs.insertBefore(photoButton, nutritionButton.nextElementSibling);
         tabs.insertBefore(cardioButton, photoButton.nextElementSibling);
     }
@@ -256,9 +256,7 @@ function applyProgressLiftingPriority() {
         : "Track lifting performance, body weight, nutrition and cardio over time.";
 
     tabs.dataset.liftingPriorityApplied = "true";
-    requestAnimationFrame(() => {
-        if (document.body.contains(liftingButton) && !liftingButton.classList.contains("active")) liftingButton.click();
-    });
+    // The router owns tab selection; never synthesize a second navigation click.
 }
 
 function isNativeIos() {
