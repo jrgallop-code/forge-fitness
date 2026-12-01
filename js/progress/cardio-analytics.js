@@ -112,16 +112,25 @@ export function groupCardioByWeek(entries, now = new Date(), rangeDays = selecte
     return [...groups.values()].sort((a, b) => a.start - b.start);
 }
 
+let cardioGlobalListenersBound = false;
 export function initializeCardioAnalytics(root = document) {
     const panel = root.querySelector("#cardio-progress");
-    if (!panel) return;
+    if (!panel || panel.dataset.cardioBound === "true") return;
+    panel.dataset.cardioBound = "true";
     panel.querySelectorAll("[data-cardio-range]").forEach(button => button.addEventListener("click", () => {
         selectedRange = Number(button.dataset.cardioRange);
         renderCardioAnalytics(panel);
     }));
     document.getElementById("cardio-progress-tab")?.addEventListener("click", () => requestAnimationFrame(() => renderCardioAnalytics(panel)));
-    window.addEventListener("levelup:workout-completed", () => renderCardioAnalytics(panel));
-    window.addEventListener("storage", event => { if (event.key === SESSION_STORAGE_KEY) renderCardioAnalytics(panel); });
+    if (!cardioGlobalListenersBound) {
+        cardioGlobalListenersBound = true;
+        const refreshCurrentCardio = () => {
+            const current = document.getElementById("cardio-progress");
+            if (current && !current.closest("[hidden]")) renderCardioAnalytics(current);
+        };
+        window.addEventListener("levelup:workout-completed", refreshCurrentCardio);
+        window.addEventListener("storage", event => { if (event.key === SESSION_STORAGE_KEY) refreshCurrentCardio(); });
+    }
     renderCardioAnalytics(panel);
 }
 
