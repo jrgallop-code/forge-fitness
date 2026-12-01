@@ -43,17 +43,35 @@ export function muscleStrengthRange(tracks,start,end) {
   const byExercise=new Map();
   for(const t of tracks) {if(!byExercise.has(t.id))byExercise.set(t.id,[]);byExercise.get(t.id).push(t);}
   const count=byExercise.size;
-  const dates=[...new Set(tracks.flatMap(t=>t.records.slice(t.sample-1).map(r=>r[0])))].sort();
-  const points=dates.flatMap(date=>{
-   const values=[];
-   for(const variants of byExercise.values()){
-    const v=variants.map(t=>{const r=t.records.filter(x=>x[0]<=date);return r.length>=t.sample?100*median(r.slice(-t.sample).map(x=>x[1]))/t.baseline:null;});
-    if(v.some(x=>x===null))return [];
-    values.push(average(v));
+  // Link changes only within matching exercise/machine tracks. New tracks
+  // establish their own baseline without changing the existing index level.
+  const dates=[...new Set(tracks.flatMap(t=>t.records.map(r=>r[0])))].sort();
+  const events=new Map();
+  for(const variants of byExercise.values()) for(const t of variants) {
+   let previous;
+   for(let i=0;i<t.records.length;i++){
+    const [date]=t.records[i];
+    const value=median(t.records.slice(Math.max(0,i-t.sample+1),i+1).map(r=>r[1]));
+    if(previous!==undefined){
+     if(!events.has(date))events.set(date,new Map());
+     const byId=events.get(date);
+     if(!byId.has(t.id))byId.set(t.id,[]);
+     byId.get(t.id).push(value/previous);
+    }
+    previous=value;
    }
-   return [{date,value:average(values),exerciseCount:count}];
+  }
+  let index=100;
+  const established=new Set();
+  const firstDates=new Map();
+  for(const t of tracks){const d=t.records[0][0];if(!firstDates.has(d))firstDates.set(d,[]);firstDates.get(d).push(t.id);}
+  const points=dates.map(date=>{
+   const changes=events.get(date);
+   if(changes?.size && established.size)index*=Math.exp([...changes.values()].reduce((sum,v)=>sum+average(v.map(Math.log)),0)/established.size);
+   for(const id of firstDates.get(date)||[])established.add(id);
+   return {date,value:index,exerciseCount:established.size};
   });
-  const change=average([...byExercise.values()].map(v=>average(v.map(t=>t.change))));
+  const change=index-100;
   return {name,count,tracks,points,change,confidence:count>=2 && tracks.every(t=>t.sample===3 && !t.stale)?"Higher":count>=2?"Moderate":"Preliminary",stale:tracks.every(t=>t.stale)};
  }).sort((a,b)=>a.name.localeCompare(b.name));
 }
