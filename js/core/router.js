@@ -187,16 +187,13 @@ export function navigate(page, { tab = null } = {}) {
                     const strip = content.querySelector(".progress-tabs");
                     const currentTab = () => strip?.dataset.currentTab || strip?.dataset.initialTab || "lifting";
                     function loadVisible(name) {
-                        const pending = (tasks[name] || []).filter(([label]) => !initialized.has(label));
-                        function next() {
-                            if (!strip?.isConnected || content.firstElementChild !== routeRoot || currentTab() !== name) return;
-                            const item = pending.shift();
-                            if (!item) return;
-                            const [label, init] = item;
-                            if (!initialized.has(label)) { initialized.add(label); safeInitialize(label, init); }
-                            if (pending.length) requestAnimationFrame(() => setTimeout(next, 0));
+                        // Mount the active tab as one transaction, before it is painted.
+                        // Never insert charts progressively while the user is scrolling.
+                        for (const [label, init] of tasks[name] || []) {
+                            if (!strip?.isConnected || content.firstElementChild !== routeRoot || initialized.has(label)) continue;
+                            initialized.add(label);
+                            safeInitialize(label, init);
                         }
-                        requestAnimationFrame(() => setTimeout(next, 0));
                     }
                     strip?.addEventListener("click", () => loadVisible(currentTab()));
                     // Dashboard muscle deep links require training tab bindings immediately.
@@ -204,8 +201,9 @@ export function navigate(page, { tab = null } = {}) {
                         initialized.add("Training progress");
                         safeInitialize("Training progress", initializeTrainingProgress);
                     }
-                    requestAnimationFrame(() => loadVisible(currentTab()));
-                } if (tab && tab !== "lifting") selectProgressTab(tab, { center: false });
+                    if (tab && tab !== "lifting") selectProgressTab(tab, { center: false });
+                    loadVisible(currentTab());
+                }
                 if (tab === "steps") routeDestination = content.querySelector(".progress-tabs"); if (muscleMode) routeDestination = initializeMuscleOverviewDestination(muscleMode); break;
             case "sleep":
                 content.innerHTML = `<section class="section-card"><div class="training-progress-header"><div><span class="eyebrow">RECOVERY</span><h2>Sleep</h2><p>View your sleep automatically from Apple Health. No manual entry.</p></div></div>${renderSleepTracker()}</section>`; safeInitialize("Sleep tracker", initializeSleepTracker); break;
