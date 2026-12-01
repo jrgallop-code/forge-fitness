@@ -174,55 +174,28 @@ export function navigate(page, { tab = null } = {}) {
                 const initialTab = muscleMode ? "lifting" : (tab || "lifting");
                 content.innerHTML = renderProgress({ initialTab });
                 const routeRoot = content.firstElementChild;
-                const strip = routeRoot.querySelector(".progress-tabs");
                 const initialized = new Set();
-                const once = (label, init) => {
-                    if (!routeRoot.isConnected || initialized.has(label)) return;
-                    initialized.add(label);
-                    safeInitialize(label, init);
+                const tasks = {
+                    weight: [["Compact weight progress", initializeWeightProgressCompact], ["Weight and carbs chart", () => { if (isNutritionEnabled()) initializeWeightCarbsChart(content); }]],
+                    lifting: [["Training progress", initializeTrainingProgress], ["Exercise session volume", initializeExerciseProgressV2], ["Overall strength index", initializeOverallStrengthIndex], ["Weekly muscle volume", initializeWeeklyMuscleVolume], ["Muscle recovery map", initializeMuscleRecoveryMap], ["Workout PR badges", initializeWorkoutPrBadges], ["Monthly reports", () => initializeMonthlyReports(content)]],
+                    nutrition: [["Nutrition stats", () => { if (isNutritionEnabled()) initializeCalorieStats(content); }]],
+                    cardio: [["Cardio analytics", () => initializeCardioAnalytics(content)]],
+                    photo: [["Progress photos", initializePhotoJournal]]
                 };
-                const loadTrainingView = (view) => {
-                    if (strip.dataset.currentTab !== "lifting") return;
-                    if (view === "overview") {
-                        once("Overall strength index", initializeOverallStrengthIndex);
-                        once("Workout PR badges", initializeWorkoutPrBadges);
-                        once("Monthly reports", () => initializeMonthlyReports(content));
-                    } else if (view === "exercises") {
-                        once("Exercise session volume", initializeExerciseProgressV2);
-                    } else if (view === "training" || view === "recovery") {
-                        once("Muscle recovery map", initializeMuscleRecoveryMap);
-                        once("Weekly muscle volume", initializeWeeklyMuscleVolume);
-                    }
-                };
-                const loadVisible = (name) => {
+                function loadVisible(name) {
                     if (!routeRoot.isConnected) return;
-                    if (name === "weight") {
-                        once("Compact weight progress", initializeWeightProgressCompact);
-                        if (isNutritionEnabled()) once("Weight and carbs chart", () => initializeWeightCarbsChart(content));
-                    } else if (name === "lifting") {
-                        once("Training progress", initializeTrainingProgress);
-                        loadTrainingView(routeRoot.querySelector(".training-progress-tab.active")?.dataset.view || "overview");
-                    } else if (name === "nutrition") {
-                        if (isNutritionEnabled()) once("Nutrition stats", () => initializeCalorieStats(content));
-                    } else if (name === "cardio") {
-                        once("Cardio analytics", () => initializeCardioAnalytics(content));
-                    } else if (name === "photo") {
-                        once("Progress photos", initializePhotoJournal);
+                    for (const [label, init] of tasks[name] || []) {
+                        if (initialized.has(label)) continue;
+                        initialized.add(label);
+                        safeInitialize(label, init);
                     }
-                };
+                }
                 safeInitialize("Weight tracker", initializeWeightTracker);
-                routeRoot.addEventListener("levelup:progress-tab-selected", event => loadVisible(event.detail.name));
-                routeRoot.addEventListener("click", event => {
-                    const button = event.target.closest?.(".training-progress-tab");
-                    if (button) loadTrainingView(button.dataset.view);
-                });
                 selectProgressTab(initialTab, { center: false });
                 loadVisible(initialTab);
-                if (tab === "steps") routeDestination = strip;
-                if (muscleMode) {
-                    loadTrainingView("training");
-                    routeDestination = initializeMuscleOverviewDestination(muscleMode);
-                }
+                routeRoot.addEventListener("levelup:progress-tab-selected", event => loadVisible(event.detail.name));
+                if (tab === "steps") routeDestination = routeRoot.querySelector(".progress-tabs");
+                if (muscleMode) routeDestination = initializeMuscleOverviewDestination(muscleMode);
                 break;
             }
             case "sleep":
