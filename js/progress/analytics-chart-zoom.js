@@ -888,7 +888,7 @@ function updateStatus(instance) {
     instance.stage.classList.toggle("is-zoomed", active);
 }
 function renderInstance(instance, { freezeY = false, scaleOverride = null } = {}) {
-    if (!instance.legacy.isConnected || !instance.canvas.isConnected || instance.rendering) return;
+    if (!instance.legacy.isConnected || !instance.canvas.isConnected || instance.rendering || instance.stage.closest("[hidden]")) return;
     instance.rendering = true;
     try {
         layoutWeightCard(instance);
@@ -1284,7 +1284,7 @@ function refreshInstances() {
     for (const instance of [...liveInstances]) {
         if (!instance.legacy.isConnected || !instance.canvas.isConnected) cleanupInstance(instance);
     }
-    document.querySelectorAll("#weight-trend-chart, [data-expenditure-chart]").forEach(createInstance);
+    document.querySelectorAll("#weight-trend-chart, [data-expenditure-chart]").forEach(canvas => { if (!canvas.parentElement?.closest("[hidden]")) createInstance(canvas); });
     liveInstances.forEach(instance => {
         if (!instance.hasPreview && instance.stage.getClientRects().length && instance.stage.clientWidth > 0) renderInstance(instance);
     });
@@ -1315,6 +1315,7 @@ function resetForRangeButton(target) {
 
 document.addEventListener("click", event => resetForRangeButton(event.target));
 window.addEventListener("resize", scheduleAttach, { passive: true });
+window.addEventListener("levelup:progress-tab-selected", scheduleAttach);
 ["levelup:units-changed", "levelup:theme-changed", "levelup:appearance-changed", "levelup:nutrition-updated", "levelup:weight-updated", "levelup:food-log-updated", "levelup:nutrition-phase-updated"]
     .forEach(name => window.addEventListener(name, scheduleAttach));
 const mutationRoot = document.getElementById("content") || document.body;
