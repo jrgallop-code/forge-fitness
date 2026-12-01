@@ -142,17 +142,17 @@ html.levelup-native-ios .muscle-strength-card img.seven-day-volume-anatomy {
    scrollport. Keep the fixed bottom bar outside that scrollport. Safari's
    browser/PWA document scrolling is unchanged. The photo gallery retains
    its existing document/overlay scrolling and fullscreen gestures. */
-html.levelup-native-ios:has(#content > .progress-page:not(.progress-photo-destination):not(:has(#photo-log-progress:not([hidden])))),
-html.levelup-native-ios:has(#content > .progress-page:not(.progress-photo-destination):not(:has(#photo-log-progress:not([hidden])))) body {
+html.levelup-native-ios:has(#content > .progress-page):not(:has(#content > .progress-photo-destination)):not(:has(#photo-log-progress:not([hidden]))),
+html.levelup-native-ios:has(#content > .progress-page):not(:has(#content > .progress-photo-destination)):not(:has(#photo-log-progress:not([hidden]))) body {
     height: 100%;
     overflow: hidden;
     overscroll-behavior-y: none;
 }
-html.levelup-native-ios body:has(#content > .progress-page:not(.progress-photo-destination):not(:has(#photo-log-progress:not([hidden])))) {
+html.levelup-native-ios body:has(#content > .progress-page):not(:has(#content > .progress-photo-destination)):not(:has(#photo-log-progress:not([hidden]))) {
     padding-bottom: 0 !important;
     background: var(--bg, #09090b) !important;
 }
-html.levelup-native-ios #app:has(#content > .progress-page:not(.progress-photo-destination):not(:has(#photo-log-progress:not([hidden])))) {
+html.levelup-native-ios #app:has(#content > .progress-page):not(:has(#content > .progress-photo-destination)):not(:has(#photo-log-progress:not([hidden]))) {
     box-sizing: border-box;
     height: 100vh;
     height: 100dvh;
