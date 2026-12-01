@@ -171,7 +171,7 @@ export function navigate(page, { tab = null } = {}) {
                 break;
             }
             case "progress": {
-                const initialTab = muscleMode ? "lifting" : (tab || "weight");
+                const initialTab = muscleMode ? "lifting" : (tab || "lifting");
                 content.innerHTML = renderProgress({ initialTab });
                 const routeRoot = content.firstElementChild;
                 const strip = routeRoot.querySelector(".progress-tabs");
