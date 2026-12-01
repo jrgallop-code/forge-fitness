@@ -1,3 +1,4 @@
+import { measureProgress } from "../progress/progress-diagnostics.js";
 import { initializeMuscleOverviewDestination } from "../progress/muscle-overview-v2.js?v=female-anatomy-2";
 import { renderWorkoutBuilder } from "../workouts/workout-ui.js?v=proven-template-builder-1";
 import { initializeWorkoutBuilder } from "../workouts/workouts.js?v=saved-plan-edit-2";
@@ -324,6 +325,10 @@ function openManualBuildMenu(content) {
 }
 
 function safeInitialize(name, initializer) {
+    return measureProgress( "initialize: "+name, () => safeInitializeMeasured(name, initializer));
+}
+
+function safeInitializeMeasured(name, initializer) {
     const start = performance.now();
     try { return initializer(); }
     catch (error) { console.error(`${name} failed to initialize:`, error); return undefined; }
