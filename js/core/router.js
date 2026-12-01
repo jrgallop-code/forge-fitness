@@ -92,6 +92,7 @@ export function navigate(page, { tab = null } = {}) {
     const muscleMode = page === "progress" ? window.__levelUpProgressMuscleMode : null;
     delete window.__levelUpProgressMuscleMode;
     let routeDestination = null;
+    const navigationStartedAt = performance.now();
     const finishRouteChange = beginRouteChange(content);
     try {
         switch (page) {
@@ -232,6 +233,11 @@ export function navigate(page, { tab = null } = {}) {
     }
     finally {
         finishRouteChange(routeDestination);
+        const duration = Math.round(performance.now() - navigationStartedAt);
+        const timings = window.__levelUpNavigationTimings ||= [];
+        timings.push({ page, duration, at: Date.now() });
+        if (timings.length > 60) timings.shift();
+        if (duration > 100) console.warn("[Level Up performance] slow navigation", page, duration + "ms");
     }
 }
 
@@ -325,4 +331,17 @@ function openManualBuildMenu(content) {
     menu.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
-function safeInitialize(name, initializer) { try { return initializer(); } catch (error) { console.error(`${name} failed to initialize:`, error); return undefined; } }
+function safeInitialize(name, initializer) {
+    const start = performance.now();
+    try { return initializer(); }
+    catch (error) { console.error(`${name} failed to initialize:`, error); return undefined; }
+    finally {
+        const duration = Math.round(performance.now() - start);
+        if (duration > 30) {
+            const timings = window.__levelUpSlowInitializers ||= [];
+            timings.push({ name, duration, at: Date.now() });
+            if (timings.length > 60) timings.shift();
+            console.warn("[Level Up performance] slow initializer", name, duration + "ms");
+        }
+    }
+}
