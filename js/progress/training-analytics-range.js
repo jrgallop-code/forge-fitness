@@ -54,7 +54,8 @@ function ensureControlsMeasured() {
     ensureStylesheet();
 
     let controls = lifting.querySelector(".training-analytics-range-control");
-    if (!controls) {
+    const needsMount = !controls;
+    if (needsMount) {
         controls = document.createElement("div");
         controls.className = "training-analytics-range-control";
         controls.setAttribute("role", "group");
@@ -67,17 +68,19 @@ function ensureControlsMeasured() {
 
     const selected = readSelectedRange();
     controls.querySelectorAll("[data-training-analytics-range]").forEach(button => {
-        button.setAttribute("aria-pressed", String(button.dataset.trainingAnalyticsRange === selected));
+        const pressed = String(button.dataset.trainingAnalyticsRange === selected);
+        if (button.getAttribute("aria-pressed") !== pressed) button.setAttribute("aria-pressed", pressed);
     });
 
     const legacyRange = document.getElementById("progress-range");
     const option = getRangeOption(selected);
-    if (legacyRange && legacyRange.value !== String(option.legacyDays)) {
+    const rangeChanged = !!legacyRange && legacyRange.value !== String(option.legacyDays);
+    if (rangeChanged) {
         legacyRange.value = String(option.legacyDays);
         legacyRange.dispatchEvent(new Event("change", { bubbles: true }));
     }
 
-    scheduleDraw(30);
+    if (needsMount || rangeChanged) scheduleDraw(30);
     return true;
 }
 
@@ -337,10 +340,10 @@ window.addEventListener("storage", event => {
 const content = document.getElementById("content");
 if (content) {
     new MutationObserver(() => {
-        // MutationObserver callbacks run before the browser's next paint. Build
-        // the range control in this turn so Progress never paints a transient
-        // legacy/generic control before the finished segmented control exists.
-        ensureControls();
+        // Only mount missing controls; unrelated mutations must not reset draw timers.
+        const lifting = content.querySelector("#lifting-progress");
+        if (lifting?.querySelector(".training-progress-tabs") &&
+            !lifting.querySelector(".training-analytics-range-control")) ensureControls();
     }).observe(content, { childList: true, subtree: true });
 }
 
