@@ -488,6 +488,25 @@ function escapeHtml(value) {
 }
 
 const strengthSvgCache=new Map();
+function loadStrengthSvg(asset) {
+ if (!strengthSvgCache.has(asset)) {
+  const pending = fetch(asset).then(r => {
+   if (!r.ok) throw Error("anatomy unavailable");
+   return r.text();
+  }).then(markup => new DOMParser().parseFromString(markup, "image/svg+xml"));
+  strengthSvgCache.set(asset, pending);
+  pending.catch(() => { if (strengthSvgCache.get(asset) === pending) strengthSvgCache.delete(asset); });
+ }
+ return strengthSvgCache.get(asset);
+}
+function warmStrengthAssets() {
+ for (const side of ["front", "back"]) void loadStrengthSvg(getAnatomyConfig(side).asset).catch(() => {});
+}
+function scheduleStrengthWarmup() {
+ if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(warmStrengthAssets, { timeout: 3000 });
+ else window.setTimeout(warmStrengthAssets, 1000);
+}
+
 const strengthRasterCache = new Map();
 // WKWebView must not repaint thousands of anatomy paths on each scroll frame.
 // Preserve the vector source, but flatten the finished, noninteractive map.
@@ -530,7 +549,7 @@ async function flattenStrengthAnatomy(host, doc, root, key, side) {
   img.alt = host.getAttribute("aria-label") || "Muscle strength change";
   img.src = src;
   await img.decode();
-  if (host.isConnected && root.__strengthKey === key) host.replaceWith(img);
+  if (host.isConnected && root.__strengthMapKey === key) host.replaceWith(img);
  } catch { strengthRasterCache.delete(cacheKey); }
 }
 
@@ -538,16 +557,13 @@ async function paintStrengthAnatomy(root, groups, key) {
  const theme=getComputedStyle(document.documentElement);
  const color=(token,fallback)=>theme.getPropertyValue(token).trim()||fallback;
  const palette={up:color("--success","#22c55e"),down:color("--danger","#ef4444"),stable:color("--accent","#909962"),old:color("--muted","#858793")};
- for(const side of ["front","back"]){
+ await Promise.all(["front","back"].map(async side=>{
   const config=getAnatomyConfig(side);
   try {
-   if(!strengthSvgCache.has(config.asset)){
-    strengthSvgCache.set(config.asset,fetch(config.asset).then(r=>{if(!r.ok)throw Error("anatomy unavailable");return r.text();}).then(s=>new DOMParser().parseFromString(s,"image/svg+xml")));
-   }
-   const doc=await strengthSvgCache.get(config.asset);
-   if(root.__strengthKey!==key)return;
+   const doc=await loadStrengthSvg(config.asset);
+   if(root.__strengthMapKey!==key)return;
    const host=root.querySelectorAll(".seven-day-volume-anatomy")[side==="front"?0:1];
-   if(!host)continue;
+   if(!host)return;
    for(const node of host.querySelectorAll("[data-seven-day-muscle]")){
     const group=groups.find(g=>g.name===node.dataset.sevenDayMuscle);
     if(!group||group.change==null){node.remove();continue;}
@@ -567,8 +583,8 @@ async function paintStrengthAnatomy(root, groups, key) {
     node.replaceWith(shape);
    }
    void flattenStrengthAnatomy(host, doc, root, key, side);
-  } catch {strengthSvgCache.delete(config.asset);}
- }
+  } catch { /* Keep the original anatomy visible if enhancement fails. */ }
+ }));
 }
 let strengthCacheRaw, strengthTracks=[], strengthRange="all", strengthSelected="";
 function renderMuscleStrength(root) {
@@ -583,9 +599,11 @@ function renderMuscleStrength(root) {
   strengthCacheRaw=raw;
  }
  const end=localDateValue(),start=strengthRange==="all"?"0000-01-01":shiftDate(end,1-Number(strengthRange));
- const configKey=[raw,strengthRange,strengthSelected,getAnatomyConfig("front").sex,document.documentElement.getAttribute("data-theme"),end].join("|");
+ const mapKey=[raw,strengthRange,getAnatomyConfig("front").sex,document.documentElement.getAttribute("data-theme"),end].join("|");
+ const configKey=mapKey+"|"+strengthSelected;
  if(root.__strengthKey===configKey)return;
- const groups=muscleStrengthRange(strengthTracks,start,end);
+ const previousMap=root.__strengthMapKey===mapKey ? root.querySelector(".seven-day-volume-bodies") : null;
+ const groups=root.__strengthMapKey===mapKey && root.__strengthGroups ? root.__strengthGroups : muscleStrengthRange(strengthTracks,start,end);
  const valid=groups.filter(g=>g.change!==null);
  const active=groups.find(g=>g.name===strengthSelected)||valid[0]||groups[0];
  const names=[...new Set([...Object.keys(getAnatomyConfig("front").regions),...Object.keys(getAnatomyConfig("back").regions),...groups.map(g=>g.name)])].sort();
@@ -601,7 +619,8 @@ function renderMuscleStrength(root) {
  ${active?.change!=null?`<strong style="font-size:28px;color:${tone(active.change)}">${signed(active.change)}</strong><p class="analytics-note">Index ${(100+active.change).toFixed(1)} · ${active.count} comparable exercises · ${active.confidence} confidence${active.stale?" · older data":""}</p><canvas class="training-chart" data-muscle-strength-chart aria-label="Muscle strength index over time"></canvas>`:"<p class='analytics-note'>More data needed: two comparable workout dates for at least one exercise in this timeframe. Try All time.</p>"}
  ${active?.tracks.map(t=>`<div class="muscle-strength-contribution"><span>${escapeHtml(t.name)}${t.machine?" · "+escapeHtml(t.machine):""}</span><strong style="color:${tone(t.change)}">${signed(t.change)}</strong></div>`).join("")||""}
  <details><summary>How this works</summary><p class="analytics-note">The group index starts at its earliest comparable exercise history and links rolling median estimated 1RM changes. New exercises enter without resetting the index. Two dates establish a preliminary trend. Sets of 1–15 reps are accepted; higher-rep estimates are less precise. Established exercises share equal weight in each index update; machine variants are normalized separately. Exercise breakdowns compare the first and latest qualifying samples. Warm-ups, drop sets, recorded supersets and bodyweight exercises are excluded. Older data is labeled, not erased. Changes within ±3% are shown as stable; this is a display threshold, not a validated clinical cutoff.</p></details></div>`;
- root.querySelectorAll("[data-seven-day-muscle]").forEach(node=>{
+ if(previousMap) root.querySelector(".seven-day-volume-bodies")?.replaceWith(previousMap);
+ if(!previousMap) root.querySelectorAll("[data-seven-day-muscle]").forEach(node=>{
   const match=groups.find(g=>g.name===node.dataset.sevenDayMuscle);const v=match?.change;
   node.style.setProperty("fill",match?.stale?"var(--muted)":v>3?"var(--success)":v< -3?"var(--danger)":"var(--accent)","important");
   node.style.setProperty("fill-opacity",v==null?"0":"0.85","important");
@@ -616,9 +635,15 @@ function renderMuscleStrength(root) {
  const canvas=root.querySelector("[data-muscle-strength-chart]");
  if(canvas&&active)drawStrengthIndexChart(canvas,active.points);
  root.__strengthKey=configKey;
- void paintStrengthAnatomy(root,groups,configKey);
+ root.__strengthMapKey=mapKey;
+ root.__strengthGroups=groups;
+ if(!previousMap) void paintStrengthAnatomy(root,groups,mapKey);
 }
 
 window.addEventListener("levelup:workout-completed",()=>{const p=document.querySelector("[data-muscle-strength-panel]:not([hidden])");if(p)renderMuscleStrength(p);});
 
 for(const event of ["focus","storage","levelup:profile-updated","levelup:appearance-change"]){window.addEventListener(event,()=>{const p=document.querySelector("[data-muscle-strength-panel]:not([hidden])");if(p&&!p.closest("[hidden]"))renderMuscleStrength(p);});}
+
+// Warm the local vector assets after startup, not on the first Strength tap.
+scheduleStrengthWarmup();
+window.addEventListener("levelup:profile-updated", scheduleStrengthWarmup);
