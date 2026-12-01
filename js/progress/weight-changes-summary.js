@@ -151,7 +151,8 @@ export function ensureWeightChangesSummary(section = document.getElementById("we
         </div>`;
     }).join("");
 
-    card.innerHTML = `<h3>Weight Changes</h3><div class="weight-changes-grid">${rows}</div>`;
+    const markup = `<h3>Weight Changes</h3><div class="weight-changes-grid">${rows}</div>`;
+    if (card.__levelUpMarkup !== markup) { card.__levelUpMarkup = markup; card.innerHTML = markup; }
 }
 
 function refresh() {
@@ -170,7 +171,9 @@ function schedule(delay = 0) {
 }
 
 const content = document.getElementById("content");
-if (content) new MutationObserver(() => schedule()).observe(content, { childList: true, subtree: true });
+if (content) new MutationObserver(records => {
+    if (records.some(record => [...record.addedNodes].some(node => node.nodeType === 1 && (node.matches("#weight-progress, .weight-chart-card") || node.querySelector("#weight-progress, .weight-chart-card"))))) schedule();
+}).observe(content, { childList: true, subtree: true });
 window.addEventListener("levelup:weight-updated", () => schedule(40));
 window.addEventListener("levelup:units-changed", () => schedule());
 window.addEventListener("pageshow", () => schedule(30));
