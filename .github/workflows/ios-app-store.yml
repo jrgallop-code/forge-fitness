@@ -11,6 +11,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   exercise-thumbnails:
@@ -213,13 +214,9 @@ jobs:
           APP_BUNDLE_IDENTIFIER: com.leveluphypertrophy.app
           APP_EXTENSION_BUNDLE_IDENTIFIER: com.leveluphypertrophy.app.timer
           SIGNING_DIR: ${{ runner.temp }}/level-up-signing
-          # CI-issued distribution certificate identified by comparing the
-          # read-only Apple inventory before successful release 493 and after:
-          # this identity appeared during run 45683177271 and did not predate it.
-          # Never select the two older personal distribution certificates.
-          # Signing script checks exact ID, serial and expiry and refuses to
-          # rotate if any recent upload is still processing.
-          LEVEL_UP_VERIFIED_PRIOR_RUN: '46541117298-1'
+          # Find the current CI certificate from successful release runs; the
+          # signing script verifies exact profile, identity and processing state.
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           echo "SIGNING_DIR=$SIGNING_DIR" >> "$GITHUB_ENV"
           echo "SIGNING_STATE_PATH=$SIGNING_DIR/state.json" >> "$GITHUB_ENV"
