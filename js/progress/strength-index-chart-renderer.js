@@ -1,3 +1,4 @@
+import { measureProgress } from "./progress-diagnostics.js";
 function themeChartColors() {
     const styles = getComputedStyle(document.documentElement);
     const value = (name, fallback) => styles.getPropertyValue(name).trim() || fallback;
@@ -14,6 +15,10 @@ function themeChartColors() {
 }
 
 export function drawStrengthIndexChart(canvas, points) {
+    return measureProgress("drawStrengthIndexChart", () => drawStrengthIndexChartMeasured(canvas, points));
+}
+
+function drawStrengthIndexChartMeasured(canvas, points) {
     const context = canvas.getContext("2d");
     if (!context) return;
 
