@@ -202,7 +202,7 @@ function anatomyMarkup(side) {
 
 function renderSevenDayVolume() {
     const root = document.querySelector("[data-seven-day-volume-root]");
-    if (!root) return;
+    if (!root || root.closest("[hidden]")) return;
 
     const key = `${localDateValue()}|${getAnatomyConfig("front").sex}|${localStorage.getItem(SESSION_STORAGE_KEY) || "[]"}`;
     if (root.__sevenDayVolumeKey === key) return;
@@ -402,7 +402,7 @@ function enhanceMuscleOverview(requestedMode) {
         hideSharedNav(nav);
     }
 
-    renderSevenDayVolume();
+    if (activeTab === "training" && nav.dataset.muscleMode === "volume") renderSevenDayVolume();
 }
 
 let enhancementQueued = false;
@@ -488,6 +488,52 @@ function escapeHtml(value) {
 }
 
 const strengthSvgCache=new Map();
+const strengthRasterCache = new Map();
+// WKWebView must not repaint thousands of anatomy paths on each scroll frame.
+// Preserve the vector source, but flatten the finished, noninteractive map.
+async function flattenStrengthAnatomy(host, doc, root, key, side) {
+ if (!document.documentElement.classList.contains("levelup-native-ios")) return;
+ const cacheKey = key + "|" + side;
+ let pending = strengthRasterCache.get(cacheKey);
+ if (!pending) {
+  const clone = host.cloneNode(true);
+  clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  const base = clone.querySelector("image");
+  if (!base) return;
+  const source = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(doc.documentElement));
+  base.setAttribute("href", source);
+  base.setAttributeNS("http://www.w3.org/1999/xlink", "xlink:href", source);
+  // Unresolved external references cannot be safely rasterized.
+  if (clone.querySelector("use")) return;
+  const vb = host.viewBox.baseVal;
+  const width = 600, height = Math.round(width * vb.height / vb.width);
+  if (!Number.isFinite(height) || height < 1 || height > 2400) return;
+  clone.setAttribute("width", String(width)); clone.setAttribute("height", String(height));
+  const serialized = new XMLSerializer().serializeToString(clone);
+  pending = (async () => {
+   const image = new Image();
+   image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(serialized);
+   await image.decode();
+   const canvas = document.createElement("canvas");
+   canvas.width = width; canvas.height = height;
+   canvas.getContext("2d").drawImage(image, 0, 0, width, height);
+   return canvas.toDataURL("image/png");
+  })();
+  strengthRasterCache.set(cacheKey, pending);
+  while (strengthRasterCache.size > 6) strengthRasterCache.delete(strengthRasterCache.keys().next().value);
+ }
+ try {
+  const src = await pending;
+  if (!host.isConnected || root.__strengthKey !== key) return;
+  const img = new Image();
+  img.className = host.getAttribute("class");
+  img.alt = host.getAttribute("aria-label") || "Muscle strength change";
+  img.src = src;
+  await img.decode();
+  if (host.isConnected && root.__strengthKey === key) host.replaceWith(img);
+ } catch { strengthRasterCache.delete(cacheKey); }
+}
+
 async function paintStrengthAnatomy(root, groups, key) {
  const theme=getComputedStyle(document.documentElement);
  const color=(token,fallback)=>theme.getPropertyValue(token).trim()||fallback;
@@ -520,6 +566,7 @@ async function paintStrengthAnatomy(root, groups, key) {
     shape.style.setProperty("opacity",group.stale?".55":".9","important");
     node.replaceWith(shape);
    }
+   void flattenStrengthAnatomy(host, doc, root, key, side);
   } catch {strengthSvgCache.delete(config.asset);}
  }
 }
