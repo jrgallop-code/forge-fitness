@@ -1,3 +1,4 @@
+import { measureProgress } from "./progress-diagnostics.js";
 import { matchesStrengthContext, eligibleStrengthSet } from "../workouts/strength-context.js";
 import { drawStrengthIndexChart, renderStrengthIndexSummary } from "./strength-index-chart-renderer.js?v=analytics-summary-polish-1";
 
@@ -159,6 +160,10 @@ function ensureStrengthIndexCard() {
 }
 
 function renderOverallStrengthIndex() {
+    return measureProgress("renderOverallStrengthIndex", () => renderOverallStrengthIndexMeasured());
+}
+
+function renderOverallStrengthIndexMeasured() {
     const canvas = document.getElementById("overall-strength-index-chart");
     const summary = document.getElementById("overall-strength-index-summary");
     const method = document.getElementById("overall-strength-index-method");
