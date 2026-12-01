@@ -182,7 +182,8 @@ export function getCalculatedMaintenanceEstimate(profileEstimate = null) {
     const stored = readJson(WEEKLY_ESTIMATE_KEY, null);
     const stabilized = stabilizeMaintenanceEstimate({ liveEstimate, previousEstimate, snapshot: stored, today });
     if (stabilized.snapshot) {
-        localStorage.setItem(WEEKLY_ESTIMATE_KEY, JSON.stringify(stabilized.snapshot));
+        const serialized = JSON.stringify(stabilized.snapshot);
+        if (localStorage.getItem(WEEKLY_ESTIMATE_KEY) !== serialized) localStorage.setItem(WEEKLY_ESTIMATE_KEY, serialized);
         persistMaintenanceSnapshot(stabilized.snapshot);
     }
     return stabilized.estimate;
