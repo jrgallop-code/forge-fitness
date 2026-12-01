@@ -588,7 +588,12 @@ async function paintStrengthAnatomy(root, groups, key) {
 }
 let strengthCacheRaw, strengthTracks=[], strengthRange="all", strengthSelected="";
 const strengthRangeCache = new Map();
-const STRENGTH_CACHE_VERSION = "strength-derived-v1";
+const STRENGTH_CACHE_VERSION = "strength-derived-v2";
+async function strengthHistoryDigest(raw) {
+ if(!globalThis.crypto?.subtle) return null;
+ const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(raw));
+ return Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,"0")).join("");
+}
 let strengthWarmupPending = false;
 let strengthCacheWrite = Promise.resolve();
 function strengthCacheRequest() {
@@ -616,35 +621,40 @@ function cachedStrengthRange(start,end) {
 async function warmStrengthAnalytics() {
  const raw=localStorage.getItem(SESSION_STORAGE_KEY)||"[]";
  if(raw===strengthCacheRaw && strengthRangeCache.size) return;
- // Derived data only; never modify workouts, backup keys or user history.
- // Cache Storage is optional in WKWebView; the in-memory path always works.
+ const end=localDateValue(), rangeKey="0000-01-01|"+end;
+ let digest=null;
+ // Only derived analytics are persisted; never duplicate raw workout records.
  try {
-  if(globalThis.caches && strengthCacheRaw!==raw) {
-   const cache=await caches.open(STRENGTH_CACHE_VERSION);
-   const response=await cache.match(strengthCacheRequest());
-   if(response) {
-    const saved=await response.json();
-    if(saved.version===STRENGTH_CACHE_VERSION && saved.raw===raw &&
-       raw===(localStorage.getItem(SESSION_STORAGE_KEY)||"[]") &&
-       Array.isArray(saved.tracks) && saved.tracks.every(t=>Array.isArray(t.records)&&Array.isArray(t.groups))) {
-     strengthTracks=saved.tracks;
-     strengthCacheRaw=raw;
-     strengthRangeCache.clear();
+  if(globalThis.caches) {
+   digest=await strengthHistoryDigest(raw);
+   if(digest && strengthCacheRaw!==raw) {
+    const cache=await caches.open(STRENGTH_CACHE_VERSION);
+    const response=await cache.match(strengthCacheRequest());
+    if(response) {
+     const saved=await response.json();
+     if(saved.version===STRENGTH_CACHE_VERSION && saved.digest===digest &&
+        raw===(localStorage.getItem(SESSION_STORAGE_KEY)||"[]") &&
+        Array.isArray(saved.tracks) && saved.tracks.every(t=>Array.isArray(t.records)&&Array.isArray(t.groups))) {
+      strengthTracks=saved.tracks;
+      strengthCacheRaw=raw;
+      strengthRangeCache.clear();
+      if(saved.end===end && Array.isArray(saved.groups)) strengthRangeCache.set(rangeKey,saved.groups);
+      if(strengthRangeCache.has(rangeKey)) return;
+     }
     }
    }
   }
  } catch {}
  if(raw!==(localStorage.getItem(SESSION_STORAGE_KEY)||"[]")) return;
  ensureStrengthTracks(raw);
- const end=localDateValue();
- cachedStrengthRange("0000-01-01",end);
+ const groups=cachedStrengthRange("0000-01-01",end);
  const tracks=strengthTracks;
  strengthCacheWrite=strengthCacheWrite.catch(()=>{}).then(async()=>{
   try {
-   if(!globalThis.caches || raw!==(localStorage.getItem(SESSION_STORAGE_KEY)||"[]")) return;
+   if(!digest || !globalThis.caches || raw!==(localStorage.getItem(SESSION_STORAGE_KEY)||"[]")) return;
    const cache=await caches.open(STRENGTH_CACHE_VERSION);
    if(raw!==(localStorage.getItem(SESSION_STORAGE_KEY)||"[]")) return;
-   await cache.put(strengthCacheRequest(),new Response(JSON.stringify({version:STRENGTH_CACHE_VERSION,raw,tracks}),{headers:{"Content-Type":"application/json"}}));
+   await cache.put(strengthCacheRequest(),new Response(JSON.stringify({version:STRENGTH_CACHE_VERSION,digest,tracks,end,groups}),{headers:{"Content-Type":"application/json"}}));
   } catch {}
  });
 }
