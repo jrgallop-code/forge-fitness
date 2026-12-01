@@ -111,3 +111,28 @@
         background-color: var(--surface, var(--bg, #09090b));
     }
 }
+
+
+/* Native-only steady compositor surfaces. Fixed translucent bars otherwise
+   sample moving document tiles during every scroll frame, even outside Progress. */
+html.levelup-native-ios .bottom-nav {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: var(--surface-raised, var(--surface, #1c1c22)) !important;
+    box-shadow: 0 2px 8px rgba(0,0,0,.14) !important;
+}
+html.levelup-native-ios .bottom-nav .ios-tab-glass {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    filter: none !important;
+    background: var(--accent-soft, rgba(128,128,128,.18)) !important;
+}
+html.levelup-native-ios .muscle-strength-card {
+    contain: paint;
+}
+html.levelup-native-ios .muscle-strength-card .seven-day-volume-anatomy {
+    overflow: hidden;
+}
+html.levelup-native-ios .muscle-strength-card img.seven-day-volume-anatomy {
+    object-fit: contain;
+}
