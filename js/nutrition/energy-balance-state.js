@@ -148,13 +148,25 @@ export function summarizeEnergyRange({
     };
 }
 
+let energyStateCache = new Map();
+let energyEvidenceKey = null;
+
 export function getEnergyBalanceState({ startDate = null, endDate = energyDateKey() } = {}) {
     const profileEstimate = profileMaintenance();
+    const today = energyDateKey();
+    const foodLog = readFoodLog();
+    const completedDays = readCompletedFoodDays();
+    const evidenceKey = () => JSON.stringify([today, profileEstimate, foodLog, completedDays,
+        ...["forge_weight_entries", "level_up_weekly_tdee_estimate_v1", "level_up_weekly_tdee_history_v1",
+            "level_up_body_fat_profile_v1", "level_up_body_fat_entries_v1"].map(key => localStorage.getItem(key))]);
+    const before = evidenceKey();
+    const rangeKey = JSON.stringify([startDate, endDate]);
+    if (before !== energyEvidenceKey) { energyStateCache.clear(); energyEvidenceKey = before; }
+    if (energyStateCache.has(rangeKey)) return energyStateCache.get(rangeKey);
     const current = getCalculatedMaintenanceEstimate(profileEstimate);
     const currentLive = positive(current?.liveMaintenanceCalories);
     const historyStart = null; // Same filter initialization for every chart range.
     const history = getCalculatedMaintenanceHistory(profileEstimate, { startDate: historyStart }).map(point => ({ ...point }));
-    const today = energyDateKey();
 
     if (currentLive !== null && history.at(-1)?.date === today) {
         history[history.length - 1].liveMaintenanceCalories = currentLive;
@@ -162,8 +174,8 @@ export function getEnergyBalanceState({ startDate = null, endDate = energyDateKe
 
     const state = summarizeEnergyRange({
         history,
-        foodLog: readFoodLog(),
-        completedDays: readCompletedFoodDays(),
+        foodLog,
+        completedDays,
         requestedStart: startDate,
         endDate,
         today
@@ -179,5 +191,13 @@ export function getEnergyBalanceState({ startDate = null, endDate = energyDateKe
     const heldEstimateDate = currentLive === null ? lastEstimate?.date ?? current?.lastReviewedAt ?? null : null;
     const currentMode = currentLive !== null ? "updating" : currentExpenditure !== null ? "holding" : "learning";
 
-    return { ...state, profileEstimate, current, currentLive, currentExpenditure, currentMode, heldEstimateDate };
+    const result = { ...state, profileEstimate, current, currentLive, currentExpenditure, currentMode, heldEstimateDate };
+    // Estimator may persist a new weekly snapshot; invalidate against its final state.
+    const after = evidenceKey();
+    if (after !== energyEvidenceKey) { energyStateCache.clear(); energyEvidenceKey = after; }
+    if (!current?.dataRefreshing) {
+        energyStateCache.set(rangeKey, result);
+        if (energyStateCache.size > 12) energyStateCache.delete(energyStateCache.keys().next().value);
+    }
+    return result;
 }
