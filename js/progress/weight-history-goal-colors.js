@@ -27,15 +27,10 @@ export function applyGoalAwareWeightHistoryColors() {
     if (!list) return;
 
     list.querySelectorAll(".weight-history-trend").forEach(trend => {
-        trend.classList.remove(
-            "is-up",
-            "is-down",
-            "is-flat",
-            "is-goal-on-track",
-            "is-goal-off-track"
-        );
-        trend.classList.add("is-goal-neutral");
-        trend.removeAttribute("title");
+        const stale = ["is-up", "is-down", "is-flat", "is-goal-on-track", "is-goal-off-track"].filter(name => trend.classList.contains(name));
+        if (stale.length) trend.classList.remove(...stale);
+        if (!trend.classList.contains("is-goal-neutral")) trend.classList.add("is-goal-neutral");
+        if (trend.hasAttribute("title")) trend.removeAttribute("title");
     });
 }
 
@@ -49,11 +44,7 @@ function queueApply() {
 }
 
 const observer = new MutationObserver(records => {
-    if (records.some(record =>
-        record.addedNodes.length ||
-        record.removedNodes.length ||
-        record.target?.closest?.("#weight-history-list")
-    )) queueApply();
+    if (records.some(record => record.target?.closest?.("#weight-history-list") || [...record.addedNodes].some(node => node.nodeType === 1 && (node.id === "weight-history-list" || node.querySelector("#weight-history-list"))))) queueApply();
 });
 
 observer.observe(document.documentElement, { childList: true, subtree: true });
