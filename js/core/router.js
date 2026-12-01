@@ -49,7 +49,7 @@ getCurrentGoal();
 let navigationEpoch = 0;
 
 function beginRouteChange(content) {
-    const epoch = ++navigationEpoch;
+    ++navigationEpoch;
     const root = document.scrollingElement || document.documentElement;
     const previousScrollBehavior = root.style.scrollBehavior;
 
@@ -70,14 +70,9 @@ function beginRouteChange(content) {
         content.removeAttribute("aria-busy");
         document.documentElement.classList.remove("levelup-route-changing");
 
-        requestAnimationFrame(() => {
-            if (epoch !== navigationEpoch) return;
-            root.scrollTop = 0;
-            document.documentElement.scrollTop = 0;
-            document.body.scrollTop = 0;
-            destination?.scrollIntoView({ block: "start", behavior: "auto" });
-            root.style.scrollBehavior = previousScrollBehavior;
-        });
+        // Do not reset scroll on the next frame: a touch/scroll may already
+        // be underway, and another forced layout can flash the WKWebView.
+        root.style.scrollBehavior = previousScrollBehavior;
     };
 }
 
