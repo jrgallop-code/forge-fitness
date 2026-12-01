@@ -202,7 +202,7 @@ function anatomyMarkup(side) {
 
 function renderSevenDayVolume() {
     const root = document.querySelector("[data-seven-day-volume-root]");
-    if (!root || root.closest("[hidden]")) return;
+    if (!root || root.closest?.("[hidden]")) return;
 
     const key = `${localDateValue()}|${getAnatomyConfig("front").sex}|${localStorage.getItem(SESSION_STORAGE_KEY) || "[]"}`;
     if (root.__sevenDayVolumeKey === key) return;
