@@ -1,4 +1,3 @@
-import {renderMealPlannerShell,initializeMealPlanner} from "./meal-planner-ui.js?v=recipe-real-photo-5-20261124";
 import {createFoodSpeechSession} from './food-speech.js';
 import {voiceIngredients,accurateVoiceMatch,voicePortion,replacementVoicePortion} from './voice-food-model.js';
 import { withFoodWeightUnits, validFoodAmount } from "./food-portion-units.js";
@@ -144,11 +143,11 @@ export function renderCaloriesHub(planMarkup) {
             <div class="calories-tabs" role="tablist" aria-label="Calories sections">
                 <button type="button" class="active" role="tab" aria-selected="true" data-calories-tab="log">Food Log</button>
                 <button type="button" role="tab" aria-selected="false" data-calories-tab="plan">Goals</button>
-                <button type="button" role="tab" aria-selected="false" data-calories-tab="meals">Meal Plan</button>
+
             </div>
             <div data-calories-panel="log">${renderFoodLogShell()}</div>
             <div data-calories-panel="plan" hidden>${planMarkup}</div>
-            <div data-calories-panel="meals" hidden>${renderMealPlannerShell()}</div>
+
         </section>
         ${renderFoodSheet()}
     `;
@@ -366,7 +365,7 @@ function ensureBarcodeStyles() {
 
 function bindHubTabs(hub) {
     const showTab = tab => {
-        const safeTab = ["plan","meals"].includes(tab) ? tab : "log";
+        const safeTab = ["plan"].includes(tab) ? tab : "log";
         hub.querySelectorAll("[data-calories-tab]").forEach(item => {
             const active = item.dataset.caloriesTab === safeTab;
             item.classList.toggle("active", active);
@@ -374,9 +373,6 @@ function bindHubTabs(hub) {
         });
         hub.querySelectorAll("[data-calories-panel]").forEach(panel => { panel.hidden = panel.dataset.caloriesPanel !== safeTab; });
         localStorage.setItem(CALORIES_TAB_KEY, safeTab);
-        // The planner creates a full-screen fixed view. Never mount it while
-        // Food Log is active: initialize only after the user opens Meal Plan.
-        if (safeTab === "meals") initializeMealPlanner();
         if (safeTab === "plan") {
             window.dispatchEvent(new CustomEvent("levelup:nutrition-updated", { detail: { source: "calories-plan-opened" } }));
         }
