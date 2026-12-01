@@ -89,7 +89,7 @@ function requestChartRefresh() {
 
 function applyAvailability() {
     const controls = document.querySelector(".weight-chart-range-control");
-    if (!controls) return;
+    if (!controls || controls.closest("#weight-progress")?.hidden) return;
 
     const entries = readWeightEntries();
     const activePhase = readActivePhase();
@@ -106,9 +106,9 @@ function applyAvailability() {
     controls.querySelectorAll("button[data-weight-chart-range]").forEach(button => {
         const range = button.dataset.weightChartRange;
         const availability = getAvailability(range, entries, activePhase);
-        button.disabled = !availability.available;
-        button.setAttribute("aria-disabled", String(!availability.available));
-        button.title = availability.reason;
+        if (button.disabled !== !availability.available) button.disabled = !availability.available;
+        if (button.getAttribute("aria-disabled") !== String(!availability.available)) button.setAttribute("aria-disabled", String(!availability.available));
+        if (button.title !== availability.reason) button.title = availability.reason;
     });
 }
 
@@ -143,7 +143,7 @@ document.addEventListener("click", event => {
 
 const content = document.getElementById("content");
 if (content) {
-    new MutationObserver(queueApply).observe(content, { childList: true, subtree: true });
+    new MutationObserver(records => { if (records.some(record => [...record.addedNodes].some(node => node.nodeType === 1 && (node.matches?.(".weight-chart-range-control") || node.querySelector?.(".weight-chart-range-control"))))) queueApply(); }).observe(content, { childList: true, subtree: true });
 }
 
 document.addEventListener("click", event => {
