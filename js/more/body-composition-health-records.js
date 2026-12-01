@@ -9,7 +9,11 @@ install();
 function install() {
     ensureStyles();
     reconcile();
-    new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true });
+    new MutationObserver(records => {
+        if (records.some(record => [...record.addedNodes].some(node => node.nodeType === 1 &&
+            (node.matches?.("#body-composition-progress-tab, #body-composition-progress, .more-menu-group") ||
+             node.querySelector?.("#body-composition-progress-tab, #body-composition-progress, .more-menu-group"))))) schedule();
+    }).observe(document.documentElement, { childList: true, subtree: true });
     document.addEventListener("click", handleClick, true);
 }
 
@@ -30,14 +34,14 @@ function reconcile() {
 function hideProgressPlacement() {
     const tab = document.getElementById("body-composition-progress-tab");
     if (tab && !tab.closest(`[${STAGING_ATTR}]`)) {
-        tab.hidden = true;
-        tab.setAttribute("aria-hidden", "true");
-        tab.tabIndex = -1;
+        if (!tab.hidden) tab.hidden = true;
+        if (tab.getAttribute("aria-hidden") !== "true") tab.setAttribute("aria-hidden", "true");
+        if (tab.tabIndex !== -1) tab.tabIndex = -1;
     }
 
     const panel = document.getElementById("body-composition-progress");
     if (panel && !panel.closest(`[${STAGING_ATTR}]`) && !panel.closest("[data-body-composition-more-host]")) {
-        panel.hidden = true;
+        if (!panel.hidden) panel.hidden = true;
     }
 }
 
