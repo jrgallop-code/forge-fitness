@@ -10,7 +10,8 @@ function ensureStyles() {
 }
 
 function initializeFreshVolumeAnalytics() {
-    if (!document.getElementById("lifting-progress")) return;
+    const panel = document.querySelector('.training-progress-view[data-view="training"]');
+    if (!panel || panel.closest("[hidden]")) return;
     ensureStyles();
     initializeWeeklyMuscleVolume();
 }
