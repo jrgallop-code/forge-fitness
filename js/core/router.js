@@ -170,37 +170,61 @@ export function navigate(page, { tab = null } = {}) {
                 routeDestination = content.querySelector("#photo-log-progress");
                 break;
             }
-            case "progress":
-                content.innerHTML = renderProgress({ initialTab: tab === "steps" ? "steps" : "lifting" }); safeInitialize("Weight tracker", initializeWeightTracker); const photoTab = content.querySelector("#photo-log-tab"); let photosInitialized = false; const initializePhotosOnDemand = () => { if (photosInitialized) return; photosInitialized = true; safeInitialize("Progress photos", initializePhotoJournal); }; photoTab?.addEventListener("click", initializePhotosOnDemand, { once: true }); if (tab === "photo") initializePhotosOnDemand(); {
-                    const routeRoot = content.firstElementChild;
-                    const initialized = new Set();
-                    const tasks = {
-                        weight: [["Compact weight progress", initializeWeightProgressCompact], ["Weight and carbs chart", () => { if (isNutritionEnabled()) initializeWeightCarbsChart(content); }]],
-                        lifting: [["Training progress", initializeTrainingProgress], ["Exercise session volume", initializeExerciseProgressV2], ["Overall strength index", initializeOverallStrengthIndex], ["Weekly muscle volume", initializeWeeklyMuscleVolume], ["Muscle recovery map", initializeMuscleRecoveryMap], ["Workout PR badges", initializeWorkoutPrBadges], ["Monthly reports", () => initializeMonthlyReports(content)]],
-                        nutrition: [["Nutrition stats", () => { if (isNutritionEnabled()) initializeCalorieStats(content); }]],
-                        cardio: [["Cardio analytics", () => initializeCardioAnalytics(content)]]
-                    };
-                    const strip = content.querySelector(".progress-tabs");
-                    const currentTab = () => strip?.dataset.currentTab || strip?.dataset.initialTab || "lifting";
-                    function loadVisible(name) {
-                        // Mount the active tab as one transaction, before it is painted.
-                        // Never insert charts progressively while the user is scrolling.
-                        for (const [label, init] of tasks[name] || []) {
-                            if (!strip?.isConnected || content.firstElementChild !== routeRoot || initialized.has(label)) continue;
-                            initialized.add(label);
-                            safeInitialize(label, init);
-                        }
+            case "progress": {
+                const initialTab = muscleMode ? "lifting" : (tab || "weight");
+                content.innerHTML = renderProgress({ initialTab });
+                const routeRoot = content.firstElementChild;
+                const strip = routeRoot.querySelector(".progress-tabs");
+                const initialized = new Set();
+                const once = (label, init) => {
+                    if (!routeRoot.isConnected || initialized.has(label)) return;
+                    initialized.add(label);
+                    safeInitialize(label, init);
+                };
+                const loadTrainingView = (view) => {
+                    if (strip.dataset.currentTab !== "lifting") return;
+                    if (view === "overview") {
+                        once("Overall strength index", initializeOverallStrengthIndex);
+                        once("Workout PR badges", initializeWorkoutPrBadges);
+                        once("Monthly reports", () => initializeMonthlyReports(content));
+                    } else if (view === "exercises") {
+                        once("Exercise session volume", initializeExerciseProgressV2);
+                    } else if (view === "training" || view === "recovery") {
+                        once("Muscle recovery map", initializeMuscleRecoveryMap);
+                        once("Weekly muscle volume", initializeWeeklyMuscleVolume);
                     }
-                    strip?.addEventListener("click", () => loadVisible(currentTab()));
-                    // Dashboard muscle deep links require training tab bindings immediately.
-                    if (muscleMode) {
-                        initialized.add("Training progress");
-                        safeInitialize("Training progress", initializeTrainingProgress);
+                };
+                const loadVisible = (name) => {
+                    if (!routeRoot.isConnected) return;
+                    if (name === "weight") {
+                        once("Compact weight progress", initializeWeightProgressCompact);
+                        if (isNutritionEnabled()) once("Weight and carbs chart", () => initializeWeightCarbsChart(content));
+                    } else if (name === "lifting") {
+                        once("Training progress", initializeTrainingProgress);
+                        loadTrainingView(routeRoot.querySelector(".training-progress-tab.active")?.dataset.view || "overview");
+                    } else if (name === "nutrition") {
+                        if (isNutritionEnabled()) once("Nutrition stats", () => initializeCalorieStats(content));
+                    } else if (name === "cardio") {
+                        once("Cardio analytics", () => initializeCardioAnalytics(content));
+                    } else if (name === "photo") {
+                        once("Progress photos", initializePhotoJournal);
                     }
-                    if (tab && tab !== "lifting") selectProgressTab(tab, { center: false });
-                    loadVisible(currentTab());
+                };
+                safeInitialize("Weight tracker", initializeWeightTracker);
+                routeRoot.addEventListener("levelup:progress-tab-selected", event => loadVisible(event.detail.name));
+                routeRoot.addEventListener("click", event => {
+                    const button = event.target.closest?.(".training-progress-tab");
+                    if (button) loadTrainingView(button.dataset.view);
+                });
+                selectProgressTab(initialTab, { center: false });
+                loadVisible(initialTab);
+                if (tab === "steps") routeDestination = strip;
+                if (muscleMode) {
+                    loadTrainingView("training");
+                    routeDestination = initializeMuscleOverviewDestination(muscleMode);
                 }
-                if (tab === "steps") routeDestination = content.querySelector(".progress-tabs"); if (muscleMode) routeDestination = initializeMuscleOverviewDestination(muscleMode); break;
+                break;
+            }
             case "sleep":
                 content.innerHTML = `<section class="section-card"><div class="training-progress-header"><div><span class="eyebrow">RECOVERY</span><h2>Sleep</h2><p>View your sleep automatically from Apple Health. No manual entry.</p></div></div>${renderSleepTracker()}</section>`; safeInitialize("Sleep tracker", initializeSleepTracker); break;
             case "measurements":
