@@ -39,12 +39,14 @@ function report(){
 function start(){
  if(recording)return;
  buckets=new Map();events=[];frames=slowFrames=estimatedMissed60Hz=worstFrame=scrollFrames=scrollSlowFrames=0;lastFrame=0;lastScroll=-Infinity;started=performance.now();recording=true;
+ clearTimeout(autoStop);autoStop=setTimeout(()=>{if(recording)lastReport=stop();},120000);
  window.addEventListener("scroll",onScroll,{capture:true,passive:true});
  frame=requestAnimationFrame(tick);
  try { if(globalThis.PerformanceObserver?.supportedEntryTypes?.includes("longtask")){observer=new PerformanceObserver(list=>{if(!progress())return;for(const entry of list.getEntries()){events.push({name:"browser long task",ms:round(entry.duration),atMs:round(entry.startTime-started)});if(events.length>80)events.shift();}});observer.observe({entryTypes:["longtask"]});} }catch{observer=null;}
 }
-function stop(){const result=report();recording=false;cancelAnimationFrame(frame);window.removeEventListener("scroll",onScroll,true);observer?.disconnect();observer=null;return result;}
+function stop(){const result=report();recording=false;clearTimeout(autoStop);cancelAnimationFrame(frame);window.removeEventListener("scroll",onScroll,true);observer?.disconnect();observer=null;return result;}
 let lastReport=null;
+let autoStop=0;
 function openPanel(){
  if(document.getElementById("levelup-progress-diagnostic"))return;
  const panel=document.createElement("dialog");panel.id="levelup-progress-diagnostic";
@@ -64,7 +66,7 @@ function openPanel(){
 // only the resulting click, never normal taps.
 let hold=0, target=null, x=0,y=0,suppressUntil=0;
 function cancel(){clearTimeout(hold);hold=0;target=null;}
-if(typeof document!=="undefined"){
+if(typeof document!=="undefined" && typeof window!=="undefined"){
  document.addEventListener("pointerdown",e=>{const el=e.target.closest?.('[data-page="progress"]');if(!el)return;cancel();target=el;x=e.clientX;y=e.clientY;hold=setTimeout(()=>{if(target){suppressUntil=performance.now()+1000;openPanel();}cancel();},700);},{passive:true});
  document.addEventListener("pointermove",e=>{if(target&&Math.hypot(e.clientX-x,e.clientY-y)>10)cancel();},{passive:true});
  for(const name of ["pointerup","pointercancel"])document.addEventListener(name,cancel,{passive:true});
