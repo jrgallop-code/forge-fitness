@@ -72,11 +72,16 @@ function applyBandStyles(cell, bandClass) {
 
 function enhanceHeatmap() {
     const container = document.getElementById("weekly-muscle-volume");
-    if (!container) return;
+    if (!container || container.closest("[hidden]")) return;
     container.querySelectorAll(".volume-cell").forEach(cell => {
         const sets = Number.parseFloat(cell.textContent || "0") || 0;
-        BAND_CLASSES.forEach(name => cell.classList.remove(name));
-        cell.style.setProperty("background", `color-mix(in srgb,${getSetBandColor(sets)} 30%,var(--card))`, "important");
+        const background = `color-mix(in srgb,${getSetBandColor(sets)} 30%,var(--card))`;
+        const key = `${sets}|${background}`;
+        if (cell.__levelUpHeatmapKey === key && !BAND_CLASSES.some(name => cell.classList.contains(name))) return;
+        cell.__levelUpHeatmapKey = key;
+        const stale = BAND_CLASSES.filter(name => cell.classList.contains(name));
+        if (stale.length) cell.classList.remove(...stale);
+        cell.style.setProperty("background", background, "important");
         cell.style.setProperty("color", "var(--text)", "important");
         cell.dataset.volumeStatus = `${SET_RANGE_LABELS[getSetBandIndex(sets)]} sets`;
         cell.setAttribute("aria-label", `${cell.title || "Weekly muscle sets"}. ${cell.dataset.volumeStatus}.`);
@@ -200,11 +205,14 @@ function scheduleEnhancements() {
     requestAnimationFrame(() => {
         scheduled = false;
         applyEnhancements();
-        requestAnimationFrame(enhanceHeatmap);
+
     });
 }
 
-const observer = new MutationObserver(scheduleEnhancements);
+const relevant = "#weekly-muscle-volume, #overall-weekly-sets, #overall-weekly-sets-card, .smart-build-wizard, [data-smart-build-wizard], .smart-question-card, .smart-picker-panel";
+const observer = new MutationObserver(records => {
+    if (records.some(record => record.target.closest?.(relevant) || [...record.addedNodes].some(node => node.nodeType === 1 && (node.matches(relevant) || node.querySelector(relevant))))) scheduleEnhancements();
+});
 observer.observe(document.documentElement, { childList: true, subtree: true });
 
 document.addEventListener("click", event => {
