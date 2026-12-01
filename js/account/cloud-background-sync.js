@@ -16,6 +16,8 @@ const BACKUP_CHECK_INTERVAL_MS = 2 * 60 * 1000;
 const BACKUP_DEBOUNCE_MS = 3 * 1000;
 const CRITICAL_BACKUP_DELAY_MS = 350;
 
+let lastProgressScrollAt = 0;
+let scrollDeferralStarted = 0;
 let backupTimer = null;
 let backupDueAt = 0;
 let backupInFlight = false;
@@ -92,9 +94,18 @@ function startCloudBackgroundSync() {
     ].forEach(name => window.addEventListener(name, () => scheduleBackup(CRITICAL_BACKUP_DELAY_MS)));
 
     bindNativeLifecycleBackup();
-    document.addEventListener("change", () => scheduleBackup(BACKUP_DEBOUNCE_MS), true);
+    // Navigation and scrolling are read-only. Keep explicit data-change
+    // backups and periodic checks, without snapshotting on every Progress tap.
+    const progressActive = () => !!document.querySelector("#content > .progress-page");
+    window.addEventListener("scroll", () => {
+        if (progressActive()) lastProgressScrollAt = Date.now();
+    }, { passive: true, capture: true });
+    document.addEventListener("change", event => {
+        if (!progressActive() || event.target.closest?.("form")) scheduleBackup(BACKUP_DEBOUNCE_MS);
+    }, true);
     document.addEventListener("click", event => {
-        if (event.target.closest?.("button,[data-page]")) scheduleBackup(BACKUP_DEBOUNCE_MS);
+        if (!progressActive() && event.target.closest?.("button,[data-page]") &&
+            !event.target.closest?.(".nav-btn,[data-page='progress']")) scheduleBackup(BACKUP_DEBOUNCE_MS);
     }, true);
 }
 
@@ -134,6 +145,17 @@ function scheduleBackup(delay) {
     backupTimer = window.setTimeout(() => {
         backupTimer = null;
         backupDueAt = 0;
+        const now = Date.now();
+        if (document.visibilityState === "visible" &&
+            document.querySelector("#content > .progress-page") &&
+            now - lastProgressScrollAt < 500) {
+            if (!scrollDeferralStarted) scrollDeferralStarted = now;
+            if (now - scrollDeferralStarted < 5000) {
+                scheduleBackup(550);
+                return;
+            }
+        }
+        scrollDeferralStarted = 0;
         void runAutomaticBackup();
     }, Math.max(0, dueAt - Date.now()));
 }
