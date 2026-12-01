@@ -794,6 +794,7 @@ export function selectProgressTab(name, { center = true } = {}) {
         tab.setAttribute("aria-selected", String(key === name));
     });
     const tabStrip = document.querySelector(".progress-tabs");
+    const previous = tabStrip?.dataset.currentTab;
     if (tabStrip) tabStrip.dataset.currentTab = name;
     // Center the selected tab horizontally without scrolling the whole page.
     // scrollIntoView on an offscreen tab can jump the Progress page vertically.
@@ -804,10 +805,11 @@ export function selectProgressTab(name, { center = true } = {}) {
     } else if (center) {
         if (tabStrip) tabStrip.scrollLeft += tabs[name].getBoundingClientRect().left - tabStrip.getBoundingClientRect().left - (tabStrip.clientWidth - tabs[name].offsetWidth) / 2;
     }
-    if (name === "weight") requestAnimationFrame(updateWeightDisplay);
+    if (name === "weight" && previous !== name) updateWeightDisplay();
     // Lifting components initialize via the tab lifecycle, not a global resize.
-    if (name === "steps") initializeStepsProgress();
+    if (name === "steps" && previous !== name) initializeStepsProgress();
     // Opening a read-only panel is not a nutrition data mutation.
+    tabStrip?.dispatchEvent(new CustomEvent("levelup:progress-tab-selected", { bubbles: true, detail: { name } }));
     return true;
 }
 
