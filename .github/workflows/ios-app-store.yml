@@ -217,7 +217,7 @@ jobs:
           # Find the current CI certificate from successful release runs; the
           # signing script verifies exact profile, identity and processing state.
           GITHUB_TOKEN: ${{ github.token }}
-          LEVEL_UP_VERIFIED_PRIOR_RUN: "46720241502-1"
+          LEVEL_UP_VERIFIED_PRIOR_RUN: "46725165797-1"
         run: |
           echo "SIGNING_DIR=$SIGNING_DIR" >> "$GITHUB_ENV"
           echo "SIGNING_STATE_PATH=$SIGNING_DIR/state.json" >> "$GITHUB_ENV"
