@@ -24,7 +24,7 @@ function ensureStyles() {
 export function applyGoalAwareWeightHistoryColors() {
     ensureStyles();
     const list = document.getElementById("weight-history-list");
-    if (!list) return;
+    if (!list || list.closest("#weight-progress")?.hidden) return;
 
     list.querySelectorAll(".weight-history-trend").forEach(trend => {
         const stale = ["is-up", "is-down", "is-flat", "is-goal-on-track", "is-goal-off-track"].filter(name => trend.classList.contains(name));
