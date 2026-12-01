@@ -138,10 +138,22 @@ function renderTrainingProgress() {
     );
 
 
-    // The exercise and muscle panels have their own on-demand renderers.
-    // Do not build their legacy charts during overview initialization.
-    const active = document.querySelector(".training-progress-tab.active")?.dataset.view;
-    if (active === "exercises" && document.getElementById("exercise-strength-chart")) renderExerciseProgress();
+    renderExerciseProgress();
+
+
+    drawWeeklyChart(
+        "weekly-sets-chart",
+        groupByWeek(
+            sessions,
+            countCompletedSets
+        ),
+        "Working sets"
+    );
+
+
+    renderMuscleDistribution(
+        sessions
+    );
 
 
 }
