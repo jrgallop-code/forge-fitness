@@ -365,7 +365,7 @@ function enhanceMuscleOverview(requestedMode) {
     const trainingTab = tabs?.querySelector('.training-progress-tab[data-view="training"]');
     const recoveryView = lifting?.querySelector('.training-progress-view[data-view="recovery"]');
     const recoveryTab = tabs?.querySelector('.training-progress-tab[data-view="recovery"]');
-    if (!lifting || !tabs || !trainingView || !trainingTab || !recoveryView) return;
+    if (!lifting || lifting.hidden || !tabs || !trainingView || !trainingTab || !recoveryView) return;
 
     trainingTab.textContent = "Muscles";
     recoveryTab?.remove();
@@ -402,7 +402,7 @@ function enhanceMuscleOverview(requestedMode) {
         hideSharedNav(nav);
     }
 
-    if (activeTab === "training" && nav.dataset.muscleMode === "volume") renderSevenDayVolume();
+    // setMode already renders the selected volume map.
 }
 
 let enhancementQueued = false;
