@@ -26,12 +26,16 @@ test("Dedicated Steps destination cannot show Progress overview or Lifting",()=>
  const start=progress.indexOf("export function renderStepsProgressDestination()");
  const end=progress.indexOf("export function renderPhotosProgressDestination(",start);
  assert.ok(start>=0 && end>start);
- const renderer=runInNewContext(progress.slice(start,end).replace("export function","function")+"\nrenderStepsProgressDestination");
+ const iconSource=progress.slice(0,progress.indexOf("import { renderCalorieStats"));
+ assert.ok(iconSource.includes("function progressIcon"));
+ const renderer=runInNewContext(iconSource+"\n"+progress.slice(start,end).replace("export function","function")+"\nrenderStepsProgressDestination");
  const html=renderer();
  assert.match(html,/data-progress-destination="steps"/);
  assert.match(html,/class="progress-tab active" id="steps-progress-tab"/);
  assert.match(html,/id="steps-progress"/);
  assert.match(html,/data-levelup-steps-detail/);
+ assert.match(html,/<svg class="app-inline-icon"/);
+ assert.doesNotMatch(html,/📈|⚖️|🏋️|📷/);
  assert.doesNotMatch(html,/id="lifting-progress"|id="weight-progress"|section-description/);
  assert.match(html,/data-progress-destination-tab="lifting"/);
 });
