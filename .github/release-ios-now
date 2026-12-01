@@ -15,3 +15,4 @@ Muscle strength historical chart and SVG rendering repair
 2026-12-01: Correct Apple Health Steps SVG regression test and retry release.
 2026-12-01: Restore lifting subtab bindings, immediate strength chart, symmetrical Nutrition tabs and remove competing carousel navigation.
 2026-12-01: Opt-in Progress performance diagnostics, component timing and frame sampling.
+2026-12-01: Repair isolated muscle diagnostic test harness and retry release.
