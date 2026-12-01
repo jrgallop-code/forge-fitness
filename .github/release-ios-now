@@ -13,3 +13,4 @@ Muscle strength historical chart and SVG rendering repair
 2026-12-01: Progress visible-tab lifecycle optimization and temporary Meal Planner removal.
 2026-12-01: Repair SVG Photos packaging test and retry App Store release.
 2026-12-01: Correct Apple Health Steps SVG regression test and retry release.
+2026-12-01: Restore lifting subtab bindings, immediate strength chart, symmetrical Nutrition tabs and remove competing carousel navigation.
