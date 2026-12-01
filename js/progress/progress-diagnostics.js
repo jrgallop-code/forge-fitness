@@ -3,10 +3,11 @@ let recording = false, frame = 0, lastFrame = 0, started = 0, lastScroll = -Infi
 let frames = 0, slowFrames = 0, estimatedMissed60Hz = 0, worstFrame = 0, scrollFrames = 0, scrollSlowFrames = 0;
 let buckets = new Map(), events = [], observer;
 let domObserver, domStats, memoryStart, memoryEnd;
+let mutationTargets = new Map();
 function memoryReading(){const m=performance.memory;return m&&Number.isFinite(m.usedJSHeapSize)?{usedJSHeapBytes:m.usedJSHeapSize,heapLimitBytes:m.jsHeapSizeLimit}:null;}
 function observeDOM(){
  const root=document.getElementById('content');if(!root||typeof MutationObserver!=='function')return;
- domObserver=new MutationObserver(records=>{if(!recording||!progress())return;const scrolling=performance.now()-lastScroll<180;domStats.batches++;domStats.records+=records.length;if(scrolling)domStats.recordsWhileScrolling+=records.length;for(const record of records){domStats.added+=record.addedNodes.length;domStats.removed+=record.removedNodes.length;if(record.type==='attributes')domStats.attributes++;if(record.type==='characterData')domStats.text++;}});
+ domObserver=new MutationObserver(records=>{if(!recording||!progress())return;const scrolling=performance.now()-lastScroll<180;domStats.batches++;domStats.records+=records.length;if(scrolling)domStats.recordsWhileScrolling+=records.length;for(const record of records){domStats.added+=record.addedNodes.length;domStats.removed+=record.removedNodes.length;if(record.type==='attributes'){domStats.attributes++;const el=record.target;const region=el.closest?.('[id], [data-recovery-muscle], .volume-cell, .recovery-map-shell');const key=[el.localName,record.attributeName,region?.id||region?.localName||'unknown',el.classList?.contains('volume-cell')?'volume-cell':el.classList?.contains('recovery-user-muscle')?'recovery-user-muscle':''].join('|');if(mutationTargets.has(key)||mutationTargets.size<120)mutationTargets.set(key,(mutationTargets.get(key)||0)+1);}if(record.type==='characterData')domStats.text++;}});
  domObserver.observe(root,{subtree:true,childList:true,attributes:true,characterData:true,attributeFilter:['class','style','hidden']});
 }
 const progress = () => !!document.querySelector("#content .progress-page");
@@ -41,12 +42,12 @@ function tick(now){
  frame=requestAnimationFrame(tick);
 }
 function report(){
- return {version:2,platform:window.Capacitor?.getPlatform?.()||'web',dom:domStats?{...domStats}:null,jsHeap:{start:memoryStart??null,end:memoryEnd??memoryReading(),note:'Unavailable on most iOS WebViews; not a measurement of native GPU memory.'},durationMs:round(performance.now()-started),frames,slowFramesOver25ms:slowFrames,estimatedMissed60Hz,worstFrameMs:round(worstFrame),scrollFrames,scrollSlowFrames,components:[...buckets].map(([name,v])=>({name,...v,totalMs:round(v.totalMs),maxMs:round(v.maxMs)})).sort((a,b)=>b.totalMs-a.totalMs),slowEvents:events.slice(),navigation:(window.__levelUpNavigationTimings||[]).filter(x=>String(x.page).startsWith("progress")&&x.at>=Date.now()-(performance.now()-started)).map(({page,duration})=>({page,duration})),longTaskSupported:!!observer};
+ return {version:3,topMutationTargets:[...mutationTargets].sort((a,b)=>b[1]-a[1]).slice(0,20).map(([target,count])=>({target,count})),platform:window.Capacitor?.getPlatform?.()||'web',dom:domStats?{...domStats}:null,jsHeap:{start:memoryStart??null,end:memoryEnd??memoryReading(),note:'Unavailable on most iOS WebViews; not a measurement of native GPU memory.'},durationMs:round(performance.now()-started),frames,slowFramesOver25ms:slowFrames,estimatedMissed60Hz,worstFrameMs:round(worstFrame),scrollFrames,scrollSlowFrames,components:[...buckets].map(([name,v])=>({name,...v,totalMs:round(v.totalMs),maxMs:round(v.maxMs)})).sort((a,b)=>b.totalMs-a.totalMs),slowEvents:events.slice(),navigation:(window.__levelUpNavigationTimings||[]).filter(x=>String(x.page).startsWith("progress")&&x.at>=Date.now()-(performance.now()-started)).map(({page,duration})=>({page,duration})),longTaskSupported:!!observer};
 }
 function start(){
  if(recording)return;
  buckets=new Map();events=[];frames=slowFrames=estimatedMissed60Hz=worstFrame=scrollFrames=scrollSlowFrames=0;lastFrame=0;lastScroll=-Infinity;started=performance.now();recording=true;
- domStats={batches:0,records:0,recordsWhileScrolling:0,added:0,removed:0,attributes:0,text:0};memoryStart=memoryReading();memoryEnd=null;observeDOM();
+ mutationTargets=new Map();domStats={batches:0,records:0,recordsWhileScrolling:0,added:0,removed:0,attributes:0,text:0};memoryStart=memoryReading();memoryEnd=null;observeDOM();
  clearTimeout(autoStop);autoStop=setTimeout(()=>{if(recording)lastReport=stop();},120000);
  window.addEventListener("scroll",onScroll,{capture:true,passive:true});
  frame=requestAnimationFrame(tick);
