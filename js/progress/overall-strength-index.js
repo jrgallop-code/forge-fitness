@@ -63,10 +63,22 @@ const CORE_STRENGTH_CATEGORIES = [
     }
 ];
 
+let strengthResizeBound = false;
+let strengthFrame = 0;
+let strengthRawCache, strengthResultCache;
+function queueStrengthRender() {
+    if (strengthFrame) return;
+    strengthFrame = requestAnimationFrame(() => {
+        strengthFrame = 0;
+        renderOverallStrengthIndex();
+    });
+}
 export function initializeOverallStrengthIndex() {
     ensureStrengthIndexCard();
-
-    const render = () => requestAnimationFrame(renderOverallStrengthIndex);
+    const canvas = document.getElementById("overall-strength-index-chart");
+    if (!canvas || canvas.dataset.strengthBound === "true") return;
+    canvas.dataset.strengthBound = "true";
+    const render = queueStrengthRender;
 
     document.getElementById("lifting-tab")?.addEventListener("click", render);
     document.querySelectorAll('.training-progress-tab[data-view="overview"]').forEach(button => {
@@ -74,7 +86,10 @@ export function initializeOverallStrengthIndex() {
     });
     document.getElementById("load-training-demo")?.addEventListener("click", () => setTimeout(render, 0));
     document.getElementById("remove-training-demo")?.addEventListener("click", () => setTimeout(render, 0));
-    window.addEventListener("resize", render);
+    if (!strengthResizeBound) {
+        strengthResizeBound = true;
+        window.addEventListener("resize", queueStrengthRender);
+    }
 
     render();
 }
@@ -147,9 +162,17 @@ function renderOverallStrengthIndex() {
     const canvas = document.getElementById("overall-strength-index-chart");
     const summary = document.getElementById("overall-strength-index-summary");
     const method = document.getElementById("overall-strength-index-method");
-    if (!canvas || !summary) return;
-
-    const result = buildStrengthIndexPoints(getSessions());
+    if (!canvas || !summary || canvas.closest("[hidden]")) return;
+    const raw = localStorage.getItem(SESSION_STORAGE_KEY) || "[]";
+    if (raw !== strengthRawCache || !strengthResultCache) {
+        strengthResultCache = buildStrengthIndexPoints(getSessions());
+        strengthRawCache = raw;
+    }
+    const result = strengthResultCache;
+    const bounds = canvas.getBoundingClientRect();
+    const previous = canvas.__strengthRender;
+    if (previous?.raw === raw && previous.width === bounds.width && previous.height === bounds.height && previous.theme === document.documentElement.dataset.theme) return;
+    canvas.__strengthRender = { raw, width: bounds.width, height: bounds.height, theme: document.documentElement.dataset.theme };
     drawStrengthIndexChart(canvas, result.points);
     updateMethodText(method, result.selectedCategories);
 
