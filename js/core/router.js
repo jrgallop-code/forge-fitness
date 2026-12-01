@@ -175,7 +175,37 @@ export function navigate(page, { tab = null } = {}) {
                 break;
             }
             case "progress":
-                content.innerHTML = renderProgress({ initialTab: tab === "steps" ? "steps" : "lifting" }); safeInitialize("Weight tracker", initializeWeightTracker); const photoTab = content.querySelector("#photo-log-tab"); let photosInitialized = false; const initializePhotosOnDemand = () => { if (photosInitialized) return; photosInitialized = true; safeInitialize("Progress photos", initializePhotoJournal); }; photoTab?.addEventListener("click", initializePhotosOnDemand, { once: true }); if (tab === "photo") initializePhotosOnDemand(); safeInitialize("Compact weight progress", initializeWeightProgressCompact); safeInitialize("Training progress", initializeTrainingProgress); safeInitialize("Exercise session volume", initializeExerciseProgressV2); safeInitialize("Overall strength index", initializeOverallStrengthIndex); safeInitialize("Weekly muscle volume", initializeWeeklyMuscleVolume); safeInitialize("Muscle recovery map", initializeMuscleRecoveryMap); if (isNutritionEnabled()) { safeInitialize("Nutrition stats", () => initializeCalorieStats(content)); safeInitialize("Weight and carbs chart", () => initializeWeightCarbsChart(content)); } safeInitialize("Cardio analytics", () => initializeCardioAnalytics(content)); safeInitialize("Workout PR badges", initializeWorkoutPrBadges); safeInitialize("Monthly reports", () => initializeMonthlyReports(content)); if (tab && tab !== "lifting") selectProgressTab(tab, { center: false });
+                content.innerHTML = renderProgress({ initialTab: tab === "steps" ? "steps" : "lifting" }); safeInitialize("Weight tracker", initializeWeightTracker); const photoTab = content.querySelector("#photo-log-tab"); let photosInitialized = false; const initializePhotosOnDemand = () => { if (photosInitialized) return; photosInitialized = true; safeInitialize("Progress photos", initializePhotoJournal); }; photoTab?.addEventListener("click", initializePhotosOnDemand, { once: true }); if (tab === "photo") initializePhotosOnDemand(); {
+                    const routeRoot = content.firstElementChild;
+                    const initialized = new Set();
+                    const tasks = {
+                        weight: [["Compact weight progress", initializeWeightProgressCompact], ["Weight and carbs chart", () => { if (isNutritionEnabled()) initializeWeightCarbsChart(content); }]],
+                        lifting: [["Training progress", initializeTrainingProgress], ["Exercise session volume", initializeExerciseProgressV2], ["Overall strength index", initializeOverallStrengthIndex], ["Weekly muscle volume", initializeWeeklyMuscleVolume], ["Muscle recovery map", initializeMuscleRecoveryMap], ["Workout PR badges", initializeWorkoutPrBadges], ["Monthly reports", () => initializeMonthlyReports(content)]],
+                        nutrition: [["Nutrition stats", () => { if (isNutritionEnabled()) initializeCalorieStats(content); }]],
+                        cardio: [["Cardio analytics", () => initializeCardioAnalytics(content)]]
+                    };
+                    const strip = content.querySelector(".progress-tabs");
+                    const currentTab = () => strip?.dataset.currentTab || strip?.dataset.initialTab || "lifting";
+                    function loadVisible(name) {
+                        const pending = (tasks[name] || []).filter(([label]) => !initialized.has(label));
+                        function next() {
+                            if (!strip?.isConnected || content.firstElementChild !== routeRoot || currentTab() !== name) return;
+                            const item = pending.shift();
+                            if (!item) return;
+                            const [label, init] = item;
+                            if (!initialized.has(label)) { initialized.add(label); safeInitialize(label, init); }
+                            if (pending.length) requestAnimationFrame(() => setTimeout(next, 0));
+                        }
+                        requestAnimationFrame(() => setTimeout(next, 0));
+                    }
+                    strip?.addEventListener("click", () => loadVisible(currentTab()));
+                    // Dashboard muscle deep links require training tab bindings immediately.
+                    if (muscleMode) {
+                        initialized.add("Training progress");
+                        safeInitialize("Training progress", initializeTrainingProgress);
+                    }
+                    requestAnimationFrame(() => loadVisible(currentTab()));
+                } if (tab && tab !== "lifting") selectProgressTab(tab, { center: false });
                 if (tab === "steps") routeDestination = content.querySelector(".progress-tabs"); if (muscleMode) routeDestination = initializeMuscleOverviewDestination(muscleMode); break;
             case "sleep":
                 content.innerHTML = `<section class="section-card"><div class="training-progress-header"><div><span class="eyebrow">RECOVERY</span><h2>Sleep</h2><p>View your sleep automatically from Apple Health. No manual entry.</p></div></div>${renderSleepTracker()}</section>`; safeInitialize("Sleep tracker", initializeSleepTracker); break;
