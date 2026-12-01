@@ -16,6 +16,8 @@ function takeFunction(source, start, end) {
 test('iOS Log Photos opens the dedicated Progress Photos destination', () => {
   const open = takeFunction(quickLog, 'function openExisting(destination) {', '\nfunction ensureNavigation()');
   const source = readFileSync('js/progress/progress-ui.js', 'utf8');
+  const iconSource = source.slice(0, source.indexOf('import { renderCalorieStats'));
+  assert.ok(iconSource.includes('function progressIcon'));
   const renderPhoto = takeFunction(source, 'export function renderPhotosProgressDestination() {', '\nexport function renderProgress(');
   const router = readFileSync('js/core/router.js', 'utf8');
   const app = readFileSync('js/app.js', 'utf8');
@@ -34,7 +36,7 @@ test('iOS Log Photos opens the dedicated Progress Photos destination', () => {
   assert.equal(document.navigation.page, 'progress-photos', 'Log shortcut must not navigate to generic Progress');
   assert.equal(tabs.progress, true, 'Bottom Progress tab should be active');
 
-  const html = vm.runInNewContext(renderPhoto + '\nrenderPhotosProgressDestination()', {
+  const html = vm.runInNewContext(iconSource + '\n' + renderPhoto + '\nrenderPhotosProgressDestination()', {
     renderPhotoJournal: () => '<section class="photo-journal"><input id="photo-journal-date"><button id="save-photo-journal-btn">Save Photo</button></section>'
   });
   assert.match(html, /data-progress-destination="photo"/);
@@ -42,6 +44,8 @@ test('iOS Log Photos opens the dedicated Progress Photos destination', () => {
   assert.ok(html.includes('class="progress-tab active"'), 'Photos tab should be active initially');
   assert.match(html, /id="photo-log-progress"/);
   assert.match(html, /id="save-photo-journal-btn"/);
+  assert.match(html, /<svg class="app-inline-icon"/);
+  assert.doesNotMatch(html, /📈|⚖️|🏋️|📷/);
   assert.doesNotMatch(html, /id="lifting-progress"|id="weight-progress"/, 'The overview panels must not be rendered first');
   assert.match(router, /case "progress-photos":/);
   assert.ok(router.includes('content.innerHTML = renderPhotosProgressDestination()'));
