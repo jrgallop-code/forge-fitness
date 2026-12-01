@@ -129,23 +129,44 @@ async function createSigningAssets() {
     let expectedSerial = (process.env.LEVEL_UP_CI_CERTIFICATE_SERIAL_TO_REVOKE || '').trim();
     let expectedExpiration = (process.env.LEVEL_UP_CI_CERTIFICATE_EXPIRATION_TO_REVOKE || '').trim();
     const priorRun = (process.env.LEVEL_UP_VERIFIED_PRIOR_RUN || '').trim();
-    if (priorRun) {
-      if (!/^\d+-\d+$/.test(priorRun)) throw new Error('Invalid verified prior release label.');
-      const name = `Level Up App Store ${priorRun}`;
-      const profiles = await api(`/profiles?filter%5Bname%5D=${encodeURIComponent(name)}&limit=20`);
-      const matches = (profiles?.data || []).filter(item => item.attributes?.name === name && item.attributes?.profileType === 'IOS_APP_STORE');
-      if (matches.length !== 1) throw new Error('Cannot uniquely identify the verified prior CI provisioning profile. No certificates were revoked.');
-      const profileId = encodeURIComponent(matches[0].id);
-      const bundle = await api(`/profiles/${profileId}/bundleId`);
-      if (bundle?.data?.attributes?.identifier !== required('APP_BUNDLE_IDENTIFIER')) throw new Error('Prior profile belongs to a different app. No certificates were revoked.');
-      const certificates = await api(`/profiles/${profileId}/certificates`);
-      const candidates = (certificates?.data || []).filter(item => item.attributes?.certificateType === 'DISTRIBUTION');
-      if (candidates.length !== 1) throw new Error('Cannot uniquely identify prior CI signer. No certificates were revoked.');
-      selectedCertificateId = candidates[0].id;
-      expectedSerial = candidates[0].attributes?.serialNumber || '';
-      expectedExpiration = candidates[0].attributes?.expirationDate || '';
-      if (!expectedSerial || !expectedExpiration || ['2PQXW64273', '4VZXM6R4DW'].includes(selectedCertificateId)) throw new Error('Prior CI signer could not be verified or is protected. No certificates were revoked.');
-      console.log('Verified prior Level Up CI certificate via exact app provisioning profile:', selectedCertificateId);
+    const verifiedRuns = [];
+    // Resolve successful release attempts from GitHub instead of relying on a
+    // hard-coded run whose certificate may already have been rotated.
+    if (process.env.GITHUB_TOKEN && process.env.GITHUB_REPOSITORY) {
+      const response = await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/actions/workflows/ios-app-store.yml/runs?branch=ios%2Fcapacitor-app-store&status=success&per_page=30`, {
+        headers: { Authorization: `Bearer ${process.env.GITHUB_TOKEN}`, Accept: 'application/vnd.github+json' }
+      });
+      if (!response.ok) throw new Error(`Cannot verify previous release runs (GitHub HTTP ${response.status}). No certificates were revoked.`);
+      const runs = (await response.json()).workflow_runs || [];
+      for (const run of runs) {
+        if (run.conclusion === 'success' && String(run.id) !== process.env.GITHUB_RUN_ID) verifiedRuns.push(`${run.id}-${run.run_attempt || 1}`);
+      }
+    }
+    if (priorRun && !verifiedRuns.includes(priorRun)) verifiedRuns.push(priorRun);
+    if (verifiedRuns.length) {
+      const inventory = await api('/certificates?filter%5BcertificateType%5D=DISTRIBUTION&limit=200');
+      const active = new Map((inventory?.data || []).map(item => [item.id, item]));
+      selectedCertificateId = '';
+      for (const label of verifiedRuns) {
+        if (!/^\d+-\d+$/.test(label)) continue;
+        const name = `Level Up App Store ${label}`;
+        const profiles = await api(`/profiles?filter%5Bname%5D=${encodeURIComponent(name)}&limit=20`);
+        const matches = (profiles?.data || []).filter(item => item.attributes?.name === name && item.attributes?.profileType === 'IOS_APP_STORE');
+        if (matches.length !== 1) continue;
+        const profileId = encodeURIComponent(matches[0].id);
+        const bundle = await api(`/profiles/${profileId}/bundleId`);
+        if (bundle?.data?.attributes?.identifier !== required('APP_BUNDLE_IDENTIFIER')) continue;
+        const certificates = await api(`/profiles/${profileId}/certificates`);
+        const candidates = (certificates?.data || []).filter(item => item.attributes?.certificateType === 'DISTRIBUTION' && active.has(item.id) && !['2PQXW64273', '4VZXM6R4DW'].includes(item.id));
+        if (candidates.length !== 1) continue;
+        const candidate = candidates[0];
+        if (!candidate.attributes?.serialNumber || !candidate.attributes?.expirationDate) continue;
+        selectedCertificateId = candidate.id;
+        expectedSerial = candidate.attributes.serialNumber;
+        expectedExpiration = candidate.attributes.expirationDate;
+        console.log('Verified active prior Level Up CI certificate via exact app provisioning profile:', selectedCertificateId, 'release', label);
+        break;
+      }
     }
     if (!selectedCertificateId) {
       throw new Error(
