@@ -91,7 +91,7 @@ export function initializeOverallStrengthIndex() {
         window.addEventListener("resize", queueStrengthRender);
     }
 
-    render();
+    renderOverallStrengthIndex();
 }
 
 function ensureStrengthIndexCard() {
@@ -169,10 +169,6 @@ function renderOverallStrengthIndex() {
         strengthRawCache = raw;
     }
     const result = strengthResultCache;
-    const bounds = canvas.getBoundingClientRect();
-    const previous = canvas.__strengthRender;
-    if (previous?.raw === raw && previous.width === bounds.width && previous.height === bounds.height && previous.theme === document.documentElement.dataset.theme) return;
-    canvas.__strengthRender = { raw, width: bounds.width, height: bounds.height, theme: document.documentElement.dataset.theme };
     drawStrengthIndexChart(canvas, result.points);
     updateMethodText(method, result.selectedCategories);
 
