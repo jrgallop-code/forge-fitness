@@ -1,3 +1,4 @@
+import { measureProgress } from "./progress-diagnostics.js";
 import { renderSetRangeLegend, setBandStyle } from "../core/muscle-map-colors.js?v=set-spectrum-1";
 import "../workouts/exercise-library-expansion.js?v=exercise-library-expansion-1";
 import { getExerciseById } from "../workouts/exercise-library.js";
@@ -39,6 +40,9 @@ export function initializeWeeklyMuscleVolume() {
 }
 
 function renderTrainingVolumeAnalytics() {
+    return measureProgress("renderTrainingVolumeAnalytics", renderTrainingVolumeAnalyticsMeasured);
+}
+function renderTrainingVolumeAnalyticsMeasured() {
     const oldCanvas = document.getElementById("weekly-sets-chart");
     const muscleDistribution = document.getElementById("muscle-distribution");
     if (!muscleDistribution) return;
