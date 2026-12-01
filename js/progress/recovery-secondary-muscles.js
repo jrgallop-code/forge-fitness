@@ -108,7 +108,11 @@ function recoveryOpacityForFatigue(fatigue) {
   return Math.min(.96, .08 + .88 * value);
 }
 
+let cachedRecoveryRaw, cachedRecoveryMinute, cachedRecoveryStates;
 export function getRecoveryStates() {
+  const raw = localStorage.getItem(SESSION_KEY) || '[]';
+  const minute = Math.floor(Date.now() / 60000);
+  if (raw === cachedRecoveryRaw && minute === cachedRecoveryMinute && cachedRecoveryStates) return cachedRecoveryStates;
   const exposures = new Map();
   getSessions().forEach(session => {
     const time = sessionTrainingTime(session);
@@ -155,6 +159,9 @@ export function getRecoveryStates() {
       opacity: recoveryOpacityForFatigue(fatigue)
     });
   });
+  cachedRecoveryRaw = raw;
+  cachedRecoveryMinute = minute;
+  cachedRecoveryStates = states;
   return states;
 }
 
@@ -189,14 +196,19 @@ function applySecondaryRecovery() {
     node.dataset.recoveryPercent = String(state?.percent ?? 100);
   });
   document.querySelectorAll('[data-recovery-detail-list]').forEach(list => {
-    list.innerHTML = RECOVERY_DETAIL_GROUPS.map(([label,group]) => {
+    const markup = RECOVERY_DETAIL_GROUPS.map(([label,group]) => {
       const state = states.get(group);
       if (!state) return `<article class="recovery-detail-row no-data"><div class="recovery-mini"></div><div><strong>${escapeHtml(label)}</strong><span>No recent exercises</span></div><b>—</b></article>`;
       return `<article class="recovery-detail-row" style="--recovery-percent:${state.percent}%"><div class="recovery-mini" style="--recovery-fill:${colorForPercent(state.percent)}"></div><div><strong>${escapeHtml(label)}</strong><span>${escapeHtml(state.details.join(' • '))}</span><small>${state.status}</small><div class="recovery-row-progress"><span></span></div></div><b>${state.percent}%</b></article>`;
     }).join('');
+    if (list.__levelUpRecoveryMarkup !== markup) {
+      list.__levelUpRecoveryMarkup = markup;
+      list.innerHTML = markup;
+    }
   });
   document.querySelectorAll('#recovery-fresh-count').forEach(node => {
-    node.textContent = String(getReadyRecoveryCount(states));
+    const text = String(getReadyRecoveryCount(states));
+    if (node.textContent !== text) node.textContent = text;
   });
 }
 
