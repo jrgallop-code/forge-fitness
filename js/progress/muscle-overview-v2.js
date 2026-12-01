@@ -1,3 +1,4 @@
+import { measureProgress } from "./progress-diagnostics.js";
 import { collectMuscleStrength, muscleStrengthRange } from "./muscle-strength-model.js?v=muscle-strength-3";
 import { drawStrengthIndexChart } from "./strength-index-chart-renderer.js?v=analytics-summary-polish-1";
 import { isStaticHold } from "../workouts/static-holds.js";
@@ -201,6 +202,10 @@ function anatomyMarkup(side) {
 }
 
 function renderSevenDayVolume() {
+    return measureProgress("renderSevenDayVolume", () => renderSevenDayVolumeMeasured());
+}
+
+function renderSevenDayVolumeMeasured() {
     const root = document.querySelector("[data-seven-day-volume-root]");
     if (!root || root.closest?.("[hidden]")) return;
 
@@ -359,6 +364,10 @@ function hideSharedNav(nav) {
 }
 
 function enhanceMuscleOverview(requestedMode) {
+    return measureProgress("enhanceMuscleOverview", () => enhanceMuscleOverviewMeasured(requestedMode));
+}
+
+function enhanceMuscleOverviewMeasured(requestedMode) {
     const lifting = document.getElementById("lifting-progress");
     const tabs = lifting?.querySelector(".training-progress-tabs");
     const trainingView = lifting?.querySelector('.training-progress-view[data-view="training"]');
@@ -666,6 +675,10 @@ function queueStrengthAnalyticsWarmup() {
  else window.setTimeout(run,1200);
 }
 function renderMuscleStrength(root) {
+    return measureProgress("renderMuscleStrength", () => renderMuscleStrengthMeasured(root));
+}
+
+function renderMuscleStrengthMeasured(root) {
  const raw=localStorage.getItem(SESSION_STORAGE_KEY)||"[]";
  ensureStrengthTracks(raw);
  const end=localDateValue(),start=strengthRange==="all"?"0000-01-01":shiftDate(end,1-Number(strengthRange));
