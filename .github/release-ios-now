@@ -6,3 +6,4 @@ Muscle strength historical chart and SVG rendering repair
 2026-12-01: TestFlight release of validated iOS scrolling optimizations, cached strength anatomy and static navigation surfaces; retain dynamic signing verification.
 
 2026-12-01: Retry release after fixing muscle-map visibility guard regression; retain all packaging tests and signing checks.
+2026-12-01: iOS lifecycle performance, recovery loop, chart listener cleanup and navigation stability regression checks.
