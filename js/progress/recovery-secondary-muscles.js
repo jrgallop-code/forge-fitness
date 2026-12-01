@@ -12,7 +12,7 @@ export const RECOVERY_DETAIL_GROUPS = [
 ];
 
 function recoveryUiPresent() {
-  return Boolean(document.querySelector('[data-recovery-muscle], [data-recovery-detail-list], #recovery-fresh-count'));
+  return [...document.querySelectorAll('[data-recovery-muscle], [data-recovery-detail-list], #recovery-fresh-count')].some(node => !node.closest('[hidden]'));
 }
 
 function getSessions() {
