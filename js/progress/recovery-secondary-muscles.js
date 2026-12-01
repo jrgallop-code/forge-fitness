@@ -1,3 +1,4 @@
+import { measureProgress } from "./progress-diagnostics.js";
 import { getExerciseById } from '../workouts/exercise-library.js?v=recovery-secondary-3';
 import { createGeneratedExerciseGuide } from '../workouts/exercise-guide-generator.js?v=recovery-secondary-3';
 
@@ -186,6 +187,10 @@ function colorForPercent(percent) {
 }
 
 function applySecondaryRecovery() {
+    return measureProgress("applySecondaryRecovery", () => applySecondaryRecoveryMeasured());
+}
+
+function applySecondaryRecoveryMeasured() {
   if (!recoveryUiPresent()) return;
   const states = getRecoveryStates();
   document.querySelectorAll('[data-recovery-muscle]').forEach(node => {
