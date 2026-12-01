@@ -1,4 +1,4 @@
-import { measureProgress } from "./progress-diagnostics.js";
+import { measureProgress, perfStart, perfEnd } from "./progress-diagnostics.js";
 import { collectMuscleStrength, muscleStrengthRange } from "./muscle-strength-model.js?v=muscle-strength-3";
 import { drawStrengthIndexChart } from "./strength-index-chart-renderer.js?v=analytics-summary-polish-1";
 import { isStaticHold } from "../workouts/static-holds.js";
@@ -520,6 +520,10 @@ const strengthRasterCache = new Map();
 // WKWebView must not repaint thousands of anatomy paths on each scroll frame.
 // Preserve the vector source, but flatten the finished, noninteractive map.
 async function flattenStrengthAnatomy(host, doc, root, key, side) {
+ const started=perfStart();
+ try { return await flattenStrengthAnatomyMeasured(host, doc, root, key, side); } finally { perfEnd("flattenStrengthAnatomy (elapsed)",started); }
+}
+async function flattenStrengthAnatomyMeasured(host, doc, root, key, side) {
  if (!document.documentElement.classList.contains("levelup-native-ios")) return;
  const cacheKey = key + "|" + side;
  let pending = strengthRasterCache.get(cacheKey);
@@ -563,6 +567,10 @@ async function flattenStrengthAnatomy(host, doc, root, key, side) {
 }
 
 async function paintStrengthAnatomy(root, groups, key) {
+ const started=perfStart();
+ try { return await paintStrengthAnatomyMeasured(root, groups, key); } finally { perfEnd("paintStrengthAnatomy (elapsed)",started); }
+}
+async function paintStrengthAnatomyMeasured(root, groups, key) {
  const theme=getComputedStyle(document.documentElement);
  const color=(token,fallback)=>theme.getPropertyValue(token).trim()||fallback;
  const palette={up:color("--success","#22c55e"),down:color("--danger","#ef4444"),stable:color("--accent","#909962"),old:color("--muted","#858793")};
