@@ -10,3 +10,4 @@ Muscle strength historical chart and SVG rendering repair
 
 2026-12-01: Deploy validated native Progress viewport scrollport fix to TestFlight.
 2026-12-01: Strength concurrent SVG preload, map reuse and persistent derived analytics caching.
+2026-12-01: Progress visible-tab lifecycle optimization and temporary Meal Planner removal.
