@@ -587,23 +587,83 @@ async function paintStrengthAnatomy(root, groups, key) {
  }));
 }
 let strengthCacheRaw, strengthTracks=[], strengthRange="all", strengthSelected="";
-function renderMuscleStrength(root) {
- const raw=localStorage.getItem(SESSION_STORAGE_KEY)||"[]";
- if(raw!==strengthCacheRaw){
-  strengthTracks=collectMuscleStrength(getSessions(),ex=>{
+const strengthRangeCache = new Map();
+const STRENGTH_CACHE_VERSION = "strength-derived-v1";
+let strengthWarmupPending = false;
+let strengthCacheWrite = Promise.resolve();
+function strengthCacheRequest() {
+ return new URL("./__local_strength_analytics_cache__", document.baseURI).href;
+}
+function ensureStrengthTracks(raw) {
+ if(raw === strengthCacheRaw) return;
+ strengthTracks=collectMuscleStrength(getSessions(),ex=>{
    const definition=getExerciseById(ex.exerciseId);
    if(/bodyweight|assisted/i.test(String(definition?.equipment||ex.equipment||"")) || isStaticHold(ex))return null;
    const groups=[...getExerciseImpacts(ex)].filter(([,credit])=>credit===1).map(([name])=>name);
    return {name:definition?.name||ex.name||ex.exerciseName||ex.exerciseId,groups};
-  });
-  strengthCacheRaw=raw;
+ });
+ strengthCacheRaw=raw;
+ strengthRangeCache.clear();
+}
+function cachedStrengthRange(start,end) {
+ const key=start+"|"+end;
+ if(!strengthRangeCache.has(key)) {
+  strengthRangeCache.set(key,muscleStrengthRange(strengthTracks,start,end));
+  while(strengthRangeCache.size>5) strengthRangeCache.delete(strengthRangeCache.keys().next().value);
  }
+ return strengthRangeCache.get(key);
+}
+async function warmStrengthAnalytics() {
+ const raw=localStorage.getItem(SESSION_STORAGE_KEY)||"[]";
+ if(raw===strengthCacheRaw && strengthRangeCache.size) return;
+ // Derived data only; never modify workouts, backup keys or user history.
+ // Cache Storage is optional in WKWebView; the in-memory path always works.
+ try {
+  if(globalThis.caches && strengthCacheRaw!==raw) {
+   const cache=await caches.open(STRENGTH_CACHE_VERSION);
+   const response=await cache.match(strengthCacheRequest());
+   if(response) {
+    const saved=await response.json();
+    if(saved.version===STRENGTH_CACHE_VERSION && saved.raw===raw &&
+       raw===(localStorage.getItem(SESSION_STORAGE_KEY)||"[]") &&
+       Array.isArray(saved.tracks) && saved.tracks.every(t=>Array.isArray(t.records)&&Array.isArray(t.groups))) {
+     strengthTracks=saved.tracks;
+     strengthCacheRaw=raw;
+     strengthRangeCache.clear();
+    }
+   }
+  }
+ } catch {}
+ if(raw!==(localStorage.getItem(SESSION_STORAGE_KEY)||"[]")) return;
+ ensureStrengthTracks(raw);
+ const end=localDateValue();
+ cachedStrengthRange("0000-01-01",end);
+ const tracks=strengthTracks;
+ strengthCacheWrite=strengthCacheWrite.catch(()=>{}).then(async()=>{
+  try {
+   if(!globalThis.caches || raw!==(localStorage.getItem(SESSION_STORAGE_KEY)||"[]")) return;
+   const cache=await caches.open(STRENGTH_CACHE_VERSION);
+   if(raw!==(localStorage.getItem(SESSION_STORAGE_KEY)||"[]")) return;
+   await cache.put(strengthCacheRequest(),new Response(JSON.stringify({version:STRENGTH_CACHE_VERSION,raw,tracks}),{headers:{"Content-Type":"application/json"}}));
+  } catch {}
+ });
+}
+function queueStrengthAnalyticsWarmup() {
+ if(strengthWarmupPending)return;
+ strengthWarmupPending=true;
+ const run=()=>{strengthWarmupPending=false;void warmStrengthAnalytics().catch(()=>{});};
+ if(typeof window.requestIdleCallback==="function")window.requestIdleCallback(run,{timeout:4000});
+ else window.setTimeout(run,1200);
+}
+function renderMuscleStrength(root) {
+ const raw=localStorage.getItem(SESSION_STORAGE_KEY)||"[]";
+ ensureStrengthTracks(raw);
  const end=localDateValue(),start=strengthRange==="all"?"0000-01-01":shiftDate(end,1-Number(strengthRange));
  const mapKey=[raw,strengthRange,getAnatomyConfig("front").sex,document.documentElement.getAttribute("data-theme"),end].join("|");
  const configKey=mapKey+"|"+strengthSelected;
  if(root.__strengthKey===configKey)return;
  const previousMap=root.__strengthMapKey===mapKey ? root.querySelector(".seven-day-volume-bodies") : null;
- const groups=root.__strengthMapKey===mapKey && root.__strengthGroups ? root.__strengthGroups : muscleStrengthRange(strengthTracks,start,end);
+ const groups=root.__strengthMapKey===mapKey && root.__strengthGroups ? root.__strengthGroups : cachedStrengthRange(start,end);
  const valid=groups.filter(g=>g.change!==null);
  const active=groups.find(g=>g.name===strengthSelected)||valid[0]||groups[0];
  const names=[...new Set([...Object.keys(getAnatomyConfig("front").regions),...Object.keys(getAnatomyConfig("back").regions),...groups.map(g=>g.name)])].sort();
@@ -640,10 +700,13 @@ function renderMuscleStrength(root) {
  if(!previousMap) void paintStrengthAnatomy(root,groups,mapKey);
 }
 
-window.addEventListener("levelup:workout-completed",()=>{const p=document.querySelector("[data-muscle-strength-panel]:not([hidden])");if(p)renderMuscleStrength(p);});
+window.addEventListener("levelup:workout-completed",()=>{queueStrengthAnalyticsWarmup();const p=document.querySelector("[data-muscle-strength-panel]:not([hidden])");if(p)renderMuscleStrength(p);});
 
 for(const event of ["focus","storage","levelup:profile-updated","levelup:appearance-change"]){window.addEventListener(event,()=>{const p=document.querySelector("[data-muscle-strength-panel]:not([hidden])");if(p&&!p.closest("[hidden]"))renderMuscleStrength(p);});}
 
 // Warm the local vector assets after startup, not on the first Strength tap.
 scheduleStrengthWarmup();
 window.addEventListener("levelup:profile-updated", scheduleStrengthWarmup);
+
+queueStrengthAnalyticsWarmup();
+for(const event of ["storage","focus","levelup:cloud-sync-complete","levelup:workout-library-changed"])window.addEventListener(event,queueStrengthAnalyticsWarmup);
