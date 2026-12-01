@@ -1,3 +1,4 @@
+import { measureProgress } from "./progress-diagnostics.js";
 import "./training-analytics-range-consistency.js?v=analytics-summary-polish-1";
 import { drawTrainingBarChart } from "./training-bar-chart-renderer.js?v=analytics-bar-polish-1";
 
@@ -42,6 +43,10 @@ function getRangeOption(range = readSelectedRange()) {
 }
 
 function ensureControls() {
+    return measureProgress("ensureControls", () => ensureControlsMeasured());
+}
+
+function ensureControlsMeasured() {
     const lifting = document.getElementById("lifting-progress");
     const tabs = lifting?.querySelector(".training-progress-tabs");
     if (!lifting || !tabs) return false;
@@ -219,6 +224,10 @@ function scheduleDraw(delay = 40) {
 }
 
 function drawRangeCharts() {
+    return measureProgress("drawRangeCharts", () => drawRangeChartsMeasured());
+}
+
+function drawRangeChartsMeasured() {
     const range = readSelectedRange();
     const allSessions = readSessions();
     const rangeWindow = getRangeWindow(range, allSessions);
