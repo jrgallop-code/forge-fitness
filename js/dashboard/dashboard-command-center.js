@@ -380,7 +380,7 @@ function enhanceDashboard() {
     const dashboard = content?.querySelector(":scope > .dashboard");
 
     if (!content || !welcome || !dashboard) {
-        content?.classList.remove("dashboard-command-center");
+        if (content?.classList.contains("dashboard-command-center")) content.classList.remove("dashboard-command-center");
         return;
     }
 
