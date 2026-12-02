@@ -709,14 +709,13 @@ function renderMuscleStrengthMeasured(root) {
  const configKey=mapKey+"|"+strengthSelected;
  if(root.__strengthKey===configKey && root.querySelector("[data-strength-detail]"))return;
  if(root.__strengthMapKey!==mapKey || !root.querySelector("[data-strength-detail]")){
-  const wasOpen=root.querySelector("[data-strength-anatomy-overview]")?.open;
   root.innerHTML=`<div class="analytics-card muscle-strength-card"><h4>Muscle Strength</h4><p class="analytics-note">Estimated strength change across comparable exercises, not muscle growth.</p>
   <label>Timeframe <select data-strength-range>${[["30","1 month"],["90","3 months"],["180","6 months"],["365","1 year"],["all","All time"]].map(([v,l])=>`<option value="${v}" ${v===strengthRange?"selected":""}>${l}</option>`).join("")}</select></label>
-  <div><label for="muscle-strength-group-select">Muscle group</label><select id="muscle-strength-group-select" data-strength-group-picker>${names.map(name=>{const g=groups.find(x=>x.name===name);return `<option value="${escapeHtml(name)}" ${name===strengthSelected?"selected":""}>${escapeHtml(name)} · ${signed(g?.change)}${g?.stale?" · older":""}</option>`;}).join("")}</select></div>
-  </div><div class="analytics-card muscle-strength-card" data-strength-detail></div>
-  <div class="analytics-card muscle-strength-card"><details data-strength-anatomy-overview ${wasOpen?"open":""}><summary>Muscle Strength Overview</summary>
+  <div data-strength-anatomy-overview>
   <p class="analytics-note">${valid.filter(g=>g.change>3&&!g.stale).length} of ${valid.filter(g=>!g.stale).length} recently measured muscle groups improving · ${strengthTracks.length} historical exercise/machine tracks</p>
-  <div data-strength-anatomy-host></div><p class="analytics-note">Green: improving · Red: declining · Accent: stable · Grey: older or insufficient data</p></details></div>`;
+  <div data-strength-anatomy-host></div><p class="analytics-note">Green: improving · Red: declining · Accent: stable · Grey: older or insufficient data</p></div>
+  <div><label for="muscle-strength-group-select">Muscle group</label><select id="muscle-strength-group-select" data-strength-group-picker>${names.map(name=>{const g=groups.find(x=>x.name===name);return `<option value="${escapeHtml(name)}" ${name===strengthSelected?"selected":""}>${escapeHtml(name)} · ${signed(g?.change)}${g?.stale?" · older":""}</option>`;}).join("")}</select></div>
+  </div><div class="analytics-card muscle-strength-card" data-strength-detail></div>`;
   root.__strengthMapKey=mapKey;
   root.__strengthGroups=groups;
   const select=root.querySelector("[data-strength-group-picker]");
@@ -726,7 +725,7 @@ function renderMuscleStrengthMeasured(root) {
   const overview=root.querySelector("[data-strength-anatomy-overview]");
   const mount=()=>{
    const host=overview.querySelector("[data-strength-anatomy-host]");
-   if(!overview.open||host.firstElementChild||root.__strengthMapKey!==mapKey)return;
+   if(host.firstElementChild||root.__strengthMapKey!==mapKey)return;
    host.innerHTML=`<div class="seven-day-volume-bodies">${anatomyMarkup("front")}${anatomyMarkup("back")}</div>`;
    host.querySelectorAll("[data-seven-day-muscle]").forEach(node=>{
     const match=groups.find(g=>g.name===node.dataset.sevenDayMuscle),v=match?.change;
@@ -737,8 +736,7 @@ function renderMuscleStrengthMeasured(root) {
    host.querySelectorAll("svg.seven-day-volume-anatomy").forEach(node=>node.setAttribute("aria-label","Muscle strength change"));
    void paintStrengthAnatomy(root,groups,mapKey);
   };
-  overview.addEventListener("toggle",mount);
-  if(overview.open)mount();
+  mount();
  }
  const active=groups.find(g=>g.name===strengthSelected);
  const detail=root.querySelector("[data-strength-detail]");
