@@ -47,8 +47,8 @@ function setSuggestionHeading(value) {
 function setWeeklyReviewReadyState(ready, reason = ready ? "ready" : "unavailable") {
     const next = Boolean(ready);
     const previousReason = document.documentElement.dataset.weeklyCalorieReviewReason;
-    document.documentElement.dataset.weeklyCalorieReviewReady = String(next);
-    document.documentElement.dataset.weeklyCalorieReviewReason = reason;
+    if (document.documentElement.dataset.weeklyCalorieReviewReady !== String(next)) document.documentElement.dataset.weeklyCalorieReviewReady = String(next);
+    if (previousReason !== reason) document.documentElement.dataset.weeklyCalorieReviewReason = reason;
     if (weeklyReviewReadyState === next && previousReason === reason) return;
     weeklyReviewReadyState = next;
     window.dispatchEvent(new CustomEvent("levelup:weekly-calorie-review-readiness", {
@@ -700,22 +700,12 @@ function refresh() {
 }
 
 function runStabilizedRefresh() {
+    refreshScheduled = false;
     refresh();
-    window.setTimeout(refresh, 60);
-    window.setTimeout(refresh, 160);
-    window.setTimeout(() => {
-        refresh();
-        refreshScheduled = false;
-        if (refreshAgain) {
-            refreshAgain = false;
-            scheduleRefresh();
-        }
-    }, 360);
 }
 
 function scheduleRefresh() {
     if (refreshScheduled) {
-        refreshAgain = true;
         return;
     }
     refreshScheduled = true;
@@ -725,7 +715,11 @@ function scheduleRefresh() {
 
 const content = document.getElementById("content");
 if (content) {
-    new MutationObserver(() => scheduleRefresh()).observe(content, {
+    const selector = "#nutrition-current-phase, #goal-check-in-card, #weight-calorie-suggestion-card, [data-phase-calorie-suggestion]";
+    new MutationObserver(records => {
+        if (records.some(record => [...record.addedNodes].some(node => node.nodeType === 1 &&
+            (node.matches?.(selector) || node.querySelector?.(selector))))) scheduleRefresh();
+    }).observe(content, {
         childList: true,
         subtree: true
     });
@@ -752,6 +746,8 @@ window.addEventListener("levelup:calorie-target-applied", event => {
     scheduleRefresh();
 });
 window.addEventListener("levelup:food-log-updated", scheduleRefresh);
+window.addEventListener("levelup:weight-updated", scheduleRefresh);
+window.addEventListener("levelup:progress-tab-selected", scheduleRefresh);
 window.addEventListener("pageshow", scheduleRefresh);
 window.addEventListener("focus", scheduleRefresh);
 document.addEventListener("visibilitychange", () => {
