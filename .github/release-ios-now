@@ -22,3 +22,4 @@ Muscle strength historical chart and SVG rendering repair
 2026-12-01: Deploy diagnostic-driven range control mutation fix and version 2 performance recorder.
 2026-12-01: Reduce redundant Weight chart rendering, history mutations and Body Composition observer updates.
 2026-12-01: Cache expenditure Flux state, restrict hidden graph work and prevent nutrition DOM feedback.
+2026-12-01: Optimize searchable exercise selector and graph refresh ownership; diagnostic child-list targets v4.
