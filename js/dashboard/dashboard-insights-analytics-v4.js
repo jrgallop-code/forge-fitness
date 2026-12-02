@@ -1,3 +1,4 @@
+import { isSimulatedLocked, openProPreview } from "../core/membership-simulator.js";
 import { calculateVisibleWeightTrend, normalizeWeightEntries } from "../core/weight-trend.js?v=smoothed-visible-trend-1";
 import { getCalculatedMaintenanceEstimate, getCalculatedMaintenanceHistory } from "../nutrition/calculated-maintenance.js?v=dashboard-insights-4";
 import { calculateTdee } from "../nutrition/tdee-calculator.js?v=nutrition-phase-1";
@@ -220,6 +221,7 @@ export function openDashboardInsights() {
     screen.setAttribute("aria-modal", "true");
     screen.setAttribute("aria-label", "More analytics");
     screen.innerHTML = screenMarkup();
+    if((typeof isSimulatedLocked === "function" && isSimulatedLocked())){screen.querySelectorAll("[data-dashboard-open-progress]").forEach(card=>{const heading=card.querySelector("h3")?.textContent||"Expenditure";card.innerHTML="<h3>"+heading+"</h3><span class=\"sub\">Level Up Pro</span><div class=\"dashboard-preview-empty\">🔒 Unlock calculated expenditure</div>";});}
     document.body.appendChild(screen);
     document.body.classList.add("dashboard-insights-open");
     requestAnimationFrame(() => animatePreviewLines(screen));
@@ -231,6 +233,7 @@ export function closeDashboardInsights() {
 }
 
 function openProgressGraph(kind) {
+    if((typeof isSimulatedLocked === "function" && isSimulatedLocked())){openProPreview("Calculated expenditure");return;}
     closeDashboardInsights();
     localStorage.setItem(TDEE_RANGE_KEY, "1w");
     document.querySelector('.nav-btn[data-page="progress"]')?.click();

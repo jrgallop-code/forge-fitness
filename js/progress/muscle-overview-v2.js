@@ -351,7 +351,7 @@ function setMode(nav, trainingView, recoveryView, volumeContent, mode) {
     let strength = nav.parentElement.querySelector(":scope > [data-muscle-strength-panel]");
     if (!strength) { strength=document.createElement("section");strength.dataset.muscleStrengthPanel="true";nav.insertAdjacentElement("afterend",strength); }
     strength.hidden=nextMode!=="strength";
-    if(nextMode==="strength") renderMuscleStrength(strength);
+    if(nextMode==="strength") { renderMuscleStrength(strength); if ((typeof isSimulatedLocked === "function" && isSimulatedLocked())) mountInlineProOverlay(strength.querySelector("[data-strength-anatomy-overview]"),"Muscle strength details"); }
 
     if (nextMode === "volume") {
         ensureVolumeContentFirst(trainingView, volumeContent);
@@ -359,7 +359,7 @@ function setMode(nav, trainingView, recoveryView, volumeContent, mode) {
     }
     else if(nextMode==="recovery") {
         refreshRecoveryEnhancers();
-        if ((typeof isSimulatedLocked === "function" && isSimulatedLocked())) mountInlineProOverlay(recoveryView,"Muscle recovery");
+        if ((typeof isSimulatedLocked === "function" && isSimulatedLocked())) { mountInlineProOverlay(recoveryView,"Muscle recovery"); requestAnimationFrame(()=>{if(recoveryView.isConnected&&!recoveryView.hidden&&isSimulatedLocked())mountInlineProOverlay(recoveryView,"Muscle recovery");}); }
     }
 }
 

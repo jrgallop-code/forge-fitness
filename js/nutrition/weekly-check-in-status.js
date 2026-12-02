@@ -1,4 +1,4 @@
-import { isSimulatedLocked } from "../core/membership-simulator.js";
+import { isSimulatedLocked, compactProLock } from "../core/membership-simulator.js";
 import { getActiveNutritionPhase, getActivePhaseMetrics } from "./nutrition-phase.js?v=calorie-authority-recovery-1";
 import { getCalculatedMaintenanceEstimate } from "./calculated-maintenance.js?v=independent-tdee-staged-target-1";
 import { getMaintenanceCheckIn, getMaintenanceUpdateMode } from "./maintenance-check-in.js?v=wednesday-gate-final-20261123";
@@ -389,10 +389,12 @@ function dashboardMarkup(status) {
 
 function renderNutritionSurface(status) {
     document.querySelectorAll('[data-weekly-checkin-surface="nutrition"]').forEach(node => node.remove());
-    if (!status) return;
+    const locked=(typeof isSimulatedLocked === "function" && isSimulatedLocked());
+    if (!status && !locked) return;
     const currentPhase = document.getElementById("nutrition-current-phase");
     const planPanel = document.querySelector('[data-calories-panel="plan"]');
     if (!currentPhase && !planPanel) return;
+    if(locked){const card=compactProLock("Weekly check-ins");card.dataset.weeklyCheckinSurface="nutrition";if(currentPhase?.parentNode)currentPhase.insertAdjacentElement("afterend",card);else planPanel.prepend(card);return;}
     const template = document.createElement("template");
     template.innerHTML = mainCardMarkup(status).trim();
     const card = template.content.firstElementChild;
@@ -406,7 +408,9 @@ function renderNutritionSurface(status) {
 function renderProgressSurface(status) {
     document.querySelectorAll('[data-weekly-checkin-surface="progress"]').forEach(node => node.remove());
     const page = document.querySelector("[data-progress-calorie-stats] .calorie-stats-page");
-    if (!status || !page) return;
+    if (!page) return;
+    if((typeof isSimulatedLocked === "function" && isSimulatedLocked())){const card=compactProLock("Weekly check-ins");card.dataset.weeklyCheckinSurface="progress";page.querySelector("header")?.insertAdjacentElement("afterend",card);return;}
+    if (!status) return;
     const template = document.createElement("template");
     template.innerHTML = progressCardMarkup(status).trim();
     const card = template.content.firstElementChild;
