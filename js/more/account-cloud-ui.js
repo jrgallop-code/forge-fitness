@@ -159,6 +159,7 @@ async function uploadBackup() {
             body: { backup, expectedVersion: remote ? Number(remote.version) : null }
         });
         saveLastSync("upload", result.updatedAt, result.version);
+        renderSession();
         renderRemoteMeta({ version: result.version, byte_size: result.byteSize, updated_at: result.updatedAt });
         setMessage(`Cloud backup version ${result.version} uploaded successfully.`, "success");
     }
@@ -247,8 +248,8 @@ function renderSession() {
             ? "Sign in with your Level Up email account to activate beta cloud storage."
             : "Sign in with Google to activate beta cloud storage.");
     const autoState = readJson(AUTO_STATE_KEY);
-    const needsAttention = ["newer-cloud-backup", "safety-blocked", "auth-required", "retry-pending"].includes(autoState?.status);
-    setText("account-cloud-badge", signedIn ? needsAttention ? "ACTION NEEDED" : "AUTO BACKUP" : "LOCAL ONLY");
+    const badges = { "newer-cloud-backup": "NEWER COPY", "safety-blocked": "BACKUP PAUSED", "auth-required": "SIGN IN NEEDED", "retry-pending": "RETRY PENDING", synced: "AUTO BACKUP" };
+    setText("account-cloud-badge", signedIn ? badges[autoState?.status] || "AUTO BACKUP" : "LOCAL ONLY");
 }
 
 function renderRemoteMeta(remote) {
@@ -312,7 +313,6 @@ function saveLastSync(direction, updatedAt, version) {
     const completedAt = new Date().toISOString();
     localStorage.setItem(LAST_SYNC_KEY, JSON.stringify({ direction, updatedAt, version, completedAt }));
     localStorage.setItem(AUTO_STATE_KEY, JSON.stringify({
-        ...readJson(AUTO_STATE_KEY),
         version: Number(version),
         updatedAt,
         completedAt,
