@@ -10,8 +10,12 @@ install();
 
 function install() {
     schedule();
-    new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true });
-    ["levelup:nutrition-updated", "levelup:nutrition-phase-updated", "levelup:food-log-updated", "pageshow"].forEach(name => window.addEventListener(name, schedule));
+    const selector = "#calorie-progress, .calorie-stat-consistency";
+    new MutationObserver(records => {
+        if (records.some(record => [...record.addedNodes].some(node => node.nodeType === 1 &&
+            (node.matches?.(selector) || node.querySelector?.(selector))))) schedule();
+    }).observe(document.documentElement, { childList: true, subtree: true });
+    ["levelup:nutrition-updated", "levelup:nutrition-phase-updated", "levelup:food-log-updated", "levelup:calorie-range-changed", "levelup:progress-tab-selected", "pageshow"].forEach(name => window.addEventListener(name, schedule));
 }
 
 function schedule() {
@@ -25,7 +29,7 @@ function schedule() {
 
 function syncProteinMinimumConsistency() {
     const consistency = document.querySelector("#calorie-progress .calorie-stat-consistency");
-    if (!consistency) return;
+    if (!consistency || consistency.closest("[hidden]")) return;
 
     const proteinStat = [...consistency.querySelectorAll("span")].find(span => {
         const label = span.querySelector("small")?.textContent?.trim().toLowerCase() || "";
@@ -38,8 +42,8 @@ function syncProteinMinimumConsistency() {
     const value = proteinStat.querySelector("strong");
     const label = proteinStat.querySelector("small");
 
-    if (value) value.textContent = String(count);
-    if (label) label.textContent = "Protein minimum hit";
+    if (value && value.textContent !== String(count)) value.textContent = String(count);
+    if (label && label.textContent !== "Protein minimum hit") label.textContent = "Protein minimum hit";
     proteinStat.title = target > 0
         ? `${Math.round(target)} g or more counts as hitting the protein goal.`
         : "Set a protein target to track this metric.";
