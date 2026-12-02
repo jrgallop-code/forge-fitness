@@ -656,6 +656,9 @@ function updateHistory(
         return;
     }
 
+    const historyKey = JSON.stringify([entries, movingAverage]);
+    if (container.__weightHistoryRenderKey === historyKey && container.firstElementChild) return;
+    container.__weightHistoryRenderKey = historyKey;
     if (!entries.length) {
         container.innerHTML = `
             <p class="empty-state">
@@ -712,7 +715,7 @@ function updateHistory(
                                 : `${row.average.toFixed(1)} lb`}
                         </span>
 
-                        <span class="weight-history-trend ${trendDirectionClass(row.weeklyTrend)}">
+                        <span class="weight-history-trend is-goal-neutral">
                             ${formatHistoryTrend(row.weeklyTrend)}
                         </span>
 
