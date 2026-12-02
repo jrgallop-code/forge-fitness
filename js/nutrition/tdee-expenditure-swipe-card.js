@@ -9,7 +9,11 @@ function install() {
     schedule();
 
     const content = document.getElementById("content");
-    if (content) new MutationObserver(schedule).observe(content, { childList: true, subtree: true });
+    if (content) new MutationObserver(records => {
+        const selector = "#calorie-progress, .expenditure-trend-card, [data-calorie-expenditure-comparison-card]";
+        if (records.some(record => [...record.addedNodes].some(node => node.nodeType === 1 &&
+            (node.matches?.(selector) || node.querySelector?.(selector))))) schedule();
+    }).observe(content, { childList: true, subtree: true });
 
     ["pageshow", "levelup:nutrition-updated", "levelup:food-log-updated", "levelup:weight-updated", "levelup:appearance-changed"]
         .forEach(name => window.addEventListener(name, schedule));
@@ -43,7 +47,7 @@ function combineCards() {
     const root = document.querySelector("#calorie-progress");
     const expenditureCard = root?.querySelector(".expenditure-trend-card");
     const comparisonCard = root?.querySelector("[data-calorie-expenditure-comparison-card]");
-    if (!root || !expenditureCard || !comparisonCard) return;
+    if (!root || root.hidden || !expenditureCard || !comparisonCard) return;
 
     let wrapper = expenditureCard.closest(`[${WRAPPER_ATTR}]`);
     if (!wrapper) {
@@ -141,7 +145,8 @@ function scrollToPage(wrapper, index, smooth) {
 function updatePager(wrapper) {
     const index = currentPage(wrapper);
     wrapper.querySelectorAll("[data-tdee-expenditure-page]").forEach(button => {
-        button.setAttribute("aria-pressed", String(Number(button.dataset.tdeeExpenditurePage) === index));
+        const pressed = String(Number(button.dataset.tdeeExpenditurePage) === index);
+        if (button.getAttribute("aria-pressed") !== pressed) button.setAttribute("aria-pressed", pressed);
     });
     syncHeight(wrapper, index, true);
 }
@@ -149,11 +154,11 @@ function updatePager(wrapper) {
 function syncHeight(wrapper, pageIndex = currentPage(wrapper), animate = false) {
     const cards = [...wrapper.querySelectorAll(":scope > .calorie-stat-card")];
     const activeCard = cards[Math.max(0, Math.min(cards.length - 1, pageIndex))];
-    if (!activeCard) return;
+    if (!activeCard || wrapper.closest("[hidden]")) return;
     const height = Math.ceil(activeCard.getBoundingClientRect().height || activeCard.scrollHeight || 0);
     if (!height) return;
     wrapper.classList.toggle("is-height-animated", Boolean(animate));
-    wrapper.style.height = `${height}px`;
+    if (wrapper.style.height !== `${height}px`) wrapper.style.height = `${height}px`;
 }
 
 function ensureStyles() {
