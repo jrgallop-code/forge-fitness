@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - ios/capacitor-app-store
+      - ios/sdk27-build555-hotfix
     paths:
       - .github/release-ios-now
       - .github/workflows/ios-app-store.yml
@@ -80,13 +81,21 @@ jobs:
     # Browser-setup flakes must not block a signed native release; thumbnails remain mandatory.
     needs: [exercise-thumbnails]
     name: Sign and upload to App Store Connect
-    runs-on: macos-26-intel
+    runs-on: xcode-27
     timeout-minutes: 45
     environment: app-store
 
     steps:
       - name: Check out Level Up
         uses: actions/checkout@v4
+
+      - name: Verify Xcode 27 and iOS SDK
+        shell: bash
+        run: |
+          xcodebuild -version
+          sdk=$(xcrun --sdk iphoneos --show-sdk-version)
+          echo "iOS SDK: $sdk"
+          test "${sdk%%.*}" -ge 27
 
       - name: Verify protected Apple credentials
         shell: bash
