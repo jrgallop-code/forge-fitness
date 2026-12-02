@@ -175,16 +175,17 @@ function updatePeriodSummary(card, trendSeries) {
     const shownChange = Number.isFinite(change) ? displayMass(change) : null;
     const unit = massUnit();
 
-    if (averageNode) averageNode.textContent = Number.isFinite(shownAverage) ? `${shownAverage.toFixed(1)} ${unit}` : "—";
+    const setText = (node, value) => { if (node && node.textContent !== value) node.textContent = value; };
+    setText(averageNode, Number.isFinite(shownAverage) ? `${shownAverage.toFixed(1)} ${unit}` : "—");
     if (changeNode) {
-        changeNode.textContent = Number.isFinite(shownChange)
+        setText(changeNode, Number.isFinite(shownChange)
             ? `${shownChange > 0 ? "+" : shownChange < 0 ? "−" : ""}${Math.abs(shownChange).toFixed(1)} ${unit}`
-            : "—";
+            : "—");
     }
     if (periodNode) {
-        periodNode.textContent = trendSeries.length
+        setText(periodNode, trendSeries.length
             ? formatPeriodDateRange(trendSeries[0].date, trendSeries.at(-1).date)
-            : "No trend data in this period";
+            : "No trend data in this period");
     }
 }
 
@@ -325,9 +326,9 @@ function drawChart(canvas, entries, trendSeries, goalWeight, window, totalEntrie
 function enhanceWeightChart() {
     queued = false;
     const legacyCanvas = document.getElementById("weight-chart");
-    if (!legacyCanvas) return;
+    if (!legacyCanvas || legacyCanvas.closest("#weight-progress")?.hidden) return;
     ensureRangeStyles();
-    legacyCanvas.hidden = true;
+    if (!legacyCanvas.hidden) legacyCanvas.hidden = true;
 
     const entries = readWeightEntries();
     const activePhase = readActiveNutritionPhase();
@@ -349,8 +350,12 @@ function enhanceWeightChart() {
     canvas.setAttribute("aria-label", `Weight chart for ${window.label}, showing daily weigh-ins and smoothed Trend Weight`);
 
     const card = legacyCanvas.closest(".weight-chart-card");
+    const goal = readGoalWeight();
+    const key = JSON.stringify([entries, selectedRange, window.startDate, window.endDate, goal, massUnit(), document.documentElement.dataset.theme, canvas.clientWidth, canvas.clientHeight, devicePixelRatio]);
+    if (canvas.__levelUpWeightDrawKey === key) return;
     updatePeriodSummary(card, visibleTrend);
-    drawChart(canvas, visibleEntries, visibleTrend, readGoalWeight(), window, entries.length);
+    drawChart(canvas, visibleEntries, visibleTrend, goal, window, entries.length);
+    canvas.__levelUpWeightDrawKey = key;
 }
 
 function schedule() {
@@ -369,7 +374,12 @@ document.addEventListener("click", event => {
 });
 
 const content = document.getElementById("content");
-if (content) new MutationObserver(schedule).observe(content, { childList: true, subtree: true });
+if (content) new MutationObserver(records => {
+    if (records.some(record => [...record.addedNodes].some(node =>
+        node.nodeType === 1 && (node.id === "weight-chart" || node.querySelector?.("#weight-chart"))))) schedule();
+}).observe(content, { childList: true, subtree: true });
+window.addEventListener("levelup:weight-updated", schedule);
+window.addEventListener("levelup:appearance-changed", schedule);
 window.addEventListener("resize", schedule, { passive: true });
 window.addEventListener("pageshow", schedule);
 window.addEventListener("levelup:nutrition-updated", schedule);

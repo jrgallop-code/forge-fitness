@@ -98,6 +98,9 @@ function syncHistory(section, weights) {
     if (!rows.length || !weights.length) return;
 
     const newestFirst = [...weights].reverse();
+    const list = section.querySelector("#weight-history-list");
+    const key = JSON.stringify([weights, today, massUnit()]);
+    if (list?.__levelUpHistoryKey === key && list.__levelUpHistoryFirst === rows[0] && list.__levelUpHistoryLast === rows.at(-1)) return;
     rows.forEach((row, index) => {
         const entry = newestFirst[index];
         if (!entry) return;
@@ -115,16 +118,20 @@ function syncHistory(section, weights) {
         const shownWeight = Number.isFinite(trendWeight) ? displayMass(trendWeight) : null;
         setText(cells[2], Number.isFinite(shownWeight) ? `${shownWeight.toFixed(1)} ${massUnit()}` : "--");
         setText(cells[3], Number.isFinite(trend.weeklyChange) ? formatRate(trend.weeklyChange) : "Not enough recent weigh-ins");
-        cells[3].classList.remove("trend-up", "trend-down", "trend-neutral");
-        cells[3].classList.add("weight-history-trend", directionClass(trend.weeklyChange));
+        const desired = directionClass(trend.weeklyChange);
+        const stale = ["trend-up", "trend-down", "trend-neutral"].filter(name => name !== desired && cells[3].classList.contains(name));
+        if (stale.length) cells[3].classList.remove(...stale);
+        if (!cells[3].classList.contains(desired)) cells[3].classList.add(desired);
+        if (!cells[3].classList.contains("weight-history-trend")) cells[3].classList.add("weight-history-trend");
     });
+    if (list) { list.__levelUpHistoryKey = key; list.__levelUpHistoryFirst = rows[0]; list.__levelUpHistoryLast = rows.at(-1); }
 }
 
 function refresh() {
     queued = false;
     ensureInteractionStyles();
     const section = document.getElementById("weight-progress");
-    if (!section) return;
+    if (!section || section.hidden) return;
     const weights = readWeights();
     syncCopy(section);
     syncTopSummary(weights);
@@ -138,7 +145,9 @@ function schedule() {
 }
 
 const content = document.getElementById("content");
-if (content) new MutationObserver(schedule).observe(content, { childList: true, subtree: true });
+if (content) new MutationObserver(records => {
+    if (records.some(record => [...record.addedNodes].some(node => node.nodeType === 1 && (node.matches("#weight-progress, #weight-history-list, .weight-table-row") || node.querySelector("#weight-history-list, .weight-table-row"))))) schedule();
+}).observe(content, { childList: true, subtree: true });
 window.addEventListener("pageshow", schedule);
 window.addEventListener("levelup:weight-updated", schedule);
 document.addEventListener("click", event => {

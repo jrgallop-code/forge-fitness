@@ -54,8 +54,8 @@ function clearLegacyOverlay(card) {
 function apply() {
     queued = false;
     const card = document.querySelector("#weight-progress .weight-chart-card, .weight-chart-card");
+    if (!card || card.closest("#weight-progress")?.hidden) return;
     clearLegacyOverlay(card);
-    if (!card) return;
 
     const viewportMounted = Boolean(card.querySelector("[data-analytics-viewport-chart='weight'], .analytics-viewport-controls"));
     const windowState = readViewport();
@@ -79,7 +79,7 @@ function apply() {
     const shownChange = Number.isFinite(change) ? displayMass(change) : null;
     const unit = massUnit();
 
-    card.dataset.viewportSummaryAuthority = "true";
+    if (card.dataset.viewportSummaryAuthority !== "true") card.dataset.viewportSummaryAuthority = "true";
     stableText(card.querySelector("[data-weight-chart-average]"), Number.isFinite(shownAverage) ? `${shownAverage.toFixed(1)} ${unit}` : "—");
     stableText(card.querySelector("[data-weight-chart-change]"), Number.isFinite(shownChange)
         ? `${shownChange > 0 ? "+" : shownChange < 0 ? "−" : ""}${Math.abs(shownChange).toFixed(1)} ${unit}`
@@ -99,11 +99,17 @@ function schedule(delay = 0) {
 
 const content = document.getElementById("content");
 if (content) {
-    new MutationObserver(schedule).observe(content, { childList: true, subtree: true, characterData: true });
+    new MutationObserver(records => {
+        if (records.some(record => [...record.addedNodes].some(node => node.nodeType === 1 &&
+            (node.matches?.(".weight-chart-card, [data-analytics-viewport-chart='weight'], .analytics-viewport-controls") ||
+            node.querySelector?.(".weight-chart-card, [data-analytics-viewport-chart='weight'], .analytics-viewport-controls"))))) schedule();
+    }).observe(content, { childList: true, subtree: true });
 }
 
-window.addEventListener("pageshow", schedule);
-window.addEventListener("resize", schedule, { passive: true });
+window.addEventListener("pageshow", () => schedule());
+window.addEventListener("levelup:weight-updated", () => schedule());
+window.addEventListener("levelup:progress-tab-selected", () => schedule());
+window.addEventListener("resize", () => schedule(), { passive: true });
 
 document.addEventListener("click", event => {
     if (event.target.closest?.(".analytics-viewport-controls, .analytics-viewport-scrubber, [data-weight-chart-range], #weight-tab, [data-page='progress']")) {

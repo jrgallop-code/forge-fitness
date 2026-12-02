@@ -226,9 +226,12 @@ function installGraph(card, state) {
     const oldCanvas = card.querySelector("[data-expenditure-chart]");
     const tooltip = card.querySelector("[data-expenditure-tooltip]");
     const shell = oldCanvas?.closest(".expenditure-chart-shell");
-    if (!oldCanvas || !tooltip || !shell || !state.points.length) return;
+    if (!oldCanvas || !tooltip || !shell || !state.points.length || oldCanvas.classList.contains("analytics-viewport-legacy")) return;
 
     const canvas = oldCanvas.dataset.liveDailyExpenditure === "1" ? oldCanvas : oldCanvas.cloneNode(false);
+    const drawKey = JSON.stringify([state.points, state.profileEstimate, state.startDate, state.endDate, document.documentElement.dataset.theme, shell.clientWidth]);
+    if (canvas === oldCanvas && canvas.__levelUpExpenditureDrawKey === drawKey) return;
+    canvas.__levelUpExpenditureDrawKey = drawKey;
     if (canvas !== oldCanvas) {
         canvas.dataset.liveDailyExpenditure = "1";
         oldCanvas.replaceWith(canvas);
@@ -422,6 +425,8 @@ function installGraph(card, state) {
 
 function refresh() {
     queued = false;
+    const panel = document.getElementById("calorie-progress");
+    if (!panel || panel.hidden || !panel.querySelector(".calculated-maintenance-card, .expenditure-trend-card")) return;
     ensureStyles();
     const state = buildState();
     patchCurrentCard(state);
@@ -438,12 +443,17 @@ function schedule() {
 }
 
 const content = document.getElementById("content");
-if (content) new MutationObserver(schedule).observe(content, { childList: true, subtree: true });
+if (content) new MutationObserver(records => {
+    const selector = "#calorie-progress, .calculated-maintenance-card, .expenditure-trend-card";
+    if (records.some(record => [...record.addedNodes].some(node => node.nodeType === 1 &&
+        (node.matches?.(selector) || node.querySelector?.(selector))))) schedule();
+}).observe(content, { childList: true, subtree: true });
+window.addEventListener("levelup:progress-tab-selected", event => { if (event.detail?.name === "nutrition") schedule(); });
 ["pageshow", "levelup:nutrition-updated", "levelup:food-log-updated", "levelup:weight-updated", "levelup:appearance-changed"]
     .forEach(name => window.addEventListener(name, schedule));
 if (!resizeBound) {
     resizeBound = true;
-    window.addEventListener("resize", () => document.querySelector("#calorie-progress .expenditure-trend-card")?.__levelUpLiveDailyExpenditureDraw?.());
+    window.addEventListener("resize", schedule);
 }
 document.addEventListener("click", event => {
     if (event.target.closest?.("[data-tdee-chart-range], #nutrition-progress-tab, [data-page='progress']")) window.setTimeout(schedule, 0);

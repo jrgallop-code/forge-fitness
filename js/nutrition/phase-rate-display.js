@@ -50,6 +50,7 @@ function refresh() {
     setText(document.getElementById("weight-current-phase"), phase ? `${phase.label || "Current Phase"}${targetRate ? ` (${targetRate})` : ""}` : "No active phase");
     setText(document.getElementById("weight-phase-rate-heading"), "Phase Weekly Rate");
     setText(document.getElementById("weight-phase-rate"), display.text);
+    if (window.__levelUpFullAdjustmentAuthority === true) return;
     const phaseCard = document.getElementById("nutrition-current-phase");
     setText(phaseCard?.querySelector(".nutrition-current-phase-head b"), display.statusText);
     const grid = phaseCard?.querySelector(".nutrition-current-phase-grid");
@@ -70,15 +71,21 @@ function scheduleRefresh() {
 }
 
 const content = document.getElementById("content");
-if (content) new MutationObserver(scheduleRefresh).observe(content, { childList: true, subtree: true });
+if (content) new MutationObserver(records => {
+    const selector = "#weight-current-phase, #weight-phase-rate, #nutrition-current-phase";
+    if (records.some(record => [...record.addedNodes].some(node => node.nodeType === 1 &&
+        (node.matches?.(selector) || node.querySelector?.(selector))))) scheduleRefresh();
+}).observe(content, { childList: true, subtree: true });
 window.addEventListener("levelup:nutrition-phase-updated", scheduleRefresh);
 window.addEventListener("levelup:nutrition-updated", scheduleRefresh);
 window.addEventListener("load", scheduleRefresh);
+window.addEventListener("levelup:weight-updated", scheduleRefresh);
+window.addEventListener("levelup:progress-tab-selected", scheduleRefresh);
 document.addEventListener("click", event => {
     if (event.target.closest?.("#save-weight-btn, .remove-weight-entry")) {
         window.setTimeout(scheduleRefresh, 0);
         return;
     }
-    scheduleRefresh();
+    if (event.target.closest?.("#weight-tab, [data-page='progress'], [data-page='energy']")) scheduleRefresh();
 }, true);
 scheduleRefresh();

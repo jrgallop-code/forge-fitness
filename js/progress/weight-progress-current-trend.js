@@ -42,6 +42,8 @@ function detachLiveCardFromPhaseRenderer() {
 }
 
 function refresh() {
+    const panel = document.getElementById("weight-progress");
+    if (!panel || panel.hidden) return;
     const today = localDateKey();
     const weights = readWeights().filter(entry => entry.date <= today);
     const latestEntryDate = weights.at(-1)?.date || null;
@@ -76,8 +78,9 @@ function schedule() {
 }
 
 const content = document.getElementById("content");
-if (content) new MutationObserver(schedule).observe(content, { childList: true, subtree: true, characterData: true });
+if (content) new MutationObserver(records => { if (records.some(record => [...record.addedNodes].some(node => node.nodeType === 1 && (node.matches?.("#weight-progress, #actual-weekly-weight-change, #weight-current-weekly-trend, #weight-phase-rate") || node.querySelector?.("#weight-progress, #actual-weekly-weight-change, #weight-current-weekly-trend, #weight-phase-rate"))))) schedule(); }).observe(content, { childList: true, subtree: true });
 window.addEventListener("pageshow", schedule);
+window.addEventListener("levelup:weight-updated", schedule);
 window.addEventListener("focus", schedule);
 window.addEventListener("levelup:nutrition-updated", schedule);
 window.addEventListener("levelup:nutrition-phase-updated", schedule);

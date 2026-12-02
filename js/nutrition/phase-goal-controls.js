@@ -76,13 +76,13 @@ function refreshNutritionPhaseGoalWeight() {
     }
     const value = readGoalWeight(active);
     const strong = cell.querySelector("strong");
-    if (strong) strong.textContent = Number.isFinite(value) ? `${value.toFixed(1)} lb` : "Not set";
+    if (strong) { const next = Number.isFinite(value) ? `${value.toFixed(1)} lb` : "Not set"; if (strong.textContent !== next) strong.textContent = next; }
 }
 
 function enhanceWeightProgress() {
     const section = document.getElementById("weight-progress");
     const summary = section?.querySelector(".weight-summary");
-    if (!section || !summary) return;
+    if (!section || !summary || section.hidden) return;
 
     if (summary.dataset.phaseSummary !== "1") {
         summary.innerHTML = `
@@ -100,14 +100,15 @@ function enhanceWeightProgress() {
     const metrics = getActivePhaseMetrics(phase, { rolling: true });
     const goalWeight = readGoalWeight(phase);
 
-    setText("latest-weight", Number.isFinite(trendWeight) ? `${trendWeight.toFixed(1)} lb` : "--");
-    setText("weight-current-phase", phase?.label || GOAL_PRESETS[phase?.goalId]?.label || "No active phase");
+    // Live Trend Weight and Current Goal are owned by their dedicated renderers.
+    if (summary.dataset.liveWeightOwned !== "1") {
+        setText("latest-weight", Number.isFinite(trendWeight) ? `${trendWeight.toFixed(1)} lb` : "--");
+        setText("weight-current-phase", phase?.label || GOAL_PRESETS[phase?.goalId]?.label || "No active phase");
+        summary.dataset.liveWeightOwned = "1";
+    }
     setText("weight-goal-weight", Number.isFinite(goalWeight) ? `${goalWeight.toFixed(1)} lb` : "Not set");
 
-    const phaseRate = Number(metrics.actualRateLbPerWeek);
-    setText("weight-phase-rate", Number.isFinite(phaseRate) ? formatRate(phaseRate) : phase ? "Need more data" : "No active phase");
-    const heading = document.getElementById("weight-phase-rate-heading");
-    if (heading) heading.textContent = metrics.trend?.status === "preliminary" ? "Preliminary Phase Rate" : "Phase Weekly Rate";
+    // Weekly trend display is owned by weight-progress-current-trend.js.
 }
 
 function bindListeners() {
@@ -397,7 +398,7 @@ function positive(value) { const number = Math.round(Number(value)); return Numb
 function sameNumber(a, b) { if (a == null && b == null) return true; return Number.isFinite(Number(a)) && Number.isFinite(Number(b)) && Math.abs(Number(a) - Number(b)) < 0.05; }
 function formatRate(value) { const number = Number(value); if (!Number.isFinite(number)) return "--"; if (Math.abs(number) < 0.005) return "Maintain"; return `${number > 0 ? "+" : "−"}${Math.abs(number).toFixed(2).replace(/0$/, "")} lb/week`; }
 function formatDate(value) { const date = new Date(`${value}T12:00:00`); return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }); }
-function setText(id, value) { const node = document.getElementById(id); if (node) node.textContent = value; }
+function setText(id, value) { const node = document.getElementById(id); if (node && node.textContent !== value) node.textContent = value; }
 
 function ensureStyles() {
     if (document.getElementById("phase-goal-controls-style")) return;

@@ -53,13 +53,6 @@ function savedTargetState() {
 
 function mutationsTouchTargetSurface(mutations) {
     for (const mutation of mutations) {
-        const target = mutation.target?.nodeType === Node.ELEMENT_NODE
-            ? mutation.target
-            : mutation.target?.parentElement;
-        if (target?.closest?.("#nutrition-current-phase, #weight-progress, [data-phase-calorie-suggestion], #weight-calorie-suggestion-card")) {
-            return true;
-        }
-
         for (const node of mutation.addedNodes || []) {
             if (node.nodeType !== Node.ELEMENT_NODE) continue;
             if (node.matches?.("#nutrition-current-phase, #weight-progress, [data-phase-calorie-suggestion], #weight-calorie-suggestion-card")
@@ -131,7 +124,7 @@ function syncSavedTarget() {
         const phaseCard = document.getElementById("nutrition-current-phase");
         if (phaseCard) {
             const suggestion = phaseCard.querySelector("[data-phase-calorie-suggestion]");
-            if (suggestion) {
+            if (suggestion && window.__levelUpFullAdjustmentAuthority !== true) {
                 setText(suggestion.querySelector("span"), "Current Calorie Target");
                 setText(suggestion.querySelector("strong"), display);
                 const note = suggestion.querySelector("small");
@@ -142,7 +135,7 @@ function syncSavedTarget() {
 
             phaseCard.querySelectorAll(".nutrition-current-phase-grid > div").forEach(cell => {
                 const label = cell.querySelector("span")?.textContent?.trim() || "";
-                if (!/current calories|calorie target|daily target/i.test(label)) return;
+                if (cell.matches("[data-phase-calorie-suggestion]") || !/current calories|calorie target|daily target/i.test(label)) return;
                 setText(cell.querySelector("span"), "Current Calorie Target");
                 setText(cell.querySelector("strong"), display);
             });
@@ -151,7 +144,7 @@ function syncSavedTarget() {
         // Future-weight testing intentionally owns the Weight Progress calorie value
         // so the user can preview the simulated recommendation. Otherwise the saved
         // target is authoritative and is written before the browser paints.
-        if (!futureTestActive) {
+        if (!futureTestActive && window.__levelUpFullAdjustmentAuthority !== true) {
             setText(document.getElementById("weight-calorie-suggestion"), display);
             const secondary = document.getElementById("weight-calorie-suggestion-total");
             if (secondary && !secondary.textContent?.trim()) {

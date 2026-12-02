@@ -21,7 +21,11 @@ function install() {
     }
     ensureStyles();
     schedule();
-    new MutationObserver(schedule).observe(document.documentElement, {
+    const selector = "#unified-goals-calories-card, #nutrition-current-phase, [data-weekly-calorie-modal], #unified-calculated-maintenance";
+    new MutationObserver(records => {
+        if (records.some(record => record.type === "attributes" || [...record.addedNodes].some(node =>
+            node.nodeType === 1 && (node.matches?.(selector) || node.querySelector?.(selector))))) schedule();
+    }).observe(document.documentElement, {
         childList: true,
         subtree: true,
         attributes: true,
@@ -43,6 +47,8 @@ function schedule() {
     queued = true;
     requestAnimationFrame(() => {
         queued = false;
+        const hasSurface = document.querySelector("#unified-goals-calories-card, #nutrition-current-phase, [data-weekly-calorie-modal], #unified-calculated-maintenance");
+        if (!hasSurface && document.documentElement.dataset.weeklyCalorieReviewReady !== "true") return;
         const signals = getAuthoritySignals();
         patchNutritionPhase(signals);
         patchWeeklyReviewModal(signals);
@@ -118,7 +124,8 @@ function patchNutritionPhase(signals) {
     const help = document.querySelector("#unified-goals-calories-card .unified-help");
     setText(help, "Current Expenditure is Level Up's one live TDEE estimate. The Weekly Plan Baseline is the expenditure value locked in at the last accepted review and used to hold your calorie target steady between reviews.");
     const choiceNote = document.querySelector("#unified-goals-calories-card .unified-maintenance-choice-note");
-    if (choiceNote) choiceNote.innerHTML = "<strong>One TDEE, two jobs</strong> Current Expenditure updates from intake + Trend Weight. Your calorie target stays on the Weekly Plan Baseline until the next accepted weekly review.";
+    const choiceMarkup = "<strong>One TDEE, two jobs</strong> Current Expenditure updates from intake + Trend Weight. Your calorie target stays on the Weekly Plan Baseline until the next accepted weekly review.";
+    if (choiceNote && choiceNote.innerHTML !== choiceMarkup) choiceNote.innerHTML = choiceMarkup;
 
     const modeHelp = document.getElementById("unified-maintenance-mode-help");
     if (modeHelp) {
@@ -151,8 +158,9 @@ function patchCurrentPhaseGrid(signals) {
         const labelNode = cell.querySelector("span");
         const label = labelNode?.textContent?.trim() || "";
         const value = cell.querySelector("strong");
-        if (!value) return;
+        if (!value || cell.matches("[data-phase-calorie-suggestion]")) return;
         if (/current weekly trend|actual since start|phase weekly rate|weight trend/i.test(label)) {
+            if (window.__levelUpFullAdjustmentAuthority === true) return;
             setText(labelNode, "Current Weight Trend");
             setText(value, formatRate(weightRate));
             return;
@@ -181,11 +189,12 @@ function ensureAuthorityStrip(signals) {
         if (grid) grid.insertAdjacentElement("afterend", strip);
         else phaseCard.appendChild(strip);
     }
-    strip.innerHTML = `
+    const markup = `
         <div><span>Current Weight Trend</span><strong>${formatRate(signals.weightRate)}</strong><small>Same Trend Weight rate as Progress</small></div>
         <div><span>Current Expenditure</span><strong>${formatCalories(signals.expenditure)}</strong><small>Live TDEE · same as Progress</small></div>
         <div><span>Weekly Plan Baseline</span><strong>${formatCalories(signals.planBaseline)}</strong><small>Held from last accepted review</small></div>
         <div><span>Current Calorie Target</span><strong>${formatCalories(signals.targetCalories)}</strong><small>Changes only after review</small></div>`;
+    if (strip.__authorityMarkup !== markup) { strip.innerHTML = markup; strip.__authorityMarkup = markup; }
 }
 
 function handleInitialPlanCalculatedTdee(event) {

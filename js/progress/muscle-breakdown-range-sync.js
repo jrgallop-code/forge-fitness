@@ -164,15 +164,18 @@ function renderRow(muscle, sets, maximum) {
 
 function syncBreakdownToSelectedRange() {
     const breakdown = document.querySelector(".seven-day-volume-breakdown");
-    if (!breakdown) return;
+    if (!breakdown || breakdown.closest("[hidden]")) return;
 
     const { window, volume } = calculateSelectedVolume();
     const entries = [...volume.entries()]
         .filter(([, sets]) => sets > 0)
         .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 
+    const signature = JSON.stringify([window.option.label, entries]);
+    if (breakdown.__rangeBreakdownSignature === signature) return;
+    breakdown.__rangeBreakdownSignature = signature;
     const headingMeta = breakdown.querySelector(".seven-day-volume-breakdown-heading span");
-    if (headingMeta) {
+    if (headingMeta && headingMeta.textContent !== `${window.option.label} · Primary 1.0 · Secondary 0.5`) {
         headingMeta.textContent = `${window.option.label} · Primary 1.0 · Secondary 0.5`;
     }
 

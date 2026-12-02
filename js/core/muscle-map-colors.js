@@ -217,15 +217,23 @@ function percentFromRecoveryNode(node) {
     return 100;
 }
 
+function setStableStyle(node, property, value, priority = "") {
+    const key = `${value}|${priority}`;
+    const memo = node.__muscleStyleValues || (node.__muscleStyleValues = {});
+    if (memo[property] === key) return;
+    node.style.setProperty(property, value, priority);
+    memo[property] = key;
+}
+
 function syncRenderedMaps() {
     const settings = getMuscleMapColors();
 
     document.querySelectorAll("[data-recovery-muscle]").forEach(node => {
-        node.style.setProperty("--recovery-fill", recoveryColor(percentFromRecoveryNode(node), settings.recovery), "important");
+        setStableStyle(node, "--recovery-fill", recoveryColor(percentFromRecoveryNode(node), settings.recovery), "important");
     });
 
     document.querySelectorAll(".dashboard-muscle-card.is-recovery .dashboard-muscle-region").forEach(node => {
-        node.style.setProperty("--dashboard-muscle-fill", settings.recovery, "important");
+        setStableStyle(node, "--dashboard-muscle-fill", settings.recovery, "important");
     });
 
     const layers = [
@@ -234,17 +242,19 @@ function syncRenderedMaps() {
         ['.dashboard-muscle-card.is-volume .dashboard-muscle-region', '--dashboard-muscle-opacity']
     ];
     layers.forEach(([selector, property]) => document.querySelectorAll(selector).forEach(node => {
+        if (node.closest?.("[data-muscle-strength-panel]")) return;
         const intensity = Number.parseFloat(node.style.getPropertyValue(property)) || 0;
         const recordedSets = node.dataset?.completedSets ?? node.dataset?.plannedSets;
-        node.style.setProperty('fill', recordedSets !== undefined ? getSetBandColor(recordedSets) : getSetDistributionColor(intensity), 'important');
-        node.style.setProperty('fill-opacity', intensity > 0 ? '1' : '0', 'important');
-        node.style.setProperty('stroke-opacity', intensity > 0 ? '1' : '0', 'important');
+        setStableStyle(node, 'fill', recordedSets !== undefined ? getSetBandColor(recordedSets) : getSetDistributionColor(intensity), 'important');
+        setStableStyle(node, 'fill-opacity', intensity > 0 ? '1' : '0', 'important');
+        setStableStyle(node, 'stroke-opacity', intensity > 0 ? '1' : '0', 'important');
     }));
     document.querySelectorAll('.volume-cell').forEach(cell => {
         const sets = Number.parseFloat(cell.textContent || '0') || 0;
         const color = getSetBandColor(sets);
-        cell.style.setProperty('background', rgba(color, sets > 0 ? .3 : .045), 'important');
-        cell.style.setProperty('border-color', rgba(color, .55), 'important');
+        // Heatmap appearance module owns the background in Progress; avoid competing writes.
+        if (!cell.closest?.('#weekly-muscle-volume')) setStableStyle(cell, 'background', rgba(color, sets > 0 ? .3 : .045), 'important');
+        setStableStyle(cell, 'border-color', rgba(color, .55), 'important');
     });
 
     document.querySelectorAll(".recovery-map-note").forEach(note => {
@@ -462,7 +472,11 @@ function ensureStyles() {
 
 if (typeof document !== "undefined") {
     applyMuscleMapColors({ announce: false });
-    observer = new MutationObserver(queueRenderedSync);
+    const selector = "[data-recovery-muscle], .dashboard-muscle-region, [data-seven-day-muscle], [data-plan-target-muscle], .volume-cell, .recovery-map-note, .seven-day-volume-note";
+    observer = new MutationObserver(records => {
+        if (records.some(record => [...record.addedNodes].some(node => node.nodeType === 1 &&
+            (node.matches?.(selector) || node.querySelector?.(selector))))) queueRenderedSync();
+    });
     observer.observe(document.documentElement, { childList: true, subtree: true });
     window.addEventListener("levelup:appearance-change", () => applyMuscleMapColors({ announce: false }));
     window.addEventListener("pageshow", () => applyMuscleMapColors({ announce: false }));

@@ -23,6 +23,7 @@ const RANGE_OPTIONS = {
 };
 
 let renderTimer = null;
+let cachedRangeModel = null;
 
 function readRange() {
     const saved = String(localStorage.getItem(RANGE_STORAGE_KEY) || "3m").toLowerCase();
@@ -149,21 +150,26 @@ function renderMuscleRangeAnalytics() {
     const frequencyContainer = document.getElementById("muscle-frequency");
     const overallContainer = document.getElementById("overall-weekly-sets");
 
-    if (!weeklyContainer || !trendsContainer || !overallContainer) return;
+    if (!weeklyContainer || !trendsContainer || !overallContainer || weeklyContainer.closest("[hidden]")) return;
 
     const range = readRange();
-    const allSessions = readSessions();
-    const window = getRangeWindow(range, allSessions);
-    const sessions = filterSessionsToWindow(allSessions, window);
-    const weeks = buildWeeks(window);
-    const muscleData = buildMuscleData(sessions, weeks);
-    const weekEquivalent = selectedWeekEquivalent(window);
-    const selectedSummary = buildSelectedSummary(muscleData, weekEquivalent);
-    const periodTotal = [...selectedSummary.values()].reduce((sum, item) => sum + item.total, 0);
-    const periodAverage = periodTotal / weekEquivalent;
-    const baseline = buildRecentBaseline(allSessions);
-    const plan = getPreferredPlan(allSessions);
-    const planned = plan ? getWeeklyPlanVolume(plan) : new Map();
+    const key = JSON.stringify([range, localDateValue(), ...[SESSION_STORAGE_KEY, PLAN_STORAGE_KEY, SCHEDULE_STORAGE_KEY].map(k=>localStorage.getItem(k))]);
+    if (cachedRangeModel?.key !== key) {
+        const allSessions = readSessions();
+        const window = getRangeWindow(range, allSessions);
+        const sessions = filterSessionsToWindow(allSessions, window);
+        const weeks = buildWeeks(window);
+        const muscleData = buildMuscleData(sessions, weeks);
+        const weekEquivalent = selectedWeekEquivalent(window);
+        const selectedSummary = buildSelectedSummary(muscleData, weekEquivalent);
+        const periodTotal = [...selectedSummary.values()].reduce((sum, item) => sum + item.total, 0);
+        const periodAverage = periodTotal / weekEquivalent;
+        const baseline = buildRecentBaseline(allSessions);
+        const plan = getPreferredPlan(allSessions);
+        const planned = plan ? getWeeklyPlanVolume(plan) : new Map();
+        cachedRangeModel = {key, window, sessions, weeks, muscleData, weekEquivalent, selectedSummary, periodTotal, periodAverage, baseline, plan, planned};
+    }
+    const {window, sessions, weeks, muscleData, weekEquivalent, selectedSummary, periodTotal, periodAverage, baseline, plan, planned} = cachedRangeModel;
 
     renderWeeklyHeatmap(weeklyContainer, muscleData, weeks, window);
     renderSelectedVolumeTrends(

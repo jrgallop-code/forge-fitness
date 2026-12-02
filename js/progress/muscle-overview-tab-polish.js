@@ -8,6 +8,7 @@ const ICONS = {
             <rect x="17" y="4" width="4" height="16" rx="1.2" fill="currentColor"></rect>
         </svg>
     `,
+    strength: `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m3 17 6-6 4 4 8-9m-6 0h6v6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
     recovery: `
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <path d="M20 7v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path>
@@ -73,6 +74,7 @@ function polishMuscleOverviewTabs() {
 
     polishButton(toggle.querySelector('[data-muscle-overview-mode="volume"]'), "volume", "Volume");
     polishButton(toggle.querySelector('[data-muscle-overview-mode="recovery"]'), "recovery", "Recovery");
+    polishButton(toggle.querySelector('[data-muscle-overview-mode="strength"]'), "strength", "Strength");
 }
 
 function queuePolish() {
@@ -86,7 +88,10 @@ function queuePolish() {
 
 const content = document.getElementById("content");
 if (content) {
-    new MutationObserver(queuePolish).observe(content, { childList: true, subtree: true });
+    new MutationObserver(records => {
+        const selector=".muscle-overview-toggle, [data-muscle-overview-mode]";
+        if(records.some(r=>[...r.addedNodes].some(n=>n.nodeType===1&&(n.matches?.(selector)||n.querySelector?.(selector)))))queuePolish();
+    }).observe(content, { childList: true, subtree: true });
 }
 
 document.addEventListener("click", event => {

@@ -175,19 +175,16 @@ function schedule() {
     requestAnimationFrame(() => {
         queued = false;
         refresh();
-        window.setTimeout(refresh, 80);
-        window.setTimeout(refresh, 220);
+
     });
 }
 
 const content = document.getElementById("content");
 if (content) {
     new MutationObserver(mutations => {
-        const relevant = mutations.some(mutation =>
-            mutation.type === "childList" ||
-            mutation.type === "characterData"
-        );
-        if (relevant) schedule();
+        const selector = "#weight-phase-rate, #weight-calorie-suggestion, #weight-progress";
+        if (mutations.some(mutation => [...mutation.addedNodes].some(node => node.nodeType === 1 &&
+            (node.matches?.(selector) || node.querySelector?.(selector))))) schedule();
     }).observe(content, {
         childList: true,
         subtree: true,
