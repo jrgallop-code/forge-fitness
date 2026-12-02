@@ -14,7 +14,11 @@ function install() {
     ensureStyles();
     schedule();
 
-    new MutationObserver(schedule).observe(document.documentElement, {
+    const selector = "#calorie-progress, [data-calorie-expenditure-comparison-card]";
+    new MutationObserver(records => {
+        if (records.some(record => [...record.addedNodes].some(node => node.nodeType === 1 &&
+            (node.matches?.(selector) || node.querySelector?.(selector))))) schedule();
+    }).observe(document.documentElement, {
         childList: true,
         subtree: true
     });
@@ -28,7 +32,7 @@ function install() {
     window.addEventListener("storage", event => {
         if ([FOOD_LOG_KEY, FOOD_COMPLETE_KEY, TDEE_RANGE_KEY].includes(event.key)) schedule();
     });
-    window.addEventListener("levelup:tdee-range-changed", schedule);
+    ["levelup:tdee-range-changed", "levelup:food-log-updated", "levelup:weight-updated", "levelup:nutrition-updated", "levelup:progress-tab-selected"].forEach(name => window.addEventListener(name, schedule));
 }
 
 function ensureStyles() {
@@ -152,7 +156,7 @@ function ensureSummary(card) {
 
 function renderSummary() {
     const card = document.querySelector("#calorie-progress [data-calorie-expenditure-comparison-card]");
-    if (!card) return;
+    if (!card || card.closest("[hidden]")) return;
 
     const state = buildState();
     const summary = ensureSummary(card);
@@ -164,7 +168,7 @@ function renderSummary() {
     if (!Number.isFinite(state.balance)) {
         summary.dataset.state = "learning";
         setText(label, "Energy balance");
-        value.innerHTML = `— <span>kcal/day</span>`;
+        if (value.__balanceMarkup !== "— <span>kcal/day</span>") { value.innerHTML = `— <span>kcal/day</span>`; value.__balanceMarkup = "— <span>kcal/day</span>"; }
         setText(period, formatPeriod(state.windowStart, state.windowEnd));
         setText(detail, "Not enough matched calorie and expenditure days yet.");
         return;
@@ -177,7 +181,8 @@ function renderSummary() {
     setText(label, isDeficit ? "Deficit" : isSurplus ? "Surplus" : "Maintenance");
 
     const sign = rounded < 0 ? "−" : rounded > 0 ? "+" : "";
-    value.innerHTML = `${sign}${formatNumber(Math.abs(rounded))} <span>kcal/day</span>`;
+    const markup = `${sign}${formatNumber(Math.abs(rounded))} <span>kcal/day</span>`;
+    if (value.__balanceMarkup !== markup) { value.innerHTML = markup; value.__balanceMarkup = markup; }
     setText(period, formatPeriod(state.windowStart, state.windowEnd));
     setText(detail, `${state.matched.length} logged ${state.matched.length === 1 ? "day" : "days"} · Avg calories ${formatNumber(state.averageIntake)} · Avg expenditure ${formatNumber(state.averageExpenditure)}`);
 }
