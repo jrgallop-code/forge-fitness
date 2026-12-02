@@ -1,3 +1,4 @@
+import { isSimulatedLocked } from "../core/membership-simulator.js";
 import { getCalculatedMaintenanceEstimate, getCalculatedMaintenanceHistory } from "../nutrition/calculated-maintenance.js?v=dashboard-insights-preview-fixes-1";
 import { calculateTdee } from "../nutrition/tdee-calculator.js?v=nutrition-phase-1";
 import { getNutritionProfile } from "../nutrition/nutrition-storage.js?v=nutrition-phase-1";
@@ -134,6 +135,7 @@ function animateLine(path) {
 
 function refreshComparisonPreview() {
     queued = false;
+    if ((typeof isSimulatedLocked === "function" && isSimulatedLocked())) return;
     const screen = document.getElementById("dashboard-insights-analytics-screen");
     if (!screen) return;
     const card = screen.querySelector('[data-dashboard-open-progress="comparison"]');

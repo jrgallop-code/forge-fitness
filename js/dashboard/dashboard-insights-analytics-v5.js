@@ -1,3 +1,4 @@
+import { isSimulatedLocked, openProPreview } from "../core/membership-simulator.js";
 import { energyDateKey, getEnergyBalanceState, shiftEnergyDateKey } from "../nutrition/energy-balance-state.js?v=energy-summary-1";
 import { isNutritionEnabled } from "../core/app-feature-preferences.js?v=nutrition-dashboard-visibility-1";
 import { getGoalTimelineViewModel, goalTimelinePreviewMarkup } from "./dashboard-goal-timeline.js?v=goal-timeline-2";
@@ -243,8 +244,13 @@ function hydrateSleepPreview(root) {
     window.addEventListener("levelup:apple-health-refreshed",sync);
     root.__sleepUnsubscribe=()=>window.removeEventListener("levelup:apple-health-refreshed",sync);
 }
+function lockedEnergyCards() {
+ const lock='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>';
+ return [["expenditure","Expenditure"],["comparison","Calories vs Expenditure"]].map(([kind,title])=>'<button type="button" class="dashboard-preview-card" data-dashboard-open-progress="'+kind+'" data-sim-energy-lock="true" style="position:relative;overflow:hidden"><h3>'+title+'</h3><span class="sub">Last 7 Days</span><div aria-hidden="true" style="filter:blur(5px);opacity:.45;pointer-events:none"><svg viewBox="0 0 180 70" style="width:100%;height:75px" fill="none"><path d="M5 50 L35 33 L65 41 L95 23 L125 38 L175 16" stroke="var(--accent,currentColor)" stroke-width="4"/><path d="M5 62 H175" stroke="currentColor" opacity=".3"/></svg></div><span style="display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid color-mix(in srgb,currentColor 18%,transparent);border-radius:12px;padding:10px 5px;background:color-mix(in srgb,var(--card-bg,Canvas) 80%,transparent);color:var(--accent,currentColor);font-size:12px;font-weight:700">'+lock+' Unlock Pro</span></button>').join("");
+}
 function screenMarkup() {
-    const energy = sevenDayEnergy();
+    const locked = (typeof isSimulatedLocked === "function" && isSimulatedLocked());
+    const energy = locked ? {points:[],balance:null,averageExpenditure:null} : sevenDayEnergy();
     const goal = getGoalTimelineViewModel();
     const balance = energy.balance;
     const balanceValue = Number.isFinite(balance)
@@ -254,7 +260,7 @@ function screenMarkup() {
         ? `kcal/day ${balance > 0 ? "surplus" : balance < 0 ? "deficit" : "balanced"}`
         : "energy balance";
 
-    return `<header class="dashboard-preview-header"><button class="dashboard-preview-back" type="button" data-dashboard-insights-close aria-label="Back">‹</button><div><small>Dashboard</small><h2>Insights &amp; Analytics</h2></div></header><main class="dashboard-preview-body"><h3 class="dashboard-preview-section-title">All</h3><div class="dashboard-preview-grid"><button type="button" class="dashboard-preview-card" data-dashboard-open-progress="expenditure"><h3>Expenditure</h3><span class="sub">Last 7 Days</span>${expenditureSvg(energy)}<div class="value"><strong>${Number.isFinite(energy.averageExpenditure) ? formatNumber(energy.averageExpenditure) : "--"}</strong><span>kcal/day avg</span></div><span class="dashboard-preview-chevron">›</span></button><button type="button" class="dashboard-preview-card" data-dashboard-open-progress="comparison"><h3>Calories vs Expenditure</h3><span class="sub">Last 7 Days</span>${comparisonSvg(energy)}<div class="value"><strong>${balanceValue}</strong><span>${balanceLabel}</span></div><span class="dashboard-preview-chevron">›</span></button>${goalTimelinePreviewMarkup(goal)}${stepsPreviewCardMarkup()}${sleepPreviewCardMarkup()}</div><p class="dashboard-preview-hint">Tap a card to open more detail.</p></main>`;
+    return `<header class="dashboard-preview-header"><button class="dashboard-preview-back" type="button" data-dashboard-insights-close aria-label="Back">‹</button><div><small>Dashboard</small><h2>Insights &amp; Analytics</h2></div></header><main class="dashboard-preview-body"><h3 class="dashboard-preview-section-title">All</h3><div class="dashboard-preview-grid">${locked ? lockedEnergyCards() : `<button type="button" class="dashboard-preview-card" data-dashboard-open-progress="expenditure"><h3>Expenditure</h3><span class="sub">Last 7 Days</span>${expenditureSvg(energy)}<div class="value"><strong>${Number.isFinite(energy.averageExpenditure) ? formatNumber(energy.averageExpenditure) : "--"}</strong><span>kcal/day avg</span></div><span class="dashboard-preview-chevron">›</span></button><button type="button" class="dashboard-preview-card" data-dashboard-open-progress="comparison"><h3>Calories vs Expenditure</h3><span class="sub">Last 7 Days</span>${comparisonSvg(energy)}<div class="value"><strong>${balanceValue}</strong><span>${balanceLabel}</span></div><span class="dashboard-preview-chevron">›</span></button>`}${goalTimelinePreviewMarkup(goal)}${stepsPreviewCardMarkup()}${sleepPreviewCardMarkup()}</div><p class="dashboard-preview-hint">Tap a card to open more detail.</p></main>`;
 }
 
 function cleanupOldDashboardActions() {
@@ -388,6 +394,7 @@ export function closeDashboardInsights() {
 }
 
 function openProgressGraph(kind) {
+    if ((typeof isSimulatedLocked === "function" && isSimulatedLocked())) { openProPreview("Calculated expenditure"); return; }
     if (!isNutritionEnabled()) {
         closeDashboardInsights();
         return;
