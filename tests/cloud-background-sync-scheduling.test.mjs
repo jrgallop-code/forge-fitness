@@ -42,3 +42,21 @@ test("remote versions are adopted only if backup contents match", () => {
     assert.match(source, /remoteFingerprint === fingerprint/);
     assert.match(source, /verifyBackupSnapshot\(saved\.backup\)/);
 });
+
+test("persistent writes trigger backup only after successful changed values", () => {
+    assert.match(source, /Storage.prototype/);
+    assert.match(source, /originalSet.apply\(this, arguments\)/);
+    assert.match(source, /before !== this.getItem\(key\)/);
+    assert.match(source, /originalRemove.apply\(this, arguments\)/);
+    assert.match(source, /NON_TRIGGER_KEYS = new Set\(\[SESSION_KEY, ACCOUNT_KEY, LAST_SYNC_KEY, AUTO_STATE_KEY/);
+});
+
+test("manual success resumes blocked automatic sync", () => {
+    assert.match(source, /"levelup:cloud-sync-complete", \(\) => \{\s*authBlocked = false;/);
+    assert.match(source, /latestSync\?\.completedAt !== completedSync\?\.completedAt/);
+});
+
+test("activity endpoint does not disable backup authentication", () => {
+    const activity = source.slice(source.indexOf("async function recordActivity()"), source.indexOf("async function runAutomaticBackup()"));
+    assert.doesNotMatch(activity, /markAuthenticationRequired\(/);
+});
