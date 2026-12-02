@@ -1,4 +1,4 @@
-import { installProgressExercisePicker } from "./exercise-progress-v2.js";
+import { installProgressExercisePicker } from "./exercise-progress-v2.js?v=weight-reps-progress-1";
 import { measureProgress, perfStart, perfEnd } from "./progress-diagnostics.js";
 import { collectMuscleStrength, muscleStrengthRange } from "./muscle-strength-model.js?v=muscle-strength-3";
 import { drawStrengthIndexChart } from "./strength-index-chart-renderer.js?v=analytics-summary-polish-1";
