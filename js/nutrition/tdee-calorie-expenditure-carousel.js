@@ -326,7 +326,8 @@ function ensureComparisonCard(graphCard) {
 
 function renderComparisonChart(card, state) {
     const range = card.querySelector("[data-energy-balance-range-label]");
-    if (range) range.textContent = `ENERGY BALANCE · ${TDEE_RANGES[state.range].label}`;
+    const rangeText = `ENERGY BALANCE · ${TDEE_RANGES[state.range].label}`;
+    if (range && range.textContent !== rangeText) range.textContent = rangeText;
     const canvas = card.querySelector("[data-calorie-expenditure-chart]");
     const tooltip = card.querySelector("[data-calorie-expenditure-tooltip]");
     const shell = canvas?.closest(".calorie-expenditure-shell");
@@ -498,10 +499,14 @@ function refresh() {
     queued = false;
     ensureStyles();
     const graphCard = document.querySelector("#calorie-progress .expenditure-trend-card");
-    if (!graphCard) return;
+    if (!graphCard || graphCard.closest("[hidden]")) return;
     const card = ensureComparisonCard(graphCard);
     if (!card) return;
-    renderComparisonChart(card, buildComparisonState());
+    const state = buildComparisonState();
+    const key = JSON.stringify([state, card.clientWidth, document.documentElement.dataset.theme]);
+    if (card.__comparisonRenderKey === key) return;
+    renderComparisonChart(card, state);
+    card.__comparisonRenderKey = key;
 }
 
 function schedule() {
@@ -511,13 +516,17 @@ function schedule() {
 }
 
 const content = document.getElementById("content");
-if (content) new MutationObserver(schedule).observe(content, { childList: true, subtree: true });
+if (content) new MutationObserver(records => {
+    const selector = "#calorie-progress, .expenditure-trend-card";
+    if (records.some(record => [...record.addedNodes].some(node => node.nodeType === 1 &&
+        (node.matches?.(selector) || node.querySelector?.(selector))))) schedule();
+}).observe(content, { childList: true, subtree: true });
 ["pageshow", "levelup:nutrition-updated", "levelup:food-log-updated", "levelup:weight-updated", "levelup:appearance-changed", "levelup:tdee-range-changed"]
     .forEach(name => window.addEventListener(name, schedule));
 
 if (!resizeBound) {
     resizeBound = true;
-    window.addEventListener("resize", () => document.querySelector("#calorie-progress [data-calorie-expenditure-comparison-card]")?.__levelUpCaloriesExpenditureDraw?.());
+    window.addEventListener("resize", schedule);
 }
 
 document.addEventListener("click", event => {
