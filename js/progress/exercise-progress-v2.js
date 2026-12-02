@@ -101,6 +101,9 @@ function renderVisibleExerciseProgress() {
     const history = document.getElementById("exercise-history-body");
     if (!host || !select || !history) return;
     installProgressExercisePicker(select);
+    const title = document.getElementById("exercise-progress-title");
+    const titleText = select.value ? (getExerciseById(select.value)?.name || select.value) : "Exercise Progress";
+    if (title && title.textContent !== titleText) title.textContent = titleText;
     const hold = isStaticHold(select.value);
     document.querySelectorAll('[data-exercise-metric]').forEach(button => {
         const metric = button.dataset.exerciseMetric;
