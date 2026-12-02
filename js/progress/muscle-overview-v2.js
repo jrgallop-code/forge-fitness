@@ -1,4 +1,4 @@
-import { isSimulatedLocked, renderLockedFeature, openProPreview } from "../core/membership-simulator.js";
+import { isSimulatedLocked, renderLockedFeature, openProPreview, applyGlassLock } from "../core/membership-simulator.js";
 import { installProgressExercisePicker } from "./exercise-progress-v2.js?v=weight-reps-progress-1";
 import { measureProgress, perfStart, perfEnd } from "./progress-diagnostics.js";
 import { collectMuscleStrength, muscleStrengthRange } from "./muscle-strength-model.js?v=muscle-strength-3";
@@ -256,6 +256,7 @@ function renderSevenDayVolumeMeasured() {
         node.style.setProperty("fill-opacity", sets > 0 ? "1" : "0", "important");
         node.style.setProperty("stroke-opacity", sets > 0 ? "1" : "0", "important");
     });
+    if (isSimulatedLocked()) applyGlassLock(root,"Sets per week");
     root.__sevenDayVolumeKey = key;
 }
 
@@ -357,7 +358,17 @@ function setMode(nav, trainingView, recoveryView, volumeContent, mode) {
         renderSevenDayVolume();
     }
     else if(nextMode==="recovery") {
-        refreshRecoveryEnhancers();
+        if (isSimulatedLocked()) {
+            // Keep the original recovery renderers intact; overlay a static anatomical preview without exposing controls.
+            if (!recoveryView.querySelector(":scope > [data-sim-recovery-overlay]")) {
+                const overlay=document.createElement("section");overlay.dataset.simRecoveryOverlay="true";
+                overlay.innerHTML=renderLockedFeature("Muscle recovery");
+                const preview=overlay.querySelector(".sim-glass-preview");preview.innerHTML=`<div class="seven-day-volume-bodies">${anatomyMarkup("front")}${anatomyMarkup("back")}</div>`;
+                overlay.querySelector("[data-sim-preview]").onclick=()=>openProPreview("Muscle recovery");
+                for(const child of recoveryView.children){child.hidden=true;child.inert=true;}
+                recoveryView.append(overlay);
+            }
+        } else refreshRecoveryEnhancers();
     }
 }
 

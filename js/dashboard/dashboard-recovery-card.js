@@ -1,3 +1,4 @@
+import { isSimulatedLocked } from "../core/membership-simulator.js";
 import {
     getRecoveryStates,
     getReadyRecoveryCount
@@ -233,20 +234,20 @@ function formatVolumeStatus(volume) {
 function renderCard({ mode, values, eyebrow, title, status }) {
     const recovery = mode === "recovery";
     return `
-        <button class="dashboard-muscle-card is-${mode}" type="button" data-dashboard-open-muscle-mode="${mode}" aria-label="Open ${recovery ? "Muscle Recovery" : "7-Day Muscle Volume"}">
+        <button class="dashboard-muscle-card is-${mode}${isSimulatedLocked() ? " sim-locked-dashboard" : ""}" type="button" data-dashboard-open-muscle-mode="${mode}" aria-label="Open ${recovery ? "Muscle Recovery" : "7-Day Muscle Volume"}">
             <span class="dashboard-muscle-copy">
                 <span class="eyebrow">${eyebrow}</span>
                 <strong>${title}</strong>
-                <span class="dashboard-muscle-status">${status}</span>
+                <span class="dashboard-muscle-status">${isSimulatedLocked() ? "Pro feature" : status}</span>
             </span>
             <span class="dashboard-muscle-visual" aria-hidden="true">
-                <span class="dashboard-muscle-figure-stage">
+                <span class="dashboard-muscle-figure-stage" ${isSimulatedLocked() ? 'style="filter:blur(5px);opacity:.55"' : ""}>
                     ${renderFigure("front", values, mode)}
                     ${renderFigure("back", values, mode)}
                 </span>
                 <span class="dashboard-muscle-facing-label">FRONT ↔ BACK</span>
             </span>
-            <span class="dashboard-muscle-link">Open <b aria-hidden="true">›</b></span>
+            <span class="dashboard-muscle-link">${isSimulatedLocked() ? "Unlock Pro" : "Open"} <b aria-hidden="true">›</b></span>
         </button>
     `;
 }
