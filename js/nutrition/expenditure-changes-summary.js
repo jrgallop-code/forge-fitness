@@ -105,7 +105,7 @@ function formatChange(value) {
 }
 
 export function ensureExpenditureChangesSummary(section = document.getElementById("calorie-progress")) {
-    if (!section) return;
+    if (!section || section.hidden) return;
     const anchor = section.querySelector("[data-tdee-expenditure-swipe-card]") || section.querySelector(".expenditure-trend-card");
     if (!anchor) return;
     ensureStyles();
@@ -136,7 +136,7 @@ export function ensureExpenditureChangesSummary(section = document.getElementByI
     }).join("");
 
     const markup = `<h3>Expenditure Changes</h3><div class="expenditure-changes-grid">${rows}</div><p class="expenditure-changes-note">Change in estimated daily expenditure over each period, using the same values as Expenditure Over Time. Held estimates can show no change.</p>`;
-    if (card.innerHTML !== markup) card.innerHTML = markup;
+    if (card.__expenditureMarkup !== markup) { card.innerHTML = markup; card.__expenditureMarkup = markup; }
 }
 
 function refresh() {
@@ -155,7 +155,12 @@ function schedule(delay = 0) {
 }
 
 const content = document.getElementById("content");
-if (content) new MutationObserver(() => schedule()).observe(content, { childList: true, subtree: true });
+if (content) new MutationObserver(records => {
+    const selector = "#calorie-progress, [data-tdee-expenditure-swipe-card], .expenditure-trend-card";
+    if (records.some(record => [...record.addedNodes].some(node => node.nodeType === 1 &&
+        (node.matches?.(selector) || node.querySelector?.(selector))))) schedule();
+}).observe(content, { childList: true, subtree: true });
+window.addEventListener("levelup:progress-tab-selected", () => schedule());
 window.addEventListener("levelup:weight-updated", () => schedule(40));
 window.addEventListener("levelup:nutrition-updated", () => schedule());
 window.addEventListener("levelup:food-log-updated", () => schedule());
