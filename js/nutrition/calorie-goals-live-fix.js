@@ -183,8 +183,8 @@ function formatSignedCalories(value) {
 }
 function setNodeText(node, value) { if (node && node.textContent !== value) node.textContent = value; }
 function refreshCalorieSuggestionCards() {
-    const suggestion = getCalorieSuggestion();
     const authorityOwnsCopy = window.__levelUpFullAdjustmentAuthority === true;
+    const suggestion = authorityOwnsCopy ? null : getCalorieSuggestion();
     const phaseGrid = document.querySelector("#nutrition-current-phase .nutrition-current-phase-grid");
     if (phaseGrid) {
         let card = phaseGrid.querySelector("[data-phase-calorie-suggestion]");
@@ -263,10 +263,14 @@ document.addEventListener("click", event => {
         return;
     }
     if (event.target.closest("#unified-save-plan")) saveRequested = true;
-    scheduleRefresh();
+    if (event.target.closest?.("#unified-save-plan, #weight-tab, #nutrition-progress-tab, [data-page='progress'], [data-page='energy'], [data-planner-view], [data-planner-tab]")) scheduleRefresh();
 }, true);
 const content = document.getElementById("content");
-if (content) new MutationObserver(scheduleRefresh).observe(content, { childList: true, subtree: true });
+if (content) new MutationObserver(records => {
+    const selector = "#weight-progress, #unified-goals-calories-card, #nutrition-current-phase, .weight-summary";
+    if (records.some(record => [...record.addedNodes].some(node => node.nodeType === 1 &&
+        (node.matches?.(selector) || node.querySelector?.(selector))))) scheduleRefresh();
+}).observe(content, { childList: true, subtree: true });
 window.addEventListener("levelup:nutrition-updated", scheduleRefresh);
 window.addEventListener("levelup:nutrition-phase-updated", () => {
     if (saveRequested) {
