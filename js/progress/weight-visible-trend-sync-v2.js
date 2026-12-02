@@ -98,6 +98,9 @@ function syncHistory(section, weights) {
     if (!rows.length || !weights.length) return;
 
     const newestFirst = [...weights].reverse();
+    const list = section.querySelector("#weight-history-list");
+    const key = JSON.stringify([weights, today, massUnit()]);
+    if (list?.__levelUpHistoryKey === key && list.__levelUpHistoryFirst === rows[0] && list.__levelUpHistoryLast === rows.at(-1)) return;
     rows.forEach((row, index) => {
         const entry = newestFirst[index];
         if (!entry) return;
@@ -121,13 +124,14 @@ function syncHistory(section, weights) {
         if (!cells[3].classList.contains(desired)) cells[3].classList.add(desired);
         if (!cells[3].classList.contains("weight-history-trend")) cells[3].classList.add("weight-history-trend");
     });
+    if (list) { list.__levelUpHistoryKey = key; list.__levelUpHistoryFirst = rows[0]; list.__levelUpHistoryLast = rows.at(-1); }
 }
 
 function refresh() {
     queued = false;
     ensureInteractionStyles();
     const section = document.getElementById("weight-progress");
-    if (!section) return;
+    if (!section || section.hidden) return;
     const weights = readWeights();
     syncCopy(section);
     syncTopSummary(weights);
