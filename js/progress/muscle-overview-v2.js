@@ -1,3 +1,4 @@
+import { isSimulatedLocked, renderLockedFeature, openProPreview } from "../core/membership-simulator.js";
 import { installProgressExercisePicker } from "./exercise-progress-v2.js?v=weight-reps-progress-1";
 import { measureProgress, perfStart, perfEnd } from "./progress-diagnostics.js";
 import { collectMuscleStrength, muscleStrengthRange } from "./muscle-strength-model.js?v=muscle-strength-3";
@@ -740,6 +741,7 @@ function renderMuscleStrengthMeasured(root) {
  }
  const active=groups.find(g=>g.name===strengthSelected);
  const detail=root.querySelector("[data-strength-detail]");
+ if(isSimulatedLocked()){detail.innerHTML=renderLockedFeature("Muscle strength details");detail.querySelector("[data-sim-preview]").onclick=()=>openProPreview("Muscle strength details");root.__strengthKey=configKey;return;}
  detail.innerHTML=`<h4>${escapeHtml(strengthSelected||"Muscle")} strength</h4>
  ${active?.change!=null?`<strong style="font-size:28px;color:${tone(active.change)}">${signed(active.change)}</strong><p class="analytics-note">Index ${(100+active.change).toFixed(1)} · ${active.count} comparable exercises · ${active.confidence} confidence${active.stale?" · older data":""}</p><canvas class="training-chart" data-muscle-strength-chart aria-label="Muscle strength index over time"></canvas><h4>Exercise contributions</h4>`:"<p class='analytics-note'>More data needed: two comparable workout dates for at least one exercise in this timeframe. Try All time.</p>"}
  ${active?.tracks.map(t=>`<div class="muscle-strength-contribution"><span>${escapeHtml(t.name)}${t.machine?" · "+escapeHtml(t.machine):""}</span><strong style="color:${tone(t.change)}">${signed(t.change)}</strong></div>`).join("")||""}

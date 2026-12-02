@@ -1,3 +1,4 @@
+import { isSimulatedLocked, openProPreview } from "../core/membership-simulator.js";
 import { getAllExercises } from "../workouts/exercise-library.js?v=exercise-library-catalogue-2";
 import { getExerciseImpacts } from "../workouts/plan-muscle-volume.js?v=plan-volume-shared-1";
 import { calculatePrCounts } from "../workouts/workout-pr-badges.js?v=monthly-report-1";
@@ -915,6 +916,7 @@ function getOrCreateSnapshot(monthKey, phase, recommendations, keepDoing) {
 }
 
 async function exportPdf(report, screen, button) {
+    if (isSimulatedLocked()) { openProPreview("PDF reports"); return; }
     const status = screen.querySelector("[data-monthly-export-status]");
     const original = button.textContent;
     button.disabled = true;

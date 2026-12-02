@@ -1,3 +1,4 @@
+import { simulatorAvailable, membershipMode, openMembershipSimulator } from "../core/membership-simulator.js";
 import { renderProgressiveOverloadSettings, initializeProgressiveOverloadSettings } from "./progressive-overload-settings.js?v=progressive-overload-toggle-1";
 import { openWhatsNew } from "../dashboard/whats-new.js?v=theme-sync-20261120";
 import { supportCardMarkup, initializeSupportControls } from "./contact-support.js?v=help-navigation-2";
@@ -51,6 +52,7 @@ export function renderMore() {
     <div class="more-menu-group" data-more-group="account"><h3>Account &amp; app</h3>
     <button class="more-menu-card" type="button" data-more-page="account-cloud"><span class="more-menu-icon">${ICONS.account}</span><span><strong>Account & Cloud</strong><small>Sign in for private cloud backup and device transfer.</small></span></button>
     <button class="more-menu-card" type="button" data-more-page="appearance"><span class="more-menu-icon">${ICONS.appearance}</span><span><strong>Appearance</strong><small>Choose from light, dark and system-aware Level Up themes.</small></span></button>
+    ${simulatorAvailable() ? `<button class="more-menu-card" type="button" data-more-page="membership-simulator"><span class="more-menu-icon">${ICONS.account}</span><span><strong>Membership Simulator</strong><small>Test only · ${membershipMode()}</small></span></button>` : ""}
     ${widgetCard}
     ${gameCard}
     <button class="more-menu-card" type="button" data-more-page="units"><span class="more-menu-icon">${ICONS.units}</span><span><strong>Units</strong><small>Choose body weight, workout weight, distance and measurement units separately.</small></span></button>
@@ -80,6 +82,7 @@ export function initializeMore() {
     initializeSupportControls();
     document.querySelectorAll("[data-more-page]").forEach(button => button.addEventListener("click", () => {
         const page = button.dataset.morePage;
+        if (page === "membership-simulator") { openMembershipSimulator(); return; }
         if (page === "whats-new-release") { openWhatsNew({ force: true }); return; }
         if (page === "explore") {
             openExploreResearch();

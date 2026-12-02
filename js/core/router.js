@@ -1,3 +1,4 @@
+import { isSimulatedLocked, renderLockedFeature, openProPreview } from "./membership-simulator.js";
 import { measureProgress } from "../progress/progress-diagnostics.js";
 import { initializeMuscleOverviewDestination } from "../progress/muscle-overview-v2.js?v=female-anatomy-2";
 import { renderWorkoutBuilder } from "../workouts/workout-ui.js?v=proven-template-builder-1";
@@ -119,6 +120,7 @@ export function navigate(page, { tab = null } = {}) {
                 safeInitialize("Workout landing polish", () => initializeWorkoutLandingLivePolish(content));
                 break;
             case "program-builder": {
+                if (isSimulatedLocked()) { content.innerHTML = renderLockedFeature("Program Builder"); content.querySelector("[data-sim-preview]").onclick=()=>openProPreview("Program Builder"); break; }
                 content.innerHTML = `<section class="section-card smart-build-dedicated-page"><div data-workout-home></div></section>`;
                 const programBuilder = content.querySelector(".smart-build-dedicated-page");
                 safeInitialize("Program Builder", () => initializeSmartBuild(programBuilder));
