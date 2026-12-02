@@ -181,6 +181,7 @@ async function uploadBackup() {
             body: { backup, expectedVersion: remote ? Number(remote.version) : null }
         });
         saveLastSync("upload", result.updatedAt, result.version);
+        renderSession();
         renderRemoteMeta({ version: result.version, byte_size: result.byteSize, updated_at: result.updatedAt });
         setMessage(`Cloud backup version ${result.version} uploaded successfully.`, "success");
     }
@@ -292,8 +293,8 @@ function renderSession() {
         ? account.email
         : "Sign in or create an account to activate private cloud backup.");
     const autoState = readJson(AUTO_STATE_KEY);
-    const needsAttention = ["newer-cloud-backup", "safety-blocked", "auth-required", "retry-pending"].includes(autoState?.status);
-    setText("account-cloud-badge", signedIn ? needsAttention ? "ACTION NEEDED" : "AUTO BACKUP" : "LOCAL ONLY");
+    const badges = { "newer-cloud-backup": "NEWER COPY", "safety-blocked": "BACKUP PAUSED", "auth-required": "SIGN IN NEEDED", "retry-pending": "RETRY PENDING", synced: "AUTO BACKUP" };
+    setText("account-cloud-badge", signedIn ? badges[autoState?.status] || "AUTO BACKUP" : "LOCAL ONLY");
     renderAnalyticsChoice(signedIn);
 }
 
@@ -308,6 +309,24 @@ function renderAnalyticsChoice(signedIn) {
             ? "On. You can turn this off at any time."
             : "Off. Core features and cloud backup still work."
         : "Off while using Level Up without an account.");
+}
+
+function updateVisibleBackupStatus(event) {
+    if (!document.getElementById("account-cloud-badge")) return;
+    renderSession();
+    const state = event.detail || {};
+    if (state.status === "synced") {
+        setMessage(`Automatic cloud backup version ${state.version} is available.`, "success");
+        setText("account-cloud-updated", `Updated ${formatDate(state.updatedAt)}`);
+    } else {
+        const messages = {
+            "retry-pending": "Automatic backup failed. Retrying when online.",
+            "auth-required": "Sign in again to resume automatic backups.",
+            "safety-blocked": "Backup paused to protect your existing history.",
+            "newer-cloud-backup": "A newer cloud copy exists. Review before replacing it."
+        };
+        if (messages[state.status]) setMessage(messages[state.status], "error");
+    }
 }
 
 function renderRemoteMeta(remote) {
@@ -374,7 +393,6 @@ function saveLastSync(direction, updatedAt, version) {
     const completedAt = new Date().toISOString();
     localStorage.setItem(LAST_SYNC_KEY, JSON.stringify({ direction, updatedAt, version, completedAt }));
     localStorage.setItem(AUTO_STATE_KEY, JSON.stringify({
-        ...readJson(AUTO_STATE_KEY),
         version: Number(version),
         updatedAt,
         completedAt,
