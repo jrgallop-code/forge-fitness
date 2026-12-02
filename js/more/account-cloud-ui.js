@@ -72,6 +72,8 @@ export function initializeAccountCloud({ onBack } = {}) {
     document.getElementById("account-cloud-transfer-create")?.addEventListener("click", createTransferCode);
     document.getElementById("account-cloud-transfer-copy")?.addEventListener("click", copyTransferCode);
     renderSession();
+    window.removeEventListener("levelup:cloud-backup-state-changed", updateVisibleBackupStatus);
+    window.addEventListener("levelup:cloud-backup-state-changed", updateVisibleBackupStatus);
     initializeCoachProgramInbox();
     if (getSession()?.token) refreshAccount();
     else initializeGoogleButton();
@@ -250,6 +252,24 @@ function renderSession() {
     const autoState = readJson(AUTO_STATE_KEY);
     const badges = { "newer-cloud-backup": "NEWER COPY", "safety-blocked": "BACKUP PAUSED", "auth-required": "SIGN IN NEEDED", "retry-pending": "RETRY PENDING", synced: "AUTO BACKUP" };
     setText("account-cloud-badge", signedIn ? badges[autoState?.status] || "AUTO BACKUP" : "LOCAL ONLY");
+}
+
+function updateVisibleBackupStatus(event) {
+    if (!document.getElementById("account-cloud-badge")) return;
+    renderSession();
+    const state = event.detail || {};
+    if (state.status === "synced") {
+        setMessage(`Automatic cloud backup version ${state.version} is available.`, "success");
+        setText("account-cloud-updated", `Updated ${formatDate(state.updatedAt)}`);
+    } else {
+        const messages = {
+            "retry-pending": "Automatic backup failed. Retrying when online.",
+            "auth-required": "Sign in again to resume automatic backups.",
+            "safety-blocked": "Backup paused to protect your existing history.",
+            "newer-cloud-backup": "A newer cloud copy exists. Review before replacing it."
+        };
+        if (messages[state.status]) setMessage(messages[state.status], "error");
+    }
 }
 
 function renderRemoteMeta(remote) {
