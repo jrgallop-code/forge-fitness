@@ -4,7 +4,8 @@ let queued = false;
 
 function applyWeightCarouselFix() {
     queued = false;
-    if (!document.getElementById("weight-progress")) return;
+    const panel = document.getElementById("weight-progress");
+    if (!panel || panel.hidden) return;
     initializeWeightProgressCompact();
 }
 
@@ -16,7 +17,11 @@ function schedule() {
 
 const content = document.getElementById("content");
 if (content) {
-    new MutationObserver(schedule).observe(content, { childList: true, subtree: true });
+    new MutationObserver(records => {
+        const selector = "#weight-progress, .weight-summary, #weight-calorie-suggestion-card";
+        if (records.some(record => [...record.addedNodes].some(node => node.nodeType === 1 &&
+            (node.matches?.(selector) || node.querySelector?.(selector))))) schedule();
+    }).observe(content, { childList: true, subtree: true });
 }
 
 document.addEventListener("click", event => {
