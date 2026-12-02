@@ -56,7 +56,13 @@ function startCloudBackgroundSync() {
         void recordActivity();
         scheduleBackup(750);
     });
-    window.addEventListener("levelup:cloud-sync-complete", () => scheduleBackup(0));
+    window.addEventListener("levelup:cloud-sync-complete", () => {
+        authBlocked = false;
+        rejectedSessionToken = null;
+        retryDelayMs = 5_000;
+        pendingRetryDelayMs = null;
+        scheduleBackup(0);
+    });
     document.addEventListener("visibilitychange", () => {
         if (document.visibilityState === "visible") {
             recoverSessionIfChanged();
@@ -161,9 +167,10 @@ async function runAutomaticBackup() {
         const fingerprint = await backupFingerprint(backup);
         const summary = backupSafetySummary(backup);
         let state = readJson(AUTO_STATE_KEY) || {};
-        const completedSync = readJson(LAST_SYNC_KEY);
         const meta = await api("/v1/backup/meta");
         const remote = meta.backup;
+        state = readJson(AUTO_STATE_KEY) || {};
+        const completedSync = readJson(LAST_SYNC_KEY);
 
         if (canAdoptCompletedSync(completedSync, state, remote)) {
             const saved = await api("/v1/backup");
@@ -230,6 +237,11 @@ async function runAutomaticBackup() {
         }
 
         if (isLocalDataSandbox()) return;
+        const latestSync = readJson(LAST_SYNC_KEY);
+        if (latestSync?.completedAt !== completedSync?.completedAt || latestSync?.version !== completedSync?.version) {
+            scheduleBackup(0);
+            return;
+        }
         const result = await api("/v1/backup", {
             method: "PUT",
             body: {
@@ -271,6 +283,7 @@ async function runAutomaticBackup() {
             console.warn("Level Up cloud rejected a potentially destructive backup.", error.payload?.safety || error.message);
         }
         else if (error.status === 409) {
+            scheduleBackup(0);
             saveAutoState({
                 ...readJson(AUTO_STATE_KEY),
                 status: "newer-cloud-backup",
@@ -482,6 +495,7 @@ function markAuthenticationRequired() {
 
 function saveAutoState(state) {
     localStorage.setItem(AUTO_STATE_KEY, JSON.stringify(state));
+    window.dispatchEvent(new CustomEvent("levelup:cloud-backup-state-changed", { detail: state }));
     return state;
 }
 
