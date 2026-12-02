@@ -28,3 +28,4 @@ Muscle strength historical chart and SVG rendering repair
 2026-12-01: Correct muscle visibility regression fixture and retry release with all checks enabled.
 2026-12-01: Stop protein consistency observer feedback, stabilize energy balance and weight history rendering.
 2026-12-01: Release searchable muscle strength selector, immediate graph and lazy anatomy overview.
+Restore always-visible muscle strength anatomy above searchable muscle selector on iOS.
