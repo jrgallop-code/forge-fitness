@@ -1,3 +1,4 @@
+import { measureProgress } from "./progress-diagnostics.js";
 import { exerciseThumbnail } from "../workouts/exercise-thumbnails.js";
 import { exerciseContext, eligibleStrengthSet } from "../workouts/strength-context.js";
 import { isStaticHold } from "../workouts/static-holds.js";
@@ -41,6 +42,8 @@ export function initializeExerciseProgressV2() {
 function addAllHistoryExercises() {
     const select = document.getElementById("exercise-progress-select");
     if (!select) return;
+    const raw = localStorage.getItem(SESSION_STORAGE_KEY) || "[]";
+    if (select.__historyOptionsRaw === raw && select.__historyOptionsCount === select.options.length) return;
     const existing = new Set([...select.options].map(option => option.value));
     const ids = getSessions().flatMap(session => session.exercises || [])
         .filter(exercise => exercise?.exerciseId && exercise?.trackingType !== "notes")
@@ -52,6 +55,8 @@ function addAllHistoryExercises() {
         option.textContent = getExerciseById(id)?.name || id;
         select.appendChild(option);
     });
+    select.__historyOptionsRaw = raw;
+    select.__historyOptionsCount = select.options.length;
 }
 
 function bindControls() {
@@ -59,6 +64,7 @@ function bindControls() {
     bindOnce(document.getElementById("exercise-progress-select"), "change", renderExerciseProgressV2);
     bindOnce(document.getElementById("lifting-tab"), "click", () => requestAnimationFrame(renderExerciseProgressV2));
     bindOnce(document.getElementById("progress-range"), "change", renderExerciseProgressV2);
+    document.querySelectorAll('.training-progress-tab[data-view="exercises"]').forEach(button => bindOnce(button, "click", () => requestAnimationFrame(renderExerciseProgressV2)));
     bindOnce(document.getElementById("exercise-equipment-filter"), "change", event => {
         selectedEquipment = event.target.value || "all";
         if (selectedEquipment === "all") selectedMachineView = "combined";
@@ -83,6 +89,12 @@ function bindOnce(element, eventName, handler) {
 }
 
 function renderExerciseProgressV2() {
+    const host = document.getElementById("exercise-strength-chart-v2");
+    if (!host || host.closest("[hidden]")) return;
+    return measureProgress("renderExerciseProgressV2", renderVisibleExerciseProgress);
+}
+
+function renderVisibleExerciseProgress() {
     addAllHistoryExercises();
     const host = document.getElementById("exercise-strength-chart-v2");
     const select = document.getElementById("exercise-progress-select");
@@ -831,7 +843,7 @@ function ensureProgressPickerStyles() {
 
 function installProgressExercisePicker(select) {
     if (!select) return;
-    if (pickerBindings.has(select)) { pickerBindings.get(select)(); return; }
+    if (pickerBindings.has(select)) return;
     ensureProgressPickerStyles();
     const trigger = document.createElement("button");
     trigger.type = "button";
@@ -843,15 +855,17 @@ function installProgressExercisePicker(select) {
     select.setAttribute("aria-hidden","true");
     select.tabIndex = -1;
     const sync = () => {
-        const item = pickerItems(select).find(item => item.id === select.value);
-        const label = item?.name || "No exercise data yet";
+        const option = select.options[select.selectedIndex];
+        const label = select.value ? (getExerciseById(select.value)?.name || option?.textContent?.trim() || select.value) : "No exercise data yet";
         if (trigger.dataset.label !== label || trigger.dataset.id !== select.value) {
             trigger.innerHTML = pickerSearchIcon + '<span class="pep-label">' + escapeHtml(label) + '</span>' + pickerChevron;
             trigger.dataset.label = label;
             trigger.dataset.id = select.value;
         }
-        trigger.disabled = !pickerItems(select).length;
-        trigger.setAttribute("aria-label", "Select exercise: " + label);
+        const disabled = !select.value && !Array.from(select.options).some(option => option.value && !option.disabled);
+        if (trigger.disabled !== disabled) trigger.disabled = disabled;
+        const ariaLabel = "Select exercise: " + label;
+        if (trigger.getAttribute("aria-label") !== ariaLabel) trigger.setAttribute("aria-label", ariaLabel);
     };
     pickerBindings.set(select, sync);
     select.addEventListener("change", sync);
