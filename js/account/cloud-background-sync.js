@@ -24,8 +24,6 @@ let rejectedSessionToken = null;
 let retryDelayMs = 5_000;
 const MAX_RETRY_DELAY_MS = 5 * 60 * 1000;
 
-initializeCloudBackgroundSync();
-
 function initializeCloudBackgroundSync() {
     window.addEventListener("levelup:cloud-session-started", () => {
         authBlocked = false;
@@ -34,6 +32,40 @@ function initializeCloudBackgroundSync() {
     });
     if (!isRecoveryLaunch() && getSession()) startCloudBackgroundSync();
 }
+
+// Observe actual persisted changes, not just UI interactions. Never observe
+// sync bookkeeping, otherwise a successful backup triggers another backup.
+const NON_TRIGGER_KEYS = new Set([SESSION_KEY, ACCOUNT_KEY, LAST_SYNC_KEY, AUTO_STATE_KEY, "level_up_local_data_owner", "setItem"]);
+function installStorageBackupTriggers() {
+    const proto = Storage.prototype;
+    const originalSet = proto.setItem;
+    const originalRemove = proto.removeItem;
+    const changed = key => {
+        if (NON_TRIGGER_KEYS.has(key)) return;
+        if (!syncStarted) startCloudBackgroundSync();
+        scheduleBackup(CRITICAL_BACKUP_DELAY_MS);
+    };
+    proto.setItem = function(key, value) {
+        const watched = this === localStorage && !NON_TRIGGER_KEYS.has(String(key));
+        const before = watched ? this.getItem(key) : null;
+        const result = originalSet.apply(this, arguments);
+        if (watched && before !== this.getItem(key)) changed(String(key));
+        return result;
+    };
+    proto.removeItem = function(key) {
+        const watched = this === localStorage && !NON_TRIGGER_KEYS.has(String(key));
+        const existed = watched && this.getItem(key) !== null;
+        const result = originalRemove.apply(this, arguments);
+        if (existed) changed(String(key));
+        return result;
+    };
+    window.addEventListener("storage", event => {
+        if (event.storageArea === localStorage && event.key && event.oldValue !== event.newValue) changed(event.key);
+    });
+}
+
+initializeCloudBackgroundSync();
+installStorageBackupTriggers();
 
 function startCloudBackgroundSync() {
     if (authBlocked || isRecoveryLaunch() || !getSession()) return;
@@ -145,7 +177,7 @@ async function recordActivity() {
         await api("/v1/activity", { method: "POST" });
     }
     catch (error) {
-        if (error.status === 401) markAuthenticationRequired();
+        if (error.status === 401) scheduleBackup(0);
         else console.warn("Level Up activity update was deferred:", error.message);
     }
 }
@@ -411,7 +443,8 @@ async function backupFingerprint(backup) {
     delete normalizedData[ACCOUNT_KEY];
     delete normalizedData[LAST_SYNC_KEY];
     delete normalizedData[AUTO_STATE_KEY];
-    const normalized = { ...backup, exportedAt: null, data: normalizedData };
+    const keys = Object.keys(normalizedData).sort();
+    const normalized = { ...backup, exportedAt: null, storageKeyCount: keys.length, coverage: { ...backup.coverage, localStorage: { ...backup.coverage?.localStorage, keys, keyCount: keys.length } }, summary: { ...backup.summary, savedSections: keys.length }, data: normalizedData };
     const digest = await crypto.subtle.digest(
         "SHA-256",
         new TextEncoder().encode(JSON.stringify(normalized))
