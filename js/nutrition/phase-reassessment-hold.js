@@ -39,6 +39,7 @@ function getHold() {
 }
 
 function refresh() {
+    if (window.__levelUpFullAdjustmentAuthority === true) return;
     const hold = getHold();
     if (!hold) return;
     const copy = `Weekly adjustment applied · reassess in ${hold.daysRemaining} day${hold.daysRemaining === 1 ? "" : "s"}`;
@@ -67,6 +68,7 @@ function setText(node, value) {
 }
 
 function scheduleRefresh() {
+    if (window.__levelUpFullAdjustmentAuthority === true) return;
     if (refreshQueued) return;
     refreshQueued = true;
     window.requestAnimationFrame(() => {
