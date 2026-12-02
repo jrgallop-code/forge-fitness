@@ -811,7 +811,7 @@ function ensureProgressPickerStyles() {
     const style = document.createElement("style");
     style.id = "progress-exercise-picker-style";
     style.textContent = `
-      #exercise-progress-select[data-picker-enhanced]{display:none!important}
+      #exercise-progress-select[data-picker-enhanced],select[data-strength-group-picker][data-picker-enhanced]{display:none!important}
       .progress-exercise-trigger{width:100%;min-height:54px;display:flex;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--border,rgba(128,128,128,.25));border-radius:12px;background:var(--card);color:var(--text);text-align:left;font:inherit;box-sizing:border-box}
       .progress-exercise-trigger .pep-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
       .progress-exercise-trigger:disabled{opacity:.55}
@@ -844,7 +844,7 @@ function ensureProgressPickerStyles() {
     document.head.append(style);
 }
 
-function installProgressExercisePicker(select) {
+export function installProgressExercisePicker(select, { muscleGroups = false } = {}) {
     if (!select) return;
     if (pickerBindings.has(select)) return;
     ensureProgressPickerStyles();
@@ -859,7 +859,7 @@ function installProgressExercisePicker(select) {
     select.tabIndex = -1;
     const sync = () => {
         const option = select.options[select.selectedIndex];
-        const label = select.value ? (getExerciseById(select.value)?.name || option?.textContent?.trim() || select.value) : "No exercise data yet";
+        const label = select.value ? ((muscleGroups ? null : getExerciseById(select.value)?.name) || option?.textContent?.trim() || select.value) : (muscleGroups ? "Select muscle group" : "No exercise data yet");
         if (trigger.dataset.label !== label || trigger.dataset.id !== select.value) {
             trigger.innerHTML = pickerSearchIcon + '<span class="pep-label">' + escapeHtml(label) + '</span>' + pickerChevron;
             trigger.dataset.label = label;
@@ -867,7 +867,7 @@ function installProgressExercisePicker(select) {
         }
         const disabled = !select.value && !Array.from(select.options).some(option => option.value && !option.disabled);
         if (trigger.disabled !== disabled) trigger.disabled = disabled;
-        const ariaLabel = "Select exercise: " + label;
+        const ariaLabel = (muscleGroups ? "Select muscle group: " : "Select exercise: ") + label;
         if (trigger.getAttribute("aria-label") !== ariaLabel) trigger.setAttribute("aria-label", ariaLabel);
     };
     pickerBindings.set(select, sync);
@@ -876,13 +876,18 @@ function installProgressExercisePicker(select) {
     observer.observe(select, {childList:true,subtree:true,attributes:true,attributeFilter:["selected","disabled"]});
     trigger.addEventListener("click", () => {
         document.querySelector(".pep-overlay")?.remove();
-        const items = pickerItems(select);
+        const items = muscleGroups ? [...select.options].filter(o=>o.value&&!o.disabled).map(o=>({id:o.value,name:o.value,equipment:o.textContent.trim().slice(o.value.length).replace(/^\s*·\s*/, ""),muscle:""})) : pickerItems(select);
         if (!items.length) return;
         let muscle = "";
         let matches = [];
         const overlay = document.createElement("div");
         overlay.className = "pep-overlay";
         overlay.innerHTML = '<section class="pep-sheet" role="dialog" aria-modal="true" aria-labelledby="pep-title"><div class="pep-handle"></div><header class="pep-header"><h2 id="pep-title">Select exercise</h2><button type="button" class="pep-icon" data-pep-close aria-label="Close exercise selector">✕</button></header><div class="pep-search">' + pickerSearchIcon + '<input type="search" placeholder="Search exercises…" autocomplete="off" spellcheck="false" aria-label="Search logged exercises"><button type="button" class="pep-icon" data-pep-clear aria-label="Clear search" hidden>✕</button></div><div class="pep-filters" role="group" aria-label="Muscle group"></div><div class="pep-status" role="status" aria-live="polite"></div><div class="pep-results"></div></section>';
+        if (muscleGroups) {
+            overlay.querySelector("#pep-title").textContent="Select muscle group";
+            const search=overlay.querySelector("input"); search.placeholder="Search muscle groups…"; search.setAttribute("aria-label","Search muscle groups");
+            overlay.querySelector(".pep-filters").hidden=true;
+        }
         document.body.append(overlay);
         const sheet = overlay.querySelector(".pep-sheet");
         const input = overlay.querySelector("input");
@@ -891,16 +896,16 @@ function installProgressExercisePicker(select) {
         const clear = overlay.querySelector("[data-pep-clear]");
         const status = overlay.querySelector(".pep-status");
         const groups = ["", ...new Set(items.map(item=>item.muscle))];
-        filters.innerHTML = groups.map(group=>'<button type="button" data-pep-muscle="'+escapeHtml(group)+'" aria-pressed="'+String(!group)+'">'+escapeHtml(group || "All")+'</button>').join("");
-        const row = item => '<button type="button" class="pep-row" data-pep-id="'+escapeHtml(item.id)+'" aria-current="'+String(item.id===select.value)+'">'+exerciseThumbnail(item.exercise || {id:item.id,name:item.name,muscleGroup:item.muscle})+'<span class="pep-copy"><strong>'+escapeHtml(item.name)+'</strong><small>'+escapeHtml([item.muscle,item.equipment].filter(Boolean).join(" · "))+'</small></span>'+(item.id===select.value?'<span class="pep-check" aria-hidden="true">✓</span>':pickerChevron)+'</button>';
+        if (!muscleGroups) filters.innerHTML = groups.map(group=>'<button type="button" data-pep-muscle="'+escapeHtml(group)+'" aria-pressed="'+String(!group)+'">'+escapeHtml(group || "All")+'</button>').join("");
+        const row = item => '<button type="button" class="pep-row" data-pep-id="'+escapeHtml(item.id)+'" aria-current="'+String(item.id===select.value)+'">'+(muscleGroups?'':exerciseThumbnail(item.exercise || {id:item.id,name:item.name,muscleGroup:item.muscle}))+'<span class="pep-copy"><strong>'+escapeHtml(item.name)+'</strong><small>'+escapeHtml([item.muscle,item.equipment].filter(Boolean).join(" · "))+'</small></span>'+(item.id===select.value?'<span class="pep-check" aria-hidden="true">✓</span>':pickerChevron)+'</button>';
         const render = () => {
             matches = filterProgressExerciseOptions(items,input.value,muscle);
             clear.hidden = !input.value;
-            status.textContent = matches.length + (matches.length === 1 ? " exercise" : " exercises") + " with workout history";
-            const recentIds = !input.value.trim() && !muscle ? pickerRecent().slice(0,5) : [];
+            status.textContent = muscleGroups ? `${matches.length} muscle groups` : matches.length + (matches.length === 1 ? " exercise" : " exercises") + " with workout history";
+            const recentIds = !muscleGroups && !input.value.trim() && !muscle ? pickerRecent().slice(0,5) : [];
             const recent = recentIds.map(id=>matches.find(item=>item.id===id)).filter(Boolean);
             const rest = matches.filter(item=>!recent.some(recentItem=>recentItem.id===item.id));
-            results.innerHTML = matches.length ? (recent.length ? '<div class="pep-section">Recently viewed</div>'+recent.map(row).join("") : "")+(rest.length?'<div class="pep-section">'+(input.value.trim()?"Results":"Logged exercises")+'</div>'+rest.map(row).join(""):"") : '<p class="pep-empty">No matching logged exercises. Try another search or muscle group.</p>';
+            results.innerHTML = matches.length ? (recent.length ? '<div class="pep-section">Recently viewed</div>'+recent.map(row).join("") : "")+(rest.length?'<div class="pep-section">'+(input.value.trim()?"Results":muscleGroups?"Muscle groups":"Logged exercises")+'</div>'+rest.map(row).join(""):"") : '<p class="pep-empty">'+(muscleGroups?'No matching muscle groups.':'No matching logged exercises. Try another search or muscle group.')+'</p>';
             results.scrollTop = 0;
         };
         const oldOverflow = document.body.style.overflow;
@@ -911,10 +916,11 @@ function installProgressExercisePicker(select) {
         const close = () => { viewport?.removeEventListener("resize",resize);viewport?.removeEventListener("scroll",resize); document.removeEventListener("keydown", keydown); input.blur();overlay.remove();document.body.style.overflow=oldOverflow;trigger.setAttribute("aria-expanded","false");if(trigger.isConnected)trigger.focus({preventScroll:true}); };
         const choose = id => {
             if (![...select.options].some(option=>option.value===id)) return;
-            try {localStorage.setItem(PICKER_RECENT_KEY,JSON.stringify([id,...pickerRecent().filter(value=>value!==id)].slice(0,12)));} catch {}
+            if (!muscleGroups) try {localStorage.setItem(PICKER_RECENT_KEY,JSON.stringify([id,...pickerRecent().filter(value=>value!==id)].slice(0,12)));} catch {}
+            const changed=select.value!==id;
             select.value=id;
             close();
-            select.dispatchEvent(new Event("change",{bubbles:true}));
+            if(changed || !muscleGroups) select.dispatchEvent(new Event("change",{bubbles:true}));
             sync();
         };
         const keydown = event => {
