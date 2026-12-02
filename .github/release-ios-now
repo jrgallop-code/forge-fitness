@@ -25,3 +25,4 @@ Muscle strength historical chart and SVG rendering repair
 2026-12-01: Optimize searchable exercise selector and graph refresh ownership; diagnostic child-list targets v4.
 2026-12-01: Consolidate competing Weight and Nutrition summary renderers and stop expenditure observer feedback loops.
 2026-12-01: Eliminate repeated muscle heatmap and anatomy styling; correct strength raster cache validation.
+2026-12-01: Correct muscle visibility regression fixture and retry release with all checks enabled.
