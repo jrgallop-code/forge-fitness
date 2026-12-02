@@ -280,7 +280,10 @@ function refreshExerciseTrendSummary() {
 
 function refreshExerciseTrendSummaryMeasured() {
     const select = document.getElementById("exercise-progress-select");
-    if (!select) return;
+    if (!select || select.closest("[hidden]")) return;
+    const signature = JSON.stringify([select.value, document.getElementById("progress-range")?.value, localStorage.getItem(RANGE_STORAGE_KEY), localStorage.getItem(SESSION_STORAGE_KEY)]);
+    if (select.__rangeRefreshSignature === signature) return;
+    select.__rangeRefreshSignature = signature;
     select.dispatchEvent(new Event("change", { bubbles: true }));
 }
 
