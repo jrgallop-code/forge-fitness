@@ -20,6 +20,8 @@ export function initializeTrainingProgress() {
         )
         .forEach(button => {
 
+            if (button.dataset.trainingViewBound) return;
+            button.dataset.trainingViewBound = "1";
             button.addEventListener(
                 "click",
                 () =>
@@ -329,6 +331,9 @@ function populateExerciseSelector(
     const current =
         select.value;
 
+    // Once the searchable V2 picker owns this select, retain its all-history options.
+    if (select.dataset.pickerEnhanced === "true") return;
+
 
     const ids =
         [
@@ -387,6 +392,10 @@ function populateExerciseSelector(
 
 
 function renderExerciseProgress() {
+    // The V2 renderer owns the chart and history after enhancement.
+    if (document.getElementById("exercise-strength-chart-v2")) return;
+    const legacyChart = document.getElementById("exercise-strength-chart");
+    if (!legacyChart || legacyChart.closest("[hidden]")) return;
 
     const exerciseId =
         document
