@@ -1,3 +1,4 @@
+import { isSimulatedLocked, openProPreview } from "../core/membership-simulator.js";
 import { GOAL_PRESETS, calculateTdee, roundCalorieTarget } from "./tdee-calculator.js?v=calorie-target-rounding-1";
 import { getNutritionProfile, getNutritionGoal, saveNutritionGoal, getNutritionPlan, setCurrentCalories, syncCalculatedCalories } from "./nutrition-storage.js?v=calorie-authority-recovery-1";
 import { getActiveNutritionPhase, getNutritionPhaseHistory, getActivePhaseMetrics, getPhaseDayNumber, saveNutritionPhase } from "./nutrition-phase.js?v=calorie-authority-recovery-1";
@@ -177,6 +178,7 @@ function calculatedMaintenance() {
 }
 
 function hydratePendingMaintenanceReview() {
+    if ((typeof isSimulatedLocked === "function" && isSimulatedLocked())) return;
     const pending = readPendingMaintenanceReview();
     const value = Number(pending?.coordinatedUpdate?.maintenanceCalories ?? pending?.maintenanceCalories);
     if (!Number.isFinite(value) || value <= 0) return;
@@ -192,6 +194,7 @@ function hydratePendingMaintenanceReview() {
 }
 
 function refreshMaintenanceMode() {
+    if ((typeof isSimulatedLocked === "function" && isSimulatedLocked())) { const control=document.getElementById("unified-maintenance-mode"); if(control){control.value="track";control.disabled=true;} setText("unified-maintenance-mode-help","Automatic calorie adjustments and check-ins require Pro."); return; }
     const mode = getMaintenanceUpdateMode();
     setValue("unified-maintenance-mode", mode);
     const messages = {
@@ -203,6 +206,7 @@ function refreshMaintenanceMode() {
 }
 
 function refreshCalculatedMaintenance() {
+    if ((typeof isSimulatedLocked === "function" && isSimulatedLocked())) { setText("unified-calculated-maintenance","Locked · Pro"); setText("unified-calculated-maintenance-meta","Unlock personalized expenditure from your food and weight logs."); setText("unified-calculated-action-status",""); const button=document.getElementById("unified-use-calculated"); if(button){button.hidden=false;button.disabled=false;button.textContent="Unlock Pro";} return; }
     const estimate = calculatedMaintenance();
     const active = getActiveNutritionPhase();
     const metrics = active ? getActivePhaseMetrics(active, { rolling: true }) : null;
@@ -225,6 +229,7 @@ function refreshCalculatedMaintenance() {
 }
 
 function useCalculatedMaintenance() {
+    if ((typeof isSimulatedLocked === "function" && isSimulatedLocked())) { openProPreview("Calculated expenditure"); return; }
     const estimate = calculatedMaintenance();
     if (!Number.isFinite(estimate.maintenanceCalories)) {
         setText("unified-calculated-action-status", "Add at least two complete food days and a multi-day weight trend first.");
@@ -295,7 +300,7 @@ function refreshReplayControl() {
     const button = document.getElementById("unified-replay-review");
     if (!button) return;
     const phase = getActiveNutritionPhase();
-    button.hidden = !getReplaySnapshot(phase);
+    button.hidden = (typeof isSimulatedLocked === "function" && isSimulatedLocked()) || !getReplaySnapshot(phase);
 }
 
 function getReplaySnapshot(phase) {
@@ -335,6 +340,7 @@ function clearHandledReviewForPhase(phase) {
 }
 
 function replayLastWeeklyReview() {
+    if ((typeof isSimulatedLocked === "function" && isSimulatedLocked())) {openProPreview("Weekly check-ins");return;}
     const phase = getActiveNutritionPhase();
     const snapshot = getReplaySnapshot(phase);
     const previousTarget = Number(snapshot?.previousTarget);

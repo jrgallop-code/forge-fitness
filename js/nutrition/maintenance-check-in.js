@@ -1,3 +1,4 @@
+import { isSimulatedLocked } from "../core/membership-simulator.js";
 import { getEnergyBalanceState } from "./energy-balance-state.js?v=adaptive-flux-2";
 import { getCalculatedMaintenanceEstimate } from "./calculated-maintenance.js?v=independent-tdee-staged-target-1";
 import { getActiveNutritionPhase, getActivePhaseMetrics, saveNutritionPhase } from "./nutrition-phase.js?v=calorie-authority-recovery-1";
@@ -314,7 +315,7 @@ export function initializeMaintenanceCheckInAlert() {
     const refresh = () => {
         const nav = document.querySelector('.nav-btn[data-page="energy"]');
         if (!nav) return;
-        if (!isNutritionEnabled()) {
+        if (!isNutritionEnabled() || (typeof isSimulatedLocked === "function" && isSimulatedLocked())) {
             nav.classList.remove("has-maintenance-check-in");
             nav.querySelector(".maintenance-nav-badge")?.remove();
             nav.setAttribute("aria-label", "Nutrition");

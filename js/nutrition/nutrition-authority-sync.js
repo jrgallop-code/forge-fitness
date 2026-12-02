@@ -1,3 +1,4 @@
+import { isSimulatedLocked } from "../core/membership-simulator.js";
 import { getEnergyBalanceState } from "./energy-balance-state.js?v=adaptive-flux-2";
 import { getCalculatedMaintenanceEstimate } from "./calculated-maintenance.js?v=nutrition-authority-sync-2";
 import { getActiveNutritionPhase, getActivePhaseMetrics } from "./nutrition-phase.js?v=nutrition-authority-sync-2";
@@ -49,6 +50,7 @@ function schedule() {
         queued = false;
         const hasSurface = document.querySelector("#unified-goals-calories-card, #nutrition-current-phase, [data-weekly-calorie-modal], #unified-calculated-maintenance");
         if (!hasSurface && document.documentElement.dataset.weeklyCalorieReviewReady !== "true") return;
+        if ((typeof isSimulatedLocked === "function" && isSimulatedLocked())) return;
         const signals = getAuthoritySignals();
         patchNutritionPhase(signals);
         patchWeeklyReviewModal(signals);

@@ -1,3 +1,4 @@
+import { isSimulatedLocked, openProPreview } from "../core/membership-simulator.js";
 import { getEnergyBalanceState } from "./energy-balance-state.js?v=adaptive-flux-2";
 import { recentWeightGuardCopy } from './recent-weight-guard.js?v=recent-weight-guard-1';
 import {
@@ -95,6 +96,7 @@ function closeWeeklyReviewModal() {
 }
 
 function openWeeklyReviewModal(event = {}) {
+    if ((typeof isSimulatedLocked === "function" && isSimulatedLocked())) {openProPreview("Weekly check-ins");return;}
     if (getMaintenanceUpdateMode() === "track") return;
     const phase = getActiveNutritionPhase();
     if (!phase) return;
@@ -669,7 +671,7 @@ function applyFullAdjustment(event, context = {}) {
 }
 
 function refresh() {
-    if (getMaintenanceUpdateMode() === "track") {
+    if ((typeof isSimulatedLocked === "function" && isSimulatedLocked()) || getMaintenanceUpdateMode() === "track") {
         setWeeklyReviewReadyState(false, "manual");
         closeWeeklyReviewModal();
         hideWeightReview();

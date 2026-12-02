@@ -1,3 +1,4 @@
+import { isSimulatedLocked } from "../core/membership-simulator.js";
 import { calculateDisplayWeightTrend, calculateVisibleWeightTrend, normalizeWeightEntries } from "../core/weight-trend.js?v=tdee-smoothed-weight-rate-1";
 import { estimateTissueEnergyPerLb } from "../core/body-composition.js?v=body-composition-1";
 import { readCompletedFoodDays, readFoodLog } from "./food-log-data.js?v=fatsecret-progress-calories-1";
@@ -165,6 +166,7 @@ export function calculateMaintenanceEstimate({ foodLog = {}, completedDays = {},
 }
 
 export function getCalculatedMaintenanceEstimate(profileEstimate = null) {
+    if ((typeof isSimulatedLocked === "function" && isSimulatedLocked())) return { status:"locked", label:"Level Up Pro", maintenanceCalories:null, liveMaintenanceCalories:null, profileEstimate:positiveNumber(profileEstimate), foodDays:0, weighIns:0, recentFoodDays:0, recentWeighIns:0 };
     const foodLog = readFoodLog();
     const completedDays = readCompletedFoodDays();
     if (hasIncompleteNutrition(foodLog)) {
@@ -247,6 +249,7 @@ export function calculateMaintenanceHistory({ foodLog = {}, completedDays = {}, 
 }
 
 export function getCalculatedMaintenanceHistory(profileEstimate = null, { startDate = null } = {}) {
+    if ((typeof isSimulatedLocked === "function" && isSimulatedLocked())) return [];
     const today = new Date();
     const foodLog = readFoodLog();
     const completedDays = readCompletedFoodDays();

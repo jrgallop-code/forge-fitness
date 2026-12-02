@@ -1,4 +1,4 @@
-import { isSimulatedLocked, renderLockedFeature, openProPreview, applyGlassLock } from "../core/membership-simulator.js";
+import { isSimulatedLocked, renderLockedFeature, openProPreview, applyGlassLock, mountInlineProOverlay } from "../core/membership-simulator.js";
 import { installProgressExercisePicker } from "./exercise-progress-v2.js?v=weight-reps-progress-1";
 import { measureProgress, perfStart, perfEnd } from "./progress-diagnostics.js";
 import { collectMuscleStrength, muscleStrengthRange } from "./muscle-strength-model.js?v=muscle-strength-3";
@@ -358,17 +358,8 @@ function setMode(nav, trainingView, recoveryView, volumeContent, mode) {
         renderSevenDayVolume();
     }
     else if(nextMode==="recovery") {
-        if (isSimulatedLocked()) {
-            // Keep the original recovery renderers intact; overlay a static anatomical preview without exposing controls.
-            if (!recoveryView.querySelector(":scope > [data-sim-recovery-overlay]")) {
-                const overlay=document.createElement("section");overlay.dataset.simRecoveryOverlay="true";
-                overlay.innerHTML=renderLockedFeature("Muscle recovery");
-                const preview=overlay.querySelector(".sim-glass-preview");preview.innerHTML=`<div class="seven-day-volume-bodies">${anatomyMarkup("front")}${anatomyMarkup("back")}</div>`;
-                overlay.querySelector("[data-sim-preview]").onclick=()=>openProPreview("Muscle recovery");
-                for(const child of recoveryView.children){child.hidden=true;child.inert=true;}
-                recoveryView.append(overlay);
-            }
-        } else refreshRecoveryEnhancers();
+        refreshRecoveryEnhancers();
+        if ((typeof isSimulatedLocked === "function" && isSimulatedLocked())) mountInlineProOverlay(recoveryView,"Muscle recovery");
     }
 }
 
@@ -752,13 +743,15 @@ function renderMuscleStrengthMeasured(root) {
  }
  const active=groups.find(g=>g.name===strengthSelected);
  const detail=root.querySelector("[data-strength-detail]");
- if(isSimulatedLocked()){detail.innerHTML=renderLockedFeature("Muscle strength details");detail.querySelector("[data-sim-preview]").onclick=()=>openProPreview("Muscle strength details");root.__strengthKey=configKey;return;}
+
  detail.innerHTML=`<h4>${escapeHtml(strengthSelected||"Muscle")} strength</h4>
  ${active?.change!=null?`<strong style="font-size:28px;color:${tone(active.change)}">${signed(active.change)}</strong><p class="analytics-note">Index ${(100+active.change).toFixed(1)} · ${active.count} comparable exercises · ${active.confidence} confidence${active.stale?" · older data":""}</p><canvas class="training-chart" data-muscle-strength-chart aria-label="Muscle strength index over time"></canvas><h4>Exercise contributions</h4>`:"<p class='analytics-note'>More data needed: two comparable workout dates for at least one exercise in this timeframe. Try All time.</p>"}
  ${active?.tracks.map(t=>`<div class="muscle-strength-contribution"><span>${escapeHtml(t.name)}${t.machine?" · "+escapeHtml(t.machine):""}</span><strong style="color:${tone(t.change)}">${signed(t.change)}</strong></div>`).join("")||""}
  <details><summary>How this works</summary><p class="analytics-note">The group index starts at its earliest comparable exercise history and links rolling median estimated 1RM changes. New exercises enter without resetting the index. Two dates establish a preliminary trend. Sets of 1–15 reps are accepted; higher-rep estimates are less precise. Established exercises share equal weight in each index update; machine variants are normalized separately. Exercise breakdowns compare the first and latest qualifying samples. Warm-ups, drop sets, recorded supersets and bodyweight exercises are excluded. Older data is labeled, not erased. Changes within ±3% are shown as stable; this is a display threshold, not a validated clinical cutoff.</p></details>`;
  const canvas=detail.querySelector("[data-muscle-strength-chart]");
  if(canvas&&active)drawStrengthIndexChart(canvas,active.points);
+ if ((typeof isSimulatedLocked === "function" && isSimulatedLocked())) mountInlineProOverlay(root.querySelector("[data-strength-anatomy-overview]"),"Muscle strength details");
+ if ((typeof isSimulatedLocked === "function" && isSimulatedLocked())) { const picker=root.querySelector("[data-strength-group-picker]"); if(picker)picker.disabled=true; detail.hidden=true; }
  root.__strengthKey=configKey;
 }
 

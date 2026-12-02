@@ -1,3 +1,4 @@
+import { isSimulatedLocked } from "../core/membership-simulator.js";
 import { getCalculatedMaintenanceEstimate, getCalculatedMaintenanceHistory } from "./calculated-maintenance.js?v=energy-summary-1";
 import { calculateTdee } from "./tdee-calculator.js?v=nutrition-phase-1";
 import { getNutritionProfile } from "./nutrition-storage.js?v=nutrition-phase-1";
@@ -160,7 +161,7 @@ export function getEnergyBalanceState({ startDate = null, endDate = energyDateKe
         ...["forge_weight_entries", "level_up_weekly_tdee_estimate_v1", "level_up_weekly_tdee_history_v1",
             "level_up_body_fat_profile_v1", "level_up_body_fat_entries_v1"].map(key => localStorage.getItem(key))]);
     const before = evidenceKey();
-    const rangeKey = JSON.stringify([startDate, endDate]);
+    const rangeKey = JSON.stringify([startDate, endDate, (typeof isSimulatedLocked === "function" && isSimulatedLocked())]);
     if (before !== energyEvidenceKey) { energyStateCache.clear(); energyEvidenceKey = before; }
     if (energyStateCache.has(rangeKey)) return energyStateCache.get(rangeKey);
     const current = getCalculatedMaintenanceEstimate(profileEstimate);

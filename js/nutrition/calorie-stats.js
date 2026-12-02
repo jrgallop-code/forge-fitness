@@ -1,3 +1,4 @@
+import { isSimulatedLocked, renderLockedFeature, openProPreview } from "../core/membership-simulator.js";
 import { initializeCalorieRangeCard } from "./calorie-range-card.js?v=calorie-range-1";
 import { getCalculatedMaintenanceEstimate, getCalculatedMaintenanceHistory } from "./calculated-maintenance.js?v=shared-weekly-rate-1";
 import { calculateTdee } from "./tdee-calculator.js?v=nutrition-phase-1";
@@ -683,9 +684,7 @@ function renderStats(panel) {
     panel.innerHTML = `
         <section class="calorie-stats-page">
             <header><span class="eyebrow">CALORIE TRENDS</span><h2>Calorie Stats</h2><p>See whether your intake is supporting your current goal.</p></header>
-            ${maintenanceCard(maintenance, checkIn)}
-            ${expenditureTrendCard(tdeeTrend, formulaEstimate, targets.phase)}
-            ${expenditureTutorialCard()}
+            ${(typeof isSimulatedLocked === "function" && isSimulatedLocked()) ? renderLockedFeature("Calculated expenditure") : maintenanceCard(maintenance, checkIn)+expenditureTrendCard(tdeeTrend, formulaEstimate, targets.phase)+expenditureTutorialCard()}
             <div data-calorie-range-card></div>
             <article class="calorie-stat-card calorie-target-rule">
                 <div><small>CALORIE TARGET</small><strong>${targets.calories ? `${formatNumber(targets.calories)} cal/day (${formatNumber(lower)}–${formatNumber(upper)})` : "No calorie goal set"}</strong></div>
@@ -739,8 +738,8 @@ function renderStats(panel) {
     }));
     panel.querySelector("[data-maintenance-review]")?.addEventListener("click", () => openMaintenanceReview(checkIn));
     initializeCalorieRangeCard(panel, targets.calories);
-    renderExpenditureChart(panel, tdeeTrend, formulaEstimate);
-    initializeExpenditureTutorial(panel);
+    if ((typeof isSimulatedLocked === "function" && isSimulatedLocked())) { panel.querySelector("[data-sim-preview]")?.addEventListener("click",()=>openProPreview("Calculated expenditure")); }
+    else { renderExpenditureChart(panel, tdeeTrend, formulaEstimate); initializeExpenditureTutorial(panel); }
 }
 
 function openMaintenanceReview() {

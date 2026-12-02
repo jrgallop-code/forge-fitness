@@ -1,3 +1,4 @@
+import { isSimulatedLocked } from "../core/membership-simulator.js";
 import { getActiveNutritionPhase, getActivePhaseMetrics } from "./nutrition-phase.js?v=calorie-authority-recovery-1";
 import { getCalculatedMaintenanceEstimate } from "./calculated-maintenance.js?v=independent-tdee-staged-target-1";
 import { getMaintenanceCheckIn, getMaintenanceUpdateMode } from "./maintenance-check-in.js?v=wednesday-gate-final-20261123";
@@ -115,6 +116,7 @@ function missingDataCopy({ foodNeeded, needsWeighIn }) {
 }
 
 export function getWeeklyCheckInStatus() {
+    if ((typeof isSimulatedLocked === "function" && isSimulatedLocked())) return null;
     const phase = getActiveNutritionPhase();
     if (!phase) return null;
 

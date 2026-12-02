@@ -5,8 +5,9 @@ export const simulatorAvailable=()=>window.Capacitor?.getPlatform?.()==="ios";
 export const membershipMode=()=>mode;
 export const isSimulatedLocked=()=>simulatorAvailable()&&["free","expired"].includes(mode);
 const lockIcon='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>';
-const features={"Sets per week":"Explore weekly completed sets by muscle group and compare training volume.","Muscle recovery":"View estimated recovery by muscle group to inform your training schedule.","Program Builder":"Generate a personalized training program based on your goals, schedule, equipment and priority muscles.","Muscle strength details":"Explore individual muscle trends and exercise contributions.","PDF reports":"Export your detailed monthly performance report."};
+const features={"Calculated expenditure":"Unlock Level Up’s personalized expenditure estimate based on logged intake and weight trends.","Weekly check-ins":"Review your progress and receive personalized calorie guidance.","Sets per week":"Explore weekly completed sets by muscle group and compare training volume.","Muscle recovery":"View estimated recovery by muscle group to inform your training schedule.","Program Builder":"Generate a personalized training program based on your goals, schedule, equipment and priority muscles.","Muscle strength details":"Explore individual muscle trends and exercise contributions.","PDF reports":"Export your detailed monthly performance report."};
 const glassCSS = `
+.sim-inline-locked{position:relative!important;isolation:isolate;min-height:360px;overflow:hidden}.sim-inline-locked > :not(.sim-inline-overlay){filter:blur(7px);opacity:.48;pointer-events:none;user-select:none}.sim-inline-overlay{position:absolute;inset:0;display:grid;place-items:center;z-index:5;pointer-events:none}.sim-inline-overlay .sim-glass-card{pointer-events:auto;margin:0;backdrop-filter:blur(9px)}
 .sim-glass-wrap{position:relative;isolation:isolate;min-height:300px;display:grid;align-items:center;overflow:hidden;border-radius:20px;margin:10px 0}
 .sim-glass-preview{grid-area:1/1;filter:blur(7px);opacity:.48;pointer-events:none;user-select:none;overflow:hidden;min-height:300px;max-height:560px}
 .sim-glass-card{grid-area:1/1;z-index:1;justify-self:center;width:min(92%,400px);box-sizing:border-box;text-align:center;padding:22px 16px;border-radius:20px;border:1px solid color-mix(in srgb,currentColor 22%,transparent);background:color-mix(in srgb,var(--card-bg,Canvas) 84%,transparent);box-shadow:0 12px 32px #0002; margin:24px 0;color:var(--text,CanvasText)}
@@ -21,7 +22,7 @@ const glassCSS = `
 
 `;
 function ensureGlassStyle(){if(document.getElementById("sim-glass-style"))return;const style=document.createElement("style");style.id="sim-glass-style";style.textContent=glassCSS;document.head.append(style);}
-const benefitLines={"Sets per week":["Weekly volume by muscle","Compare training distribution","Plan balanced sessions"],"Muscle recovery":["Estimated recovery by muscle","Review recent training demand","Plan your next session"],"Program Builder":["Personalized training split","Equipment and muscle priorities","Structured weekly programming"],"Muscle strength details":["Muscle-specific strength trends","Historical comparisons","Exercise contributions"],"PDF reports":["Detailed performance report","Training and nutrition summaries","Save or share a PDF"]};
+const benefitLines={"Calculated expenditure":["Personalized energy expenditure","Historical trends and Expenditure Flux","Adaptive nutrition insights"],"Weekly check-ins":["Weekly progress review","Personalized calorie guidance","Review your goal progress"],"Sets per week":["Weekly volume by muscle","Compare training distribution","Plan balanced sessions"],"Muscle recovery":["Estimated recovery by muscle","Review recent training demand","Plan your next session"],"Program Builder":["Personalized training split","Equipment and muscle priorities","Structured weekly programming"],"Muscle strength details":["Muscle-specific strength trends","Historical comparisons","Exercise contributions"],"PDF reports":["Detailed performance report","Training and nutrition summaries","Save or share a PDF"]};
 function glassCard(feature,trial=false){return '<div class="sim-glass-card"><span class="sim-lock-icon">'+lockIcon+'</span><span class="sim-pro-label">LEVEL UP PRO</span><h3>Unlock '+feature+'</h3><p>'+features[feature]+'</p><ul>'+benefitLines[feature].map(x=>'<li>'+x+'</li>').join("")+'</ul>'+(trial?'<p>$5.99 CAD/month or $44.99 CAD/year</p>':'')+'<button type="button" class="primary-btn" '+(trial?'data-sim-trial':'data-sim-preview')+'>Try Pro Free for 14 Days</button><small>Simulation only · No charges</small></div>';}
 function demoPreview(feature){return '<div class="sim-glass-preview" inert aria-hidden="true"><div class="section-card"><h3>'+feature+'</h3><p>Illustrative preview</p>'+[72,48,85,64,39].map((n,i)=>'<div style="margin:20px 0"><strong>'+["Overview","Training","Progress","Analysis","History"][i]+'</strong><div style="height:12px;border-radius:8px;background:var(--accent);width:'+n+'%;margin:8px 0"></div></div>').join("")+'</div></div>';}
 export function applyGlassLock(root,feature,previewMarkup){
@@ -30,6 +31,14 @@ export function applyGlassLock(root,feature,previewMarkup){
  const preview=document.createElement("div");preview.className="sim-glass-preview";preview.inert=true;preview.setAttribute("aria-hidden","true");
  if(previewMarkup!==undefined)preview.innerHTML=previewMarkup;else while(root.firstChild)preview.append(root.firstChild);
  const shell=document.createElement("section");shell.className="sim-glass-wrap";shell.append(preview);shell.insertAdjacentHTML("beforeend",glassCard(feature));root.replaceChildren(shell);shell.querySelector("[data-sim-preview]").onclick=()=>openProPreview(feature);
+}
+export function mountInlineProOverlay(root,feature){
+ if(!root||!isSimulatedLocked()||root.querySelector(":scope > .sim-inline-overlay"))return;
+ ensureGlassStyle();
+ root.classList.add("sim-inline-locked");
+ const overlay=document.createElement("div");overlay.className="sim-inline-overlay";overlay.innerHTML=glassCard(feature);
+ for(const child of root.children){child.inert=true;child.setAttribute("aria-hidden","true");}
+ root.append(overlay);overlay.querySelector("[data-sim-preview]").onclick=()=>openProPreview(feature);
 }
 function showDialog(title,markup,bind){
  ensureGlassStyle();
