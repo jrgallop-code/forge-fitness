@@ -158,8 +158,9 @@ function patchCurrentPhaseGrid(signals) {
         const labelNode = cell.querySelector("span");
         const label = labelNode?.textContent?.trim() || "";
         const value = cell.querySelector("strong");
-        if (!value) return;
+        if (!value || cell.matches("[data-phase-calorie-suggestion]")) return;
         if (/current weekly trend|actual since start|phase weekly rate|weight trend/i.test(label)) {
+            if (window.__levelUpFullAdjustmentAuthority === true) return;
             setText(labelNode, "Current Weight Trend");
             setText(value, formatRate(weightRate));
             return;
@@ -193,7 +194,7 @@ function ensureAuthorityStrip(signals) {
         <div><span>Current Expenditure</span><strong>${formatCalories(signals.expenditure)}</strong><small>Live TDEE · same as Progress</small></div>
         <div><span>Weekly Plan Baseline</span><strong>${formatCalories(signals.planBaseline)}</strong><small>Held from last accepted review</small></div>
         <div><span>Current Calorie Target</span><strong>${formatCalories(signals.targetCalories)}</strong><small>Changes only after review</small></div>`;
-    if (strip.innerHTML !== markup) strip.innerHTML = markup;
+    if (strip.__authorityMarkup !== markup) { strip.innerHTML = markup; strip.__authorityMarkup = markup; }
 }
 
 function handleInitialPlanCalculatedTdee(event) {
