@@ -265,6 +265,7 @@ function syncSuggestedCalories(metrics, phase) {
 }
 
 function refresh() {
+    if (window.__levelUpFullAdjustmentAuthority === true) return;
     const phase = getActiveNutritionPhase();
     if (!phase) return;
 
@@ -293,6 +294,7 @@ function runStabilizedRefresh() {
 }
 
 function scheduleRefresh() {
+    if (window.__levelUpFullAdjustmentAuthority === true) return;
     if (refreshScheduled) {
         refreshAgain = true;
         return;
