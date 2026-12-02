@@ -39,3 +39,22 @@
 .whats-new-ios .whats-new-preview-top b { color:var(--heading); }
 .whats-new-ios .whats-new-preview-row { color:var(--text); }
 .whats-new-ios .whats-new-done:active { background:var(--accent-dark); }
+
+/* Muscle Strength release preview: existing vector anatomy and theme tokens. */
+.whats-new-ios .whats-new-strength-preview{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface-raised);min-width:0}
+.whats-new-ios .whats-new-strength-bodies{display:flex;align-items:center;gap:2px;min-width:0}
+.whats-new-ios .whats-new-strength-bodies img{width:calc(50% - 1px);height:120px;object-fit:contain}
+.whats-new-ios .whats-new-strength-chart{min-width:0;border-left:1px solid var(--line);padding-left:10px;color:var(--accent-text)}
+.whats-new-ios .whats-new-strength-chart b{display:block;font-size:12px;color:var(--heading)}
+.whats-new-ios .whats-new-strength-chart small{display:block;font-size:10px;color:var(--text-secondary);margin:4px 0}
+.whats-new-ios .whats-new-strength-chart svg{display:block;width:100%;height:auto}
+.whats-new-ios .whats-new-strength-features{grid-column:1/-1;display:grid;gap:12px}
+.whats-new-ios .whats-new-strength-features>div{display:flex;align-items:flex-start;gap:10px;color:var(--text);font-size:13px;line-height:1.45}
+.whats-new-ios .whats-new-strength-features svg{width:19px;height:19px;flex:0 0 19px;fill:none;stroke:var(--accent-text);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.muscle-strength-summary{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:14px 0 10px}
+.muscle-strength-summary>div{display:flex;align-items:center;gap:8px;min-width:0;color:var(--text-secondary,var(--muted));font-size:12px;line-height:1.4}
+.muscle-strength-summary>div+div{border-left:1px solid var(--line);padding-left:10px}
+.muscle-strength-summary strong{color:var(--heading)}
+.muscle-strength-summary svg{width:20px;height:20px;flex:0 0 20px;fill:none;stroke:var(--accent-text);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.muscle-strength-summary>div:first-child svg{stroke:var(--success-text,var(--success))}
+@media(max-width:355px){.muscle-overview-toggle button{gap:4px}.muscle-overview-tab-icon{width:17px;height:17px;flex-basis:17px}.muscle-strength-summary{gap:6px}.muscle-strength-summary>div{gap:4px;font-size:11px}}
