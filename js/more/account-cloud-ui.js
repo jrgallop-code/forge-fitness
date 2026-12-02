@@ -94,6 +94,8 @@ export function initializeAccountCloud({ onBack } = {}) {
     document.getElementById("account-analytics-consent")?.addEventListener("change", updateAnalyticsChoice);
     document.getElementById("account-sqlite-check")?.addEventListener("click", inspectOnDeviceHistory);
     renderSession();
+    window.removeEventListener("levelup:cloud-backup-state-changed", updateVisibleBackupStatus);
+    window.addEventListener("levelup:cloud-backup-state-changed", updateVisibleBackupStatus);
     if (getSession()?.token) refreshAccount();
     else initializeGoogleButton();
 }
