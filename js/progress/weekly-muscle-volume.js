@@ -16,6 +16,7 @@ const HEATMAP_NORMALIZATION_SETS = 12;
 
 const volumeBoundNodes = new WeakSet();
 let volumeRenderQueued = false;
+let cachedVolumeModel = null;
 function queueVolumeRender() {
     if (volumeRenderQueued) return;
     volumeRenderQueued = true;
@@ -66,15 +67,19 @@ function renderTrainingVolumeAnalyticsMeasured() {
     muscleDistribution.innerHTML = "";
     ensureAnalyticsCards(trendsCard);
 
-    const allSessions = getSessions();
-    const weeks = buildRecentWeekRange(allSessions);
-    const sessions = filterSessionsToWeeks(allSessions, weeks);
-    const muscleData = buildMuscleData(sessions, weeks);
-    const rollingSevenDay = getRollingSevenDayVolume(allSessions);
-    const completedBaselineWeeks = getCompletedBaselineWeeks(weeks);
-    const baseline = getBaselineVolume(muscleData, completedBaselineWeeks);
-    const plan = getPreferredPlan(allSessions);
-    const planned = plan ? getWeeklyPlanVolume(plan) : new Map();
+    if (cachedVolumeModel?.key !== dataKey) {
+        const allSessions = getSessions();
+        const weeks = buildRecentWeekRange(allSessions);
+        const sessions = filterSessionsToWeeks(allSessions, weeks);
+        const muscleData = buildMuscleData(sessions, weeks);
+        const rollingSevenDay = getRollingSevenDayVolume(allSessions);
+        const completedBaselineWeeks = getCompletedBaselineWeeks(weeks);
+        const baseline = getBaselineVolume(muscleData, completedBaselineWeeks);
+        const plan = getPreferredPlan(allSessions);
+        const planned = plan ? getWeeklyPlanVolume(plan) : new Map();
+        cachedVolumeModel = { key: dataKey, weeks, sessions, muscleData, rollingSevenDay, completedBaselineWeeks, baseline, plan, planned };
+    }
+    const { weeks, sessions, muscleData, rollingSevenDay, completedBaselineWeeks, baseline, plan, planned } = cachedVolumeModel;
 
     renderWeeklyMuscleChart(weeklyCard, muscleData, weeks);
     renderVolumeTrends(muscleDistribution, rollingSevenDay, baseline, completedBaselineWeeks, planned, plan);
