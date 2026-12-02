@@ -556,7 +556,7 @@ async function flattenStrengthAnatomyMeasured(host, doc, root, key, side) {
  }
  try {
   const src = await pending;
-  if (!host.isConnected || root.__strengthKey !== key) return;
+  if (!host.isConnected || root.__strengthMapKey !== key) return;
   const img = new Image();
   img.className = host.getAttribute("class");
   img.alt = host.getAttribute("aria-label") || "Muscle strength change";
@@ -731,7 +731,7 @@ function renderMuscleStrengthMeasured(root) {
  if(!previousMap) void paintStrengthAnatomy(root,groups,mapKey);
 }
 
-window.addEventListener("levelup:workout-completed",()=>{queueStrengthAnalyticsWarmup();const p=document.querySelector("[data-muscle-strength-panel]:not([hidden])");if(p)renderMuscleStrength(p);});
+window.addEventListener("levelup:workout-completed",()=>{queueStrengthAnalyticsWarmup();const p=document.querySelector("[data-muscle-strength-panel]:not([hidden])");if(p&&!p.closest("[hidden]"))renderMuscleStrength(p);});
 
 for(const event of ["focus","storage","levelup:profile-updated","levelup:appearance-change"]){window.addEventListener(event,()=>{const p=document.querySelector("[data-muscle-strength-panel]:not([hidden])");if(p&&!p.closest("[hidden]"))renderMuscleStrength(p);});}
 
