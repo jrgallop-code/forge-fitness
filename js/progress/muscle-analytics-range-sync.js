@@ -149,7 +149,7 @@ function renderMuscleRangeAnalytics() {
     const frequencyContainer = document.getElementById("muscle-frequency");
     const overallContainer = document.getElementById("overall-weekly-sets");
 
-    if (!weeklyContainer || !trendsContainer || !overallContainer) return;
+    if (!weeklyContainer || !trendsContainer || !overallContainer || weeklyContainer.closest("[hidden]")) return;
 
     const range = readRange();
     const allSessions = readSessions();
