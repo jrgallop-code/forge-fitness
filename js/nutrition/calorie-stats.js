@@ -717,9 +717,13 @@ function renderStats(panel) {
         </section>`;
 
     panel.querySelectorAll("[data-tdee-chart-range]").forEach(button => button.addEventListener("click", () => {
-        if (button.disabled) return;
+        if (button.disabled || button.getAttribute("aria-pressed") === "true") return;
         localStorage.setItem(TDEE_RANGE_KEY, button.dataset.tdeeChartRange);
-        renderStats(panel);
+        // Keep the existing chart, carousel, scroll position and unrelated cards mounted.
+        panel.querySelectorAll("[data-tdee-chart-range]").forEach(item => {
+            const pressed = String(item === button);
+            if (item.getAttribute("aria-pressed") !== pressed) item.setAttribute("aria-pressed", pressed);
+        });
         window.dispatchEvent(new CustomEvent("levelup:tdee-range-changed", { detail: { range: button.dataset.tdeeChartRange } }));
     }));
     panel.querySelectorAll("[data-calorie-meal-column]").forEach(button => button.addEventListener("click", () => {
