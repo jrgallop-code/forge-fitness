@@ -1,8 +1,12 @@
 // Server-owned account entitlements. A null cutoff leaves the beta unchanged.
 export async function readMembership(user, env) {
     const policy = await env.DB.prepare("SELECT founding_cutoff_utc FROM membership_policy WHERE id = 1").first();
-    const grant = await env.DB.prepare("SELECT tier, granted_at, source FROM membership_entitlements WHERE user_id = ?").bind(user.id).first();
     const cutoff = policy?.founding_cutoff_utc ?? null;
+    // Future explicit cutoff activation enables idempotent grants. Never accept client eligibility.
+    if (cutoff && Number.isFinite(Date.parse(cutoff)) && Date.parse(cutoff) <= Date.now()) {
+        await env.DB.prepare("INSERT OR IGNORE INTO membership_entitlements (user_id,tier,granted_at,source,cutoff_utc) SELECT id,'founder',strftime('%Y-%m-%dT%H:%M:%fZ','now'),'founding_cutoff',? FROM users WHERE id = ? AND julianday(created_at) < julianday(?)").bind(cutoff,user.id,cutoff).run();
+    }
+    const grant = await env.DB.prepare("SELECT tier, granted_at, source FROM membership_entitlements WHERE user_id = ?").bind(user.id).first();
     return {
         tier: grant?.tier ?? "unassigned",
         permanentPro: grant?.tier === "founder" || grant?.tier === "complimentary",
