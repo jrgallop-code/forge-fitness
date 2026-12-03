@@ -93,7 +93,10 @@ function initializeNativeTabGlass(nav) {
     tabObserver.observe(nav, {
         subtree: true, attributes: true, attributeFilter: ["class"]
     });
-    new ResizeObserver(schedule).observe(nav);
+    const resizeObserver = new ResizeObserver(schedule);
+    resizeObserver.observe(nav);
+    nav.querySelectorAll(".nav-btn").forEach(tab => resizeObserver.observe(tab));
+    window.addEventListener("levelup:app-features-updated", schedule);
     const visibleTabs = () => [...nav.querySelectorAll(".nav-btn")].filter(tab => tab.offsetWidth);
     nav.addEventListener("pointerdown", event => {
         const button = event.target.closest(".nav-btn");
@@ -156,7 +159,7 @@ export function initializeNavbar() {
             const page =
                 button.dataset.page;
 
-            if (!page) {
+            if (!page || (page === "energy" && document.documentElement.dataset.nutritionEnabled === "false")) {
                 return;
             }
 
@@ -168,14 +171,14 @@ export function initializeNavbar() {
             document.querySelectorAll("[data-workout-live-sheet]")
                 .forEach(sheet => sheet.remove());
 
-            button.classList.remove("nav-pulse");
-            void button.offsetWidth;
-            button.classList.add("nav-pulse");
-            button.addEventListener(
-                "animationend",
-                () => button.classList.remove("nav-pulse"),
-                { once: true }
-            );
+            // A running pulse can finish naturally; never force layout on a tap.
+            if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
+                !button.classList.contains("nav-pulse")) {
+                button.classList.add("nav-pulse");
+                button.addEventListener("animationend", () => {
+                    button.classList.remove("nav-pulse");
+                }, { once: true });
+            }
 
             nav.querySelectorAll(".nav-btn")
                 .forEach(item =>
