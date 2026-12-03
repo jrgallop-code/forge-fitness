@@ -144,11 +144,11 @@ function themeCard(t){const s=answers.theme===t.id,e=resolveAppearanceTheme(t.id
 function unitChoice(kind,label,options){return `<div class="onboarding-unit-row"><strong>${label}</strong><div role="radiogroup" aria-label="${label}">${options.map(([v,t])=>`<button type="button" data-unit-kind="${kind}" data-unit-value="${v}" class="${answers.unitPreferences[kind]===v?"selected":""}" aria-pressed="${answers.unitPreferences[kind]===v}">${t}</button>`).join("")}</div></div>`}
 function choice(group,value,label,selected,detail=""){return `<button class="onboarding-option ${selected?"selected":""}" type="button" data-choice-group="${group}" data-choice-value="${esc(value)}"><strong>${esc(label)}</strong>${detail?`<small>${esc(detail)}</small>`:""}<i>✓</i></button>`}
 function renderFooter(){const keys=screenKeys();if(step===0||step===keys.length)return"";return `<footer class="levelup-onboarding-footer"><button class="secondary-btn" type="button" data-onboarding-back>Back</button><button class="primary-btn" type="button" data-onboarding-next>${currentScreen()==="acquisition"?"Create My Plan":"Continue"}</button></footer>`}
-function shouldOfferMembership(){return !manualLaunch&&simulatorAvailable()&&membershipMode()==="off";}
+function shouldOfferMembership(){return simulatorAvailable()&&(manualLaunch||membershipMode()==="off");}
 function openOnboardingMembership(){
  if(!shouldOfferMembership())return finishRoute("home");
  openMembershipOffer({onboarding:true,nutritionEnabled:answers.trackNutrition===true,onSelect:selection=>{
-  if(selection==="free"&&answers.trackNutrition===true)setMaintenanceUpdateMode("track");
+  if(!manualLaunch&&selection==="free"&&answers.trackNutrition===true)setMaintenanceUpdateMode("track");
   finishRoute("home");
  }});
 }
@@ -160,7 +160,7 @@ function renderCompletion(){
 function handleClick(e){
  const b=e.target.closest("button");if(!b||!overlay?.contains(b))return;
  if(b.matches("[data-onboarding-membership]"))return openOnboardingMembership();
- if(b.matches("[data-onboarding-skip]")){if(step===screenKeys().length&&shouldOfferMembership())return openOnboardingMembership();return skipOnboarding();}
+ if(b.matches("[data-onboarding-skip]")){if(!manualLaunch&&step===screenKeys().length&&shouldOfferMembership())return openOnboardingMembership();return skipOnboarding();}
  if(b.matches("[data-onboarding-start]")){step=1;return render()}
  if(b.matches("[data-onboarding-back]")){step=Math.max(0,step-1);return render()}
  if(b.matches("[data-onboarding-next]")){if(!valid(currentScreen()))return;if(step===screenKeys().length-1)return complete();step++;return render()}
@@ -218,7 +218,7 @@ function saveNutritionOnboarding(){
 function suggestNutritionGoal(goal){if(goal==="build_muscle")return"bulk_conservative";if(goal==="lose_fat_maintain_muscle")return"cut_gentle";if(goal==="maintain_muscle")return"maintain";return""}
 function saveOnboardingGoalWeight(goalWeightLb){if(Number.isFinite(goalWeightLb)&&goalWeightLb>0)localStorage.setItem(GOAL_WEIGHT_KEY,String(goalWeightLb));else localStorage.removeItem(GOAL_WEIGHT_KEY)}
 function saveInitialWeight(weight){const entries=readJson(WEIGHT_KEY);if(Array.isArray(entries)&&entries.length)return;const n=new Date(),date=`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,"0")}-${String(n.getDate()).padStart(2,"0")}`;localStorage.setItem(WEIGHT_KEY,JSON.stringify([{date,weight:Math.round(Number(weight)*10)/10}]))}
-function skipOnboarding(){if(shouldOfferMembership())selectOnboardingFreePreview();let prefs={};try{prefs=getTrainingPreferences()}catch{}if(!prefs.onboardingComplete)try{markOnboardingSkipped()}catch{}closeOnboarding()}
+function skipOnboarding(){if(!manualLaunch&&shouldOfferMembership())selectOnboardingFreePreview();let prefs={};try{prefs=getTrainingPreferences()}catch{}if(!prefs.onboardingComplete)try{markOnboardingSkipped()}catch{}closeOnboarding()}
 function finishRoute(dest){closeOnboarding();if(dest==="home")return document.querySelector('.nav-btn[data-page="home"]')?.click();if(dest==="smart")return document.dispatchEvent(new CustomEvent("levelup:navigate",{detail:{page:"program-builder"}}));document.querySelector('.nav-btn[data-page="workout"]')?.click();setTimeout(()=>{if(dest==="templates")document.querySelector("[data-template-build]")?.click()},80)}
 function selectedExercises(){const map=new Map(getAllExercises().map(x=>[x.id,x]));return answers.excludedIds.length?answers.excludedIds.map(id=>`<button class="onboarding-selected-exercise" type="button" data-avoid-remove="${esc(id)}">${esc(map.get(id)?.name||id)} ×</button>`).join(""):'<small class="onboarding-helper">No exercises selected.</small>'}
 function renderExerciseResults(){const host=overlay?.querySelector("#onboarding-exercise-results");if(!host)return;const q=String(answers.exerciseSearch||"").trim().toLowerCase(),selected=new Set(answers.excludedIds),results=getAllExercises().filter(x=>x.trackingType!=="notes"&&!selected.has(x.id)).filter(x=>!q||[x.name,x.muscleGroup,x.equipment].some(v=>String(v||"").toLowerCase().includes(q))).sort((a,b)=>String(a.muscleGroup).localeCompare(String(b.muscleGroup))||String(a.name).localeCompare(String(b.name))).slice(0,12);host.innerHTML=results.length?results.map(x=>`<button class="onboarding-exercise-row" type="button" data-avoid-add="${esc(x.id)}"><span><strong>${esc(x.name)}</strong><small>${esc(x.muscleGroup)} · ${esc(x.equipment)}</small></span><b>Avoid</b></button>`).join(""):'<p class="onboarding-helper">No matching exercises.</p>'}
