@@ -293,8 +293,9 @@ function prepareCanvas(instance, fallbackHeight) {
     const width = Math.max(1, Math.round(instance.stage.clientWidth || canvas.clientWidth || 320));
     const height = Math.max(1, Math.round(fallbackHeight));
     const ratio = Math.min(2, window.devicePixelRatio || 1);
-    canvas.width = Math.round(width * ratio);
-    canvas.height = Math.round(height * ratio);
+    const pixelWidth = Math.round(width * ratio), pixelHeight = Math.round(height * ratio);
+    if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
+    if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
     canvas.style.height = `${height}px`;
     canvas.style.width = "100%";
     const context = canvas.getContext("2d");
@@ -856,8 +857,7 @@ function drawExpenditure(instance, state, scaleOverride = null) {
     return { points: points.map(point => ({ ...point, x: x(point) })), scale: targetScale };
 }
 
-function updateStatus(instance) {
-    const state = effectiveWindow(instance);
+function updateStatus(instance, state = effectiveWindow(instance)) {
     const active = Boolean(state.window);
     const visibleDays = daysBetween(state.start, state.end);
     const sameYear = state.start.slice(0, 4) === state.end.slice(0, 4);
@@ -899,7 +899,7 @@ function renderInstance(instance, { freezeY = false, scaleOverride = null } = {}
         instance.points = result.points;
         if (!freezeY && result.scale) instance.yScale = result.scale;
         instance.tooltip.hidden = true;
-        updateStatus(instance);
+        updateStatus(instance, state);
     } finally {
         instance.rendering = false;
     }
