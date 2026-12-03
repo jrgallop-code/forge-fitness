@@ -1,6 +1,8 @@
 import { CHECK_IN_APPLE_SVG, getMonthlyCheckInEvents } from "../nutrition/check-in-calendar.js?v=checkin-calendar-1-weekly-informational-checkin-1";
 import { isNutritionEnabled } from "../core/app-feature-preferences.js?v=nutrition-dashboard-visibility-1";
 
+import { isSimulatedLocked, compactProLock, openProPreview } from "../core/membership-simulator.js";
+
 const WEIGHT_STORAGE_KEY = "forge_weight_entries";
 const SESSION_STORAGE_KEY = "forge_workout_sessions";
 const PHASE_STORAGE_KEY = "level_up_nutrition_phases";
@@ -126,8 +128,10 @@ function renderCards() {
     const handledCheckIns = checkInEvents.filter(event => event.state === "handled").length;
     const checkInStatus = checkInSummary(checkInEvents);
 
+    const checkInsLocked = isSimulatedLocked();
     const signature = JSON.stringify({
         nutritionEnabled,
+        checkInsLocked,
         weights: thirtyDates.map(date => weightDates.has(date) ? 1 : 0),
         workouts: thirtyDates.map(date => workoutDates.has(date) ? 1 : 0),
         checkins: checkInEvents.map(event => `${event.date}:${event.state}`),
@@ -181,20 +185,32 @@ function renderCards() {
                 </span>
             </button>
 
-            ${nutritionEnabled ? `<button type="button" class="dashboard-habit-card dashboard-habit-card--checkins" data-dashboard-habit="checkins" aria-label="Open Activity Calendar. ${checkInEvents.length} calorie check-ins scheduled this month.">
+            ${nutritionEnabled ? `<${checkInsLocked ? "div" : "button"} ${checkInsLocked ? 'class="dashboard-habit-card dashboard-habit-card--checkins dashboard-habit-checkins-locked"' : 'type="button" class="dashboard-habit-card dashboard-habit-card--checkins" data-dashboard-habit="checkins" aria-label="Open Activity Calendar. '+checkInEvents.length+' calorie check-ins scheduled this month."' }>
                 <span class="dashboard-habit-card-heading dashboard-habit-card-heading--icon">
                     <span class="dashboard-habit-checkin-icon" aria-hidden="true">${CHECK_IN_APPLE_SVG}</span>
                     <span><strong>Check-Ins</strong><small>This Month</small></span>
                 </span>
-                ${renderCheckInHeatmap(monthDates, checkInEvents)}
+                <span class="dashboard-checkins-preview" ${checkInsLocked ? 'aria-hidden="true" inert' : ""}>${renderCheckInHeatmap(monthDates, checkInEvents)}</span>
                 <span class="dashboard-habit-divider" aria-hidden="true"></span>
-                <span class="dashboard-habit-summary">
+                <span class="dashboard-habit-summary" ${checkInsLocked ? 'aria-hidden="true" inert' : ""}>
                     <span><b>${handledCheckIns}/${checkInEvents.length || 0}</b><small>${checkInStatus}</small></span>
                     <i class="dashboard-habit-chevron" aria-hidden="true"></i>
                 </span>
-            </button>` : ""}
+            </${checkInsLocked ? "div" : "button"}>` : ""}
         </div>
     `;
+    if (checkInsLocked) {
+        const card = section.querySelector(".dashboard-habit-checkins-locked");
+        if (card) {
+            const overlay = document.createElement("div");
+            overlay.className = "dashboard-checkins-pro-overlay";
+            const button = compactProLock("Weekly check-ins");
+            button.style.cssText = "max-width:90%;width:auto;margin:0;min-height:46px";
+            button.setAttribute("aria-label", "Upgrade to Pro for weekly check-ins");
+            overlay.append(button);
+            card.append(overlay);
+        }
+    }
 }
 
 function openActivityCalendar() {
@@ -215,6 +231,11 @@ function queueRender() {
 document.addEventListener("click", event => {
     const card = event.target.closest?.("[data-dashboard-habit]");
     if (!card) return;
+    if (card.dataset.dashboardHabit === "checkins" && isSimulatedLocked()) {
+        event.preventDefault();
+        openProPreview("Weekly check-ins");
+        return;
+    }
     openActivityCalendar();
 });
 
