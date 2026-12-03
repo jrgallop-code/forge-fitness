@@ -285,7 +285,7 @@ jobs:
           TIMER_EXTENSION_PROFILE_NAME="$TIMER_EXTENSION_PROFILE_NAME"
           SHARE_EXTENSION_PROFILE_NAME="$SHARE_EXTENSION_PROFILE_NAME"
           CURRENT_PROJECT_VERSION="${{ github.run_number }}"
-          MARKETING_VERSION="1.0.7"
+          MARKETING_VERSION="1.0.8"
           -allowProvisioningUpdates
           -authenticationKeyPath "$AUTH_KEY_PATH"
           -authenticationKeyID "$APP_STORE_CONNECT_KEY_ID"
@@ -374,7 +374,11 @@ jobs:
               echo "Upload was accepted by App Store Connect."
               exit 0
             fi
-            if grep -Eiq 'authentication failed|not authorized|unauthorized|forbidden|401|403|invalid.*(issuer|key|api key)|ERROR.*authentication' "$upload_log"; then
+            if grep -Eiq 'Invalid Pre-Release Train|closed for new build submissions|\(90186\)' "$upload_log"; then
+              echo "::error::Apple closed this marketing version for submissions. Advance MARKETING_VERSION before uploading again."
+              exit "$upload_status"
+            fi
+            if grep -Eiq 'authentication failed|not authorized|unauthorized|forbidden|HTTP[^0-9]*(401|403)([^0-9]|$)|invalid.*(issuer|key|api key)|ERROR.*authentication' "$upload_log"; then
               echo "::error::App Store Connect transporter authentication or upload authorization failed. Check key role, issuer, and upload permissions."
               exit "$upload_status"
             fi
