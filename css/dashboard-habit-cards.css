@@ -293,3 +293,12 @@ html[data-theme="arctic"] .dashboard-habit-divider {
         font-size: 0.48rem;
     }
 }
+
+/* Keep the check-in card's original footprint and use the shared Pro pill. */
+.dashboard-checkins-preview { display:block; width:100%; }
+.dashboard-habit-checkins-locked { position:relative; isolation:isolate; overflow:hidden; cursor:default; }
+.dashboard-habit-checkins-locked .dashboard-checkins-preview,
+.dashboard-habit-checkins-locked .dashboard-habit-summary { filter:blur(5px); opacity:.45; pointer-events:none; user-select:none; }
+.dashboard-checkins-pro-overlay { position:absolute; inset:48px 8px 12px; display:grid; place-items:center; z-index:5; pointer-events:none; }
+.dashboard-checkins-pro-overlay .sim-upgrade-pill { pointer-events:auto; }
+.dashboard-habit-checkins-locked:active { transform:none; }
