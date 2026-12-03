@@ -351,8 +351,9 @@ function renderComparisonChart(card, state) {
         const ratio = Math.min(2, window.devicePixelRatio || 1);
         const width = Math.max(280, Math.round(shell.clientWidth || 320));
         const height = 250;
-        canvas.width = Math.round(width * ratio);
-        canvas.height = Math.round(height * ratio);
+        const pixelWidth = Math.round(width * ratio), pixelHeight = Math.round(height * ratio);
+        if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
+        if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
         canvas.style.height = `${height}px`;
         context.setTransform(ratio, 0, 0, ratio, 0, 0);
         context.clearRect(0, 0, width, height);
