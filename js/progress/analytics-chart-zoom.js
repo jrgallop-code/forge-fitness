@@ -1299,18 +1299,16 @@ function scheduleAttach() {
 }
 function resetForRangeButton(target) {
     const button = target?.closest?.("[data-weight-chart-range], [data-tdee-chart-range]");
-    if (!button) return;
+    if (!button || button.disabled) return;
     const kind = button.hasAttribute("data-weight-chart-range") ? "weight" : "expenditure";
-    setTimeout(() => {
-        saveWindow(kind, null);
-        for (const instance of liveInstances) {
-            if (instance.kind !== kind) continue;
-            instance.previewWindow = null;
-            instance.hasPreview = false;
-            instance.yScale = null;
-            renderInstance(instance);
-        }
-    }, 0);
+    saveWindow(kind, null);
+    for (const instance of liveInstances) {
+        if (instance.kind !== kind) continue;
+        instance.previewWindow = null;
+        instance.hasPreview = false;
+        instance.yScale = null;
+    }
+    scheduleAttach();
 }
 
 document.addEventListener("click", event => resetForRangeButton(event.target));
