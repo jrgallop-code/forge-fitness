@@ -1,3 +1,4 @@
+import { founderBadgeMarkup } from "../core/membership-simulator.js";
 import {
     clearLocalAppData,
     createBackupSnapshot,
@@ -27,7 +28,7 @@ export function renderAccountCloud() {
     return `<section class="dashboard-welcome account-cloud-heading"><div><button class="nutrition-planner-back" id="account-cloud-back" type="button">← More</button><span class="eyebrow">ACCOUNT &amp; PRIVACY</span><h2>Account & Cloud</h2><p>Keep a private automatic Level Up backup available across your devices.</p></div></section>
     <section class="section-card account-cloud-card">
         <div class="account-cloud-profile" id="account-cloud-profile">
-            <div><span class="eyebrow">ACCOUNT</span><h3 id="account-cloud-name">Using without an account</h3><p id="account-cloud-email">Your data is stored locally on this device.</p></div>
+            <div><span class="eyebrow">ACCOUNT</span><h3 id="account-cloud-name">Using without an account</h3>${founderBadgeMarkup()}<p id="account-cloud-email">Your data is stored locally on this device.</p></div>
             <span class="account-cloud-badge" id="account-cloud-badge">LOCAL ONLY</span>
         </div>
         ${nativeIOS ? "" : '<div id="account-google-button" class="account-google-button"></div>'}
