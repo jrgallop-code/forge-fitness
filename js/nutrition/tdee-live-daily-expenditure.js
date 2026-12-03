@@ -194,6 +194,12 @@ function patchCurrentCard(state) {
 function decorateGraphCard(card, state) {
     setText(card.querySelector(".expenditure-trend-heading h3"), "Expenditure Over Time");
     const available = state.points;
+    const first = available[0]?.date, lastDate = available.at(-1)?.date;
+    setText(card.querySelector(".expenditure-trend-heading p"), first ? (first === lastDate ? formatDate(first) : `${formatDate(first)} – ${formatDate(lastDate)}`) : "More data needed");
+    card.querySelector(".expenditure-chart-shell")?.classList.toggle("is-empty", !available.length);
+    const tooltip = card.querySelector("[data-expenditure-tooltip]");
+    if (tooltip && card.__fluidityRange !== state.range) tooltip.hidden = true;
+    card.__fluidityRange = state.range;
     const average = available.length ? available.reduce((sum, point) => sum + point.expenditureCalories, 0) / available.length : null;
     const change = available.length > 1 ? available.at(-1).expenditureCalories - available[0].expenditureCalories : null;
     const metrics = card.querySelectorAll(".expenditure-trend-metrics > span");
