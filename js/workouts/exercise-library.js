@@ -940,6 +940,24 @@ export function addCustomExercise({
 }
 
 
+// Edit only user-owned definitions. Never rewrite workout or PR records.
+export function updateCustomExercise(id, changes) {
+    const items = getCustomExercises();
+    const index = items.findIndex(item => item.id === id && item.isCustom !== false);
+    if (index < 0 || exercises.some(item => item.id === id)) return null;
+    const previous = items[index];
+    const name = String(changes.name ?? previous.name).trim().slice(0,80);
+    if (!name) return null;
+    const type = changes.type ?? previous.type;
+    const trackingType = type === "cardio" ? "notes" : changes.trackingType === "duration" ? "duration" : changes.trackingType === "reps" ? "reps" : previous.trackingType || "reps";
+    const next = {...previous, name, muscleGroup:String(changes.muscleGroup ?? previous.muscleGroup ?? "Other"), equipment:String(changes.equipment ?? previous.equipment ?? "Other"),type,trackingType,
+        recommendedReps:String(changes.recommendedReps ?? previous.recommendedReps ?? ""),
+        defaultSets:Math.max(1,Math.min(20,Number(changes.defaultSets ?? previous.defaultSets)||3)),id:previous.id,isCustom:true};
+    items[index] = next;
+    localStorage.setItem(CUSTOM_EXERCISE_STORAGE_KEY,JSON.stringify(items));
+    return next;
+}
+
 function slugify(value) {
 
     return String(value)
