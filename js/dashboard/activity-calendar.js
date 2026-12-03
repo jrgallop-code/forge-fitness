@@ -1,3 +1,4 @@
+import { isSimulatedLocked, compactProLock } from "../core/membership-simulator.js";
 import { UNIT_KINDS, formatMass as formatUnitMass } from "../core/unit-system.js?v=granular-units-1";
 import { calculateWorkoutVolume } from "../workouts/volume-calculator.js?v=two-dumbbells-1";
 import { CHECK_IN_APPLE_SVG, getMonthlyCheckInEvents } from "../nutrition/check-in-calendar.js?v=checkin-calendar-1-weekly-informational-checkin-1";
@@ -262,7 +263,7 @@ function renderCalendar() {
 
     const sessions = completedWorkouts();
     const weights = weighIns();
-    const checkIns = getMonthlyCheckInEvents(viewDate);
+    const checkIns = isSimulatedLocked() ? [] : getMonthlyCheckInEvents(viewDate);
     const workoutDates = new Set(sessions.map(workoutDate));
     const weightDates = new Set(weights.map(entry => normalizeDate(entry?.date)));
     const checkInDates = new Map(checkIns.map(event => [event.date, event]));
@@ -341,13 +342,21 @@ export function openActivityCalendar() {
                 <div class="activity-calendar-legend">
                     <span><i class="workout-dot"></i>Workout</span>
                     <span><i class="weight-dot"></i>Weigh-in</span>
-                    <span class="activity-calendar-legend-checkin">${CHECK_IN_APPLE_SVG}Check-in</span>
+                    ${isSimulatedLocked() ? "" : `<span class="activity-calendar-legend-checkin">${CHECK_IN_APPLE_SVG}Check-in</span>`}
                 </div>
             </div>
             <div class="activity-calendar-details" data-activity-calendar-details></div>
         </div>
     `;
     document.body.appendChild(page);
+    if (isSimulatedLocked()) {
+        const legend = page.querySelector(".activity-calendar-legend");
+        if (legend) {
+            const lock = compactProLock("Weekly check-ins");
+            lock.setAttribute("aria-label", "Upgrade to Pro for weekly check-ins");
+            legend.insertAdjacentElement("afterend", lock);
+        }
+    }
     renderCalendar();
 }
 
