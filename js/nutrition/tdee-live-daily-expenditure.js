@@ -250,8 +250,9 @@ function installGraph(card, state) {
         const ratio = Math.min(2, window.devicePixelRatio || 1);
         const width = Math.max(280, Math.round(shell.clientWidth || 320));
         const height = 250;
-        canvas.width = Math.round(width * ratio);
-        canvas.height = Math.round(height * ratio);
+        const pixelWidth = Math.round(width * ratio), pixelHeight = Math.round(height * ratio);
+        if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
+        if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
         canvas.style.height = `${height}px`;
         context.setTransform(ratio, 0, 0, ratio, 0, 0);
         context.clearRect(0, 0, width, height);
@@ -426,7 +427,7 @@ function installGraph(card, state) {
 function refresh() {
     queued = false;
     const panel = document.getElementById("calorie-progress");
-    if (!panel || panel.hidden || !panel.querySelector(".calculated-maintenance-card, .expenditure-trend-card")) return;
+    if (!panel || panel.closest("[hidden]") || !panel.querySelector(".calculated-maintenance-card, .expenditure-trend-card")) return;
     ensureStyles();
     const state = buildState();
     patchCurrentCard(state);
@@ -449,7 +450,7 @@ if (content) new MutationObserver(records => {
         (node.matches?.(selector) || node.querySelector?.(selector))))) schedule();
 }).observe(content, { childList: true, subtree: true });
 window.addEventListener("levelup:progress-tab-selected", event => { if (event.detail?.name === "nutrition") schedule(); });
-["pageshow", "levelup:nutrition-updated", "levelup:food-log-updated", "levelup:weight-updated", "levelup:appearance-changed"]
+["levelup:tdee-range-changed", "pageshow", "levelup:nutrition-updated", "levelup:food-log-updated", "levelup:weight-updated", "levelup:appearance-changed"]
     .forEach(name => window.addEventListener(name, schedule));
 if (!resizeBound) {
     resizeBound = true;
