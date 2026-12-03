@@ -1,9 +1,9 @@
 import { initializeAppReviews } from "./feedback/app-reviews.js";
 import "./core/appearance-theme.js?v=appearance-themes-3";
 import { navigate } from "./core/router.js?v=negative-zero-fixed-20261123";
-import { renderNavbar, initializeNavbar } from "./components/navbar.js?v=history-editor-route-1";
+import { renderNavbar, initializeNavbar } from "./components/navbar.js?v=fluidity-1";
 import { initializeWorkoutRuntime } from "./workouts/workout-session.js?v=history-rir-edit-1";
-import { scheduleIconDecoration } from "./core/icon-decoration-scheduler.js?v=icon-scheduler-1";
+import { scheduleIconDecoration } from "./core/icon-decoration-scheduler.js?v=fluidity-1";
 import "./workouts/exercise-search.js?v=exercise-search-4";
 import "./workouts/exercise-guide-resolution-fix.js?v=1";
 import "./workouts/exercise-guide-comprehensive.js?v=comprehensive-form-guides-1";
@@ -39,6 +39,15 @@ document.addEventListener("levelup:navigate",event=>{
 });
 if(content){
     const pendingIconRoots = new Set();
+    const flushIconRoots = () => {
+            const roots=[...pendingIconRoots].filter(root=>root?.isConnected);
+            pendingIconRoots.clear();
+            for(const root of roots){
+                if(roots.some(other=>other!==root && other.contains(root)))continue;
+                decorateAppIcons(root);
+                if(root.matches(EXERCISE_ICON_BUTTON_SELECTOR))addExerciseButtonIcons(root.parentElement);
+            }
+    };
     new MutationObserver(records=>{
         for(const record of records){
             for(const node of record.addedNodes){
@@ -50,15 +59,7 @@ if(content){
             }
         }
         if(!pendingIconRoots.size)return;
-        scheduleIconDecoration(()=>{
-            const roots=[...pendingIconRoots].filter(root=>root?.isConnected);
-            pendingIconRoots.clear();
-            for(const root of roots){
-                if(roots.some(other=>other!==root && other.contains(root)))continue;
-                decorateAppIcons(root);
-                if(root.matches(EXERCISE_ICON_BUTTON_SELECTOR))addExerciseButtonIcons(root.parentElement);
-            }
-        });
+        scheduleIconDecoration(flushIconRoots);
     }).observe(content,{childList:true,subtree:true});
 }
 navigate("home");

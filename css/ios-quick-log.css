@@ -471,3 +471,11 @@ body > .ios-quick-log-nav > span {
   }
   body > .ios-quick-log-nav > span { font-size:40px!important; }
 }
+
+/* Project Fluidity: respect the saved nutrition preference after native tab overrides. */
+html[data-nutrition-enabled="false"] .bottom-nav.ios-quick-log-nav-enabled {
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+}
+html[data-nutrition-enabled="false"] .bottom-nav.ios-quick-log-nav-enabled > .nav-btn[data-page="energy"] {
+  display:none!important;
+}
