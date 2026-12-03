@@ -2,12 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const read = p => readFileSync(new URL("../" + p, import.meta.url), "utf8");
-test("new iOS onboarding uses the shared membership offer after setup", () => {
+test("new and manually reopened iOS onboarding use the shared membership offer after setup", () => {
  const onboarding = read("js/onboarding/onboarding.js");
- assert.ok(onboarding.includes('!manualLaunch&&simulatorAvailable()&&membershipMode()==="off"'));
+ assert.ok(onboarding.includes('simulatorAvailable()&&(manualLaunch||membershipMode()==="off")'));
  assert.ok(onboarding.includes('openMembershipOffer({onboarding:true'));
  assert.ok(onboarding.includes('finishRoute("home")'));
- assert.ok(onboarding.includes('selectOnboardingFreePreview()'));
+ assert.ok(onboarding.includes('if(!manualLaunch&&shouldOfferMembership())selectOnboardingFreePreview()'));
+ assert.ok(onboarding.includes('if(!manualLaunch&&selection==="free"'));
 });
 test("shared comparison retains free progressive overload and explicit preview terms", () => {
  const membership = read("js/core/membership-simulator.js");
