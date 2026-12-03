@@ -1,3 +1,4 @@
+import { readMembership, membershipOverview } from "./membership-foundation.js";
 import { instagramAdmin, instagramWebhook, instagramCallback } from './instagram/automation.js';
 import { coachAssignmentRoute } from "./coach-assignments.js";
 import { coachCalendarRoute } from "./coach-calendar.js";
@@ -184,6 +185,13 @@ async function handleRequest(request, env, ctx) {
     }
     if (/^\/v1\/coach\/clients\/[^/]+\/drafts(?:\/[^/]+)?$/.test(url.pathname)) {
         return coachDraftRoute({request,env,user,url});
+    }
+    if (url.pathname === "/v1/membership" && request.method === "GET") {
+        return json({ membership: await readMembership(user, env) }, 200, request, env);
+    }
+    if (url.pathname === "/v1/admin/membership" && request.method === "GET") {
+        if (!isAdminUser(user, env)) return json({ error: "Administrator access required." }, 403, request, env);
+        return json({ membership: await membershipOverview(env) }, 200, request, env);
     }
     if (url.pathname === "/v1/me" && request.method === "GET") {
         return json({ user: { ...publicUser(user), isAdmin: isAdminUser(user, env) } }, 200, request, env);
@@ -1078,7 +1086,7 @@ async function requireUser(request, env) {
     const tokenHash = await sha256(token);
     const row = await env.DB.prepare(`
         SELECT users.id, users.email, users.display_name, users.avatar_url, users.beta_status,
-               users.last_active_at,
+               users.last_active_at, users.created_at,
                EXISTS(SELECT 1 FROM password_credentials WHERE password_credentials.user_id = users.id) AS has_password
         FROM sessions
         JOIN users ON users.id = sessions.user_id
