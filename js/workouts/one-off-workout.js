@@ -1,5 +1,5 @@
 import { getAllExercises, getExerciseById } from "./exercise-library.js?v=exercise-library-catalogue-1";
-import { openWorkoutLogger } from "./workout-session.js?v=native-navigation-stability-1";
+import { openWorkoutLogger } from "./workout-session.js?v=equipment-profiles-1";
 
 let rows = [];
 
@@ -17,7 +17,7 @@ export function initializeOneOffWorkout() {
     button.addEventListener("click", openOneOffBuilder);
 }
 
-export function openOneOffBuilder() {
+function openOneOffBuilder() {
     document.getElementById("one-off-workout-builder")?.remove();
     rows = [createRow()];
 
@@ -167,7 +167,6 @@ function startOneOffWorkout() {
 
 function renderExerciseOptions(selectedId) {
     const exercises = getAllExercises()
-        .filter(exercise => !exercise.archivedAt || exercise.id === selectedId)
         .filter(exercise => exercise?.id)
         .sort((a, b) => String(a.muscleGroup || "").localeCompare(String(b.muscleGroup || "")) || String(a.name || "").localeCompare(String(b.name || "")));
 

@@ -343,7 +343,6 @@ export function renderWorkoutBuilder() {
                             <select id="custom-exercise-type">
                                 <option value="compound">Compound</option>
                                 <option value="isolation">Isolation</option>
-                                <option value="cardio">Cardio</option>
                             </select>
                         </label>
 
@@ -447,11 +446,10 @@ export function renderWorkoutBuilder() {
 
 
 
-export function getExerciseOptions(selectedId = null) {
+export function getExerciseOptions() {
 
     const allExercises =
         getAllExercises()
-            .filter(exercise => !exercise.archivedAt || exercise.id === selectedId)
             .sort(
                 (a, b) =>
                     a.muscleGroup.localeCompare(

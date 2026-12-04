@@ -1,4 +1,4 @@
-import { getEnergyBalanceState, shiftEnergyDateKey } from "./energy-balance-state.js?v=adaptive-flux-2";
+import { getEnergyBalanceState, shiftEnergyDateKey } from "./energy-balance-state.js?v=energy-balance-range-1";
 
 const FOOD_LOG_KEY = "level_up_food_log_v1";
 const FOOD_COMPLETE_KEY = "level_up_food_log_complete_days_v1";
@@ -24,7 +24,9 @@ function install() {
     });
 
     document.addEventListener("click", event => {
-        if (event.target.closest?.("[data-tdee-chart-range], #nutrition-progress-tab, [data-page=progress]")) schedule();
+        if (!event.target.closest?.("#calorie-progress")) return;
+        window.setTimeout(schedule, 60);
+        window.setTimeout(schedule, 180);
     }, true);
 
     window.addEventListener("storage", event => {

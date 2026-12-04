@@ -194,12 +194,6 @@ function patchCurrentCard(state) {
 function decorateGraphCard(card, state) {
     setText(card.querySelector(".expenditure-trend-heading h3"), "Expenditure Over Time");
     const available = state.points;
-    const first = available[0]?.date, lastDate = available.at(-1)?.date;
-    setText(card.querySelector(".expenditure-trend-heading p"), first ? (first === lastDate ? formatDate(first) : `${formatDate(first)} – ${formatDate(lastDate)}`) : "More data needed");
-    card.querySelector(".expenditure-chart-shell")?.classList.toggle("is-empty", !available.length);
-    const tooltip = card.querySelector("[data-expenditure-tooltip]");
-    if (tooltip && card.__fluidityRange !== state.range) tooltip.hidden = true;
-    card.__fluidityRange = state.range;
     const average = available.length ? available.reduce((sum, point) => sum + point.expenditureCalories, 0) / available.length : null;
     const change = available.length > 1 ? available.at(-1).expenditureCalories - available[0].expenditureCalories : null;
     const metrics = card.querySelectorAll(".expenditure-trend-metrics > span");
@@ -256,9 +250,8 @@ function installGraph(card, state) {
         const ratio = Math.min(2, window.devicePixelRatio || 1);
         const width = Math.max(280, Math.round(shell.clientWidth || 320));
         const height = 250;
-        const pixelWidth = Math.round(width * ratio), pixelHeight = Math.round(height * ratio);
-        if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
-        if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
+        canvas.width = Math.round(width * ratio);
+        canvas.height = Math.round(height * ratio);
         canvas.style.height = `${height}px`;
         context.setTransform(ratio, 0, 0, ratio, 0, 0);
         context.clearRect(0, 0, width, height);
@@ -433,7 +426,7 @@ function installGraph(card, state) {
 function refresh() {
     queued = false;
     const panel = document.getElementById("calorie-progress");
-    if (!panel || panel.closest("[hidden]") || !panel.querySelector(".calculated-maintenance-card, .expenditure-trend-card")) return;
+    if (!panel || panel.hidden || !panel.querySelector(".calculated-maintenance-card, .expenditure-trend-card")) return;
     ensureStyles();
     const state = buildState();
     patchCurrentCard(state);
@@ -456,7 +449,7 @@ if (content) new MutationObserver(records => {
         (node.matches?.(selector) || node.querySelector?.(selector))))) schedule();
 }).observe(content, { childList: true, subtree: true });
 window.addEventListener("levelup:progress-tab-selected", event => { if (event.detail?.name === "nutrition") schedule(); });
-["levelup:tdee-range-changed", "pageshow", "levelup:nutrition-updated", "levelup:food-log-updated", "levelup:weight-updated", "levelup:appearance-changed"]
+["pageshow", "levelup:nutrition-updated", "levelup:food-log-updated", "levelup:weight-updated", "levelup:appearance-changed"]
     .forEach(name => window.addEventListener(name, schedule));
 if (!resizeBound) {
     resizeBound = true;

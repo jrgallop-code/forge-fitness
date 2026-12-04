@@ -673,3 +673,4 @@ if (content) {
 }
 
 scheduleRender(120);
+

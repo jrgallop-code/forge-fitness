@@ -1,4 +1,3 @@
-import { measureProgress } from "./progress-diagnostics.js";
 import { getExerciseById } from '../workouts/exercise-library.js?v=recovery-secondary-3';
 import { createGeneratedExerciseGuide } from '../workouts/exercise-guide-generator.js?v=recovery-secondary-3';
 
@@ -13,7 +12,7 @@ export const RECOVERY_DETAIL_GROUPS = [
 ];
 
 function recoveryUiPresent() {
-  return [...document.querySelectorAll('[data-recovery-muscle], [data-recovery-detail-list], #recovery-fresh-count')].some(node => !node.closest('[hidden]'));
+  return Boolean(document.querySelector('[data-recovery-muscle], [data-recovery-detail-list], #recovery-fresh-count'));
 }
 
 function getSessions() {
@@ -109,11 +108,7 @@ function recoveryOpacityForFatigue(fatigue) {
   return Math.min(.96, .08 + .88 * value);
 }
 
-let cachedRecoveryRaw, cachedRecoveryMinute, cachedRecoveryStates;
 export function getRecoveryStates() {
-  const raw = localStorage.getItem(SESSION_KEY) || '[]';
-  const minute = Math.floor(Date.now() / 60000);
-  if (raw === cachedRecoveryRaw && minute === cachedRecoveryMinute && cachedRecoveryStates) return cachedRecoveryStates;
   const exposures = new Map();
   getSessions().forEach(session => {
     const time = sessionTrainingTime(session);
@@ -160,9 +155,6 @@ export function getRecoveryStates() {
       opacity: recoveryOpacityForFatigue(fatigue)
     });
   });
-  cachedRecoveryRaw = raw;
-  cachedRecoveryMinute = minute;
-  cachedRecoveryStates = states;
   return states;
 }
 
@@ -187,10 +179,6 @@ function colorForPercent(percent) {
 }
 
 function applySecondaryRecovery() {
-    return measureProgress("applySecondaryRecovery", () => applySecondaryRecoveryMeasured());
-}
-
-function applySecondaryRecoveryMeasured() {
   if (!recoveryUiPresent()) return;
   const states = getRecoveryStates();
   document.querySelectorAll('[data-recovery-muscle]').forEach(node => {
@@ -201,19 +189,14 @@ function applySecondaryRecoveryMeasured() {
     node.dataset.recoveryPercent = String(state?.percent ?? 100);
   });
   document.querySelectorAll('[data-recovery-detail-list]').forEach(list => {
-    const markup = RECOVERY_DETAIL_GROUPS.map(([label,group]) => {
+    list.innerHTML = RECOVERY_DETAIL_GROUPS.map(([label,group]) => {
       const state = states.get(group);
       if (!state) return `<article class="recovery-detail-row no-data"><div class="recovery-mini"></div><div><strong>${escapeHtml(label)}</strong><span>No recent exercises</span></div><b>—</b></article>`;
       return `<article class="recovery-detail-row" style="--recovery-percent:${state.percent}%"><div class="recovery-mini" style="--recovery-fill:${colorForPercent(state.percent)}"></div><div><strong>${escapeHtml(label)}</strong><span>${escapeHtml(state.details.join(' • '))}</span><small>${state.status}</small><div class="recovery-row-progress"><span></span></div></div><b>${state.percent}%</b></article>`;
     }).join('');
-    if (list.__levelUpRecoveryMarkup !== markup) {
-      list.__levelUpRecoveryMarkup = markup;
-      list.innerHTML = markup;
-    }
   });
   document.querySelectorAll('#recovery-fresh-count').forEach(node => {
-    const text = String(getReadyRecoveryCount(states));
-    if (node.textContent !== text) node.textContent = text;
+    node.textContent = String(getReadyRecoveryCount(states));
   });
 }
 

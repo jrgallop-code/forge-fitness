@@ -36,45 +36,15 @@ export function renderMuscleCarousel(selected = "", attribute = "data-muscle-fil
   }).join("")}<button class="exercise-filter-card exercise-filter-custom-card" type="button" data-exercise-browser-custom><span class="exercise-filter-custom-icon" aria-hidden="true">+</span><span>Custom</span></button></div>`;
 }
 
-export function renderCustomExerciseFields(exercise = {}) {
-  const options = (values,current) => [...new Set([...values, ...(current&&!values.includes(current)?[current]:[])])].map(v=>`<option value="${escapeHtml(v)}" ${v===current?"selected":""}>${escapeHtml(v)}</option>`).join("");
+export function renderCustomExerciseFields() {
   return `<div class="exercise-browser-custom-fields">
-    <label>Exercise Name<input name="custom-name" type="text" maxlength="80" required placeholder="Example: Landmine Row" value="${escapeHtml(exercise.name||"")}"></label>
-    <label>Primary Muscle<select name="custom-muscle">${options(["Other","Chest","Back","Shoulders","Rear Delts","Biceps","Triceps","Forearms","Quads","Hamstrings","Glutes","Calves","Core","Cardio"],exercise.muscleGroup||"Other")}</select></label>
-    <label>Equipment<select name="custom-equipment">${options(["Barbell","Dumbbells","Cable","Machine","Bodyweight","Other"],exercise.equipment||"Other")}</select></label>
-    <label>Exercise Type<select name="custom-type">${options(["compound","isolation","cardio"],exercise.type||"compound")}</select></label>
-    <label data-custom-tracking-label>Tracking<select name="custom-tracking"><option value="reps" ${exercise.trackingType!=="duration"?"selected":""}>Repetitions</option><option value="duration" ${exercise.trackingType==="duration"?"selected":""}>Time (seconds)</option></select></label>
-    <label><span data-custom-target-label>Recommended reps</span><input name="custom-reps" type="text" maxlength="20" value="${escapeHtml(exercise.type==="cardio"?String(exercise.defaultDurationMinutes||20):exercise.recommendedReps||"8-12")}"></label>
-    <label data-custom-sets-label>Default Sets<input name="custom-sets" type="number" inputmode="numeric" min="1" max="20" value="${escapeHtml(exercise.defaultSets||3)}"></label>
+    <label>Exercise Name<input name="custom-name" type="text" maxlength="80" placeholder="Example: Landmine Row"></label>
+    <label>Primary Muscle<select name="custom-muscle"><option>Chest</option><option>Back</option><option>Shoulders</option><option>Rear Delts</option><option>Biceps</option><option>Triceps</option><option>Quads</option><option>Hamstrings</option><option>Glutes</option><option>Calves</option><option>Core</option><option>Other</option></select></label>
+    <label>Equipment<select name="custom-equipment"><option>Barbell</option><option>Dumbbells</option><option>Cable</option><option>Machine</option><option>Bodyweight</option><option>Other</option></select></label>
+    <label>Exercise Type<select name="custom-type"><option value="compound">Compound</option><option value="isolation">Isolation</option></select></label>
+    <label>Recommended Reps<input name="custom-reps" type="text" maxlength="20" value="8-12"></label>
+    <label>Default Sets<input name="custom-sets" type="number" inputmode="numeric" min="1" max="20" value="3"></label>
   </div>`;
-}
-
-export function bindCustomExerciseFields(host) {
-  const field = name => host.querySelector('[name="'+name+'"]');
-  const type=field("custom-type"),tracking=field("custom-tracking"),target=field("custom-reps"),sets=field("custom-sets");
-  if(!type||!tracking||!target||!sets)return;
-  let previous=null;
-  const sync=()=>{
-    const mode=type.value==="cardio"?"cardio":tracking.value==="duration"?"duration":"reps";
-    const label=host.querySelector("[data-custom-target-label]");
-    label.textContent=mode==="cardio"?"Target duration (minutes)":mode==="duration"?"Hold time (seconds)":"Recommended reps";
-    host.querySelector("[data-custom-tracking-label]").hidden=mode==="cardio";
-    host.querySelector("[data-custom-sets-label]").hidden=mode==="cardio";
-    tracking.disabled=mode==="cardio";sets.disabled=mode==="cardio";
-    if(previous!==mode){
-      if(previous!==null||!target.value||mode==="cardio"&&target.value==="8-12")target.value=mode==="cardio"?"20":mode==="duration"?"30":"8-12";
-      previous=mode;
-    }
-    if(mode==="cardio")field("custom-muscle").value="Cardio";
-    target.placeholder=mode==="cardio"?"20":mode==="duration"?"30":"8-12";
-  };
-  type.addEventListener("change",sync);tracking.addEventListener("change",sync);sync();
-}
-
-export function readCustomExerciseFields(host) {
-  const v=name=>host.querySelector('[name="'+name+'"]')?.value;
-  const cardio=v("custom-type")==="cardio";
-  return {name:v("custom-name"),muscleGroup:cardio?"Cardio":v("custom-muscle"),equipment:v("custom-equipment"),type:v("custom-type"),trackingType:cardio?"notes":v("custom-tracking"),recommendedReps:cardio?"":v("custom-reps"),defaultSets:cardio?1:v("custom-sets"),defaultDurationMinutes:cardio?Number(v("custom-reps"))||20:undefined};
 }
 
 function renderMuscleFigure(item) {
