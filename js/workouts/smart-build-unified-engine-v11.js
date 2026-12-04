@@ -387,6 +387,7 @@ function generateProgram() {
   const allExercises = getAllExercises();
   const exerciseMap = new Map(allExercises.map(exercise => [exercise.id, exercise]));
   const pool = allExercises.filter(exercise => {
+    if (exercise.archivedAt) return false;
     const muscle = normalizedDisplayMuscle(exercise.muscleGroup);
     return MUSCLES.includes(muscle)
       && exercise.trackingType !== "notes"
