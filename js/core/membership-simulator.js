@@ -1,6 +1,7 @@
 // Local, opt-in iOS UI simulation only. Never use for real subscription authorization.
 const modes = { off:"Off — normal access", free:"Free", trial:"Pro trial — 14 days", pro:"Pro", founder:"Pro — Founding Member", expired:"Expired Pro" };
 let mode="off";
+let founderAcknowledged=false;
 export const simulatorAvailable=()=>window.Capacitor?.getPlatform?.()==="ios";
 export const membershipMode=()=>mode;
 export function selectOnboardingFreePreview(){if(simulatorAvailable()&&mode==="off")mode="free";}
@@ -85,17 +86,17 @@ export function founderBadgeMarkup(){
  return simulatorAvailable()&&mode==="founder"?'<span class="sim-founder-badge">FOUNDING MEMBER · PREVIEW</span>':"";
 }
 export function renderFounderCard(){
- if(!simulatorAvailable()||mode!=="founder")return "";
+ if(!simulatorAvailable()||mode!=="founder"||founderAcknowledged)return "";
  ensureGlassStyle();
  return '<button type="button" class="sim-founder-card" data-more-page="founder-membership">'+founderEmblem+'<span><span class="sim-founder-badge">FOUNDING MEMBER · PREVIEW</span><strong>Lifetime Pro</strong><small>All Pro features · No subscription required</small></span><span aria-hidden="true">›</span></button>';
 }
 export function openFounderWelcome(){
  if(!simulatorAvailable()||mode!=="founder")return;
- showDialog("Founding Member preview",'<section class="sim-founder-welcome"><img src="assets/level-up-mark-transparent.svg?v=1" alt="Level Up"><div class="sim-founder-emblem">'+founderEmblem+'</div><span class="sim-founder-badge">FOUNDING MEMBER · PREVIEW</span><h2>You were here from the beginning.</h2><p>Thank you for being part of the Level Up journey and helping shape the app.</p><div class="sim-founder-entitlement"><small>YOUR MEMBERSHIP</small><h3>Lifetime Pro <span aria-hidden="true">∞</span></h3><ul><li>All Pro features unlocked</li><li>No subscription required</li><li>Future Pro updates included</li><li>No expiration date</li></ul></div><button type="button" class="primary-btn" data-founder-done>Let’s Level Up</button><p class="sim-test-note">Simulation only. No permanent entitlement has been granted.</p></section>',d=>{d.querySelector("[data-founder-done]").onclick=()=>d.close();});
+ showDialog("Founding Member preview",'<section class="sim-founder-welcome"><img src="assets/level-up-mark-transparent.svg?v=1" alt="Level Up"><div class="sim-founder-emblem">'+founderEmblem+'</div><span class="sim-founder-badge">FOUNDING MEMBER · PREVIEW</span><h2>You were here from the beginning.</h2><p>Thank you for being part of the Level Up journey and helping shape the app.</p><div class="sim-founder-entitlement"><small>YOUR MEMBERSHIP</small><h3>Lifetime Pro <span aria-hidden="true">∞</span></h3><ul><li>All Pro features unlocked</li><li>No subscription required</li><li>Future Pro updates included</li><li>No expiration date</li></ul></div><button type="button" class="primary-btn" data-founder-done>Let’s Level Up</button><p class="sim-test-note">Simulation only. No permanent entitlement has been granted.</p></section>',d=>{d.querySelector("[data-founder-done]").onclick=()=>{founderAcknowledged=true;d.close();document.dispatchEvent(new CustomEvent("levelup:navigate",{detail:{page:"more"}}));};});
 }
 export function openMembershipSimulator(){
  if(!simulatorAvailable())return;
- showDialog("Membership Simulator",'<section class="sim-dialog-settings"><h2>Membership Simulator</h2><p>Choose a test membership. This is local to this app session; no account, billing or fitness data is changed.</p><div style="display:grid;gap:10px">'+Object.entries(modes).map(([k,v])=>'<button class="'+(mode===k?"primary-btn":"secondary-btn")+'" type="button" data-sim-mode="'+k+'">'+v+(mode===k?" ✓":"")+'</button>').join("")+'</div></section>',d=>d.querySelectorAll("[data-sim-mode]").forEach(b=>b.onclick=()=>{mode=b.dataset.simMode;d.close();document.dispatchEvent(new CustomEvent("levelup:navigate",{detail:{page:"more"}}));if(mode==="founder")openFounderWelcome();}));
+ showDialog("Membership Simulator",'<section class="sim-dialog-settings"><h2>Membership Simulator</h2><p>Choose a test membership. This is local to this app session; no account, billing or fitness data is changed.</p><div style="display:grid;gap:10px">'+Object.entries(modes).map(([k,v])=>'<button class="'+(mode===k?"primary-btn":"secondary-btn")+'" type="button" data-sim-mode="'+k+'">'+v+(mode===k?" ✓":"")+'</button>').join("")+'</div></section>',d=>d.querySelectorAll("[data-sim-mode]").forEach(b=>b.onclick=()=>{mode=b.dataset.simMode;d.close();document.dispatchEvent(new CustomEvent("levelup:navigate",{detail:{page:"more"}}));if(mode==="founder"&&!founderAcknowledged)openFounderWelcome();}));
 }
 export function openProPreview(){
  if(!isSimulatedLocked())return;
