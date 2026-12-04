@@ -1,4 +1,4 @@
-import { simulatorAvailable, membershipMode, openMembershipSimulator, renderFounderCard, openFounderWelcome } from "../core/membership-simulator.js";
+import { simulatorAvailable, membershipMode, openMembershipSimulator, renderFounderCard, openFounderWelcome, founderBadgeMarkup } from "../core/membership-simulator.js";
 import { renderProgressiveOverloadSettings, initializeProgressiveOverloadSettings } from "./progressive-overload-settings.js?v=progressive-overload-toggle-1";
 import { openWhatsNew } from "../dashboard/whats-new.js?v=theme-sync-20261120";
 import { supportCardMarkup, initializeSupportControls } from "./contact-support.js?v=help-navigation-2";
@@ -51,7 +51,7 @@ export function renderMore() {
     <button class="more-menu-card" type="button" data-more-page="explore"><span class="more-menu-icon">${ICONS.research}</span><span><strong>Explore Research</strong><small>New muscle-growth and nutrition science, summarized with context and direct study links.</small></span></button>
     </div>
     <div class="more-menu-group" data-more-group="account"><h3>Account &amp; app</h3>
-    <button class="more-menu-card" type="button" data-more-page="account-cloud"><span class="more-menu-icon">${ICONS.account}</span><span><strong>Account & Cloud</strong><small>Sign in for private cloud backup and device transfer.</small></span></button>
+    <button class="more-menu-card" type="button" data-more-page="account-cloud"><span class="more-menu-icon">${ICONS.account}</span><span><strong>Account & Cloud</strong>${founderBadgeMarkup()}<small>Sign in for private cloud backup and device transfer.</small></span></button>
     <button class="more-menu-card" type="button" data-more-page="appearance"><span class="more-menu-icon">${ICONS.appearance}</span><span><strong>Appearance</strong><small>Choose from light, dark and system-aware Level Up themes.</small></span></button>
     ${simulatorAvailable() ? `<button class="more-menu-card" type="button" data-more-page="membership-simulator"><span class="more-menu-icon">${ICONS.account}</span><span><strong>Membership Simulator</strong><small>Test only · ${membershipMode()}</small></span></button>` : ""}
     ${widgetCard}
