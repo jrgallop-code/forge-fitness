@@ -2,7 +2,7 @@ import { isStaticHold, holdTrackingType } from "./static-holds.js";
 import { exerciseThumbnail } from "./exercise-thumbnails.js";
 import { openActiveWorkout, ACTIVE_WORKOUT_STORAGE_KEY } from './workout-session.js?v=history-rir-edit-1';
 import './exercise-library-expansion.js?v=exercise-library-expansion-1';
-import { addCustomExercise, getAllExercises, getExerciseById } from './exercise-library.js?v=exercise-library-catalogue-2';
+import { addCustomExercise, getSelectableExercises, getExerciseById } from './exercise-library.js?v=exercise-library-catalogue-2';
 import { createGeneratedExerciseGuide } from './exercise-guide-generator.js?v=full-library-guides-1';
 import { movementForExercise, prioritizeMovementMatches } from './smart-swap-priority.js?v=smart-swap-movement-priority-1';
 import { matchesExerciseBrowser, renderCustomExerciseFields, renderMuscleCarousel, bindCustomExerciseFields, readCustomExerciseFields } from './exercise-browser.js?v=isolated-carousel-1';
@@ -87,7 +87,7 @@ function createReplacementState(exercise, priorState) {
 
 function getEligibleExercises(currentExercise) {
   const trackingType = currentExercise?.trackingType || 'reps';
-  return getAllExercises()
+  return getSelectableExercises()
     .filter(exercise => exercise?.id && exercise.id !== currentExercise?.id)
     .filter(exercise => isStaticHold(exercise) === isStaticHold(currentExercise) && (exercise.trackingType || 'reps') === trackingType)
     .sort((a, b) => {
@@ -629,7 +629,7 @@ function ensureAddExerciseSheet(logger) {
     const active = sheet.dataset.selectionMode === 'swap' ? readActiveWorkout() : null;
     const currentId = Number.isInteger(swapIndex) ? getSessionDay(active)?.exercises?.[swapIndex]?.id : '';
     const currentExercise = getExerciseById(currentId);
-    const results = getAllExercises().filter(item => item?.id && item?.name)
+    const results = getSelectableExercises().filter(item => item?.id && item?.name)
       .filter(item => sheet.dataset.selectionMode !== 'swap' || (
         item.id !== currentId &&
         (item.trackingType || 'reps') === (currentExercise?.trackingType || 'reps')
