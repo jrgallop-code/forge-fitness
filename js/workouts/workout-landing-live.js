@@ -465,6 +465,7 @@ function shapeSchedule(shell) {
 
 function maybeRestoreLanding({ page, landing, render }) {
     if (!landing.hidden) return;
+    if(page.querySelector("#standalone-exercise-library"))return;
     if (page.classList.contains("showing-plan-details")) return;
     if (page.querySelector("#workout-session-logger")) return;
 

@@ -38,6 +38,7 @@ export function initializeWorkoutLibrarySeparation(landing) {
     switcher.innerHTML = `
         <button type="button" role="tab" data-workout-library-tab="explore">Explore</button>
         <button type="button" role="tab" data-workout-library-tab="routines">My Routines <span>${savedPlans.length}</span></button>
+        <button type="button" data-open-exercise-library>Exercise Library</button>
     `;
 
     if (!panels) {
@@ -136,6 +137,7 @@ export function initializeWorkoutLibrarySeparation(landing) {
     switcher.querySelectorAll("[data-workout-library-tab]").forEach(button => {
         button.addEventListener("click", () => applyView(button.dataset.workoutLibraryTab));
     });
+    switcher.querySelector("[data-open-exercise-library]").onclick=async event=>{const button=event.currentTarget;button.disabled=true;try{const {openExerciseLibrary}=await import("./exercise-library-page.js?v=pwa-library-only-1");openExerciseLibrary({page:landing.closest(".workout-page"),landing});}catch(error){console.error("Exercise Library",error);alert("Unable to open Exercise Library. Your workout data is unchanged.");}finally{button.disabled=false;}};
     routinesPanel.querySelector("[data-workout-library-go-explore]")?.addEventListener("click", () => applyView("explore"));
 
     bindSwipeNavigation({ panels, landing, applyView });
@@ -283,11 +285,11 @@ function ensureStyles() {
     style.id = STYLE_ID;
     style.textContent = `
 .workout-live-page .workout-live-library-switcher{
-  display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:0 2px 18px;padding:4px;
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:0 2px 18px;padding:4px;
   border:1px solid var(--card-border);border-radius:14px;background:var(--surface-raised);
 }
 .workout-live-page .workout-live-library-switcher button{
-  min-height:39px;padding:0 10px;border:0;border-radius:10px;background:transparent;color:var(--muted);
+  min-height:44px;padding:0 4px;border:0;border-radius:10px;background:transparent;color:var(--muted);
   font:inherit;font-size:11.5px;font-weight:800;
 }
 .workout-live-page .workout-live-library-switcher button.active{

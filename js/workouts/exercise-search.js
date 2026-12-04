@@ -27,7 +27,7 @@ function normalize(value) {
 
 function getMatches(query) {
   const term = normalize(query);
-  const exercises = getAllExercises().slice().sort((a, b) =>
+  const exercises = getAllExercises().filter(x=>!x.archivedAt).sort((a, b) =>
     String(a.muscleGroup || '').localeCompare(String(b.muscleGroup || '')) ||
     String(a.name || '').localeCompare(String(b.name || ''))
   );

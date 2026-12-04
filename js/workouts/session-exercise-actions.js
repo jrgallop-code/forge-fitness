@@ -86,7 +86,7 @@ function createReplacementState(exercise, priorState) {
 
 function getEligibleExercises(currentExercise) {
   const trackingType = currentExercise?.trackingType || 'reps';
-  return getAllExercises()
+  return getAllExercises().filter(x=>!x.archivedAt)
     .filter(exercise => exercise?.id && exercise.id !== currentExercise?.id)
     .filter(exercise => isStaticHold(exercise) === isStaticHold(currentExercise) && (exercise.trackingType || 'reps') === trackingType)
     .sort((a, b) => {
@@ -620,7 +620,7 @@ function ensureAddExerciseSheet(logger) {
     const active = sheet.dataset.selectionMode === 'swap' ? readActiveWorkout() : null;
     const currentId = Number.isInteger(swapIndex) ? getSessionDay(active)?.exercises?.[swapIndex]?.id : '';
     const currentExercise = getExerciseById(currentId);
-    const results = getAllExercises().filter(item => item?.id && item?.name)
+    const results = getAllExercises().filter(x=>!x.archivedAt).filter(item => item?.id && item?.name)
       .filter(item => sheet.dataset.selectionMode !== 'swap' || (
         item.id !== currentId &&
         (item.trackingType || 'reps') === (currentExercise?.trackingType || 'reps')

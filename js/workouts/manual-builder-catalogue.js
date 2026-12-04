@@ -46,7 +46,7 @@ const planBuilder = () => document.getElementById("plan-builder");
 const dayCards = () => [...document.querySelectorAll("#workout-days>.workout-day-card")];
 const dayCard = i => dayCards()[i] || null;
 const editor = () => document.getElementById("workout-days");
-const exercises = () => getAllExercises()
+const exercises = () => getAllExercises().filter(x=>!x.archivedAt)
   .filter(x => x?.id && x?.name)
   .sort((a,b) => String(a.muscleGroup || "").localeCompare(String(b.muscleGroup || "")) || a.name.localeCompare(b.name));
 const esc = v => String(v ?? "")
