@@ -4,3 +4,4 @@ Retry iOS release: verified expired signing certificate quota recovery
 Retry release with verified prior CI certificate lookup (91ca9f4).
 Release with exact verified build 578 profile (458e961).
 Release program overview improvements and remove redundant muscle cards (44f956e).
+Release compact program detail layout (81da7b4).
