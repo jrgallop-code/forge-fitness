@@ -1,4 +1,4 @@
-const CACHE_VERSION = "shared-library-generic-icons-20261204-2";
+const CACHE_VERSION = "startup-recovery-20261204-3";
 const CACHE_PREFIX = "level-up-";
 const SHELL_CACHE = `${CACHE_PREFIX}shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `${CACHE_PREFIX}runtime-${CACHE_VERSION}`;

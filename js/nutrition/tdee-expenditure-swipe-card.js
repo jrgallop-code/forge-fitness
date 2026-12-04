@@ -123,18 +123,7 @@ function bindSwipe(wrapper) {
         scrollToPage(wrapper, deltaX < 0 ? Math.min(1, current + 1) : Math.max(0, current - 1), true);
     }, { passive: true, capture: true });
 
-    let scrollFrame = 0;
-    let comparisonRequested = false;
-    wrapper.addEventListener("scroll", () => {
-        if (scrollFrame) return;
-        scrollFrame = window.requestAnimationFrame(() => {
-            scrollFrame = 0;
-            const approaching = wrapper.scrollLeft >= wrapper.clientWidth * .15;
-            if (approaching && !comparisonRequested) window.dispatchEvent(new CustomEvent("levelup:energy-slide-visible"));
-            comparisonRequested = approaching;
-            updatePager(wrapper);
-        });
-    }, { passive: true });
+    wrapper.addEventListener("scroll", () => window.requestAnimationFrame(() => updatePager(wrapper)), { passive: true });
 
     function resetTouch() {
         touchStartX = null;
@@ -148,7 +137,6 @@ function currentPage(wrapper) {
 }
 
 function scrollToPage(wrapper, index, smooth) {
-    if (index === 1) window.dispatchEvent(new CustomEvent("levelup:energy-slide-visible"));
     syncHeight(wrapper, index, smooth);
     wrapper.scrollTo({ left: index * wrapper.clientWidth, behavior: smooth ? "smooth" : "auto" });
     window.setTimeout(() => updatePager(wrapper), smooth ? 240 : 0);
@@ -160,9 +148,7 @@ function updatePager(wrapper) {
         const pressed = String(Number(button.dataset.tdeeExpenditurePage) === index);
         if (button.getAttribute("aria-pressed") !== pressed) button.setAttribute("aria-pressed", pressed);
     });
-    const changed = wrapper.__energyVisiblePage !== index;
-    wrapper.__energyVisiblePage = index;
-    syncHeight(wrapper, index, changed);
+    syncHeight(wrapper, index, true);
 }
 
 function syncHeight(wrapper, pageIndex = currentPage(wrapper), animate = false) {
@@ -171,9 +157,8 @@ function syncHeight(wrapper, pageIndex = currentPage(wrapper), animate = false) 
     if (!activeCard || wrapper.closest("[hidden]")) return;
     const height = Math.ceil(activeCard.getBoundingClientRect().height || activeCard.scrollHeight || 0);
     if (!height) return;
-    if (wrapper.style.height === `${height}px`) return;
     wrapper.classList.toggle("is-height-animated", Boolean(animate));
-    wrapper.style.height = `${height}px`;
+    if (wrapper.style.height !== `${height}px`) wrapper.style.height = `${height}px`;
 }
 
 function ensureStyles() {
@@ -194,7 +179,6 @@ function ensureStyles() {
             scroll-behavior: smooth;
             scrollbar-width: none;
             overscroll-behavior-x: contain;
-            overflow-anchor: none;
         }
         #calorie-progress .tdee-expenditure-swipe-card::-webkit-scrollbar {
             display: none;
@@ -252,7 +236,6 @@ function ensureStyles() {
         }
         @media (prefers-reduced-motion: reduce) {
             #calorie-progress .tdee-expenditure-swipe-card { scroll-behavior: auto; }
-            #calorie-progress .tdee-expenditure-swipe-card.is-height-animated { transition: none; }
             #calorie-progress .tdee-expenditure-swipe-pager button { transition: none; }
         }
     `;

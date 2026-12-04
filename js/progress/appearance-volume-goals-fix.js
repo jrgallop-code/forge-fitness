@@ -227,3 +227,4 @@ window.addEventListener("levelup:appearance-change", scheduleEnhancements);
 window.addEventListener("resize", scheduleEnhancements);
 
 scheduleEnhancements();
+

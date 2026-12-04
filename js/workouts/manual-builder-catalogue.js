@@ -1,6 +1,6 @@
-import { exerciseThumbnail } from './exercise-thumbnails.js';
+const exerciseThumbnail = exercise => '<span class="routine-thumbnail" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12"/></svg></span>';
 import { exerciseKind } from './routine-builder-model.js';
-import { getSelectableExercises, getExerciseById } from "./exercise-library.js?v=exercise-library-catalogue-2";
+import { getAllExercises, getExerciseById } from "./exercise-library.js?v=exercise-library-catalogue-2";
 import { matchesExerciseBrowser, renderMuscleCarousel } from "./exercise-browser.js?v=isolated-carousel-1";
 
 let active = false;
@@ -46,7 +46,7 @@ const planBuilder = () => document.getElementById("plan-builder");
 const dayCards = () => [...document.querySelectorAll("#workout-days>.workout-day-card")];
 const dayCard = i => dayCards()[i] || null;
 const editor = () => document.getElementById("workout-days");
-const exercises = () => getSelectableExercises()
+const exercises = () => getAllExercises()
   .filter(x => x?.id && x?.name)
   .sort((a,b) => String(a.muscleGroup || "").localeCompare(String(b.muscleGroup || "")) || a.name.localeCompare(b.name));
 const esc = v => String(v ?? "")

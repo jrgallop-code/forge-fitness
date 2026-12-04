@@ -1,4 +1,3 @@
-import { measureProgress } from "./progress-diagnostics.js";
 import { renderSetRangeLegend, setBandStyle } from "../core/muscle-map-colors.js?v=set-spectrum-1";
 import "../workouts/exercise-library-expansion.js?v=exercise-library-expansion-1";
 import { getExerciseById } from "../workouts/exercise-library.js";
@@ -14,41 +13,34 @@ const MIN_BASELINE_WEEKS = 3;
 const SECONDARY_SET_CREDIT = 0.5;
 const HEATMAP_NORMALIZATION_SETS = 12;
 
-const volumeBoundNodes = new WeakSet();
-let volumeRenderQueued = false;
-let cachedVolumeModel = null;
-function queueVolumeRender() {
-    if (volumeRenderQueued) return;
-    volumeRenderQueued = true;
-    requestAnimationFrame(() => {
-        volumeRenderQueued = false;
-        renderTrainingVolumeAnalytics();
-    });
-}
 export function initializeWeeklyMuscleVolume() {
-    const nodes = [
-        document.getElementById("lifting-tab"),
-        ...document.querySelectorAll('.training-progress-tab[data-view="training"]'),
-        document.getElementById("load-training-demo"),
-        document.getElementById("remove-training-demo")
-    ];
-    for (const node of nodes) {
-        if (!node || volumeBoundNodes.has(node)) continue;
-        volumeBoundNodes.add(node);
-        node.addEventListener("click", queueVolumeRender);
-    }
-    queueVolumeRender();
+    const liftingTab = document.getElementById("lifting-tab");
+
+    liftingTab?.addEventListener("click", () =>
+        requestAnimationFrame(renderTrainingVolumeAnalytics)
+    );
+
+    document
+        .querySelectorAll('.training-progress-tab[data-view="training"]')
+        .forEach(button => {
+            button.addEventListener("click", () =>
+                requestAnimationFrame(renderTrainingVolumeAnalytics)
+            );
+        });
+
+    ["load-training-demo", "remove-training-demo"].forEach(id => {
+        document.getElementById(id)?.addEventListener("click", () => {
+            setTimeout(renderTrainingVolumeAnalytics, 0);
+        });
+    });
+
+    renderTrainingVolumeAnalytics();
 }
 
 function renderTrainingVolumeAnalytics() {
-    return measureProgress("renderTrainingVolumeAnalytics", renderTrainingVolumeAnalyticsMeasured);
-}
-function renderTrainingVolumeAnalyticsMeasured() {
     const oldCanvas = document.getElementById("weekly-sets-chart");
     const muscleDistribution = document.getElementById("muscle-distribution");
     if (!muscleDistribution) return;
-    const dataKey = [SESSION_STORAGE_KEY, PLAN_STORAGE_KEY, SCHEDULE_STORAGE_KEY].map(key => localStorage.getItem(key) || "").join("\\u0000") + "|" + new Date().toDateString();
-    if (muscleDistribution.__volumeDataKey === dataKey) return;
 
     let weeklyCard = document.getElementById("weekly-muscle-volume-card");
 
@@ -67,25 +59,20 @@ function renderTrainingVolumeAnalyticsMeasured() {
     muscleDistribution.innerHTML = "";
     ensureAnalyticsCards(trendsCard);
 
-    if (cachedVolumeModel?.key !== dataKey) {
-        const allSessions = getSessions();
-        const weeks = buildRecentWeekRange(allSessions);
-        const sessions = filterSessionsToWeeks(allSessions, weeks);
-        const muscleData = buildMuscleData(sessions, weeks);
-        const rollingSevenDay = getRollingSevenDayVolume(allSessions);
-        const completedBaselineWeeks = getCompletedBaselineWeeks(weeks);
-        const baseline = getBaselineVolume(muscleData, completedBaselineWeeks);
-        const plan = getPreferredPlan(allSessions);
-        const planned = plan ? getWeeklyPlanVolume(plan) : new Map();
-        cachedVolumeModel = { key: dataKey, weeks, sessions, muscleData, rollingSevenDay, completedBaselineWeeks, baseline, plan, planned };
-    }
-    const { weeks, sessions, muscleData, rollingSevenDay, completedBaselineWeeks, baseline, plan, planned } = cachedVolumeModel;
+    const allSessions = getSessions();
+    const weeks = buildRecentWeekRange(allSessions);
+    const sessions = filterSessionsToWeeks(allSessions, weeks);
+    const muscleData = buildMuscleData(sessions, weeks);
+    const rollingSevenDay = getRollingSevenDayVolume(allSessions);
+    const completedBaselineWeeks = getCompletedBaselineWeeks(weeks);
+    const baseline = getBaselineVolume(muscleData, completedBaselineWeeks);
+    const plan = getPreferredPlan(allSessions);
+    const planned = plan ? getWeeklyPlanVolume(plan) : new Map();
 
     renderWeeklyMuscleChart(weeklyCard, muscleData, weeks);
     renderVolumeTrends(muscleDistribution, rollingSevenDay, baseline, completedBaselineWeeks, planned, plan);
     renderFrequency(muscleData, completedBaselineWeeks);
     renderOverallWeeklySets(sessions, weeks);
-    muscleDistribution.__volumeDataKey = dataKey;
 }
 
 function ensureAnalyticsCards(trendsCard) {
@@ -638,3 +625,4 @@ function escapeHtml(value) {
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#039;");
 }
+

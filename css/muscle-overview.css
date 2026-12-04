@@ -334,17 +334,3 @@
         align-items:start;
     }
 }
-
-.muscle-overview-toggle:has([data-muscle-overview-mode="strength"]){grid-template-columns:repeat(3,minmax(0,1fr))}
-.muscle-overview-toggle [data-muscle-overview-mode="strength"]{color:var(--text)}
-.muscle-overview-toggle [data-muscle-overview-mode="strength"].active{background:var(--accent);color:var(--accent-contrast)}
-[data-muscle-strength-panel][hidden]{display:none!important}
-[data-muscle-strength-panel]{display:grid;gap:12px;min-width:0;color:var(--text)}
-.muscle-strength-card{min-width:0;background:var(--card);color:var(--text);border-color:var(--card-border)}
-.muscle-strength-card h4{color:var(--heading)}
-.muscle-strength-card select{background:var(--input-bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px}
-.muscle-strength-rows{display:grid;gap:6px}
-.muscle-strength-rows button,.muscle-strength-contribution{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;color:var(--text);padding:10px;border-bottom:1px solid var(--line)}
-.muscle-strength-rows button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
-.muscle-strength-card canvas{width:100%;height:220px}
-.muscle-strength-card details{margin-top:12px;color:var(--muted)}
