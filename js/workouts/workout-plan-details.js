@@ -476,13 +476,86 @@ function renderProgramAbout(plan, type) {
         ${plan.adaptationNote ? `<h4>Program adaptation</h4><p>${escapeHtml(plan.adaptationNote)}</p>` : ""}
     </details>`;
 }
+// Compare normalized muscle distributions separately from absolute weekly volume.
+const PROGRAM_SIMILARITY_WEIGHTS = Object.freeze({muscle:25,split:20,objective:15,days:15,equipment:10,volume:10,level:5});
+const normalizePlanValue = value => String(value || "").toLowerCase().trim();
+const planTokens = value => new Set(String(value || "").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean));
+function setSimilarity(a,b) {
+    if (!a.size || !b.size) return null;
+    return [...a].filter(x=>b.has(x)).length / new Set([...a,...b]).size;
+}
+function distributionSimilarity(a,b) {
+    const totalA=[...a.values()].reduce((n,v)=>n+v,0),totalB=[...b.values()].reduce((n,v)=>n+v,0);
+    if(!totalA&&!totalB)return null;
+    if(!totalA||!totalB)return 0;
+    return [...new Set([...a.keys(),...b.keys()])].reduce((n,k)=>n+Math.min((a.get(k)||0)/totalA,(b.get(k)||0)/totalB),0);
+}
+function similarityProfile(plan) {
+    const days=Array.isArray(plan.days)?plan.days:[];
+    const equipment=new Set(), split=new Map();
+    let volume=0, knownEquipment=0;
+    for(const day of days) {
+        const exercises=Array.isArray(day.exercises)?day.exercises:[];
+        const dayName=normalizePlanValue(day.name);
+        let role="";
+        if(/full[ -]?body|total[ -]?body/.test(dayName))role="full";
+        else if(/upper/.test(dayName))role="upper";
+        else if(/lower|legs?\b|quad|hamstring|glute/.test(dayName))role="lower";
+        else if(/push/.test(dayName))role="push";
+        else if(/pull/.test(dayName))role="pull";
+        else if(/cardio|run|bike|conditioning|rower|endurance|interval|ski.?erg/.test(dayName)&&exercises.every(e=>/cardio/i.test(getExerciseById(e.id||e.exerciseId)?.muscleGroup||"")||/running|bike|rower|ski-erg|walking|treadmill/.test(e.id||"")))role="cardio";
+        else if(/chest/.test(dayName))role="chest";
+        else if(/back/.test(dayName))role="back";
+        else if(/shoulder|delt/.test(dayName))role="shoulders";
+        else if(/arms?|biceps|triceps/.test(dayName))role="arms";
+        else if(/core|abs/.test(dayName))role="core";
+        for(const e of exercises){
+            const def=getExerciseById(e.id||e.exerciseId);
+            const eq=def?.equipment||e.equipment;
+            if(eq){knownEquipment++;for(const item of (Array.isArray(eq)?eq:String(eq).split(/[,/]/))){const k=normalizePlanValue(item).replace(/s$/,"");if(k)equipment.add(k);}}
+            if(!/cardio/i.test(def?.muscleGroup||e.muscleGroup||"")&&!/running|stationary-bike|indoor-rower|ski-erg/.test(e.id||""))volume+=Math.max(0,Array.isArray(e.sets)?e.sets.length:Number(e.sets)||0);
+        }
+        if(!role){
+            const muscles=getWeeklyPlanVolume({days:[day]});
+            const upper=["Chest","Back","Shoulders","Rear Delts","Biceps","Triceps","Forearms"].reduce((n,k)=>n+(muscles.get(k)||0),0);
+            const lower=["Quads","Glutes","Hamstrings","Calves","Adductors"].reduce((n,k)=>n+(muscles.get(k)||0),0);
+            if(upper&&lower&&Math.min(upper,lower)/Math.max(upper,lower)>=.3)role="full";
+            else if(lower>upper)role="lower";
+            else if(upper>0)role="upper";
+            else if(muscles.has("Core"))role="core";
+            else if(exercises.length&&exercises.every(e=>/cardio/i.test(getExerciseById(e.id||e.exerciseId)?.muscleGroup||"")))role="cardio";
+        }
+        if(role)split.set(role,(split.get(role)||0)+1);
+    }
+    if(!knownEquipment&&plan.equipment)for(const item of (Array.isArray(plan.equipment)?plan.equipment:String(plan.equipment).split(/[,/]/))){const k=normalizePlanValue(item).replace(/s$/,"");if(k)equipment.add(k);}
+    return {muscle:getWeeklyPlanVolume(plan),split,equipment,volume,days:Number(plan.daysPerWeek)||days.length,objective:planTokens(plan.trainingType),level:planTokens(plan.level)};
+}
+function programSimilarity(a,b){
+    const factors={
+        muscle:distributionSimilarity(a.muscle,b.muscle),
+        split:distributionSimilarity(a.split,b.split),
+        objective:setSimilarity(a.objective,b.objective),
+        days:a.days&&b.days?Math.min(a.days,b.days)/Math.max(a.days,b.days):null,
+        equipment:setSimilarity(a.equipment,b.equipment),
+        volume:Math.max(a.volume,b.volume)>0?Math.min(a.volume,b.volume)/Math.max(a.volume,b.volume):null,
+        level:setSimilarity(a.level,b.level)
+    };
+    let points=0,weight=0;
+    for(const [key,w] of Object.entries(PROGRAM_SIMILARITY_WEIGHTS)){const v=factors[key];if(v!==null){points+=w*v;weight+=w;}}
+    const labels={muscle:"Similar muscle focus",split:"Similar training split",objective:"Same training goal",days:"Similar weekly schedule",equipment:"Similar equipment",volume:"Similar weekly volume",level:"Similar experience level"};
+    const reasons=Object.keys(factors).filter(k=>factors[k]!==null&&factors[k]>=.75).sort((x,y)=>PROGRAM_SIMILARITY_WEIGHTS[y]*factors[y]-PROGRAM_SIMILARITY_WEIGHTS[x]*factors[x]).slice(0,2).map(k=>labels[k]);
+    return {score:weight?Math.round(100*points/weight):0,reasons};
+}
 function similarPlans(plan) {
- const score=p=> (p.trainingType&&p.trainingType===plan.trainingType?4:0)+(p.level&&p.level===plan.level?2:0)+(p.equipment&&String(p.equipment)===String(plan.equipment)?3:0)-Math.abs((p.daysPerWeek||p.days?.length||0)-(plan.daysPerWeek||plan.days?.length||0));
- return [...new Map(presetPlans.map(p=>[p.id,p])).values()].filter(p=>p.id!==plan.id&&p.id!==plan.sourceTemplateId&&p.trainingContext!=="circuit"&&p.days?.length).sort((a,b)=>score(b)-score(a)).slice(0,6);
+    const source=similarityProfile(plan);
+    return [...new Map(presetPlans.map(p=>[p.id,p])).values()]
+        .filter(p=>p.id!==plan.id&&p.id!==plan.sourceTemplateId&&p.trainingContext!=="circuit"&&p.days?.length)
+        .map(p=>({plan:p,...programSimilarity(source,similarityProfile(p))}))
+        .sort((a,b)=>b.score-a.score||String(a.plan.name).localeCompare(String(b.plan.name))).slice(0,6);
 }
 function renderSimilarPlans(plan) {
- const matches=similarPlans(plan);if(!matches.length)return "";
- return `<section class="plan-detail-panel"><h3>Similar Programs</h3><div class="plan-similar-carousel">${matches.map(p=>`<button type="button" data-similar-plan="${escapeHtml(p.id)}"><img src="${escapeHtml(getPlanArtwork(p).src)}" loading="lazy" alt=""><strong>${escapeHtml(p.name)}</strong><small>${p.daysPerWeek||p.days.length} days / week</small></button>`).join("")}</div></section>`;
+    const matches=similarPlans(plan);if(!matches.length)return "";
+    return `<section class="plan-detail-panel"><h3>Similar Programs</h3><div class="plan-similar-carousel">${matches.map(({plan:p,score,reasons})=>`<button type="button" data-similar-plan="${escapeHtml(p.id)}"><img src="${escapeHtml(getPlanArtwork(p).src)}" loading="lazy" alt=""><strong>${escapeHtml(p.name)}</strong><small>${p.daysPerWeek||p.days.length} days / week</small><small class="plan-similarity-score" style="color:var(--accent-text,var(--accent));font-weight:800">${score}% match</small>${reasons.length?`<small>${escapeHtml(reasons.join(" · "))}</small>`:""}</button>`).join("")}</div></section>`;
 }
 
 function showPlanDetails({ plan, type, card }) {
