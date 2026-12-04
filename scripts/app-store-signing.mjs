@@ -168,6 +168,26 @@ async function createSigningAssets() {
         break;
       }
     }
+    // Apple can retain an expired certificate in its distribution quota.
+    // Only select a unique, already expired certificate belonging to this
+    // account, never either protected certificate or an unexpired signer.
+    if (!selectedCertificateId) {
+      const inventory = await api('/certificates?filter%5BcertificateType%5D=DISTRIBUTION&limit=200');
+      const expired = (inventory?.data || []).filter(item =>
+        item.attributes?.certificateType === 'DISTRIBUTION' &&
+        !['2PQXW64273', '4VZXM6R4DW'].includes(item.id) &&
+        (item.attributes?.name === 'John Gallop' || String(item.attributes?.displayName || '').includes('John Gallop')) &&
+        item.attributes?.serialNumber &&
+        Number.isFinite(Date.parse(item.attributes?.expirationDate)) &&
+        Date.parse(item.attributes.expirationDate) < Date.now()
+      );
+      if (expired.length === 1) {
+        selectedCertificateId = expired[0].id;
+        expectedSerial = expired[0].attributes.serialNumber;
+        expectedExpiration = expired[0].attributes.expirationDate;
+        console.log('Verified expired distribution certificate occupying quota:', selectedCertificateId);
+      }
+    }
     if (!selectedCertificateId) {
       throw new Error(
         'Apple distribution certificate limit reached. No certificates were revoked. ' +
