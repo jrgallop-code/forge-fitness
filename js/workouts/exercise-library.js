@@ -962,6 +962,21 @@ export function updateCustomExercise(id, changes) {
     return next;
 }
 
+// A library deletion is a reversible soft deletion. Keep the ID and definition
+// available for existing routines, logged sessions and historical analytics.
+export function deleteCustomExercise(id) {
+    const items = getCustomExercises();
+    const index = items.findIndex(item => item.id === id && item.isCustom !== false && !item.archivedAt);
+    if (index < 0 || exercises.some(item => item.id === id)) return false;
+    items[index] = {...items[index], archivedAt: new Date().toISOString()};
+    localStorage.setItem(CUSTOM_EXERCISE_STORAGE_KEY, JSON.stringify(items));
+    return true;
+}
+
+export function getSelectableExercises() {
+    return getAllExercises().filter(item => !item.archivedAt);
+}
+
 function slugify(value) {
 
     return String(value)
