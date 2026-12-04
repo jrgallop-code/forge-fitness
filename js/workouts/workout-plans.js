@@ -2460,6 +2460,405 @@ export const presetPlans = [
 
 presetPlans.push(...bodyweightWorkoutPlans);
 
+// Level Up glute-focused training collection.
+presetPlans.push(...[
+  {
+    "id": "the-booty-maker",
+    "name": "The Booty Maker",
+    "daysPerWeek": 4,
+    "estimatedMinutes": "50-65",
+    "level": "Intermediate",
+    "trainingType": "Hypertrophy",
+    "description": "A glute-first four-day gym split for women seeking fuller, stronger glutes while maintaining balanced upper-body development. Two dedicated lower-body sessions pair heavy hip thrusts with lengthened-position work from Romanian deadlifts and split squats. Two upper-body sessions provide recovery between lower days without neglecting back, shoulders or arms. Start with the lower end of the rep targets, leaving approximately two reps in reserve; add load only after reaching the upper target with consistent technique.",
+    "days": [
+      {
+        "name": "Day 1 - Glutes & Hamstrings",
+        "exercises": [
+          {
+            "id": "hip-thrust",
+            "sets": 3,
+            "reps": "6-10"
+          },
+          {
+            "id": "romanian-deadlift",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "bulgarian-split-squat",
+            "sets": 2,
+            "reps": "8-12"
+          },
+          {
+            "id": "seated-leg-curl",
+            "sets": 3,
+            "reps": "10-15"
+          }
+        ]
+      },
+      {
+        "name": "Day 2 - Upper A",
+        "exercises": [
+          {
+            "id": "lat-pulldown",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "dumbbell-bench-press",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "seated-cable-row",
+            "sets": 2,
+            "reps": "10-12"
+          },
+          {
+            "id": "lateral-raise",
+            "sets": 3,
+            "reps": "12-20"
+          },
+          {
+            "id": "tricep-pushdown",
+            "sets": 2,
+            "reps": "10-15"
+          }
+        ]
+      },
+      {
+        "name": "Day 3 - Glutes & Quads",
+        "exercises": [
+          {
+            "id": "back-squat",
+            "sets": 3,
+            "reps": "6-10"
+          },
+          {
+            "id": "hip-thrust",
+            "sets": 3,
+            "reps": "10-15"
+          },
+          {
+            "id": "step-up",
+            "sets": 2,
+            "reps": "10-12"
+          },
+          {
+            "id": "leg-extension",
+            "sets": 2,
+            "reps": "12-15"
+          }
+        ]
+      },
+      {
+        "name": "Day 4 - Upper B",
+        "exercises": [
+          {
+            "id": "chest-supported-row",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "incline-dumbbell-press",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "dumbbell-shoulder-press",
+            "sets": 2,
+            "reps": "8-12"
+          },
+          {
+            "id": "dumbbell-curl",
+            "sets": 2,
+            "reps": "10-15"
+          },
+          {
+            "id": "plank",
+            "sets": 2,
+            "reps": "30-45 sec"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "glute-foundations",
+    "name": "Glute Foundations",
+    "daysPerWeek": 3,
+    "estimatedMinutes": "35-50",
+    "level": "Beginner",
+    "trainingType": "Hypertrophy",
+    "description": "An approachable three-day gym program for women learning to train their glutes effectively. Two lower-body workouts introduce hip thrusts, squats, hinges and unilateral work, with a separate upper-body day for balance. Keep at least two days between lower sessions where possible, prioritize repeatable technique, and build confidence before adding volume.",
+    "days": [
+      {
+        "name": "Day 1 - Glute Foundation A",
+        "exercises": [
+          {
+            "id": "hip-thrust",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "goblet-squat",
+            "sets": 2,
+            "reps": "10-15"
+          },
+          {
+            "id": "seated-leg-curl",
+            "sets": 2,
+            "reps": "10-15"
+          }
+        ]
+      },
+      {
+        "name": "Day 2 - Upper Body",
+        "exercises": [
+          {
+            "id": "machine-chest-press",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "lat-pulldown",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "seated-cable-row",
+            "sets": 2,
+            "reps": "10-15"
+          },
+          {
+            "id": "lateral-raise",
+            "sets": 2,
+            "reps": "12-20"
+          }
+        ]
+      },
+      {
+        "name": "Day 3 - Glute Foundation B",
+        "exercises": [
+          {
+            "id": "romanian-deadlift",
+            "sets": 2,
+            "reps": "8-12"
+          },
+          {
+            "id": "leg-press",
+            "sets": 2,
+            "reps": "10-15"
+          },
+          {
+            "id": "glute-bridge",
+            "sets": 2,
+            "reps": "12-20"
+          },
+          {
+            "id": "step-up",
+            "sets": 2,
+            "reps": "8-12"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "home-glute-sculpt",
+    "name": "Home Glute Builder",
+    "daysPerWeek": 3,
+    "estimatedMinutes": "30-45",
+    "level": "Beginner / Intermediate",
+    "trainingType": "Hypertrophy",
+    "description": "A dumbbell-and-bodyweight routine for building glutes at home without relying on gym machines. Two lower-body sessions alternate hip extension, single-leg work and hinges, while the middle session trains the upper body. Use a stable bench or surface where needed, and increase dumbbell load or reps as technique allows.",
+    "equipmentNotes": "Dumbbells and a stable bench or step; no gym machines required.",
+    "days": [
+      {
+        "name": "Day 1 - Glute Strength",
+        "exercises": [
+          {
+            "id": "glute-bridge",
+            "sets": 3,
+            "reps": "10-15"
+          },
+          {
+            "id": "goblet-squat",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "single-leg-romanian-deadlift",
+            "sets": 2,
+            "reps": "8-12"
+          }
+        ]
+      },
+      {
+        "name": "Day 2 - Upper Body",
+        "exercises": [
+          {
+            "id": "push-up",
+            "sets": 3,
+            "reps": "6-15"
+          },
+          {
+            "id": "single-arm-dumbbell-row",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "dumbbell-shoulder-press",
+            "sets": 2,
+            "reps": "8-12"
+          },
+          {
+            "id": "dumbbell-curl",
+            "sets": 2,
+            "reps": "10-15"
+          }
+        ]
+      },
+      {
+        "name": "Day 3 - Glutes & Single-Leg Work",
+        "exercises": [
+          {
+            "id": "bulgarian-split-squat",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "romanian-deadlift",
+            "sets": 2,
+            "reps": "10-15"
+          },
+          {
+            "id": "glute-bridge",
+            "sets": 3,
+            "reps": "12-20"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "glute-strength-specialization",
+    "name": "Glute Strength Specialization",
+    "daysPerWeek": 5,
+    "estimatedMinutes": "45-65",
+    "level": "Advanced",
+    "trainingType": "Hypertrophy",
+    "description": "A five-day glute specialization split for experienced women who recover well from frequent lower-body training. Three lower sessions distribute heavy hip thrusts, squat and hinge work, and a shorter unilateral session across the week. Two upper sessions maintain balanced development. Avoid taking every set to failure; reduce lower-body volume if performance or recovery declines.",
+    "days": [
+      {
+        "name": "Day 1 - Heavy Glutes",
+        "exercises": [
+          {
+            "id": "hip-thrust",
+            "sets": 3,
+            "reps": "5-8"
+          },
+          {
+            "id": "romanian-deadlift",
+            "sets": 2,
+            "reps": "6-10"
+          },
+          {
+            "id": "leg-curl",
+            "sets": 3,
+            "reps": "10-15"
+          }
+        ]
+      },
+      {
+        "name": "Day 2 - Upper Push & Pull",
+        "exercises": [
+          {
+            "id": "barbell-bench-press",
+            "sets": 3,
+            "reps": "6-10"
+          },
+          {
+            "id": "lat-pulldown",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "lateral-raise",
+            "sets": 3,
+            "reps": "12-20"
+          }
+        ]
+      },
+      {
+        "name": "Day 3 - Glutes & Quads",
+        "exercises": [
+          {
+            "id": "back-squat",
+            "sets": 3,
+            "reps": "6-10"
+          },
+          {
+            "id": "bulgarian-split-squat",
+            "sets": 2,
+            "reps": "8-12"
+          },
+          {
+            "id": "leg-extension",
+            "sets": 3,
+            "reps": "10-15"
+          }
+        ]
+      },
+      {
+        "name": "Day 4 - Upper Body",
+        "exercises": [
+          {
+            "id": "seated-cable-row",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "incline-dumbbell-press",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "dumbbell-curl",
+            "sets": 2,
+            "reps": "10-15"
+          },
+          {
+            "id": "tricep-pushdown",
+            "sets": 2,
+            "reps": "10-15"
+          }
+        ]
+      },
+      {
+        "name": "Day 5 - Glute Accessory",
+        "exercises": [
+          {
+            "id": "hip-thrust",
+            "sets": 2,
+            "reps": "10-15"
+          },
+          {
+            "id": "step-up",
+            "sets": 2,
+            "reps": "10-15"
+          },
+          {
+            "id": "single-leg-romanian-deadlift",
+            "sets": 2,
+            "reps": "10-12"
+          }
+        ]
+      }
+    ]
+  }
+]);
+
 export function getPresetPlan(id) {
 
     return presetPlans.find(
