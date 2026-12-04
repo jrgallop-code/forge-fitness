@@ -58,7 +58,7 @@ export function parseExerciseLine(line) {
   return null;
 }
 
-export function matchExerciseName(input, catalogue = getAllExercises()) {
+export function matchExerciseName(input, catalogue = getAllExercises().filter(exercise => !exercise.archivedAt)) {
   const normalizedInput = normalizeExerciseName(input);
   const aliasId = EXERCISE_ALIASES.get(normalizedInput);
   const alias = aliasId ? catalogue.find(exercise => exercise.id === aliasId) : null;
