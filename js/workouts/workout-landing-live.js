@@ -1,4 +1,4 @@
-import {openExerciseLibrary,installExerciseLibraryStyles} from "./exercise-library-page.js";
+import {installExerciseLibraryStyles} from "./exercise-library-page.js";
 import { renderRoutineSourceLabel, routineVideoThumbnail } from "./routine-video-links.js";
 import { buildWorkoutLibraryRows } from "./workout-library-rows.js";
 import { isBodyweightPlan } from './workout-equipment-filter.js';
@@ -138,7 +138,6 @@ function renderLanding({ content, page, sourceHome, landing, state }) {
             <button class="workout-live-new-plan" type="button" data-workout-live-new-plan>+ New Plan</button>
         </header>
 
-        <button class="workout-live-library-link" type="button" data-workout-live-library>${dumbbellIcon()}<span><strong>Exercise Library</strong><small>Browse, learn and edit custom exercises</small></span>›</button>
         <div class="workout-live-filter-strip" aria-label="Program filters">
             ${allPlansButton(state.showAllPlans)}
             ${filterButton("goal", "Goal", state.filters.goal, targetIcon())}
@@ -183,7 +182,6 @@ function renderLanding({ content, page, sourceHome, landing, state }) {
 }
 
 function bindLandingActions({ content, page, sourceHome, landing, state, render }) {
-    landing.querySelector("[data-workout-live-library]")?.addEventListener("click",()=>openExerciseLibrary({page,landing}));
     landing.querySelector("[data-workout-live-circuits]")?.addEventListener("click", () => { state.circuitsOnly = true; state.showAllPlans = false; render(); });
     landing.querySelector("[data-workout-live-new-plan]")?.addEventListener("click", () => openNewPlanSheet({ content, landing }));
 
