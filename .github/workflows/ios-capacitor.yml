@@ -70,6 +70,8 @@ jobs:
       - name: Verify direct Photos destination and Quick Workout
         run: |
           node --check js/core/ios-quick-log.js
+          node --check js/core/data-spreadsheet-export.js
+          node --test tests/ios-data-file-export.test.mjs
           node --check js/core/router.js
           node --check js/progress/progress-ui.js
           node --test tests/meal-planner-photo-audit-actions.test.mjs tests/ios-quick-workout.test.mjs tests/ios-nav-food-wednesday.test.mjs tests/maintenance-check-in.test.mjs tests/weekly-informational-checkin.test.mjs tests/dashboard-whats-new.test.mjs tests/ios-gym-tools.test.mjs
