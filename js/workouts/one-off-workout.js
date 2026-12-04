@@ -167,6 +167,7 @@ function startOneOffWorkout() {
 
 function renderExerciseOptions(selectedId) {
     const exercises = getAllExercises()
+        .filter(exercise => !exercise.archivedAt || exercise.id === selectedId)
         .filter(exercise => exercise?.id)
         .sort((a, b) => String(a.muscleGroup || "").localeCompare(String(b.muscleGroup || "")) || String(a.name || "").localeCompare(String(b.name || "")));
 
