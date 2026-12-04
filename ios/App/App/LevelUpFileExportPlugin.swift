@@ -113,11 +113,32 @@ final class LevelUpFileExportPlugin: CAPPlugin, CAPBridgedPlugin {
     let jsName = "LevelUpFileExport"
     let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "shareJson", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "shareDataFile", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "sharePdf", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "shareImage", returnType: CAPPluginReturnPromise)
     ]
     private var pdfJobs: [UUID: LevelUpPDFWebJob] = [:]
 
+
+    @objc func shareDataFile(_ call: CAPPluginCall) {
+        guard let encoded = call.getString("data"),
+              let data = Data(base64Encoded: encoded), !data.isEmpty,
+              let filename = call.getString("filename"),
+              filename == (filename as NSString).lastPathComponent,
+              !filename.contains("\\"),
+              ["xlsx", "zip"].contains((filename as NSString).pathExtension.lowercased()) else {
+            call.reject("The spreadsheet or CSV bundle could not be prepared.")
+            return
+        }
+        let fileURL = FileManager.default.temporaryDirectory.appendingPathComponent(filename)
+        do {
+            try data.write(to: fileURL, options: .atomic)
+        } catch {
+            call.reject("The export file could not be written.", nil, error)
+            return
+        }
+        presentShareSheet(fileURL: fileURL, call: call)
+    }
 
     @objc func shareImage(_ call: CAPPluginCall) {
         guard let encoded = call.getString("imageData"), !encoded.isEmpty,
@@ -224,9 +245,13 @@ final class LevelUpFileExportPlugin: CAPPlugin, CAPBridgedPlugin {
                 popover.sourceRect = CGRect(x: presenter.view.bounds.midX, y: presenter.view.bounds.midY, width: 1, height: 1)
                 popover.permittedArrowDirections = []
             }
-            activity.completionWithItemsHandler = { _, completed, _, _ in
+            activity.completionWithItemsHandler = { _, completed, _, error in
                 try? FileManager.default.removeItem(at: fileURL)
-                call.resolve(["completed": completed, "cancelled": !completed])
+                if let error = error {
+                    call.reject("The file could not be shared.", nil, error)
+                } else {
+                    call.resolve(["completed": completed, "cancelled": !completed])
+                }
             }
             presenter.present(activity, animated: true)
         }
@@ -252,9 +277,13 @@ final class LevelUpFileExportPlugin: CAPPlugin, CAPBridgedPlugin {
                 popover.sourceRect = CGRect(x: presenter.view.bounds.midX, y: presenter.view.bounds.midY, width: 1, height: 1)
                 popover.permittedArrowDirections = []
             }
-            activity.completionWithItemsHandler = { _, completed, _, _ in
+            activity.completionWithItemsHandler = { _, completed, _, error in
                 try? FileManager.default.removeItem(at: fileURL)
-                call.resolve(["completed": completed, "cancelled": !completed])
+                if let error = error {
+                    call.reject("The file could not be shared.", nil, error)
+                } else {
+                    call.resolve(["completed": completed, "cancelled": !completed])
+                }
             }
             presenter.present(activity, animated: true)
         }

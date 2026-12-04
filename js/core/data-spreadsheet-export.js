@@ -129,6 +129,20 @@ async function runExport({ preparing, filename, mime, build, success }) {
         verifyBackupSnapshot(backup);
         const bytes = build(backup);
         const blob = new Blob([bytes], { type: mime });
+        if (globalThis.window?.Capacitor?.isNativePlatform?.()) {
+            const exporter = window.Capacitor.Plugins?.LevelUpFileExport;
+            if (!exporter?.shareDataFile) throw new Error("Native file export is unavailable. Update Level Up and try again.");
+            const encoded = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onerror = () => reject(new Error("The export could not be prepared."));
+                reader.onload = () => resolve(String(reader.result).split(",")[1]);
+                reader.readAsDataURL(blob);
+            });
+            setMessage("Choose Save to Files or another sharing option.");
+            const result = await exporter.shareDataFile({ filename, data: encoded });
+            setMessage(result?.completed === true ? "Export shared successfully." : "Export cancelled before saving.", result?.completed === true ? "success" : "");
+            return;
+        }
         const file = typeof File === "function" ? new File([blob], filename, { type: mime }) : null;
 
         if (file && navigator.share && navigator.canShare?.({ files: [file] })) {
@@ -146,7 +160,7 @@ async function runExport({ preparing, filename, mime, build, success }) {
         }
 
         downloadBlob(blob, filename);
-        setMessage(success, "success");
+        setMessage("Download requested. Check your browser downloads.", "success");
     }
     catch (error) {
         console.error("Data export failed:", error);
