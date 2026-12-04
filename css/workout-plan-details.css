@@ -480,3 +480,28 @@
 #workout-plan-detail-screen .plan-similar-carousel strong,#workout-plan-detail-screen .plan-similar-carousel small{display:block;font-size:11px;line-height:1.3;margin-top:5px}
 #workout-plan-detail-screen .plan-similar-carousel small{color:var(--muted)}
 #workout-plan-detail-screen .plan-detail-bottom-actions #start-workout-plan{font-weight:900;min-height:50px}
+
+/* Compact program overview: one metadata surface, no oversized tiles or floating action stack. */
+#workout-plan-detail-screen{padding-top:max(0px,calc(env(safe-area-inset-top,0px) - 8px));padding-bottom:110px;margin-top:0}
+#workout-plan-detail-screen .plan-detail-back{min-height:44px;margin:0 0 6px;padding:8px 0;border:0;background:transparent;border-radius:0;font-size:14px}
+#workout-plan-detail-screen .plan-illustrated-header{gap:12px;padding:4px 40px 6px 0}
+#workout-plan-detail-screen .plan-illustrated-header>img{width:72px;height:96px;border-radius:10px}
+#workout-plan-detail-screen .plan-illustrated-header h2{font-size:clamp(19px,5.5vw,24px);line-height:1.14;margin:4px 0}
+#workout-plan-detail-screen .plan-illustrated-header .eyebrow{font-size:10px;letter-spacing:.08em}
+#workout-plan-detail-screen .plan-illustrated-header p{font-size:12px}
+#workout-plan-detail-screen .plan-source-link{font-size:11px;margin-top:4px}
+#workout-plan-detail-screen .plan-info-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:0;margin:10px 0 12px;padding:3px 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface-raised,var(--card))}
+#workout-plan-detail-screen .plan-info-grid>div{display:flex;flex-wrap:wrap;align-content:center;align-items:center;justify-content:flex-start;gap:3px 6px;padding:8px 4px;border:0;border-radius:0;background:none;text-align:left;min-height:0}
+#workout-plan-detail-screen .plan-info-grid>div:nth-child(-n+4){border-bottom:1px solid var(--line)}
+#workout-plan-detail-screen .plan-info-grid svg{width:16px;height:16px;flex:0 0 16px}
+#workout-plan-detail-screen .plan-info-grid span{font-size:10px;line-height:1.2;flex:1}
+#workout-plan-detail-screen .plan-info-grid strong{font-size:13px;line-height:1.3;flex:0 0 100%;padding-left:22px}
+#workout-plan-detail-screen .plan-detail-panel{margin:10px 0;padding:10px 12px;border-radius:12px}
+#workout-plan-detail-screen .plan-detail-panel summary{font-size:14px;padding:3px 0}
+#workout-plan-detail-screen .plan-about h4{font-size:13px;margin:12px 0 3px}
+#workout-plan-detail-screen .plan-about p{font-size:12px;line-height:1.45;margin:5px 0}
+#workout-plan-detail-screen .plan-about-week p{margin:7px 0}
+#workout-plan-detail-screen .plan-detail-bottom-actions{position:static;bottom:auto;gap:6px;margin:8px 0 12px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+#workout-plan-detail-screen .plan-detail-bottom-actions button,#workout-plan-detail-screen .plan-detail-bottom-actions #start-workout-plan{min-height:44px;padding:8px 6px;font-size:12px;border-radius:10px}
+#workout-plan-detail-screen .plan-detail-bottom-actions.has-save-to-routines{grid-template-columns:1fr 1fr!important;gap:6px!important}
+#workout-plan-detail-screen .plan-detail-bottom-actions.has-save-to-routines #save-workout-plan-to-routines{grid-column:1/-1;min-height:44px!important}
