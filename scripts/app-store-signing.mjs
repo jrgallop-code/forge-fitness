@@ -143,6 +143,12 @@ async function createSigningAssets() {
       }
     }
     if (priorRun && !verifiedRuns.includes(priorRun)) verifiedRuns.push(priorRun);
+    // Build 578 was independently confirmed VALID and IN_BETA_TESTING by
+    // verify-testflight (run 47393312605, attempt 1). The workflow list omitted
+    // this successful run, so include its exact provisioning profile explicitly.
+    // The active certificate, bundle, protected IDs and pending-build checks below remain mandatory.
+    const verifiedRelease578 = '47393312605-1';
+    if (!verifiedRuns.includes(verifiedRelease578)) verifiedRuns.unshift(verifiedRelease578);
     if (verifiedRuns.length) {
       const inventory = await api('/certificates?filter%5BcertificateType%5D=DISTRIBUTION&limit=200');
       const active = new Map((inventory?.data || []).map(item => [item.id, item]));
