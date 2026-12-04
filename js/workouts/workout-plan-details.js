@@ -3,8 +3,7 @@ import { normalizeInstagramLink } from "./instagram-video-model.js";
 import { isStaticHold, holdTarget } from "./static-holds.js";
 import { getPresetPlan, presetPlans } from "./workout-plans.js";
 import { getPlanArtwork } from "./workout-art-manifest.js?v=illustrated-covers-1";
-import { getWeeklyPlanVolume, formatSetCredits } from "./plan-muscle-volume.js";
-import { renderFormGuideMuscleSvg } from "./form-guide-anatomy.js?v=female-centered-crops-3";
+import { getWeeklyPlanVolume } from "./plan-muscle-volume.js";
 import { getExerciseById } from "./exercise-library.js";
 import { exerciseThumbnail } from "./exercise-thumbnails.js";
 import { openWorkoutLogger } from "./workout-session.js?v=native-navigation-stability-1";
@@ -437,11 +436,45 @@ function renderPlanInfo(plan,stats) {
  const values=[["days",stats.days,"Days / week"],["exercises",stats.exercises,"Exercises"],["sets",stats.workingSets,"Working sets"],["level",plan.level,"Experience"],["time",plan.estimatedMinutes ? String(plan.estimatedMinutes)+" min" : plan.durationMinutes ? String(plan.durationMinutes)+" min" : "","Session estimate"],["equipment",Array.isArray(equipment)?equipment.join(", "):equipment,"Equipment"]];
  return values.filter(x=>x[1]!==""&&x[1]!=null).map(([icon,value,label])=>`<div>${planInfoIcon(icon)}<span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join("");
 }
-function renderProjectedVolume(plan) {
- const entries=[...getWeeklyPlanVolume(plan)].sort((a,b)=>b[1]-a[1]);
- if(!entries.length)return "";
- const max=Math.max(1,...entries.map(x=>x[1]));
- return `<section class="plan-detail-panel"><h3>Muscles Used</h3><p class="plan-detail-muted">Projected weekly muscle volume · primary sets count 1, secondary sets count 0.5.</p><div class="plan-muscle-strip">${entries.slice(0,4).map(([name,sets])=>`<div>${renderFormGuideMuscleSvg(name)||""}<strong>${escapeHtml(name)}</strong><small>${formatSetCredits(sets)}</small></div>`).join("")}</div><details class="plan-volume-details"><summary>View muscle breakdown</summary><div class="plan-volume-rows">${entries.map(([name,sets])=>`<div class="plan-volume-row"><span>${escapeHtml(name)}</span><b>${formatSetCredits(sets)}</b><div class="plan-volume-track"><i style="width:${100*sets/max}%"></i></div></div>`).join("")}</div></details></section>`;
+function renderProgramAbout(plan, type) {
+    const days = Array.isArray(plan.days) ? plan.days : [];
+    const original = String(plan.description || "").trim();
+    if (type !== "template" && !plan.sourceTemplateId) {
+        return original ? `<details class="plan-detail-panel plan-about" open><summary>About this program</summary><p>${escapeHtml(original)}</p></details>` : "";
+    }
+    if (!days.length) return original ? `<section class="plan-detail-panel plan-about"><h3>About this program</h3><p>${escapeHtml(original)}</p></section>` : "";
+    const all = days.flatMap(d => d.exercises || []);
+    const isCardio = e => /running|bike|rower|ski-erg|treadmill|elliptical|walking|stair-climber|cycling|cardio/i.test(String(e.id || e.exerciseId || ""));
+    const cardioDays = days.filter(d => d.exercises?.length && d.exercises.every(isCardio)).length;
+    const liftingDays = days.length - cardioDays;
+    const typeName = String(plan.trainingType || "resistance training");
+    const level = String(plan.level || "the listed experience level");
+    const names = items => [...new Set(items.map(e => exerciseName(e.id || e.exerciseId)))].slice(0, 3).join(", ");
+    const volume = [...getWeeklyPlanVolume(plan)].filter(x => x[1] > 0).sort((a,b) => b[1]-a[1]);
+    const focus = volume.slice(0,3).map(x => x[0].toLowerCase()).join(", ");
+    const intro = original || (plan.name + " is a " + days.length + "-session training routine.");
+    const structure = cardioDays === days.length
+        ? `The week contains ${cardioDays} conditioning sessions. Use the listed durations and session styles to organize your aerobic training.`
+        : `The week contains ${liftingDays} resistance-training or mixed sessions${cardioDays ? " and " + cardioDays + " dedicated cardio " + (cardioDays === 1 ? "session" : "sessions") : ""}. ${focus ? "The programmed resistance work places the greatest emphasis on " + focus + "." : ""}`;
+    const fit = `Designed for ${level.toLowerCase()} trainees looking for ${typeName.toLowerCase()} training across ${days.length} days per week.`;
+    const progression = cardioDays === days.length
+        ? "Start at a manageable effort. Repeat the prescribed sessions consistently before gradually increasing pace or duration; keep easy sessions easy."
+        : "Use the listed set and rep targets. Begin with a load or exercise variation you can control, then aim to improve repetitions or load over repeated sessions without sacrificing technique. For timed work, follow the prescribed duration.";
+    return `<details class="plan-detail-panel plan-about" open><summary>About this program</summary>
+        <p>${escapeHtml(intro)}</p><h4>Who it is for</h4><p>${escapeHtml(fit)}</p>
+        <h4>Training focus</h4><p>${escapeHtml(structure)}</p>
+        <h4>How your week is structured</h4>
+        <div class="plan-about-week">${days.map((day,index) => {
+            const items = Array.isArray(day.exercises) ? day.exercises : [];
+            const count = items.reduce((n,e) => n + (Array.isArray(e.sets) ? e.sets.length : Number(e.sets)||0),0);
+            const cardioOnly = items.length && items.every(isCardio);
+            const detail = cardioOnly ? items.map(e => exerciseName(e.id || e.exerciseId) + (e.reps ? " — " + e.reps : "")).join("; ") : names(items) + (items.length ? ` · ${items.length} exercises · ${count} prescribed sets` : "");
+            return `<p><strong>${escapeHtml(day.name || "Day " + (index+1))}</strong><br>${escapeHtml(detail)}</p>`;
+        }).join("")}</div>
+        <h4>How to progress</h4><p>${escapeHtml(progression)}</p>
+        ${plan.equipmentNotes ? `<h4>Equipment notes</h4><p>${escapeHtml(plan.equipmentNotes)}</p>` : ""}
+        ${plan.adaptationNote ? `<h4>Program adaptation</h4><p>${escapeHtml(plan.adaptationNote)}</p>` : ""}
+    </details>`;
 }
 function similarPlans(plan) {
  const score=p=> (p.trainingType&&p.trainingType===plan.trainingType?4:0)+(p.level&&p.level===plan.level?2:0)+(p.equipment&&String(p.equipment)===String(plan.equipment)?3:0)-Math.abs((p.daysPerWeek||p.days?.length||0)-(plan.daysPerWeek||plan.days?.length||0));
@@ -482,8 +515,7 @@ function showPlanDetails({ plan, type, card }) {
         </div>
 
         <div class="plan-detail-stats plan-info-grid">${renderPlanInfo(plan,stats)}</div>
-        ${plan.description ? `<details class="plan-detail-panel plan-about" open><summary>About this program</summary><p>${escapeHtml(plan.description)}</p></details>`:""}
-        ${renderProjectedVolume(plan)}
+        ${renderProgramAbout(plan, type)}
         <h3 class="plan-workouts-title">Workout breakdown</h3>
         <div class="plan-detail-days" aria-label="Workout days">
             ${days.map(renderDay).join("")}
