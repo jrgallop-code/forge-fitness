@@ -5,7 +5,7 @@ import './exercise-library-expansion.js?v=exercise-library-expansion-1';
 import { addCustomExercise, getAllExercises, getExerciseById } from './exercise-library.js?v=exercise-library-catalogue-2';
 import { createGeneratedExerciseGuide } from './exercise-guide-generator.js?v=full-library-guides-1';
 import { movementForExercise, prioritizeMovementMatches } from './smart-swap-priority.js?v=smart-swap-movement-priority-1';
-import { matchesExerciseBrowser, renderCustomExerciseFields, renderMuscleCarousel } from './exercise-browser.js?v=isolated-carousel-1';
+import { matchesExerciseBrowser, renderCustomExerciseFields, renderMuscleCarousel, bindCustomExerciseFields, readCustomExerciseFields } from './exercise-browser.js?v=isolated-carousel-1';
 
 const SPECIAL_MUSCLE_PROFILES = {
   'barbell-bench-press': { primary: ['Chest'], secondary: ['Triceps', 'Front Delts'] },
@@ -641,6 +641,7 @@ function ensureAddExerciseSheet(logger) {
   sheet.querySelector('.session-swap-close')?.addEventListener('click', close);
   sheet.querySelector('.session-add-search')?.addEventListener('input', render);
   const customForm = sheet.querySelector('[data-session-custom-form]');
+  bindCustomExerciseFields(customForm);
   sheet.querySelector('[data-exercise-browser-custom]')?.addEventListener('click', () => {
     customForm.hidden = false;
     sheet.querySelector('[data-session-add-results]').hidden = true;
@@ -660,7 +661,7 @@ function ensureAddExerciseSheet(logger) {
     const name = String(value('custom-name') || '').trim();
     const message = customForm.querySelector('.exercise-browser-custom-message');
     if (!name) { message.textContent = 'Enter an exercise name.'; return; }
-    const exercise = addCustomExercise({ name, muscleGroup: value('custom-muscle'), equipment: value('custom-equipment'), type: value('custom-type'), recommendedReps: value('custom-reps'), defaultSets: value('custom-sets') });
+    const exercise = addCustomExercise(readCustomExerciseFields(customForm));
     if (!exercise) { message.textContent = 'Custom exercise could not be added.'; return; }
     if (sheet.dataset.selectionMode === 'swap') {
       applyReplacement(sheet, exercise.id);
