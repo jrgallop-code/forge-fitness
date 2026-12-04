@@ -130,14 +130,21 @@ export function initializeWorkoutBuilder() {
         );
 
 
-    document.getElementById('custom-exercise-tracking')?.addEventListener('change', event => {
-        const timed = event.target.value === 'duration';
-        document.getElementById('custom-exercise-target-label').textContent = timed ? 'Time Range (seconds)' : 'Rep Range';
-        const target = document.getElementById('custom-exercise-reps');
-        target.dataset[timed ? 'repsTarget' : 'timeTarget'] = target.value;
-        target.value = target.dataset[timed ? 'timeTarget' : 'repsTarget'] || (timed ? '20-60' : '8-12');
-        target.placeholder = timed ? '20-60' : '8-12';
-    });
+    const customType=document.getElementById('custom-exercise-type'),customTracking=document.getElementById('custom-exercise-tracking');
+    const syncCustomTarget=()=>{
+        const cardio=customType?.value==='cardio',timed=customTracking?.value==='duration';
+        const target=document.getElementById('custom-exercise-reps'),label=document.getElementById('custom-exercise-target-label');
+        const mode=cardio?'cardio':timed?'duration':'reps';
+        if(!target||!label)return;
+        label.textContent=cardio?'Target duration (minutes)':timed?'Time Range (seconds)':'Rep Range';
+        if(target.dataset.mode!==mode){if(target.dataset.mode)target.dataset[target.dataset.mode+'Target']=target.value;target.value=target.dataset[mode+'Target']||(cardio?'20':timed?'20-60':'8-12');target.dataset.mode=mode;}
+        target.placeholder=cardio?'20':timed?'20-60':'8-12';
+        if(customTracking){customTracking.disabled=cardio;customTracking.closest('label')?.toggleAttribute('hidden',cardio);}
+        const sets=document.getElementById('custom-exercise-sets');if(sets){sets.disabled=cardio;sets.closest('label')?.toggleAttribute('hidden',cardio);}
+    };
+    customType?.addEventListener('change',syncCustomTarget);
+    customTracking?.addEventListener('change',syncCustomTarget);
+    syncCustomTarget();
 
     initializeManualSupersetBuilder();
 
@@ -279,6 +286,7 @@ function saveCustomExercise() {
                     ?.value,
 
             trackingType: document.getElementById('custom-exercise-tracking')?.value || 'reps',
+            defaultDurationMinutes: document.getElementById('custom-exercise-type')?.value === 'cardio' ? Number(document.getElementById('custom-exercise-reps')?.value) : undefined,
 
             recommendedReps:
                 document
