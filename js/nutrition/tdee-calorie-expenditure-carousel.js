@@ -1,4 +1,4 @@
-import { getEnergyBalanceState, shiftEnergyDateKey } from "./energy-balance-state.js?v=energy-balance-range-1";
+import { getEnergyBalanceState, shiftEnergyDateKey } from "./energy-balance-state.js?v=adaptive-flux-2";
 
 const TDEE_RANGE_KEY = "level_up_tdee_chart_range_v1";
 const TDEE_RANGES = {
@@ -199,6 +199,7 @@ function comparisonAxis(points) {
     return { yMin: 0, yMax: Math.max(step * 4, Math.ceil(maximum / step) * step) };
 }
 
+
 export function drawSharedCalorieExpenditureChart(canvas, { points = [], startDate, endDate } = {}) {
     const safePoints = (Array.isArray(points) ? points : []).filter(point => point && point.date && positive(point.expenditureCalories) !== null);
     if (!canvas || !safePoints.length || !startDate || !endDate) return;
@@ -350,8 +351,9 @@ function renderComparisonChart(card, state) {
         const ratio = Math.min(2, window.devicePixelRatio || 1);
         const width = Math.max(280, Math.round(shell.clientWidth || 320));
         const height = 250;
-        canvas.width = Math.round(width * ratio);
-        canvas.height = Math.round(height * ratio);
+        const pixelWidth = Math.round(width * ratio), pixelHeight = Math.round(height * ratio);
+        if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
+        if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
         canvas.style.height = `${height}px`;
         context.setTransform(ratio, 0, 0, ratio, 0, 0);
         context.clearRect(0, 0, width, height);
@@ -501,6 +503,9 @@ function refresh() {
     if (!graphCard || graphCard.closest("[hidden]")) return;
     const card = ensureComparisonCard(graphCard);
     if (!card) return;
+    const wrapper = card.closest("[data-tdee-expenditure-swipe-card]");
+    // Do not draw the offscreen slide until the user approaches it.
+    if (wrapper && wrapper.scrollLeft < wrapper.clientWidth * .15 && card.__comparisonRenderKey) return;
     const state = buildComparisonState();
     const key = JSON.stringify([state, card.clientWidth, document.documentElement.dataset.theme]);
     if (card.__comparisonRenderKey === key) return;
@@ -520,7 +525,7 @@ if (content) new MutationObserver(records => {
     if (records.some(record => [...record.addedNodes].some(node => node.nodeType === 1 &&
         (node.matches?.(selector) || node.querySelector?.(selector))))) schedule();
 }).observe(content, { childList: true, subtree: true });
-["pageshow", "levelup:nutrition-updated", "levelup:food-log-updated", "levelup:weight-updated", "levelup:appearance-changed", "levelup:tdee-range-changed"]
+["levelup:energy-slide-visible", "pageshow", "levelup:nutrition-updated", "levelup:food-log-updated", "levelup:weight-updated", "levelup:appearance-changed", "levelup:tdee-range-changed"]
     .forEach(name => window.addEventListener(name, schedule));
 
 if (!resizeBound) {

@@ -293,8 +293,9 @@ function prepareCanvas(instance, fallbackHeight) {
     const width = Math.max(1, Math.round(instance.stage.clientWidth || canvas.clientWidth || 320));
     const height = Math.max(1, Math.round(fallbackHeight));
     const ratio = Math.min(2, window.devicePixelRatio || 1);
-    canvas.width = Math.round(width * ratio);
-    canvas.height = Math.round(height * ratio);
+    const pixelWidth = Math.round(width * ratio), pixelHeight = Math.round(height * ratio);
+    if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
+    if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
     canvas.style.height = `${height}px`;
     canvas.style.width = "100%";
     const context = canvas.getContext("2d");
@@ -856,8 +857,7 @@ function drawExpenditure(instance, state, scaleOverride = null) {
     return { points: points.map(point => ({ ...point, x: x(point) })), scale: targetScale };
 }
 
-function updateStatus(instance) {
-    const state = effectiveWindow(instance);
+function updateStatus(instance, state = effectiveWindow(instance)) {
     const active = Boolean(state.window);
     const visibleDays = daysBetween(state.start, state.end);
     const sameYear = state.start.slice(0, 4) === state.end.slice(0, 4);
@@ -888,7 +888,7 @@ function updateStatus(instance) {
     instance.stage.classList.toggle("is-zoomed", active);
 }
 function renderInstance(instance, { freezeY = false, scaleOverride = null } = {}) {
-    if (!instance.legacy.isConnected || !instance.canvas.isConnected || instance.rendering) return;
+    if (!instance.legacy.isConnected || !instance.canvas.isConnected || instance.rendering || instance.stage.closest("[hidden]")) return;
     instance.rendering = true;
     try {
         layoutWeightCard(instance);
@@ -899,7 +899,7 @@ function renderInstance(instance, { freezeY = false, scaleOverride = null } = {}
         instance.points = result.points;
         if (!freezeY && result.scale) instance.yScale = result.scale;
         instance.tooltip.hidden = true;
-        updateStatus(instance);
+        updateStatus(instance, state);
     } finally {
         instance.rendering = false;
     }
@@ -1284,9 +1284,9 @@ function refreshInstances() {
     for (const instance of [...liveInstances]) {
         if (!instance.legacy.isConnected || !instance.canvas.isConnected) cleanupInstance(instance);
     }
-    document.querySelectorAll("#weight-trend-chart, [data-expenditure-chart]").forEach(createInstance);
+    document.querySelectorAll("#weight-trend-chart, [data-expenditure-chart]").forEach(canvas => { if (!canvas.parentElement?.closest("[hidden]")) createInstance(canvas); });
     liveInstances.forEach(instance => {
-        if (!instance.hasPreview) renderInstance(instance);
+        if (!instance.hasPreview && instance.stage.getClientRects().length && instance.stage.clientWidth > 0) renderInstance(instance);
     });
 }
 function scheduleAttach() {
@@ -1299,28 +1299,38 @@ function scheduleAttach() {
 }
 function resetForRangeButton(target) {
     const button = target?.closest?.("[data-weight-chart-range], [data-tdee-chart-range]");
-    if (!button) return;
+    if (!button || button.disabled) return;
     const kind = button.hasAttribute("data-weight-chart-range") ? "weight" : "expenditure";
-    setTimeout(() => {
-        saveWindow(kind, null);
-        for (const instance of liveInstances) {
-            if (instance.kind !== kind) continue;
-            instance.previewWindow = null;
-            instance.hasPreview = false;
-            instance.yScale = null;
-            renderInstance(instance);
-        }
-    }, 0);
+    saveWindow(kind, null);
+    for (const instance of liveInstances) {
+        if (instance.kind !== kind) continue;
+        instance.previewWindow = null;
+        instance.hasPreview = false;
+        instance.yScale = null;
+    }
+    scheduleAttach();
 }
 
 document.addEventListener("click", event => resetForRangeButton(event.target));
 window.addEventListener("resize", scheduleAttach, { passive: true });
+window.addEventListener("levelup:progress-tab-selected", scheduleAttach);
 ["levelup:units-changed", "levelup:theme-changed", "levelup:appearance-changed", "levelup:nutrition-updated", "levelup:weight-updated", "levelup:food-log-updated", "levelup:nutrition-phase-updated"]
     .forEach(name => window.addEventListener(name, scheduleAttach));
 const mutationRoot = document.getElementById("content") || document.body;
-if (mutationRoot) new MutationObserver(() => scheduleAttach()).observe(mutationRoot, { childList: true, subtree: true, characterData: true });
+if (mutationRoot) {
+    const chartSelector = "#weight-trend-chart, [data-expenditure-chart]";
+    const containsChart = node => node.nodeType === 1 &&
+        (node.matches(chartSelector) || node.querySelector(chartSelector));
+    new MutationObserver(records => {
+        // Only chart mounts/removals and legacy chart data changes require
+        // reattachment. Ignore our own status/scrubber text and unrelated cards.
+        if (records.some(record =>
+            record.target.nodeType === 1 && record.target.matches(chartSelector) ||
+            [...record.addedNodes, ...record.removedNodes].some(containsChart)
+        )) scheduleAttach();
+    }).observe(mutationRoot, { childList: true, subtree: true });
+}
 scheduleAttach();
-
 
 
 

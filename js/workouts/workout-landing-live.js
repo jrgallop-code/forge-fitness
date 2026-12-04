@@ -1,3 +1,6 @@
+import {installExerciseLibraryStyles} from "./exercise-library-page.js";
+import { renderRoutineSourceLabel, routineVideoThumbnail } from "./routine-video-links.js";
+import { buildWorkoutLibraryRows } from "./workout-library-rows.js";
 import { isBodyweightPlan } from './workout-equipment-filter.js';
 import { circuitTemplates } from './circuit-templates.js';
 import { openCircuitTemplate, renderCircuitLibraryRow, ensureCircuitStyles } from './circuit-library.js';
@@ -8,7 +11,7 @@ import { celebrityWorkoutPlans } from "./celebrity-workout-plans.js?v=celebrity-
 import { bodybuilderWorkoutPlans } from "./bodybuilder-workout-plans.js?v=bodybuilder-library-3";
 import { celebrityExpansionPlans } from "./celebrity-expansion-plans.js?v=celebrity-expansion-2";
 import { getPlanArtwork } from "./workout-art-manifest.js?v=workout-art-direction-1";
-import "./workout-plan-details.js?v=pwa-workout-sharing-1";
+import { openSavedPlanDetails } from "./workout-plan-details.js?v=saved-plan-edit-2";
 
 const PLAN_KEY = "forge_workout_plans";
 const STYLE_ID = "workout-landing-live-styles";
@@ -30,6 +33,7 @@ export function initializeWorkoutLandingLive(content = document) {
     if (!page || !sourceHome) return false;
 
     ensureStylesheet();
+    installExerciseLibraryStyles();
 
     content.__workoutLandingAbort?.abort?.();
     content.__workoutLandingObserver?.disconnect?.();
@@ -48,6 +52,8 @@ export function initializeWorkoutLandingLive(content = document) {
 
     const render = () => renderLanding({ content, page, sourceHome, landing, state });
     render();
+    document.addEventListener("levelup:open-linked-routine", event => openSavedPlan({content,landing,planId:event.detail?.planId}), {signal:controller.signal});
+    document.addEventListener("levelup:routine-saved", () => showLanding({ landing, render }), { signal: controller.signal });
 
     content.addEventListener("click", event => {
         const target = event.target;
@@ -110,13 +116,8 @@ function renderLanding({ content, page, sourceHome, landing, state }) {
     ensureCircuitStyles();
     const recommended = selectRecommended(matches, state.filters, 5);
     const saved = readSavedPlans();
-    const sourceRows = state.circuitsOnly ? circuitTemplates : [
-        ...saved.filter(plan => state.showAllPlans || matchesEquipment(plan, state.filters.equipment)).map(plan => ({ ...plan, isSavedPlan: true })),
-        ...(state.showAllPlans ? allCataloguePlans : matches)
-    ];
-    const rows = sourceRows
-        .filter((plan, index, plans) => plans.findIndex(candidate => String(candidate.id) === String(plan.id)) === index)
-        .slice(0, state.showAllPlans ? undefined : 14);
+    const rows = buildWorkoutLibraryRows(saved, state.circuitsOnly ? circuitTemplates : (state.showAllPlans ? allCataloguePlans : matches), state.showAllPlans);
+
 
     landing.innerHTML = `
         <section class="workout-live-schedule-section" data-workout-live-schedule>
@@ -230,10 +231,11 @@ function bindLandingActions({ content, page, sourceHome, landing, state, render 
 function renderRecommendedCard(plan, index) {
     const stats = planStats(plan);
     const artwork = getPlanArtwork(plan, index);
+    const thumbnail = routineVideoThumbnail(plan);
     const badge = index === 0 ? "BEST MATCH" : index === 1 ? "POPULAR" : index === 2 ? "TRENDING" : "FOR YOU";
     return `
         <article class="workout-live-program-card" data-workout-live-plan-card="${escapeHtml(plan.id)}" data-art-family="${escapeHtml(artwork.family)}" tabindex="0" role="button" aria-label="Open ${escapeHtml(plan.name)}">
-            <img src="${escapeHtml(artwork.src)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1745329532593-53a9ec306787?auto=format&fit=crop&w=1200&q=82'">
+            <img src="${escapeHtml(thumbnail || artwork.src)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1745329532593-53a9ec306787?auto=format&fit=crop&w=1200&q=82'">
             <div class="workout-live-program-shade"></div>
             <span class="workout-live-program-badge">${badge}</span>
             <div class="workout-live-program-copy">
@@ -253,15 +255,16 @@ function renderPlanRow(plan, index) {
     const stats = planStats(plan);
     const isSaved = Boolean(plan.isSavedPlan);
     const artwork = getPlanArtwork(plan, index + 9);
+    const thumbnail = routineVideoThumbnail(plan);
     const next = plan.days?.[0]?.name?.replace(/^Day\s*\d+\s*[-–:]?\s*/i, "") || "Workout A";
     const attr = isSaved ? "data-workout-live-saved-plan" : "data-workout-live-catalogue-plan";
     return `
         <article class="workout-live-plan-row${isSaved ? " is-saved" : ""}" data-art-family="${escapeHtml(artwork.family)}">
             <button class="workout-live-row-main" type="button" ${attr}="${escapeHtml(plan.id)}">
-                <img src="${escapeHtml(artwork.src)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1745329532593-53a9ec306787?auto=format&fit=crop&w=1200&q=82'">
+                <img src="${escapeHtml(thumbnail || artwork.src)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1745329532593-53a9ec306787?auto=format&fit=crop&w=1200&q=82'">
                 <span class="workout-live-row-copy">
                     <small>${isSaved ? "YOUR PLAN" : escapeHtml(plan.sourceLabel || "LEVEL UP")}</small>
-                    <strong>${escapeHtml(plan.name || "Workout Plan")}</strong>
+                    <strong>${escapeHtml(plan.name || "Workout Plan")}</strong>${renderRoutineSourceLabel(plan)}
                     <em>${escapeHtml(shortDescription(plan.description || "Your saved workout plan."))}</em>
                     <span class="workout-live-row-meta">
                         <b>${calendarIcon()} ${stats.days}d/wk</b>
@@ -413,14 +416,11 @@ function openCataloguePlan({ content, landing, planId }) {
 }
 
 function openSavedPlan({ content, landing, planId }) {
-    const card = content.querySelector(`[data-custom-plan-id="${cssEscape(planId)}"]`);
-    if (!card) {
-        showToast("That saved plan could not be opened.");
-        return;
-    }
+    const saved = readSavedPlans().find(plan => String(plan.id) === String(planId));
+    if (saved?.trainingContext === 'circuit' && openCircuitTemplate(planId, landing, saved)) return;
+    if (!openSavedPlanDetails(planId)) { showToast("That saved plan could not be opened."); return; }
     landing.hidden = true;
-    card.click();
-    verifyDestination(landing);
+
 }
 
 function verifyDestination(landing) {
@@ -465,6 +465,7 @@ function shapeSchedule(shell) {
 
 function maybeRestoreLanding({ page, landing, render }) {
     if (!landing.hidden) return;
+    if (page.querySelector("#standalone-exercise-library")) return;
     if (page.classList.contains("showing-plan-details")) return;
     if (page.querySelector("#workout-session-logger")) return;
 
