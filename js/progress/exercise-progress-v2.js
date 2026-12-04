@@ -1,3 +1,6 @@
+import { measureProgress } from "./progress-diagnostics.js";
+import { exerciseThumbnail } from "../workouts/exercise-thumbnails.js";
+import { exerciseContext, eligibleStrengthSet } from "../workouts/strength-context.js";
 import { isStaticHold } from "../workouts/static-holds.js";
 import { holdProgressRecords, holdComparison } from "./hold-progress-model.js";
 import { UNIT_KINDS, displayMass, massUnit } from "../core/unit-system.js?v=granular-units-1";
@@ -9,6 +12,7 @@ import { supportsEquipmentProfiles } from "../workouts/equipment-profiles.js";
 const SESSION_STORAGE_KEY = "forge_workout_sessions";
 let unitListenerBound = false;
 let selectedMetric = "volume";
+let selectedStrengthContext = "standalone";
 let selectedEquipment = "all";
 let selectedExerciseId = "";
 let selectedMachineView = "combined";
@@ -38,6 +42,8 @@ export function initializeExerciseProgressV2() {
 function addAllHistoryExercises() {
     const select = document.getElementById("exercise-progress-select");
     if (!select) return;
+    const raw = localStorage.getItem(SESSION_STORAGE_KEY) || "[]";
+    if (select.__historyOptionsRaw === raw && select.__historyOptionsCount === select.options.length) return;
     const existing = new Set([...select.options].map(option => option.value));
     const ids = getSessions().flatMap(session => session.exercises || [])
         .filter(exercise => exercise?.exerciseId && exercise?.trackingType !== "notes")
@@ -49,6 +55,8 @@ function addAllHistoryExercises() {
         option.textContent = getExerciseById(id)?.name || id;
         select.appendChild(option);
     });
+    select.__historyOptionsRaw = raw;
+    select.__historyOptionsCount = select.options.length;
 }
 
 function bindControls() {
@@ -56,6 +64,7 @@ function bindControls() {
     bindOnce(document.getElementById("exercise-progress-select"), "change", renderExerciseProgressV2);
     bindOnce(document.getElementById("lifting-tab"), "click", () => requestAnimationFrame(renderExerciseProgressV2));
     bindOnce(document.getElementById("progress-range"), "change", renderExerciseProgressV2);
+    document.querySelectorAll('.training-progress-tab[data-view="exercises"]').forEach(button => bindOnce(button, "click", () => requestAnimationFrame(renderExerciseProgressV2)));
     bindOnce(document.getElementById("exercise-equipment-filter"), "change", event => {
         selectedEquipment = event.target.value || "all";
         if (selectedEquipment === "all") selectedMachineView = "combined";
@@ -80,22 +89,33 @@ function bindOnce(element, eventName, handler) {
 }
 
 function renderExerciseProgressV2() {
+    const host = document.getElementById("exercise-strength-chart-v2");
+    if (!host || host.closest("[hidden]")) return;
+    return measureProgress("renderExerciseProgressV2", renderVisibleExerciseProgress);
+}
+
+function renderVisibleExerciseProgress() {
     addAllHistoryExercises();
     const host = document.getElementById("exercise-strength-chart-v2");
     const select = document.getElementById("exercise-progress-select");
     const history = document.getElementById("exercise-history-body");
     if (!host || !select || !history) return;
     installProgressExercisePicker(select);
+    const title = document.getElementById("exercise-progress-title");
+    const titleText = select.value ? (getExerciseById(select.value)?.name || select.value) : "Exercise Progress";
+    if (title && title.textContent !== titleText) title.textContent = titleText;
     const hold = isStaticHold(select.value);
     document.querySelectorAll('[data-exercise-metric]').forEach(button => {
         const metric = button.dataset.exerciseMetric;
         button.hidden = hold && metric !== 'strength';
         button.textContent = hold ? ({volume:'Total time', strength:'Best hold', weight:'Added weight'}[metric]) : ({volume:'Session Volume', strength:'Estimated 1RM', weight:'Weight & reps'}[metric]);
     });
-    if (hold) { renderHoldProgress(host, history, select.value); return; }
+    if (hold) { document.getElementById("exercise-context-record")?.remove(); document.getElementById("exercise-strength-context")?.remove(); renderHoldProgress(host, history, select.value); return; }
     document.getElementById('hold-progress-filter')?.remove();
     history.previousElementSibling?.classList.remove('hold-best-history');
     document.getElementById('exercise-volume-comparison')?.classList.remove('hold-progress-summary');
+    if (selectedExerciseId !== select.value) selectedStrengthContext = "standalone";
+    updateStrengthContextControls(select.value, host);
     const allRecords = getExerciseRecords(select.value).filter(record => selectedMetric !== "weight" || record.weightSet);
     const profiles = getProfiles(allRecords);
     if (selectedExerciseId !== select.value) {
@@ -103,6 +123,7 @@ function renderExerciseProgressV2() {
         selectedEquipment = "all";
         selectedMachineView = "combined";
     }
+    renderContextRecord(allRecords, host);
     updateEquipmentFilter(profiles);
     if (!supportsEquipmentProfiles(getExerciseById(select.value))) { selectedEquipment = "all"; selectedMachineView = "combined"; }
     const hasMachineBreakdown = selectedEquipment === "all" && profiles.length > 1 && supportsEquipmentProfiles(getExerciseById(select.value));
@@ -156,20 +177,70 @@ function updateMachineViewControls(visible, canCompare) {
     );
 }
 
-function getExerciseRecords(exerciseId) {
+function renderContextRecord(records, host) {
+    document.getElementById("exercise-context-record")?.remove();
+    if (!document.getElementById("exercise-strength-context") || selectedMetric === "volume") return;
+    const relevant = records.filter(record => selectedEquipment === "all" || record.profileId === selectedEquipment);
+    const best = relevant.reduce((winner, record) => !winner || rawMetricValue(record) > rawMetricValue(winner) ? record : winner, null);
+    if (!best) return;
+    const set = metricSet(best);
+    const card = document.createElement("div");
+    card.id = "exercise-context-record";
+    card.className = "exercise-context-record";
+    const label = selectedStrengthContext === "superset" ? "Best superset set" : selectedStrengthContext === "all" ? "Best set · all contexts" : "Best standalone set";
+    card.innerHTML = `<small>${label}</small><strong>${displayMass(Number(set.weight), 1, UNIT_KINDS.LIFTING_WEIGHT)} ${massUnit(UNIT_KINDS.LIFTING_WEIGHT)} × ${Number(set.reps)} reps</strong><small>${escapeHtml(best.date || "")}${best.partnerNames?.length ? ` · Paired with ${escapeHtml(best.partnerNames.join(" + "))}` : ""}</small>`;
+    host.after(card);
+}
+
+export function updateStrengthContextControls(exerciseId, host, metric = selectedMetric) {
+    const hasSupersets = getSessions().some(session => (session.exercises || []).some(exercise => exercise.exerciseId === exerciseId && exerciseContext(session, exercise) === "superset" && (exercise.sets || []).some(isWorkingSet)));
+    let controls = document.getElementById("exercise-strength-context");
+    if (!hasSupersets || metric === "volume") { controls?.remove(); selectedStrengthContext = "standalone"; return; }
+    if (!controls) {
+        controls = document.createElement("div");
+        controls.id = "exercise-strength-context";
+        controls.className = "exercise-strength-context";
+        controls.setAttribute("role", "group");
+        controls.setAttribute("aria-label", "Training context");
+        for (const [value, label] of [["standalone", "Standalone"], ["superset", "Superset"], ["all", "All"]]) {
+            const button = document.createElement("button");
+            button.type = "button"; button.dataset.context = value; button.textContent = label;
+            button.addEventListener("click", () => { selectedStrengthContext = value; renderExerciseProgressV2(); });
+            controls.appendChild(button);
+        }
+        const note = document.createElement("small");
+        note.textContent = "Volume includes all sets.";
+        controls.appendChild(note);
+        (document.getElementById("exercise-volume-comparison") || host).before(controls);
+    }
+    controls.querySelectorAll("button").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.context === selectedStrengthContext)));
+}
+
+function supersetPartnerNames(session, exercise) {
+    const day = session.planSnapshot?.days?.[Number(session.trainingDayIndex) || 0];
+    const planned = day?.exercises || [];
+    const index = (session.exercises || []).indexOf(exercise);
+    const current = planned[index]?.id === exercise.exerciseId ? planned[index] : planned.find(item => item.id === exercise.exerciseId);
+    const group = current?.supersetGroup || exercise.supersetGroup;
+    return group ? planned.filter(item => item !== current && item.supersetGroup === group).map(item => getExerciseById(item.id)?.name || item.name || item.id) : [];
+}
+
+export function getExerciseRecords(exerciseId, { metric = selectedMetric, context = selectedStrengthContext } = {}) {
     if (!exerciseId) return [];
     return getSessions().flatMap(session => {
         const grouped = new Map();
         (session.exercises || [])
             .filter(exercise => exercise?.exerciseId === exerciseId && exercise?.trackingType !== "notes" && !isStaticHold(exercise))
             .forEach(exercise => {
+                if (metric !== "volume" && context !== "all" && exerciseContext(session, exercise) !== context) return;
                 const profileId = exercise.equipmentProfileId || "default";
                 const current = grouped.get(profileId) || {
                     profileId,
                     profileName: resolveEquipmentLabel(exerciseId, profileId, exercise.equipmentProfileName),
-                    sets: []
+                    sets: [],
+                    partnerNames: exerciseContext(session, exercise) === "superset" ? supersetPartnerNames(session, exercise) : []
                 };
-                current.sets.push(...(Array.isArray(exercise.sets) ? exercise.sets : []).filter(isWorkingSet));
+                current.sets.push(...(Array.isArray(exercise.sets) ? exercise.sets : []).filter(set => isWorkingSet(set) && (metric === "volume" || eligibleStrengthSet(set))));
                 grouped.set(profileId, current);
             });
 
@@ -178,6 +249,7 @@ function getExerciseRecords(exerciseId) {
             const ranked = group.sets.map(set => ({ set, oneRepMax: estimateOneRepMax(set) })).sort((a, b) => b.oneRepMax - a.oneRepMax);
             return {
                 date: session.date,
+                partnerNames: group.partnerNames,
                 completedAt: session.completedAt || session.updatedAt || "",
                 profileId: group.profileId,
                 profileName: group.profileName,
@@ -274,7 +346,7 @@ function rawMetricValue(record) {
 function metricSet(record) { return selectedMetric === "weight" ? record.weightSet : record.bestSet; }
 
 function isWorkingSet(set) {
-    if (!set || set.isWarmup || set.warmup || set.type === "warmup" || set.setType === "warmup") return false;
+    if (!set || set.completed === false || set.isWarmup || set.warmup || set.type === "warmup" || set.setType === "warmup") return false;
     const reps = Number(set.reps);
     const weight = Number(set.weight);
     return Number.isFinite(reps) && reps > 0 && Number.isFinite(weight) && weight > 0;
@@ -322,7 +394,7 @@ function updateControls(hasMachineBreakdown = false) {
     else {
         note.textContent = selectedMetric === "volume"
             ? "Two-dumbbell exercises count both dumbbells; other loads use weight × reps."
-            : selectedMetric === "weight" ? "Heaviest working set with reps. More weight and more reps are separate milestones; weight alone does not prove a strength gain." : "Best-set Epley estimate—not a tested maximum.";
+            : selectedMetric === "weight" ? "Heaviest working set and reps." : "Best-set Epley estimate—not a tested maximum.";
     }
 }
 
@@ -331,7 +403,7 @@ function renderComparison(records) {
     if (!container) return;
     container.hidden = false;
     if (!records.length) {
-        container.innerHTML = `<p class="empty-state">Log this exercise to establish your first ${selectedMetric === "volume" ? "session volume" : selectedMetric === "weight" ? "working weight" : "estimated 1RM"}.</p>`;
+        container.innerHTML = `<p class="empty-state">${selectedMetric === "volume" || selectedStrengthContext === "all" ? "No recorded sets yet." : `No ${selectedStrengthContext} sets yet.`}</p>`;
         return;
     }
     const latest = records.at(-1);
@@ -458,7 +530,7 @@ function renderMultiEquipmentStrengthChart(host, records, profiles) {
     const values = records.map(record => displayMass(rawMetricValue(record), 1, UNIT_KINDS.LIFTING_WEIGHT));
     const axisLabel = `Estimated 1RM (${massUnit(UNIT_KINDS.LIFTING_WEIGHT)})`;
     if (!values.length) {
-        host.innerHTML = `<svg viewBox="0 0 ${width} ${height}" width="100%" height="${height}" role="img" aria-label="No exercise progress data"><text x="${width / 2}" y="${height / 2}" text-anchor="middle" fill="var(--muted)" font-size="12">No completed weighted sets to plot</text></svg>`;
+        host.innerHTML = `<svg viewBox="0 0 ${width} ${height}" width="100%" height="${height}" role="img" aria-label="No exercise progress data"><text x="${width / 2}" y="${height / 2}" text-anchor="middle" fill="var(--muted)" font-size="12">${selectedMetric !== "volume" && selectedStrengthContext !== "all" ? `No ${selectedStrengthContext} strength sets recorded` : "No completed weighted sets to plot"}</text></svg>`;
         return;
     }
     const minValue = Math.min(...values);
@@ -594,7 +666,7 @@ function renderSvgChart(host, records) {
     const axisLabel = `${isVolume ? "Session Volume" : selectedMetric === "weight" ? "Working weight" : "Estimated 1RM"} (${massUnit(UNIT_KINDS.LIFTING_WEIGHT)})`;
     host.setAttribute("aria-label", `${axisLabel} across logged sessions`);
     if (!values.length) {
-        host.innerHTML = `<svg viewBox="0 0 ${width} ${height}" width="100%" height="${height}" role="img" aria-label="No exercise progress data"><text x="${padding.left}" y="20" fill="var(--accent-text)" font-size="10" font-weight="800" letter-spacing="1.2">${axisLabel.toUpperCase()}</text><line x1="${padding.left}" y1="${padding.top}" x2="${width - padding.right}" y2="${padding.top}" stroke="var(--line)"/><line x1="${padding.left}" y1="${height - padding.bottom}" x2="${width - padding.right}" y2="${height - padding.bottom}" stroke="var(--line)"/><text x="${width / 2}" y="${height / 2}" text-anchor="middle" fill="var(--muted)" font-size="12">No completed weighted sets to plot</text></svg>`;
+        host.innerHTML = `<svg viewBox="0 0 ${width} ${height}" width="100%" height="${height}" role="img" aria-label="No exercise progress data"><text x="${padding.left}" y="20" fill="var(--accent-text)" font-size="10" font-weight="800" letter-spacing="1.2">${axisLabel.toUpperCase()}</text><line x1="${padding.left}" y1="${padding.top}" x2="${width - padding.right}" y2="${padding.top}" stroke="var(--line)"/><line x1="${padding.left}" y1="${height - padding.bottom}" x2="${width - padding.right}" y2="${height - padding.bottom}" stroke="var(--line)"/><text x="${width / 2}" y="${height / 2}" text-anchor="middle" fill="var(--muted)" font-size="12">${selectedMetric !== "volume" && selectedStrengthContext !== "all" ? `No ${selectedStrengthContext} strength sets recorded` : "No completed weighted sets to plot"}</text></svg>`;
         return;
     }
     const minValue = Math.min(...values);
@@ -713,7 +785,6 @@ function renderHoldComparison(container, records) {
 const PICKER_RECENT_KEY = "level_up_progress_exercise_recent_v1";
 const pickerBindings = new WeakMap();
 const pickerSearchIcon = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg>';
-const pickerDumbbell = '<span class="pep-dumbbell" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"><path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12"/></svg></span>';
 const pickerChevron = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
 
 export function filterProgressExerciseOptions(items, query = "", muscle = "") {
@@ -740,7 +811,7 @@ function ensureProgressPickerStyles() {
     const style = document.createElement("style");
     style.id = "progress-exercise-picker-style";
     style.textContent = `
-      #exercise-progress-select[data-picker-enhanced]{display:none!important}
+      #exercise-progress-select[data-picker-enhanced],select[data-strength-group-picker][data-picker-enhanced]{display:none!important}
       .progress-exercise-trigger{width:100%;min-height:54px;display:flex;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--border,rgba(128,128,128,.25));border-radius:12px;background:var(--card);color:var(--text);text-align:left;font:inherit;box-sizing:border-box}
       .progress-exercise-trigger .pep-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
       .progress-exercise-trigger:disabled{opacity:.55}
@@ -761,7 +832,7 @@ function ensureProgressPickerStyles() {
       .pep-results{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
       .pep-section{font-size:13px;font-weight:700;color:var(--muted);margin:14px 0 6px}
       .pep-row{width:100%;display:flex;align-items:center;gap:12px;text-align:left;padding:10px 0;border:0;border-bottom:1px solid var(--border,rgba(128,128,128,.18));border-radius:0;background:transparent;color:var(--text);font:inherit;min-height:66px}
-      .pep-row .pep-dumbbell{display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;border-radius:9px;background:var(--bg,var(--card));color:var(--text)} .pep-row .pep-dumbbell svg{width:24px;height:24px;display:block}
+      .pep-row .routine-thumbnail,.progress-exercise-trigger .routine-thumbnail{flex:none;border-radius:9px;background:var(--bg,var(--card))}
       .pep-row .pep-copy{flex:1;min-width:0;display:grid;gap:4px}
       .pep-row strong{font-size:15px;line-height:1.3;overflow-wrap:anywhere;color:inherit}
       .pep-row small{font-size:12px;color:var(--muted)}
@@ -773,9 +844,9 @@ function ensureProgressPickerStyles() {
     document.head.append(style);
 }
 
-function installProgressExercisePicker(select) {
+export function installProgressExercisePicker(select, { muscleGroups = false } = {}) {
     if (!select) return;
-    if (pickerBindings.has(select)) { pickerBindings.get(select)(); return; }
+    if (pickerBindings.has(select)) return;
     ensureProgressPickerStyles();
     const trigger = document.createElement("button");
     trigger.type = "button";
@@ -787,15 +858,17 @@ function installProgressExercisePicker(select) {
     select.setAttribute("aria-hidden","true");
     select.tabIndex = -1;
     const sync = () => {
-        const item = pickerItems(select).find(item => item.id === select.value);
-        const label = item?.name || "No exercise data yet";
+        const option = select.options[select.selectedIndex];
+        const label = select.value ? ((muscleGroups ? null : getExerciseById(select.value)?.name) || option?.textContent?.trim() || select.value) : (muscleGroups ? "Select muscle group" : "No exercise data yet");
         if (trigger.dataset.label !== label || trigger.dataset.id !== select.value) {
             trigger.innerHTML = pickerSearchIcon + '<span class="pep-label">' + escapeHtml(label) + '</span>' + pickerChevron;
             trigger.dataset.label = label;
             trigger.dataset.id = select.value;
         }
-        trigger.disabled = !pickerItems(select).length;
-        trigger.setAttribute("aria-label", "Select exercise: " + label);
+        const disabled = !select.value && !Array.from(select.options).some(option => option.value && !option.disabled);
+        if (trigger.disabled !== disabled) trigger.disabled = disabled;
+        const ariaLabel = (muscleGroups ? "Select muscle group: " : "Select exercise: ") + label;
+        if (trigger.getAttribute("aria-label") !== ariaLabel) trigger.setAttribute("aria-label", ariaLabel);
     };
     pickerBindings.set(select, sync);
     select.addEventListener("change", sync);
@@ -803,13 +876,18 @@ function installProgressExercisePicker(select) {
     observer.observe(select, {childList:true,subtree:true,attributes:true,attributeFilter:["selected","disabled"]});
     trigger.addEventListener("click", () => {
         document.querySelector(".pep-overlay")?.remove();
-        const items = pickerItems(select);
+        const items = muscleGroups ? [...select.options].filter(o=>o.value&&!o.disabled).map(o=>({id:o.value,name:o.value,equipment:o.textContent.trim().slice(o.value.length).replace(/^\s*·\s*/, ""),muscle:""})) : pickerItems(select);
         if (!items.length) return;
         let muscle = "";
         let matches = [];
         const overlay = document.createElement("div");
         overlay.className = "pep-overlay";
         overlay.innerHTML = '<section class="pep-sheet" role="dialog" aria-modal="true" aria-labelledby="pep-title"><div class="pep-handle"></div><header class="pep-header"><h2 id="pep-title">Select exercise</h2><button type="button" class="pep-icon" data-pep-close aria-label="Close exercise selector">✕</button></header><div class="pep-search">' + pickerSearchIcon + '<input type="search" placeholder="Search exercises…" autocomplete="off" spellcheck="false" aria-label="Search logged exercises"><button type="button" class="pep-icon" data-pep-clear aria-label="Clear search" hidden>✕</button></div><div class="pep-filters" role="group" aria-label="Muscle group"></div><div class="pep-status" role="status" aria-live="polite"></div><div class="pep-results"></div></section>';
+        if (muscleGroups) {
+            overlay.querySelector("#pep-title").textContent="Select muscle group";
+            const search=overlay.querySelector("input"); search.placeholder="Search muscle groups…"; search.setAttribute("aria-label","Search muscle groups");
+            overlay.querySelector(".pep-filters").hidden=true;
+        }
         document.body.append(overlay);
         const sheet = overlay.querySelector(".pep-sheet");
         const input = overlay.querySelector("input");
@@ -818,16 +896,16 @@ function installProgressExercisePicker(select) {
         const clear = overlay.querySelector("[data-pep-clear]");
         const status = overlay.querySelector(".pep-status");
         const groups = ["", ...new Set(items.map(item=>item.muscle))];
-        filters.innerHTML = groups.map(group=>'<button type="button" data-pep-muscle="'+escapeHtml(group)+'" aria-pressed="'+String(!group)+'">'+escapeHtml(group || "All")+'</button>').join("");
-        const row = item => '<button type="button" class="pep-row" data-pep-id="'+escapeHtml(item.id)+'" aria-current="'+String(item.id===select.value)+'">'+pickerDumbbell+'<span class="pep-copy"><strong>'+escapeHtml(item.name)+'</strong><small>'+escapeHtml([item.muscle,item.equipment].filter(Boolean).join(" · "))+'</small></span>'+(item.id===select.value?'<span class="pep-check" aria-hidden="true">✓</span>':pickerChevron)+'</button>';
+        if (!muscleGroups) filters.innerHTML = groups.map(group=>'<button type="button" data-pep-muscle="'+escapeHtml(group)+'" aria-pressed="'+String(!group)+'">'+escapeHtml(group || "All")+'</button>').join("");
+        const row = item => '<button type="button" class="pep-row" data-pep-id="'+escapeHtml(item.id)+'" aria-current="'+String(item.id===select.value)+'">'+(muscleGroups?'':exerciseThumbnail(item.exercise || {id:item.id,name:item.name,muscleGroup:item.muscle}))+'<span class="pep-copy"><strong>'+escapeHtml(item.name)+'</strong><small>'+escapeHtml([item.muscle,item.equipment].filter(Boolean).join(" · "))+'</small></span>'+(item.id===select.value?'<span class="pep-check" aria-hidden="true">✓</span>':pickerChevron)+'</button>';
         const render = () => {
             matches = filterProgressExerciseOptions(items,input.value,muscle);
             clear.hidden = !input.value;
-            status.textContent = matches.length + (matches.length === 1 ? " exercise" : " exercises") + " with workout history";
-            const recentIds = !input.value.trim() && !muscle ? pickerRecent().slice(0,5) : [];
+            status.textContent = muscleGroups ? `${matches.length} muscle groups` : matches.length + (matches.length === 1 ? " exercise" : " exercises") + " with workout history";
+            const recentIds = !muscleGroups && !input.value.trim() && !muscle ? pickerRecent().slice(0,5) : [];
             const recent = recentIds.map(id=>matches.find(item=>item.id===id)).filter(Boolean);
             const rest = matches.filter(item=>!recent.some(recentItem=>recentItem.id===item.id));
-            results.innerHTML = matches.length ? (recent.length ? '<div class="pep-section">Recently viewed</div>'+recent.map(row).join("") : "")+(rest.length?'<div class="pep-section">'+(input.value.trim()?"Results":"Logged exercises")+'</div>'+rest.map(row).join(""):"") : '<p class="pep-empty">No matching logged exercises. Try another search or muscle group.</p>';
+            results.innerHTML = matches.length ? (recent.length ? '<div class="pep-section">Recently viewed</div>'+recent.map(row).join("") : "")+(rest.length?'<div class="pep-section">'+(input.value.trim()?"Results":muscleGroups?"Muscle groups":"Logged exercises")+'</div>'+rest.map(row).join(""):"") : '<p class="pep-empty">'+(muscleGroups?'No matching muscle groups.':'No matching logged exercises. Try another search or muscle group.')+'</p>';
             results.scrollTop = 0;
         };
         const oldOverflow = document.body.style.overflow;
@@ -838,10 +916,11 @@ function installProgressExercisePicker(select) {
         const close = () => { viewport?.removeEventListener("resize",resize);viewport?.removeEventListener("scroll",resize); document.removeEventListener("keydown", keydown); input.blur();overlay.remove();document.body.style.overflow=oldOverflow;trigger.setAttribute("aria-expanded","false");if(trigger.isConnected)trigger.focus({preventScroll:true}); };
         const choose = id => {
             if (![...select.options].some(option=>option.value===id)) return;
-            try {localStorage.setItem(PICKER_RECENT_KEY,JSON.stringify([id,...pickerRecent().filter(value=>value!==id)].slice(0,12)));} catch {}
+            if (!muscleGroups) try {localStorage.setItem(PICKER_RECENT_KEY,JSON.stringify([id,...pickerRecent().filter(value=>value!==id)].slice(0,12)));} catch {}
+            const changed=select.value!==id;
             select.value=id;
             close();
-            select.dispatchEvent(new Event("change",{bubbles:true}));
+            if(changed || !muscleGroups) select.dispatchEvent(new Event("change",{bubbles:true}));
             sync();
         };
         const keydown = event => {

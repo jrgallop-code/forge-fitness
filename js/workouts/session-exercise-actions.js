@@ -1,10 +1,11 @@
 import { isStaticHold, holdTrackingType } from "./static-holds.js";
-import { openActiveWorkout, ACTIVE_WORKOUT_STORAGE_KEY } from './workout-session.js?v=equipment-profiles-1';
+import { exerciseThumbnail } from "./exercise-thumbnails.js";
+import { openActiveWorkout, ACTIVE_WORKOUT_STORAGE_KEY } from './workout-session.js?v=history-rir-edit-1';
 import './exercise-library-expansion.js?v=exercise-library-expansion-1';
-import { addCustomExercise, getAllExercises, getExerciseById } from './exercise-library.js?v=exercise-library-catalogue-2';
+import { addCustomExercise, getSelectableExercises, getExerciseById } from './exercise-library.js?v=exercise-library-catalogue-2';
 import { createGeneratedExerciseGuide } from './exercise-guide-generator.js?v=full-library-guides-1';
 import { movementForExercise, prioritizeMovementMatches } from './smart-swap-priority.js?v=smart-swap-movement-priority-1';
-import { matchesExerciseBrowser, renderCustomExerciseFields, renderMuscleCarousel } from './exercise-browser.js?v=isolated-carousel-1';
+import { matchesExerciseBrowser, renderCustomExerciseFields, renderMuscleCarousel, bindCustomExerciseFields, readCustomExerciseFields } from './exercise-browser.js?v=isolated-carousel-1';
 
 const SPECIAL_MUSCLE_PROFILES = {
   'barbell-bench-press': { primary: ['Chest'], secondary: ['Triceps', 'Front Delts'] },
@@ -86,7 +87,7 @@ function createReplacementState(exercise, priorState) {
 
 function getEligibleExercises(currentExercise) {
   const trackingType = currentExercise?.trackingType || 'reps';
-  return getAllExercises()
+  return getSelectableExercises()
     .filter(exercise => exercise?.id && exercise.id !== currentExercise?.id)
     .filter(exercise => isStaticHold(exercise) === isStaticHold(currentExercise) && (exercise.trackingType || 'reps') === trackingType)
     .sort((a, b) => {
@@ -606,6 +607,14 @@ function ensureAddExerciseSheet(logger) {
     <input class="session-add-search" type="search" placeholder="Search exercises" aria-label="Search exercises">
     ${renderMuscleCarousel('', 'data-session-muscle')}
     <section class="exercise-browser-custom-form" data-session-custom-form hidden><h5>Add Custom Exercise</h5>${renderCustomExerciseFields()}<p class="exercise-browser-custom-message" aria-live="polite"></p><div class="exercise-browser-custom-actions"><button class="secondary-btn" type="button" data-session-custom-cancel>Cancel</button><button class="primary-btn" type="button" data-session-custom-save>Save & Add</button></div></section>
+    <style>
+      .session-add-results [data-session-add-id]{display:grid;grid-template-columns:44px minmax(0,1fr) 28px;align-items:center;gap:11px;min-height:64px;text-align:left}
+      .session-add-results [data-session-add-id]>.routine-thumbnail{width:44px;height:44px;min-width:44px;border-radius:10px;overflow:hidden;display:grid;place-items:center}
+      .session-add-results [data-session-add-id]>.routine-thumbnail img{width:100%;height:100%;object-fit:cover}
+      .session-add-results [data-session-add-id]>.routine-thumbnail svg{width:24px;height:24px}
+      .session-add-item-copy{min-width:0;display:grid;gap:3px}
+      .session-add-item-copy strong,.session-add-item-copy small{overflow-wrap:anywhere;white-space:normal}
+    </style>
     <div class="session-add-results" data-session-add-results></div>
   </div>`;
   logger.appendChild(sheet);
@@ -620,18 +629,19 @@ function ensureAddExerciseSheet(logger) {
     const active = sheet.dataset.selectionMode === 'swap' ? readActiveWorkout() : null;
     const currentId = Number.isInteger(swapIndex) ? getSessionDay(active)?.exercises?.[swapIndex]?.id : '';
     const currentExercise = getExerciseById(currentId);
-    const results = getAllExercises().filter(item => item?.id && item?.name)
+    const results = getSelectableExercises().filter(item => item?.id && item?.name)
       .filter(item => sheet.dataset.selectionMode !== 'swap' || (
         item.id !== currentId &&
         (item.trackingType || 'reps') === (currentExercise?.trackingType || 'reps')
       ))
       .filter(item => matchesExerciseBrowser(item, { muscle: sheet.dataset.muscle, query }))
       .sort((a, b) => String(a.muscleGroup).localeCompare(String(b.muscleGroup)) || String(a.name).localeCompare(String(b.name)));
-    sheet.querySelector('[data-session-add-results]').innerHTML = results.length ? results.map(item => `<button type="button" data-session-add-id="${escapeHtml(item.id)}"><span><strong>${escapeHtml(item.name)}</strong><small>${escapeHtml([item.muscleGroup, item.equipment].filter(Boolean).join(' · '))}</small></span><b>+</b></button>`).join('') : '<p>No matching exercises.</p>';
+    sheet.querySelector('[data-session-add-results]').innerHTML = results.length ? results.map(item => `<button type="button" data-session-add-id="${escapeHtml(item.id)}" aria-label="${sheet.dataset.selectionMode === 'swap' ? 'Replace with' : 'Add'} ${escapeHtml(item.name)}">${exerciseThumbnail(item)}<span class="session-add-item-copy"><strong>${escapeHtml(item.name)}</strong><small>${escapeHtml([item.muscleGroup, item.equipment].filter(Boolean).join(' · '))}</small></span><b aria-hidden="true">+</b></button>`).join('') : '<p>No matching exercises.</p>';
   };
   sheet.querySelector('.session-swap-close')?.addEventListener('click', close);
   sheet.querySelector('.session-add-search')?.addEventListener('input', render);
   const customForm = sheet.querySelector('[data-session-custom-form]');
+  bindCustomExerciseFields(customForm);
   sheet.querySelector('[data-exercise-browser-custom]')?.addEventListener('click', () => {
     customForm.hidden = false;
     sheet.querySelector('[data-session-add-results]').hidden = true;
@@ -651,7 +661,7 @@ function ensureAddExerciseSheet(logger) {
     const name = String(value('custom-name') || '').trim();
     const message = customForm.querySelector('.exercise-browser-custom-message');
     if (!name) { message.textContent = 'Enter an exercise name.'; return; }
-    const exercise = addCustomExercise({ name, muscleGroup: value('custom-muscle'), equipment: value('custom-equipment'), type: value('custom-type'), recommendedReps: value('custom-reps'), defaultSets: value('custom-sets') });
+    const exercise = addCustomExercise(readCustomExerciseFields(customForm));
     if (!exercise) { message.textContent = 'Custom exercise could not be added.'; return; }
     if (sheet.dataset.selectionMode === 'swap') {
       applyReplacement(sheet, exercise.id);
