@@ -152,12 +152,14 @@ async function createSigningAssets() {
         const name = `Level Up App Store ${label}`;
         const profiles = await api(`/profiles?filter%5Bname%5D=${encodeURIComponent(name)}&limit=20`);
         const matches = (profiles?.data || []).filter(item => item.attributes?.name === name && item.attributes?.profileType === 'IOS_APP_STORE');
+        console.log('Prior Level Up profile lookup:', label, 'exact matches', matches.length);
         if (matches.length !== 1) continue;
         const profileId = encodeURIComponent(matches[0].id);
         const bundle = await api(`/profiles/${profileId}/bundleId`);
-        if (bundle?.data?.attributes?.identifier !== required('APP_BUNDLE_IDENTIFIER')) continue;
+        if (bundle?.data?.attributes?.identifier !== required('APP_BUNDLE_IDENTIFIER')) { console.log('Prior profile bundle mismatch:', label); continue; }
         const certificates = await api(`/profiles/${profileId}/certificates`);
-        const candidates = (certificates?.data || []).filter(item => item.attributes?.certificateType === 'DISTRIBUTION' && active.has(item.id) && !['2PQXW64273', '4VZXM6R4DW'].includes(item.id));
+        const candidates = (certificates?.data || []).map(item => active.get(item.id)).filter(item => item && item.attributes?.certificateType === 'DISTRIBUTION' && !['2PQXW64273', '4VZXM6R4DW'].includes(item.id));
+        console.log('Prior Level Up profile certificate lookup:', label, 'linked', (certificates?.data || []).length, 'eligible', candidates.length);
         if (candidates.length !== 1) continue;
         const candidate = candidates[0];
         if (!candidate.attributes?.serialNumber || !candidate.attributes?.expirationDate) continue;
