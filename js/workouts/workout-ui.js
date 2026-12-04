@@ -447,10 +447,11 @@ export function renderWorkoutBuilder() {
 
 
 
-export function getExerciseOptions() {
+export function getExerciseOptions(selectedId = null) {
 
     const allExercises =
         getAllExercises()
+            .filter(exercise => !exercise.archivedAt || exercise.id === selectedId)
             .sort(
                 (a, b) =>
                     a.muscleGroup.localeCompare(
