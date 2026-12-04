@@ -198,6 +198,10 @@ function inferFamily(plan) {
 }
 
 const ILLUSTRATED_IDS = new Set([
+  "the-booty-maker",
+  "glute-foundations",
+  "home-glute-sculpt",
+  "glute-strength-specialization",
   "aesthetic-golden-proportions",
   "amazon-hero-athletic-strength",
   "amazon-warrior-conditioning",
