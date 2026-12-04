@@ -313,7 +313,6 @@ function ensureStyles() {
 .workout-live-page .workout-live-library-switcher.has-videos{grid-template-columns:none}
 .workout-live-page .workout-live-library-switcher,.workout-live-page .workout-live-library-switcher.has-videos{display:flex!important;max-width:100%;min-width:0;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;box-sizing:border-box}
 .workout-live-page .workout-live-library-switcher button{flex:0 0 auto;min-width:max-content!important;min-height:44px!important;padding:0 12px!important;font-size:13px!important;scroll-snap-align:start}
-.workout-live-page .workout-live-library-switcher [data-workout-library-open-exercises]{color:var(--accent-text,var(--heading))}
 .workout-live-page .workout-live-library-switcher.has-videos button{min-width:0;padding:12px 5px;font-size:13px;white-space:nowrap}
 
 .workout-live-page .workout-live-library-switcher{
