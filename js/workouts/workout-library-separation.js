@@ -1,3 +1,4 @@
+import { openExerciseLibrary } from "./exercise-library-page.js";
 import { initializeInstagramSavedVideos } from "./instagram-saved-videos.js";
 import "./workout-template-adoption.js?v=workout-template-adoption-1";
 
@@ -41,6 +42,7 @@ export function initializeWorkoutLibrarySeparation(landing) {
     switcher.innerHTML = `
         <button type="button" role="tab" data-workout-library-tab="explore">Explore</button>
         <button type="button" role="tab" data-workout-library-tab="routines">My Routines <span>${savedPlans.length}</span></button>
+        <button type="button" data-workout-library-open-exercises>Exercise Library</button>
         ${hasVideos ? '<button type="button" role="tab" data-workout-library-tab="videos">My Videos</button>' : ""}
     `;
 
@@ -159,6 +161,7 @@ export function initializeWorkoutLibrarySeparation(landing) {
     switcher.querySelectorAll("[data-workout-library-tab]").forEach(button => {
         button.addEventListener("click", () => applyView(button.dataset.workoutLibraryTab));
     });
+    switcher.querySelector("[data-workout-library-open-exercises]")?.addEventListener("click",()=>openExerciseLibrary({page:landing.closest(".workout-page"),landing}));
     routinesPanel.querySelector("[data-workout-library-go-explore]")?.addEventListener("click", () => applyView("explore"));
 
     bindSwipeNavigation({ panels, landing, applyView });
@@ -307,7 +310,10 @@ function ensureStyles() {
     const style = document.createElement("style");
     style.id = STYLE_ID;
     style.textContent = `
-.workout-live-page .workout-live-library-switcher.has-videos{grid-template-columns:repeat(3,minmax(0,1fr))}
+.workout-live-page .workout-live-library-switcher.has-videos{grid-template-columns:none}
+.workout-live-page .workout-live-library-switcher,.workout-live-page .workout-live-library-switcher.has-videos{display:flex!important;max-width:100%;min-width:0;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;box-sizing:border-box}
+.workout-live-page .workout-live-library-switcher button{flex:0 0 auto;min-width:max-content!important;min-height:44px!important;padding:0 12px!important;font-size:13px!important;scroll-snap-align:start}
+.workout-live-page .workout-live-library-switcher [data-workout-library-open-exercises]{color:var(--accent-text,var(--heading))}
 .workout-live-page .workout-live-library-switcher.has-videos button{min-width:0;padding:12px 5px;font-size:13px;white-space:nowrap}
 
 .workout-live-page .workout-live-library-switcher{
