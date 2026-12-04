@@ -1,3 +1,4 @@
+import { getPlanArtwork } from "./workout-art-manifest.js?v=workout-art-direction-1";
 import { isStaticHold, holdTarget } from "./static-holds.js";
 import { getPresetPlan } from "./workout-plans.js";
 import { getExerciseById } from "./exercise-library.js";
@@ -443,6 +444,19 @@ function initializeDayCarousel(screen, dayCount) {
     updateIndicator();
 }
 
+function detailIcon(kind) {
+    const paths = {calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/>',dumbbell:'<path d="M6 8v8m12-8v8M3 10v4m18-4v4M6 12h12"/>',layers:'<path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'};
+    return `<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${paths[kind]}</svg>`;
+}
+
+function renderSimilarPlans(plan) {
+    const candidates = [...document.querySelectorAll(".workout-page .preset-plan-card[data-plan-id]")]
+        .map(card => getPlanFromCard(card)).filter(item => item && item.plan.id !== plan.id);
+    const unique = [...new Map(candidates.map(item => [item.plan.id, item])).values()];
+    const score = item => (item.plan.trainingType && item.plan.trainingType === plan.trainingType ? 4 : 0) + (item.plan.level && item.plan.level === plan.level ? 2 : 0) - Math.abs(getPlanStats(item.plan).days - getPlanStats(plan).days);
+    return unique.sort((a,b) => score(b)-score(a)).slice(0,5);
+}
+
 function showPlanDetails({ plan, type, card }) {
     const page = document.querySelector(".workout-page");
     if (!page) return;
@@ -452,14 +466,17 @@ function showPlanDetails({ plan, type, card }) {
     const stats = getPlanStats(plan);
     const days = Array.isArray(plan?.days) ? plan.days : [];
     const screen = document.createElement("section");
+    const artwork = type === "template" ? getPlanArtwork(plan) : null;
+    const related = renderSimilarPlans(plan);
     screen.__levelUpOverviewPlan = plan;
     screen.id = "workout-plan-detail-screen";
     screen.className = "workout-plan-detail-screen";
     screen.innerHTML = `
-        <style>#workout-plan-detail-screen .plan-detail-exercise-row.is-overview-superset{border-left:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--card,var(--surface)))}#workout-plan-detail-screen .plan-overview-superset-label{display:block;width:fit-content;margin:5px 0;font-size:11px;font-weight:800;line-height:1.4;color:var(--accent-text,var(--accent));border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);border-radius:6px;padding:2px 7px}</style>
+        <style>#workout-plan-detail-screen .plan-detail-exercise-row.is-overview-superset{border-left:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--card,var(--surface)))}#workout-plan-detail-screen .plan-overview-superset-label{display:block;width:fit-content;margin:5px 0;font-size:11px;font-weight:800;line-height:1.4;color:var(--accent-text,var(--accent));border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);border-radius:6px;padding:2px 7px}#workout-plan-detail-screen .plan-detail-art{aspect-ratio:2.1;overflow:hidden;border-radius:18px;background:var(--surface-raised,var(--surface));margin-bottom:16px}#workout-plan-detail-screen .plan-detail-art img{width:100%;height:100%;object-fit:cover;object-position:center;display:block}#workout-plan-detail-screen .plan-detail-art img[hidden]{display:none}#workout-plan-detail-screen .plan-detail-header{position:relative}#workout-plan-detail-screen .plan-detail-header h2{font-size:clamp(24px,6vw,32px);letter-spacing:-.035em}#workout-plan-detail-screen .plan-detail-description{margin-top:10px;color:var(--text-secondary,var(--muted));font-size:13px}#workout-plan-detail-screen .plan-detail-description summary{cursor:pointer;padding:8px 0;font-weight:700}#workout-plan-detail-screen .plan-detail-description p{padding:4px 0 8px}#workout-plan-detail-screen .plan-detail-stats{grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:7px}#workout-plan-detail-screen .plan-detail-stats svg{color:var(--accent-text,var(--accent,var(--text)));margin-bottom:6px}#workout-plan-detail-screen .plan-detail-stats strong{font-size:17px}#workout-plan-detail-screen .plan-detail-section-title{font-size:17px;letter-spacing:-.02em;margin:22px 0 10px;color:var(--heading,var(--text))}#workout-plan-detail-screen .plan-detail-exercise-row{min-height:66px;padding:8px;gap:12px;border-radius:10px}#workout-plan-detail-screen .plan-detail-exercise-name{font-size:14px}#workout-plan-detail-screen .plan-detail-related-strip{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:8px}#workout-plan-detail-screen .plan-detail-related-strip button{flex:0 0 150px;min-width:0;display:flex;flex-direction:column;text-align:left;gap:5px;padding:0 0 10px;overflow:hidden;border-radius:14px;border:1px solid var(--line);background:var(--surface-raised,var(--surface));color:var(--text);scroll-snap-align:start;font:inherit}#workout-plan-detail-screen .plan-detail-related-strip img{width:100%;aspect-ratio:1.7;object-fit:cover}#workout-plan-detail-screen .plan-detail-related-strip strong,#workout-plan-detail-screen .plan-detail-related-strip small{padding:0 9px}#workout-plan-detail-screen .plan-detail-related-strip small{color:var(--muted)}#workout-plan-detail-screen .plan-detail-bottom-actions{grid-template-columns:1fr 1.5fr;z-index:6}#workout-plan-detail-screen #start-workout-plan{min-height:52px;font-size:15px}</style>
         <button class="plan-detail-back" type="button" aria-label="Back to workout plans">← Workout Plans</button>
 
         <div class="plan-detail-header has-share-menu">
+            ${artwork?.src ? `<div class="plan-detail-art"><img src="${escapeHtml(artwork.src)}" alt="" decoding="async" referrerpolicy="no-referrer"></div>` : ""}
             <div class="plan-detail-overflow">
                 <button class="plan-detail-overflow-button" type="button" data-plan-overflow aria-label="More workout actions" aria-expanded="false">⋯</button>
                 <div class="plan-detail-overflow-menu" data-plan-overflow-menu hidden>
@@ -468,16 +485,18 @@ function showPlanDetails({ plan, type, card }) {
             </div>
             <span class="eyebrow">${type === "template" ? "LEVEL UP TEMPLATE" : "WORKOUT PLAN"}</span>
             <h2>${escapeHtml(plan?.name || "Workout Plan")}</h2>
-            ${plan?.description ? `<p>${escapeHtml(plan.description)}</p>` : ""}
+            ${plan?.description ? `<details class="plan-detail-description"><summary>About this program</summary><p>${escapeHtml(plan.description)}</p></details>` : ""}
             ${type === "template" && plan?.sourceUrl ? `<a class="plan-source-link" href="${escapeHtml(plan.sourceUrl)}" target="_blank" rel="noopener noreferrer">View documented training source ↗</a>` : ""}
         </div>
 
         <div class="plan-detail-stats">
-            <div><strong>${stats.days}</strong><span>Days / week</span></div>
-            <div><strong>${stats.exercises}</strong><span>Exercises</span></div>
-            <div><strong>${stats.workingSets}</strong><span>Working sets</span></div>
+            <div>${detailIcon("calendar")}<strong>${stats.days}</strong><span>Days / week</span></div>
+            <div>${detailIcon("dumbbell")}<strong>${stats.exercises}</strong><span>Exercises</span></div>
+            <div>${detailIcon("layers")}<strong>${stats.workingSets}</strong><span>Working sets</span></div>
+            ${plan.estimatedMinutes ? `<div>${detailIcon("clock")}<strong>${escapeHtml(plan.estimatedMinutes)}</strong><span>Minutes / session</span></div>` : ""}
         </div>
 
+        <h3 class="plan-detail-section-title">Workout breakdown</h3>
         <div class="plan-detail-days" aria-label="Workout days">
             ${days.map(renderDay).join("")}
         </div>
@@ -492,6 +511,7 @@ function showPlanDetails({ plan, type, card }) {
             </div>
         ` : ""}
 
+        ${related.length ? `<section class="plan-detail-related"><h3 class="plan-detail-section-title">Similar programs</h3><div class="plan-detail-related-strip">${related.map((item,index) => `<button type="button" data-related-plan="${index}"><img src="${escapeHtml(getPlanArtwork(item.plan).src)}" alt="" loading="lazy" decoding="async"><strong>${escapeHtml(item.plan.name)}</strong><small>${getPlanStats(item.plan).days} days / week</small></button>`).join("")}</div></section>` : ""}
         <div class="plan-detail-bottom-actions">
             <button id="modify-workout-plan" class="secondary-btn" type="button">Modify Workout</button>
             <button id="start-workout-plan" class="primary-btn" type="button">Start Workout</button>
@@ -502,6 +522,8 @@ function showPlanDetails({ plan, type, card }) {
     page.classList.add("showing-plan-details");
 
     initializeDayCarousel(screen, days.length);
+    screen.querySelectorAll(".plan-detail-art img, .plan-detail-related img").forEach(img => img.addEventListener("error", () => img.hidden = true, { once: true }));
+    screen.querySelectorAll("[data-related-plan]").forEach(button => button.addEventListener("click", () => { const item = related[Number(button.dataset.relatedPlan)]; if (item) showPlanDetails(item); }));
 
     screen.addEventListener("click", event => {
         const trigger = event.target.closest("[data-exercise-guide]");
