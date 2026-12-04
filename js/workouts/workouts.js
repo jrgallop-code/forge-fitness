@@ -720,7 +720,7 @@ function renderWorkoutDays() {
                                             data-exercise-index="${exerciseIndex}"
                                         >
 
-                                            ${getExerciseOptions()}
+                                            ${getExerciseOptions(plannedExercise.id)}
 
                                         </select>
 
