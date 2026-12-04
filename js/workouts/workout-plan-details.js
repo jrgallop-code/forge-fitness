@@ -1,7 +1,10 @@
 import { renderRoutineSourcePreview } from "./routine-video-links.js";
 import { normalizeInstagramLink } from "./instagram-video-model.js";
 import { isStaticHold, holdTarget } from "./static-holds.js";
-import { getPresetPlan } from "./workout-plans.js";
+import { getPresetPlan, presetPlans } from "./workout-plans.js";
+import { getPlanArtwork } from "./workout-art-manifest.js?v=illustrated-covers-1";
+import { getWeeklyPlanVolume, formatSetCredits } from "./plan-muscle-volume.js";
+import { renderFormGuideMuscleSvg } from "./form-guide-anatomy.js?v=female-centered-crops-3";
 import { getExerciseById } from "./exercise-library.js";
 import { exerciseThumbnail } from "./exercise-thumbnails.js";
 import { openWorkoutLogger } from "./workout-session.js?v=native-navigation-stability-1";
@@ -424,6 +427,31 @@ function initializeDayCarousel(screen, dayCount) {
     updateIndicator();
 }
 
+
+function planInfoIcon(kind) {
+ const paths={days:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4M17 3v4M3 10h18"/>',sets:'<path d="M3 9v6M6 6v12M6 12h12M18 6v12M21 9v6"/>',exercises:'<path d="M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1"/>',level:'<path d="M4 20v-5M9 20V10M14 20V6M19 20V3"/>',time:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',equipment:'<path d="M3 9v6M6 6v12M6 12h12M18 6v12M21 9v6"/>'};
+ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[kind]+'</svg>';
+}
+function renderPlanInfo(plan,stats) {
+ const equipment=plan.equipment || [...new Set((plan.days||[]).flatMap(d=>(d.exercises||[]).map(e=>getExerciseById(e.id)?.equipment)).filter(Boolean))].join(", ");
+ const values=[["days",stats.days,"Days / week"],["exercises",stats.exercises,"Exercises"],["sets",stats.workingSets,"Working sets"],["level",plan.level,"Experience"],["time",plan.estimatedMinutes ? String(plan.estimatedMinutes)+" min" : plan.durationMinutes ? String(plan.durationMinutes)+" min" : "","Session estimate"],["equipment",Array.isArray(equipment)?equipment.join(", "):equipment,"Equipment"]];
+ return values.filter(x=>x[1]!==""&&x[1]!=null).map(([icon,value,label])=>`<div>${planInfoIcon(icon)}<span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join("");
+}
+function renderProjectedVolume(plan) {
+ const entries=[...getWeeklyPlanVolume(plan)].sort((a,b)=>b[1]-a[1]);
+ if(!entries.length)return "";
+ const max=Math.max(1,...entries.map(x=>x[1]));
+ return `<section class="plan-detail-panel"><h3>Muscles Used</h3><p class="plan-detail-muted">Projected weekly muscle volume · primary sets count 1, secondary sets count 0.5.</p><div class="plan-muscle-strip">${entries.slice(0,4).map(([name,sets])=>`<div>${renderFormGuideMuscleSvg(name)||""}<strong>${escapeHtml(name)}</strong><small>${formatSetCredits(sets)}</small></div>`).join("")}</div><details class="plan-volume-details"><summary>View muscle breakdown</summary><div class="plan-volume-rows">${entries.map(([name,sets])=>`<div class="plan-volume-row"><span>${escapeHtml(name)}</span><b>${formatSetCredits(sets)}</b><div class="plan-volume-track"><i style="width:${100*sets/max}%"></i></div></div>`).join("")}</div></details></section>`;
+}
+function similarPlans(plan) {
+ const score=p=> (p.trainingType&&p.trainingType===plan.trainingType?4:0)+(p.level&&p.level===plan.level?2:0)+(p.equipment&&String(p.equipment)===String(plan.equipment)?3:0)-Math.abs((p.daysPerWeek||p.days?.length||0)-(plan.daysPerWeek||plan.days?.length||0));
+ return [...new Map(presetPlans.map(p=>[p.id,p])).values()].filter(p=>p.id!==plan.id&&p.id!==plan.sourceTemplateId&&p.trainingContext!=="circuit"&&p.days?.length).sort((a,b)=>score(b)-score(a)).slice(0,6);
+}
+function renderSimilarPlans(plan) {
+ const matches=similarPlans(plan);if(!matches.length)return "";
+ return `<section class="plan-detail-panel"><h3>Similar Programs</h3><div class="plan-similar-carousel">${matches.map(p=>`<button type="button" data-similar-plan="${escapeHtml(p.id)}"><img src="${escapeHtml(getPlanArtwork(p).src)}" loading="lazy" alt=""><strong>${escapeHtml(p.name)}</strong><small>${p.daysPerWeek||p.days.length} days / week</small></button>`).join("")}</div></section>`;
+}
+
 function showPlanDetails({ plan, type, card }) {
     const page = document.querySelector(".workout-page");
     if (!page) return;
@@ -431,6 +459,7 @@ function showPlanDetails({ plan, type, card }) {
     page.querySelector("#workout-plan-detail-screen")?.remove();
 
     const stats = getPlanStats(plan);
+    const artwork=getPlanArtwork(plan);
     const days = Array.isArray(plan?.days) ? plan.days : [];
     const screen = document.createElement("section");
     screen.__levelUpOverviewPlan = plan;
@@ -447,19 +476,15 @@ function showPlanDetails({ plan, type, card }) {
                     <button type="button" data-share-workout>Share Workout</button>
                 </div>
             </div>
-            <span class="eyebrow">${type === "template" ? "LEVEL UP TEMPLATE" : "WORKOUT PLAN"}</span>
-            <h2>${escapeHtml(plan?.name || "Workout Plan")}</h2>
-            ${plan?.description ? `<p>${escapeHtml(plan.description)}</p>` : ""}
+            <div class="plan-illustrated-header"><img src="${escapeHtml(artwork.src)}" alt="" loading="lazy"><div><span class="eyebrow">${type === "template" ? "LEVEL UP TEMPLATE" : "WORKOUT PLAN"}</span><h2>${escapeHtml(plan?.name || "Workout Plan")}</h2><p>${type === "template" || plan.sourceTemplateId ? "By Level Up" : "Your routine"}</p></div></div>
             ${renderRoutineSourcePreview(plan)}
             ${type === "template" && plan?.sourceUrl ? `<a class="plan-source-link" href="${escapeHtml(plan.sourceUrl)}" target="_blank" rel="noopener noreferrer">View documented training source ↗</a>` : ""}
         </div>
 
-        <div class="plan-detail-stats">
-            <div><strong>${stats.days}</strong><span>Days / week</span></div>
-            <div><strong>${stats.exercises}</strong><span>Exercises</span></div>
-            <div><strong>${stats.workingSets}</strong><span>Working sets</span></div>
-        </div>
-
+        <div class="plan-detail-stats plan-info-grid">${renderPlanInfo(plan,stats)}</div>
+        ${plan.description ? `<details class="plan-detail-panel plan-about" open><summary>About this program</summary><p>${escapeHtml(plan.description)}</p></details>`:""}
+        ${renderProjectedVolume(plan)}
+        <h3 class="plan-workouts-title">Workout breakdown</h3>
         <div class="plan-detail-days" aria-label="Workout days">
             ${days.map(renderDay).join("")}
         </div>
@@ -474,6 +499,7 @@ function showPlanDetails({ plan, type, card }) {
             </div>
         ` : ""}
 
+        ${renderSimilarPlans(plan)}
         <div class="plan-detail-bottom-actions">
             <button id="modify-workout-plan" class="secondary-btn" type="button">Modify Workout</button>
             <button id="start-workout-plan" class="primary-btn" type="button">Start Workout</button>
@@ -486,6 +512,8 @@ function showPlanDetails({ plan, type, card }) {
     initializeDayCarousel(screen, days.length);
 
     screen.addEventListener("click", event => {
+        const similar=event.target.closest("[data-similar-plan]");
+        if(similar){const target=Array.from(page.querySelectorAll(".catalogue-plan-card[data-plan-id],.preset-plan-card[data-plan-id]")).find(el=>el.dataset.planId===similar.dataset.similarPlan);const next=getPresetPlan(similar.dataset.similarPlan);if(next&&target)showPlanDetails({plan:next,type:"template",card:target});return;}
         const trigger = event.target.closest("[data-exercise-guide]");
         if (trigger) showExerciseGuide(screen, trigger.dataset.exerciseGuide);
     });
@@ -550,8 +578,7 @@ function showPlanDetails({ plan, type, card }) {
             return;
         }
 
-        bypassNextPlanClick = true;
-        card.click();
+        if(card){bypassNextPlanClick = true;card.click();}
     });
 
     window.scrollTo({ top: 0, behavior: "smooth" });
