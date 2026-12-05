@@ -163,3 +163,11 @@
 .program-tier-chip.is-pro{background:#e5c27b;color:#251b0d;border-color:#b38a47}.program-tier-chip.is-free{background:#283a34;color:#e7f8eb;border-color:#5b8068}
 .workout-live-program-card>.program-tier-chip{position:absolute;right:8px;top:8px;z-index:3}.workout-live-row-copy .program-tier-chip{margin-left:4px}
 .signature-program-card .workout-live-program-badge{display:none}
+
+/* One corner anchor for every routine card geometry. */
+.workout-live-plan-row,.catalogue-plan-card,.plan-similar-carousel>button,.plan-illustrated-header,.preset-plan-card{position:relative}
+.workout-live-program-card>.program-tier-chip,.workout-live-plan-row>.program-tier-chip,.catalogue-plan-card>.program-tier-chip,.plan-similar-carousel>button>.program-tier-chip,.plan-illustrated-header>.program-tier-chip,.preset-plan-card>.program-tier-chip{position:absolute;top:8px;right:8px;z-index:4;margin:0;pointer-events:none}
+.workout-live-plan-row:has(>.program-tier-chip) .workout-live-row-action{align-self:end}
+.workout-live-plan-row:has(>.program-tier-chip) .workout-live-row-copy>small{padding-right:12px}
+.catalogue-plan-card:has(>.program-tier-chip) .template-card-top{padding-right:42px}
+.plan-illustrated-header:has(>.program-tier-chip) h2{padding-right:38px}

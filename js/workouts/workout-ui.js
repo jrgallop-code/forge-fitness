@@ -1,3 +1,4 @@
+import { programTierBadge } from "./program-access.js";
 import {
     getAllExercises
 }
@@ -539,7 +540,7 @@ export function hydrateLegacyCatalogue(root) {
         const equipment = getPlanEquipment(plan, exerciseMap);
         const art = getPlanArtwork(plan);
         Object.assign(button.dataset, {name:plan.name.toLowerCase(),days:String(plan.daysPerWeek),duration:String(plan.estimatedMinutes),level:String(plan.level).toLowerCase(),type:String(plan.trainingType||"Hypertrophy").toLowerCase()+" "+String(plan.catalogueCategory||""),equipment:equipment.toLowerCase()});
-        button.innerHTML = `<img class="discovery-cover" src="${escapeHtml(art.src)}" alt="" loading="lazy" decoding="async"><div class="template-card-top"><span class="plan-type-label">${escapeHtml(plan.sourceLabel||"LEVEL UP TEMPLATE")}</span><span class="template-frequency">${plan.daysPerWeek} days/week</span></div><h4>${escapeHtml(plan.name)}</h4><p>${escapeHtml(plan.description)}</p><div class="template-details"><span>${escapeHtml(plan.estimatedMinutes)} min</span><span>${escapeHtml(plan.trainingType||"Hypertrophy")}</span><span>${escapeHtml(plan.level)}</span></div><div class="catalogue-equipment">${escapeHtml(equipment)}</div><div class="template-action">View &amp; Customize →</div>`;
+        button.innerHTML = `${programTierBadge(plan)}<img class="discovery-cover" src="${escapeHtml(art.src)}" alt="" loading="lazy" decoding="async"><div class="template-card-top"><span class="plan-type-label">${escapeHtml(plan.sourceLabel||"LEVEL UP TEMPLATE")}</span><span class="template-frequency">${plan.daysPerWeek} days/week</span></div><h4>${escapeHtml(plan.name)}</h4><p>${escapeHtml(plan.description)}</p><div class="template-details"><span>${escapeHtml(plan.estimatedMinutes)} min</span><span>${escapeHtml(plan.trainingType||"Hypertrophy")}</span><span>${escapeHtml(plan.level)}</span></div><div class="catalogue-equipment">${escapeHtml(equipment)}</div><div class="template-action">View &amp; Customize →</div>`;
         button.hidden = false;
     }
     grid.dataset.hydrated = "true";

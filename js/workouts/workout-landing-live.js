@@ -16,7 +16,7 @@ import { openSavedPlanDetails } from "./workout-plan-details.js?v=saved-plan-edi
 
 const PLAN_KEY = "forge_workout_plans";
 const STYLE_ID = "workout-landing-live-styles";
-const STYLE_HREF = "/css/workout-landing-live.css?v=signature-membership-2";
+const STYLE_HREF = "/css/workout-landing-live.css?v=program-tier-corners-1";
 
 const allCataloguePlans = [
     ...circuitTemplates,
@@ -165,13 +165,6 @@ function renderLanding({ content, page, sourceHome, landing, state }) {
             <button class="workout-live-filter${state.circuitsOnly ? " active" : ""}" type="button" data-workout-live-circuits><span class="workout-live-filter-icon">${circuitIcon()}</span><span><strong>Circuits</strong></span></button>
         </div>
 
-        <section class="workout-live-section signature-series" data-signature-series ${state.circuitsOnly ? "hidden" : ""}>
-            <div class="workout-live-section-heading"><div><span style="font-size:10px;letter-spacing:.12em;color:var(--accent-text,var(--accent));font-weight:800">LEVEL UP EXCLUSIVE · VOL. 01</span><h2>Signature Series</h2><p>Original training programs. Legendary inspiration.</p></div></div>
-            <div class="workout-live-recommended signature-program-list" aria-label="Signature Series programs">
-                ${allCataloguePlans.filter(p=>p.catalogueCategory==="signature").map((p,i)=>renderRecommendedCard(p,i,true)).join("")}
-            </div>
-        </section>
-
         <section class="workout-live-section" ${state.circuitsOnly ? "hidden" : ""}>
             <div class="workout-live-section-heading">
                 <div><h2>Recommended for You</h2><p>Based on your current plan preferences.</p></div>
@@ -254,7 +247,8 @@ function bindLandingActions({ content, page, sourceHome, landing, state, render 
     });
 }
 
-function renderRecommendedCard(plan, index, signature = false) {
+function renderRecommendedCard(plan, index) {
+    const signature = String(plan.id).startsWith("signature-");
     const stats = planStats(plan);
     const artwork = getPlanArtwork(plan, index);
     const thumbnail = routineVideoThumbnail(plan);
@@ -287,11 +281,12 @@ function renderPlanRow(plan, index) {
     const attr = isSaved ? "data-workout-live-saved-plan" : "data-workout-live-catalogue-plan";
     return `
         <article class="workout-live-plan-row${isSaved ? " is-saved" : ""}" data-art-family="${escapeHtml(artwork.family)}">
+            ${programTierBadge(plan)}
             <button class="workout-live-row-main" type="button" ${attr}="${escapeHtml(plan.id)}">
                 <img src="${escapeHtml(artwork.src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='assets/program-covers/custom/custom-01.webp'">
                 <span class="workout-live-row-copy">
                     <small>${isSaved ? "YOUR PLAN" : escapeHtml(plan.sourceLabel || "LEVEL UP")}</small>
-                    <strong>${escapeHtml(plan.name || "Workout Plan")} ${programTierBadge(plan)}</strong>${renderRoutineSourceLabel(plan)}
+                    <strong>${escapeHtml(plan.name || "Workout Plan")}</strong>${renderRoutineSourceLabel(plan)}
                     <em>${escapeHtml(shortDescription(plan.description || "Your saved workout plan."))}</em>
                     <span class="workout-live-row-meta">
                         <b>${calendarIcon()} ${stats.days}d/wk</b>
@@ -688,7 +683,7 @@ function installLiveDiscovery({landing,state,content}) {
     .discovery-active-chips button{white-space:nowrap;flex:none;background:color-mix(in srgb,var(--accent,var(--red)) 17%,var(--card,var(--surface)))}
     .workout-live-discovery~.workout-live-filter-strip{display:none!important}
     .workout-live-search-results[hidden]{display:none!important}
-    .workout-live-discovery-active [data-signature-series],.workout-live-discovery-active .workout-live-recommended,.workout-live-discovery-active [data-workout-live-all-plans]{display:none!important}
+    .workout-live-discovery-active .workout-live-recommended,.workout-live-discovery-active [data-workout-live-all-plans]{display:none!important}
     .workout-live-search-results .workout-live-row-copy em{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
     .workout-live-search-results .workout-live-row-main img,.circuit-library-row .circuit-program-cover{object-fit:contain;background:var(--card,var(--surface))}
     .workout-live-sheet.discovery-filter-sheet{display:flex;flex-direction:column;max-height:90dvh;height:90dvh;padding-bottom:0;overflow:hidden}
