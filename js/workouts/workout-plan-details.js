@@ -438,7 +438,8 @@ function renderPlanInfo(plan,stats) {
 }
 function renderProgramAbout(plan, type) {
     const days = Array.isArray(plan.days) ? plan.days : [];
-    const original = String(plan.description || "").trim();
+    const cataloguePlan = plan.sourceTemplateId ? getPresetPlan(plan.sourceTemplateId) : null;
+    const original = String(cataloguePlan?.description || plan.description || "").trim();
     if (type !== "template" && !plan.sourceTemplateId) {
         return original ? `<details class="plan-detail-panel plan-about" open><summary>About this program</summary><p>${escapeHtml(original)}</p></details>` : "";
     }
@@ -461,7 +462,7 @@ function renderProgramAbout(plan, type) {
         ? "Start at a manageable effort. Repeat the prescribed sessions consistently before gradually increasing pace or duration; keep easy sessions easy."
         : "Use the listed set and rep targets. Begin with a load or exercise variation you can control, then aim to improve repetitions or load over repeated sessions without sacrificing technique. For timed work, follow the prescribed duration.";
     return `<details class="plan-detail-panel plan-about" open><summary>About this program</summary>
-        <p>${escapeHtml(intro)}</p><h4>Who it is for</h4><p>${escapeHtml(fit)}</p>
+        <div class="program-description-full" style="font-size:15px;line-height:1.65;white-space:normal;overflow:visible;display:block;-webkit-line-clamp:unset">${escapeHtml(intro)}</div><h4>Who it is for</h4><p>${escapeHtml(fit)}</p>
         <h4>Training focus</h4><p>${escapeHtml(structure)}</p>
         <h4>How your week is structured</h4>
         <div class="plan-about-week">${days.map((day,index) => {
