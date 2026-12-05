@@ -7,7 +7,7 @@ export const bodybuilderWorkoutPlans = [
         estimatedMinutes: "60-75", level: "Advanced", trainingType: "Hypertrophy",
         catalogueCategory: "bodybuilding", sourceLabel: "Arnold Schwarzenegger • Level Up adaptation",
         sourceUrl: "https://www.muscleandfitness.com/workouts/workout-routines/ultimate-arnold-training-guide/",
-        description: "A recoverable four-day adaptation of Arnold Schwarzenegger's documented chest/back antagonist supersets and high-volume bodybuilding approach.",
+        description: "Step into the golden era of bodybuilding. The Austrian Blueprint brings Arnold Schwarzenegger’s chest-and-back antagonist training into a recoverable four-day Level Up adaptation. Two chest-and-back sessions pair presses, pull-ups, rows and flyes, while dedicated leg and shoulder-and-arm days complete the physique. Built for advanced lifters who enjoy a substantial pump and focused volume. Alternate opposing movements as prescribed, maintain controlled technique and give yourself enough recovery to sustain the workload. This is an adaptation, not Arnold’s exact historical routine.",
         days: [
             day("Day 1 - Chest and Back Supersets", [exercise("barbell-bench-press",4,"6-10"),exercise("pull-up",4,"6-12"),exercise("incline-barbell-press",3,"8-12"),exercise("barbell-row",3,"8-12"),exercise("cable-fly",3,"12-15"),exercise("seated-cable-row",3,"10-15"),exercise("lat-pulldown",2,"12-15","Pump finisher: controlled stretch and squeeze; stop 1-2 reps before form breaks.")]),
             day("Day 2 - Legs", [exercise("back-squat",4,"6-10"),exercise("romanian-deadlift",3,"8-12"),exercise("leg-press",3,"10-15"),exercise("leg-curl",3,"10-15"),exercise("standing-calf-raise",4,"12-20","Calf finisher: use the final set as a controlled high-rep burn set.")]),
@@ -20,7 +20,7 @@ export const bodybuilderWorkoutPlans = [
         estimatedMinutes: "45-60", level: "Advanced", trainingType: "Hypertrophy",
         catalogueCategory: "bodybuilding", sourceLabel: "Dorian Yates • Level Up adaptation",
         sourceUrl: "https://www.boostcamp.app/users/6YxQD1-blood-and-guts-or-dorian-yates",
-        description: "A Dorian Yates-inspired low-volume split: warm up thoroughly, then make a small number of hard working sets count without forced reps.",
+        description: "Make your hardest working sets count. Inspired by Dorian Yates, this four-day rotation favors a small number of purposeful working sets over piling on unnecessary volume. Chest and biceps, back, delts and triceps, and lower-body sessions each have a clear target. Advanced lifters should warm up thoroughly, select loads that allow controlled repetitions and finish before technique breaks down. No forced reps are required. The challenge is to bring focus and intensity to every set while recovering enough to repeat that performance.",
         days: [
             day("Day 1 - Chest and Biceps", [exercise("barbell-bench-press",2,"6-10"),exercise("incline-dumbbell-press",2,"8-10"),exercise("pec-deck",2,"10-12"),exercise("dumbbell-curl",2,"8-12"),exercise("barbell-curl",2,"8-12","Biceps finisher: one controlled final set near technical failure; no forced reps.")]),
             day("Day 2 - Back", [exercise("straight-arm-pulldown",2,"8-12"),exercise("lat-pulldown",2,"8-12"),exercise("single-arm-dumbbell-row",2,"8-12 each side"),exercise("chest-supported-row",2,"8-12"),exercise("conventional-deadlift",2,"5-8","Posterior-chain finisher: finish with clean reps only; do not grind through spinal-position loss.")]),
@@ -33,7 +33,7 @@ export const bodybuilderWorkoutPlans = [
         estimatedMinutes: "60-75", level: "Advanced", trainingType: "Hypertrophy",
         catalogueCategory: "bodybuilding", sourceLabel: "Ronnie Coleman • Level Up adaptation",
         sourceUrl: "https://www.youtube.com/@RonnieColeman8",
-        description: "Heavy free-weight bodybuilding inspired by Ronnie Coleman's documented training footage, scaled down from professional-level loading and volume.",
+        description: "Bring the spirit of heavy old-school bodybuilding to a structured five-day split. Inspired by Ronnie Coleman’s training style, this Level Up adaptation separates back thickness, chest and triceps, quads and calves, shoulders and arms, and hamstrings and back width. It is designed for advanced lifters who enjoy demanding compound work and physique-focused accessories. Build loads gradually, use clean repetitions and respect recovery; professional-level weights and training volume are not the goal.",
         days: [
             day("Day 1 - Back Thickness", [exercise("conventional-deadlift",3,"5-8"),exercise("barbell-row",4,"6-10"),exercise("chest-supported-row",3,"8-12"),exercise("single-arm-dumbbell-row",3,"8-12 each side"),exercise("lat-pulldown",3,"10-15","Lat finisher: strict reps with a full stretch—no torso swinging.")]),
             day("Day 2 - Chest and Triceps", [exercise("barbell-bench-press",4,"6-10"),exercise("incline-dumbbell-press",4,"8-12"),exercise("machine-chest-press",3,"8-12"),exercise("cable-fly",3,"12-15"),exercise("skull-crusher",3,"8-12"),exercise("tricep-pushdown",2,"12-20","Chest/triceps finisher: pair the final fly and pushdown sets with a short rest.")]),
@@ -47,7 +47,7 @@ export const bodybuilderWorkoutPlans = [
         estimatedMinutes: "50-70", level: "Intermediate / Advanced", trainingType: "Hypertrophy",
         catalogueCategory: "bodybuilding", sourceLabel: "Chris Bumstead • Level Up adaptation",
         sourceUrl: "https://www.youtube.com/channel/UC4514FwdRy5gI6CdC9GPb0w",
-        description: "A balanced push/pull/legs rotation inspired by Chris Bumstead's publicly documented off-season training, with extra upper-chest, back and hamstring work.",
+        description: "Train for the timeless look of classic bodybuilding: broad shoulders, balanced proportions and a powerful lower body. This six-day push/pull/legs rotation draws inspiration from Chris Bumstead’s off-season training, with complementary A and B sessions and additional emphasis on upper chest, back and hamstrings. Intermediate and advanced lifters can use the repeated weekly structure to refine technique and track progression. Keep recovery and sustainable volume in mind. This is a Level Up adaptation, not Chris Bumstead’s exact routine.",
         days: [
             day("Day 1 - Push A", [exercise("incline-dumbbell-press",4,"6-10"),exercise("machine-chest-press",3,"8-12"),exercise("dumbbell-shoulder-press",3,"8-12"),exercise("lateral-raise",4,"12-20"),exercise("tricep-pushdown",3,"10-15","Delt finisher: final lateral-raise set uses partials only after full-ROM reps.")]),
             day("Day 2 - Pull A", [exercise("pull-up",4,"6-12"),exercise("barbell-row",3,"6-10"),exercise("single-arm-dumbbell-row",3,"8-12"),exercise("reverse-pec-deck",3,"12-20"),exercise("dumbbell-curl",3,"10-15","Biceps finisher: alternate arms without swinging.")]),
@@ -62,7 +62,7 @@ export const bodybuilderWorkoutPlans = [
         estimatedMinutes: "45-60", level: "Intermediate / Advanced", trainingType: "Hypertrophy",
         catalogueCategory: "bodybuilding", sourceLabel: "Dana Linn Bailey • Level Up adaptation",
         sourceUrl: "https://www.youtube.com/watch?v=dFpzAhDWQus",
-        description: "A four-day physique plan built around Dana Linn Bailey's documented cable lateral, shoulder-press and rear-delt supersets.",
+        description: "Give your shoulders a starring role. Delts of Steel draws inspiration from Dana Linn Bailey’s shoulder training, pairing a dedicated delt session with a second chest-and-delts day. Shoulder presses, cable lateral raises and rear-delt work target the different regions of the shoulders, while lower-body and back-and-arm days keep the physique balanced. Built for intermediate and advanced lifters who want a more developed shoulder silhouette. Favor deliberate repetitions and controlled supersets rather than momentum.",
         days: [
             day("Day 1 - Delt Specialization", [exercise("cable-lateral-raise",4,"10-15"),exercise("machine-shoulder-press",4,"8-12"),exercise("lateral-raise",3,"12-20"),exercise("chest-supported-row",3,"10-15"),exercise("reverse-pec-deck",4,"12-20","Rear-delt finisher: after full-ROM reps, add only controlled partials if pain-free.")]),
             day("Day 2 - Lower Body", [exercise("back-squat",4,"6-10"),exercise("romanian-deadlift",3,"8-12"),exercise("bulgarian-split-squat",3,"8-12 each leg"),exercise("leg-curl",3,"10-15"),exercise("standing-calf-raise",3,"12-20","Leg finisher: final calf set uses a slow stretch and pause.")]),
