@@ -3,9 +3,9 @@ const day = (name, exercises) => ({ name, exercises });
 
 export const bodybuilderWorkoutPlans = [
     {
-        id: "golden-era-antagonist-supersets", name: "Golden Era Antagonist Supersets", daysPerWeek: 4,
+        id: "golden-era-antagonist-supersets", name: "The Austrian Blueprint", daysPerWeek: 4,
         estimatedMinutes: "60-75", level: "Advanced", trainingType: "Hypertrophy",
-        catalogueCategory: "bodybuilding", sourceLabel: "Documented Routine",
+        catalogueCategory: "bodybuilding", sourceLabel: "Arnold Schwarzenegger • Level Up adaptation",
         sourceUrl: "https://www.muscleandfitness.com/workouts/workout-routines/ultimate-arnold-training-guide/",
         description: "A recoverable four-day adaptation of Arnold Schwarzenegger's documented chest/back antagonist supersets and high-volume bodybuilding approach.",
         days: [
@@ -16,9 +16,9 @@ export const bodybuilderWorkoutPlans = [
         ]
     },
     {
-        id: "high-intensity-mass-rotation", name: "High-Intensity Mass Rotation", daysPerWeek: 4,
+        id: "high-intensity-mass-rotation", name: "Shadow Protocol", daysPerWeek: 4,
         estimatedMinutes: "45-60", level: "Advanced", trainingType: "Hypertrophy",
-        catalogueCategory: "bodybuilding", sourceLabel: "Documented Routine",
+        catalogueCategory: "bodybuilding", sourceLabel: "Dorian Yates • Level Up adaptation",
         sourceUrl: "https://www.boostcamp.app/users/6YxQD1-blood-and-guts-or-dorian-yates",
         description: "A Dorian Yates-inspired low-volume split: warm up thoroughly, then make a small number of hard working sets count without forced reps.",
         days: [
@@ -29,9 +29,9 @@ export const bodybuilderWorkoutPlans = [
         ]
     },
     {
-        id: "eight-time-heavy-mass", name: "Eight-Time Heavy Mass", daysPerWeek: 5,
+        id: "eight-time-heavy-mass", name: "King of Mass", daysPerWeek: 5,
         estimatedMinutes: "60-75", level: "Advanced", trainingType: "Hypertrophy",
-        catalogueCategory: "bodybuilding", sourceLabel: "Bodybuilder Inspired",
+        catalogueCategory: "bodybuilding", sourceLabel: "Ronnie Coleman • Level Up adaptation",
         sourceUrl: "https://www.youtube.com/@RonnieColeman8",
         description: "Heavy free-weight bodybuilding inspired by Ronnie Coleman's documented training footage, scaled down from professional-level loading and volume.",
         days: [
@@ -43,9 +43,9 @@ export const bodybuilderWorkoutPlans = [
         ]
     },
     {
-        id: "classic-physique-ppl", name: "Classic Physique PPL", daysPerWeek: 6,
+        id: "classic-physique-ppl", name: "The Classic Blueprint", daysPerWeek: 6,
         estimatedMinutes: "50-70", level: "Intermediate / Advanced", trainingType: "Hypertrophy",
-        catalogueCategory: "bodybuilding", sourceLabel: "Bodybuilder Inspired",
+        catalogueCategory: "bodybuilding", sourceLabel: "Chris Bumstead • Level Up adaptation",
         sourceUrl: "https://www.youtube.com/channel/UC4514FwdRy5gI6CdC9GPb0w",
         description: "A balanced push/pull/legs rotation inspired by Chris Bumstead's publicly documented off-season training, with extra upper-chest, back and hamstring work.",
         days: [
@@ -58,9 +58,9 @@ export const bodybuilderWorkoutPlans = [
         ]
     },
     {
-        id: "olympia-delt-specialization", name: "Olympia Delt Specialization", daysPerWeek: 4,
+        id: "olympia-delt-specialization", name: "Delts of Steel", daysPerWeek: 4,
         estimatedMinutes: "45-60", level: "Intermediate / Advanced", trainingType: "Hypertrophy",
-        catalogueCategory: "bodybuilding", sourceLabel: "Documented Session",
+        catalogueCategory: "bodybuilding", sourceLabel: "Dana Linn Bailey • Level Up adaptation",
         sourceUrl: "https://www.youtube.com/watch?v=dFpzAhDWQus",
         description: "A four-day physique plan built around Dana Linn Bailey's documented cable lateral, shoulder-press and rear-delt supersets.",
         days: [
