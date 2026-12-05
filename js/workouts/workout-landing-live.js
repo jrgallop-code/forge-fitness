@@ -132,8 +132,8 @@ function renderLanding({ content, page, sourceHome, landing, state }) {
         <header class="workout-live-hero">
             <div>
                 <span class="workout-live-kicker">TRAINING</span>
-                <h1>Explore</h1>
-                <p>Find the right program for your goals.</p>
+                <h1>Workout Plans</h1>
+                <p>Structured programs. Real progress.</p>
             </div>
             <button class="workout-live-new-plan" type="button" data-workout-live-new-plan>+ New Plan</button>
         </header>
@@ -720,33 +720,12 @@ function installLiveDiscovery({landing,state,content}) {
     function find(f){
         const terms=input.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
         const any=(values,predicate)=>!values.length||values.some(predicate);
-        const found=index.filter(row=>(!state.discoveryCollection||collectionMatch(row.plan,state.discoveryCollection))&&terms.every(term=>row.haystack.includes(term))&&any(f.category,v=>categoryMatch(row,v))&&any(f.equipment,v=>equipmentMatch(row.plan,v))&&any(f.level,v=>String(row.plan.level||"").toLowerCase().includes(v.toLowerCase()))&&any(f.days,v=>planStats(row.plan).days===Number(v))&&any(f.duration,v=>durationMatch(row.minutes,v)));
+        const found=index.filter(row=>terms.every(term=>row.haystack.includes(term))&&any(f.category,v=>categoryMatch(row,v))&&any(f.equipment,v=>equipmentMatch(row.plan,v))&&any(f.level,v=>String(row.plan.level||"").toLowerCase().includes(v.toLowerCase()))&&any(f.days,v=>planStats(row.plan).days===Number(v))&&any(f.duration,v=>durationMatch(row.minutes,v)));
         if(f.sort==="Name A–Z"||f.sort==="Name Z–A")found.sort((a,b)=>a.plan.name.localeCompare(b.plan.name)*(f.sort==="Name A–Z"?1:-1));
         else if(f.sort==="Shortest session")found.sort((a,b)=>(a.minutes||Infinity)-(b.minutes||Infinity));
         else found.sort((a,b)=>recommendationScore(b.plan,state.filters)-recommendationScore(a.plan,state.filters));
         return found;
     }
-    const collectionNames=["Legends Collection","Science-Based Training","Glute & Lower Body","Muscle Specialization","Lifestyle Training","Circuits","Movie & Celebrity Inspired"];
-    function collectionMatch(plan,name){
-        if(plan.collection===name)return true;
-        if(name==="Legends Collection")return bodybuilderWorkoutPlans.some(p=>p.id===plan.id)||/bodybuilding/.test(plan.catalogueCategory||"");
-        if(name==="Glute & Lower Body")return /glute|booty/i.test(plan.name);
-        if(name==="Circuits")return plan.trainingContext==="circuit";
-        if(name==="Movie & Celebrity Inspired")return celebrityWorkoutPlans.some(p=>p.id===plan.id)||celebrityExpansionPlans.some(p=>p.id===plan.id);
-        return false;
-    }
-    const collections=document.createElement("section");
-    collections.className="discovery-collections";
-    results.insertAdjacentElement("afterend",collections);
-    collections.innerHTML='<style>.discovery-collections[hidden]{display:none!important}.discovery-collections{display:grid;gap:18px;margin:12px 0 18px}.discovery-collection-head{display:flex;justify-content:space-between;align-items:center;margin:0 0 8px;gap:8px}.discovery-collection-head h3{font-size:16px;margin:0;color:var(--heading,var(--text))}.discovery-collection-head button{background:none;border:0;color:var(--accent-text,var(--text));font-size:12px;padding:8px 0}.discovery-collection-row{display:grid;grid-auto-flow:column;grid-auto-columns:calc(50% - 5px);gap:10px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none}.discovery-collection-card{display:flex;flex-direction:column;text-align:left;min-width:0;padding:0;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:var(--card,var(--surface));color:var(--text);scroll-snap-align:start}.discovery-collection-card img{width:100%;aspect-ratio:1.55;object-fit:contain;background:#17171b}.discovery-collection-card strong{font-size:13px;padding:8px 8px 3px}.discovery-collection-card small{font-size:11px;color:var(--muted);padding:0 8px 9px}.discovery-collections~.workout-live-section:has(.workout-live-recommended){display:none!important}</style><div class="discovery-collection-head"><h3>Featured Collections</h3><button type="button" data-collection-all>All programs ›</button></div>'+collectionNames.map(name=>{
-        const plans=allCataloguePlans.filter(plan=>collectionMatch(plan,name));if(!plans.length)return "";
-        return '<section><div class="discovery-collection-head"><h3>'+escapeHtml(name)+'</h3><button type="button" data-collection-name="'+escapeHtml(name)+'">See All ›</button></div><div class="discovery-collection-row">'+plans.slice(0,8).map((plan,i)=>'<button type="button" class="discovery-collection-card" data-collection-plan="'+escapeHtml(plan.id)+'"><img loading="lazy" decoding="async" alt="" src="'+escapeHtml(getPlanArtwork(plan,i).src)+'"><strong>'+escapeHtml(plan.name)+'</strong><small>'+planStats(plan).days+' days/wk · '+escapeHtml(shortLevel(plan.level))+'</small></button>').join("")+'</div></section>';
-    }).join("");
-    collections.addEventListener("click",event=>{
-        const card=event.target.closest("[data-collection-plan]");if(card){openCataloguePlan({content,landing,planId:card.dataset.collectionPlan});return;}
-        const group=event.target.closest("[data-collection-name]");if(group){state.discoveryCollection=group.dataset.collectionName;update();return;}
-        if(event.target.closest("[data-collection-all]")){state.discoveryBrowseAll=true;update();}
-    });
     const chips=controls.querySelector(".discovery-active-chips");
     const filterButton=controls.querySelector(".discovery-filter-button");
     const update=()=>{
@@ -757,9 +736,7 @@ function installLiveDiscovery({landing,state,content}) {
         filterButton.setAttribute("aria-label",count?"Program filters, "+count+" active":"Program filters");
         chips.innerHTML=groups.slice(1).flatMap(([key])=>f[key].map(v=>'<button type="button" data-filter-key="'+escapeHtml(key)+'" data-filter-value="'+escapeHtml(v)+'" aria-label="Remove '+escapeHtml(v)+' filter">'+escapeHtml(key==="days"?v+" days":v)+' ×</button>')).join("");
         if(f.sort!=="Recommended")chips.insertAdjacentHTML("beforeend",'<button type="button" data-filter-key="sort">'+escapeHtml(f.sort)+' ×</button>');
-        if(state.discoveryCollection||state.discoveryBrowseAll)chips.insertAdjacentHTML("beforeend",'<button type="button" data-filter-key="collection">'+escapeHtml(state.discoveryCollection||"All programs")+' ×</button>');
-        const active=input.value.trim().length>0||count>0||Boolean(state.discoveryCollection)||Boolean(state.discoveryBrowseAll);
-        collections.hidden=active;
+        const active=input.value.trim().length>0||count>0;
         results.hidden=!active;
         landing.classList.toggle("workout-live-discovery-active",active);
         if(!active){results.innerHTML="";return;}
@@ -767,7 +744,7 @@ function installLiveDiscovery({landing,state,content}) {
         results.innerHTML='<div class="workout-live-section-heading"><div><h2>'+ (input.value.trim()?"Search results":"Matching programs")+'</h2><p aria-live="polite">'+found.length+' program'+(found.length===1?'':'s')+'</p></div></div><div class="workout-live-plan-list">'+(found.map(({plan},i)=>renderPlanRow(plan,i)).join("")||'<div class="workout-live-empty"><strong>No matching programs</strong><span>Try clearing a filter or changing your search.</span></div>')+'</div>';
     };
     input.addEventListener("input",update);
-    chips.addEventListener("click",event=>{const button=event.target.closest("[data-filter-key]");if(!button)return;const key=button.dataset.filterKey;if(key==="collection"){state.discoveryCollection=null;state.discoveryBrowseAll=false;}else if(key==="sort")state.discoveryFilters.sort="Recommended";else state.discoveryFilters[key]=state.discoveryFilters[key].filter(v=>v!==button.dataset.filterValue);update();});
+    chips.addEventListener("click",event=>{const button=event.target.closest("[data-filter-key]");if(!button)return;const key=button.dataset.filterKey;if(key==="sort")state.discoveryFilters.sort="Recommended";else state.discoveryFilters[key]=state.discoveryFilters[key].filter(v=>v!==button.dataset.filterValue);update();});
     filterButton.addEventListener("click",()=>{
         input.blur();
         let draft=JSON.parse(JSON.stringify(state.discoveryFilters));
