@@ -29,3 +29,4 @@ Release: eliminate repeated workout catalogue exercise lookups, defer legacy art
 Release: lazy Explore search indexing and My Videos rendering to reduce first Workout tab latency.
 Release: consistent program description typography across all workout templates.
 Release: Signature Series volume 01, eight original programs and featured Explore collection.
+Release: defer hidden catalogue rendering and eliminate duplicate first-frame library rebuilding.
