@@ -720,7 +720,7 @@ function installLiveDiscovery({landing,state,content}) {
     function find(f){
         const terms=input.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
         const any=(values,predicate)=>!values.length||values.some(predicate);
-        const found=index.filter(row=>terms.every(term=>row.haystack.includes(term))&&any(f.category,v=>categoryMatch(row,v))&&any(f.equipment,v=>equipmentMatch(row.plan,v))&&any(f.level,v=>String(row.plan.level||"").toLowerCase().includes(v.toLowerCase()))&&any(f.days,v=>planStats(row.plan).days===Number(v))&&any(f.duration,v=>durationMatch(row.minutes,v)));
+        const found=index.filter(row=>(!state.discoveryCollection||collectionMatch(row.plan,state.discoveryCollection))&&terms.every(term=>row.haystack.includes(term))&&any(f.category,v=>categoryMatch(row,v))&&any(f.equipment,v=>equipmentMatch(row.plan,v))&&any(f.level,v=>String(row.plan.level||"").toLowerCase().includes(v.toLowerCase()))&&any(f.days,v=>planStats(row.plan).days===Number(v))&&any(f.duration,v=>durationMatch(row.minutes,v)));
         if(f.sort==="Name A–Z"||f.sort==="Name Z–A")found.sort((a,b)=>a.plan.name.localeCompare(b.plan.name)*(f.sort==="Name A–Z"?1:-1));
         else if(f.sort==="Shortest session")found.sort((a,b)=>(a.minutes||Infinity)-(b.minutes||Infinity));
         else found.sort((a,b)=>recommendationScore(b.plan,state.filters)-recommendationScore(a.plan,state.filters));
@@ -763,7 +763,7 @@ function installLiveDiscovery({landing,state,content}) {
         results.hidden=!active;
         landing.classList.toggle("workout-live-discovery-active",active);
         if(!active){results.innerHTML="";return;}
-        const found=find(f).filter(row=>!state.discoveryCollection||collectionMatch(row.plan,state.discoveryCollection));
+        const found=find(f);
         results.innerHTML='<div class="workout-live-section-heading"><div><h2>'+ (input.value.trim()?"Search results":"Matching programs")+'</h2><p aria-live="polite">'+found.length+' program'+(found.length===1?'':'s')+'</p></div></div><div class="workout-live-plan-list">'+(found.map(({plan},i)=>renderPlanRow(plan,i)).join("")||'<div class="workout-live-empty"><strong>No matching programs</strong><span>Try clearing a filter or changing your search.</span></div>')+'</div>';
     };
     input.addEventListener("input",update);
