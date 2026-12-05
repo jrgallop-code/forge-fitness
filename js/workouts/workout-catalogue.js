@@ -1,3 +1,4 @@
+import { hydrateLegacyCatalogue } from "./workout-ui.js?v=proven-template-builder-1";
 import { isBodyweightPlan } from './workout-equipment-filter.js';
 import { getExerciseById } from './exercise-library.js?v=exercise-library-catalogue-2';
 import { presetPlans } from "./workout-plans.js?v=proven-template-builder-1";
@@ -84,6 +85,7 @@ export function initializeWorkoutCatalogue(root = document) {
         if (home) home.hidden = true;
         if (builder) builder.hidden = true;
         if (catalogue) catalogue.hidden = false;
+        hydrateLegacyCatalogue(page);
         applyFilters();
         window.scrollTo({ top: page.offsetTop, behavior: "smooth" });
     });
@@ -142,6 +144,7 @@ export function initializeWorkoutCatalogue(root = document) {
     filters.forEach(control => control.addEventListener("change", applyFilters));
 
     function applyFilters() {
+        if (!page.querySelector(".catalogue-grid")?.dataset.hydrated) return;
         const type = page.querySelector("[data-catalogue-type]")?.value || "";
         const days = page.querySelector("[data-catalogue-days]")?.value || "";
         const equipment = page.querySelector("[data-catalogue-equipment]")?.value || "";
@@ -184,7 +187,7 @@ export function initializeWorkoutCatalogue(root = document) {
         delete img.dataset.src;
     });
     page.querySelector("[data-catalogue-open]")?.addEventListener("click", hydrateArtwork);
-    page.querySelector(".catalogue-summary")?.addEventListener("click", hydrateArtwork);
+    page.querySelector(".catalogue-summary")?.addEventListener("click", () => { hydrateLegacyCatalogue(page); hydrateArtwork(); applyFilters(); });
     if (!window.Capacitor?.isNativePlatform?.()) hydrateArtwork();
     applyFilters();
 }
