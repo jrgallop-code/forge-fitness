@@ -23,6 +23,8 @@ const cataloguePlans = [
 
 
 export function renderWorkoutBuilder() {
+    // One exercise lookup per route, not once for every hidden catalogue card.
+    const exerciseMap = new Map(getAllExercises().map(exercise => [exercise.id, exercise]));
 
     return `
 
@@ -192,7 +194,7 @@ export function renderWorkoutBuilder() {
                 <div class="preset-grid catalogue-grid">
 
                     ${cataloguePlans.map(plan => {
-                        const equipment = getPlanEquipment(plan);
+                        const equipment = getPlanEquipment(plan, exerciseMap);
                         const art = getPlanArtwork(plan);
                         return `
                             <button
@@ -207,7 +209,7 @@ export function renderWorkoutBuilder() {
                                 type="button"
                             >
 
-                                <img class="discovery-cover" src="${escapeHtml(art.src)}" alt="" loading="lazy" decoding="async"><div class="template-card-top">
+                                <img class="discovery-cover" data-src="${escapeHtml(art.src)}" alt="" loading="lazy" decoding="async"><div class="template-card-top">
 
                                     <span class="plan-type-label">LEVEL UP TEMPLATE</span>
 
@@ -546,8 +548,7 @@ export function getExerciseOptions(selectedId = null) {
 
 
 
-function getPlanEquipment(plan) {
-    const exerciseMap = new Map(getAllExercises().map(exercise => [exercise.id, exercise]));
+function getPlanEquipment(plan, exerciseMap) {
     const equipment = new Set();
     (plan.days || []).forEach(day => (day.exercises || []).forEach(item => {
         const value = exerciseMap.get(item.id)?.equipment;
