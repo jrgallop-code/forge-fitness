@@ -168,7 +168,7 @@ function renderLanding({ content, page, sourceHome, landing, state }) {
                 </div>
                 ${state.showAllPlans
                     ? '<button type="button" data-workout-live-show-matches>Show Matches</button>'
-                    : '<button type="button" data-workout-live-filter="goal">Filter</button>'
+                    : ''
                 }
             </div>
             <div class="workout-live-plan-list">
