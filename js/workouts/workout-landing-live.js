@@ -26,6 +26,7 @@ const allCataloguePlans = [
 ].filter((plan, index, plans) => plans.findIndex(candidate => String(candidate?.id) === String(plan?.id)) === index);
 
 const exerciseMap = new Map(getAllExercises().map(exercise => [exercise.id, exercise]));
+let discoverySearchIndex;
 
 export function initializeWorkoutLandingLive(content = document) {
     const page = content.querySelector?.(".workout-page");
@@ -236,7 +237,7 @@ function renderRecommendedCard(plan, index) {
     const badge = index === 0 ? "BEST MATCH" : index === 1 ? "POPULAR" : index === 2 ? "TRENDING" : "FOR YOU";
     return `
         <article class="workout-live-program-card" data-workout-live-plan-card="${escapeHtml(plan.id)}" data-art-family="${escapeHtml(artwork.family)}" tabindex="0" role="button" aria-label="Open ${escapeHtml(plan.name)}">
-            <img src="${escapeHtml(artwork.src)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='assets/program-covers/custom/custom-01.webp'">
+            <img src="${escapeHtml(artwork.src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='assets/program-covers/custom/custom-01.webp'">
             <div class="workout-live-program-shade"></div>
             <span class="workout-live-program-badge">${badge}</span>
             <div class="workout-live-program-copy">
@@ -262,7 +263,7 @@ function renderPlanRow(plan, index) {
     return `
         <article class="workout-live-plan-row${isSaved ? " is-saved" : ""}" data-art-family="${escapeHtml(artwork.family)}">
             <button class="workout-live-row-main" type="button" ${attr}="${escapeHtml(plan.id)}">
-                <img src="${escapeHtml(artwork.src)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='assets/program-covers/custom/custom-01.webp'">
+                <img src="${escapeHtml(artwork.src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='assets/program-covers/custom/custom-01.webp'">
                 <span class="workout-live-row-copy">
                     <small>${isSaved ? "YOUR PLAN" : escapeHtml(plan.sourceLabel || "LEVEL UP")}</small>
                     <strong>${escapeHtml(plan.name || "Workout Plan")}</strong>${renderRoutineSourceLabel(plan)}
@@ -690,7 +691,7 @@ function installLiveDiscovery({landing,state,content}) {
     ];
     const defaults=()=>({sort:"Recommended",category:[],equipment:[],level:[],days:[],duration:[]});
     state.discoveryFilters ||= defaults();
-    const index=allCataloguePlans.map(plan=>{
+    const getIndex=()=>discoverySearchIndex ||= allCataloguePlans.map(plan=>{
         const exercises=(plan.days||[]).flatMap(day=>(day.exercises||[]).map(item=>{const ex=exerciseMap.get(item.id||item.exerciseId);return [item.name,ex?.name,ex?.muscleGroup].filter(Boolean).join(" ");}));
         const title=[plan.name,plan.description,plan.trainingType,plan.level,plan.sourceLabel,plan.catalogueCategory].filter(Boolean).join(" ").toLowerCase();
         const minutes=String(plan.durationMinutes||plan.estimatedMinutes||"").match(/\d+/g)?.map(Number)||[];
@@ -720,7 +721,7 @@ function installLiveDiscovery({landing,state,content}) {
     function find(f){
         const terms=input.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
         const any=(values,predicate)=>!values.length||values.some(predicate);
-        const found=index.filter(row=>terms.every(term=>row.haystack.includes(term))&&any(f.category,v=>categoryMatch(row,v))&&any(f.equipment,v=>equipmentMatch(row.plan,v))&&any(f.level,v=>String(row.plan.level||"").toLowerCase().includes(v.toLowerCase()))&&any(f.days,v=>planStats(row.plan).days===Number(v))&&any(f.duration,v=>durationMatch(row.minutes,v)));
+        const found=getIndex().filter(row=>terms.every(term=>row.haystack.includes(term))&&any(f.category,v=>categoryMatch(row,v))&&any(f.equipment,v=>equipmentMatch(row.plan,v))&&any(f.level,v=>String(row.plan.level||"").toLowerCase().includes(v.toLowerCase()))&&any(f.days,v=>planStats(row.plan).days===Number(v))&&any(f.duration,v=>durationMatch(row.minutes,v)));
         if(f.sort==="Name A–Z"||f.sort==="Name Z–A")found.sort((a,b)=>a.plan.name.localeCompare(b.plan.name)*(f.sort==="Name A–Z"?1:-1));
         else if(f.sort==="Shortest session")found.sort((a,b)=>(a.minutes||Infinity)-(b.minutes||Infinity));
         else found.sort((a,b)=>recommendationScore(b.plan,state.filters)-recommendationScore(a.plan,state.filters));
