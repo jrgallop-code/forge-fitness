@@ -15,7 +15,7 @@ import { openSavedPlanDetails } from "./workout-plan-details.js?v=pwa-workout-sh
 
 const PLAN_KEY = "forge_workout_plans";
 const STYLE_ID = "workout-landing-live-styles";
-const STYLE_HREF = "/css/workout-landing-live.css?v=taller-cards-2";
+const STYLE_HREF = "/css/workout-landing-live.css?v=signature-consistent-1";
 
 const allCataloguePlans = [
     ...circuitTemplates,
@@ -71,12 +71,12 @@ export function initializeWorkoutLandingLive(content = document) {
 
         const detailBack = target.closest?.(".plan-detail-back");
         if (detailBack && !detailBack.classList.contains("exercise-guide-back")) {
-            window.setTimeout(() => showLanding({ landing, render }), 70);
+            window.setTimeout(() => { if (landing.hidden) showLanding({ landing }); }, 70);
             return;
         }
 
         if (target.closest?.("#close-plan-builder-btn, #save-plan-btn, [data-smart-close], [data-routine-import-close]")) {
-            window.setTimeout(() => showLanding({ landing, render }), 100);
+            window.setTimeout(() => { if (landing.hidden) showLanding({ landing, render }); }, 100);
         }
     }, { capture: true, signal: controller.signal });
 
@@ -84,11 +84,27 @@ export function initializeWorkoutLandingLive(content = document) {
         if (event.target.closest?.(".nav-btn")) closeSheet();
     }, { signal: controller.signal });
 
-    const observer = new MutationObserver(() => {
-        mountSchedule({ page, sourceHome, landing });
-        maybeRestoreLanding({ page, landing, render });
+    let pendingFrame = 0;
+    const surfaceSelector = "#workout-plan-detail-screen,#standalone-exercise-library,#workout-session-logger,#plan-builder,[data-smart-build-wizard],[data-routine-import-wizard],.workout-schedule-shell";
+    const observer = new MutationObserver(records => {
+        if (!page.isConnected || pendingFrame) return;
+        const relevant = records.some(record => {
+            const target = record.target;
+            if (record.type === "attributes") return target === page || target === landing || target.matches?.(surfaceSelector);
+            if (target === page || target === sourceHome) return true;
+            if (!landing.hidden) return false;
+            return [...record.addedNodes,...record.removedNodes].some(node => node.nodeType === 1 && (node.matches?.(surfaceSelector) || node.querySelector?.(surfaceSelector)));
+        });
+        if (!relevant) return;
+        pendingFrame = requestAnimationFrame(() => {
+            pendingFrame = 0;
+            if (!page.isConnected || controller.signal.aborted) return;
+            mountSchedule({ page, sourceHome, landing });
+            maybeRestoreLanding({ page, landing, render });
+        });
     });
     observer.observe(page, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "class"] });
+    controller.signal.addEventListener("abort", () => { observer.disconnect(); if (pendingFrame) cancelAnimationFrame(pendingFrame); }, {once:true});
     content.__workoutLandingObserver = observer;
 
     mountSchedule({ page, sourceHome, landing });
@@ -150,8 +166,8 @@ function renderLanding({ content, page, sourceHome, landing, state }) {
 
         <section class="workout-live-section signature-series" data-signature-series ${state.circuitsOnly ? "hidden" : ""}>
             <div class="workout-live-section-heading"><div><span style="font-size:10px;letter-spacing:.12em;color:var(--accent-text,var(--accent));font-weight:800">LEVEL UP EXCLUSIVE · VOL. 01</span><h2>Signature Series</h2><p>Original training programs. Legendary inspiration.</p></div></div>
-            <div class="signature-program-list" style="display:flex;overflow-x:auto;gap:10px;scroll-snap-type:x mandatory;padding:4px 0 10px">
-                ${allCataloguePlans.filter(p=>p.catalogueCategory==="signature").map(p=>`<button type="button" data-workout-live-catalogue-plan="${escapeHtml(p.id)}" style="flex:0 0 154px;scroll-snap-align:start;text-align:left;border:1px solid var(--line);border-radius:14px;padding:10px;background:var(--card,var(--surface));color:var(--text)"><img src="${escapeHtml(getPlanArtwork(p).src)}" alt="" loading="lazy" decoding="async" style="display:block;width:100%;height:auto;aspect-ratio:3/4;object-fit:contain;border-radius:8px"><small style="display:block;margin-top:6px;color:var(--accent-text,var(--accent));font-size:10px;font-weight:800">PREMIUM · EXCLUSIVE</small><strong style="display:block;font-size:14px;margin:4px 0">${escapeHtml(p.name)}</strong><small style="font-size:11px">${p.durationWeeks} weeks · ${p.daysPerWeek} days/week</small></button>`).join("")}
+            <div class="workout-live-recommended signature-program-list" aria-label="Signature Series programs">
+                ${allCataloguePlans.filter(p=>p.catalogueCategory==="signature").map((p,i)=>renderRecommendedCard(p,i,true)).join("")}
             </div>
         </section>
 
@@ -237,19 +253,19 @@ function bindLandingActions({ content, page, sourceHome, landing, state, render 
     });
 }
 
-function renderRecommendedCard(plan, index) {
+function renderRecommendedCard(plan, index, signature = false) {
     const stats = planStats(plan);
     const artwork = getPlanArtwork(plan, index);
     const thumbnail = routineVideoThumbnail(plan);
-    const badge = index === 0 ? "BEST MATCH" : index === 1 ? "POPULAR" : index === 2 ? "TRENDING" : "FOR YOU";
+    const badge = signature ? "PREMIUM · EXCLUSIVE" : index === 0 ? "BEST MATCH" : index === 1 ? "POPULAR" : index === 2 ? "TRENDING" : "FOR YOU";
     return `
-        <article class="workout-live-program-card" data-workout-live-plan-card="${escapeHtml(plan.id)}" data-art-family="${escapeHtml(artwork.family)}" tabindex="0" role="button" aria-label="Open ${escapeHtml(plan.name)}">
+        <article class="workout-live-program-card${signature ? " signature-program-card" : ""}" data-workout-live-plan-card="${escapeHtml(plan.id)}" data-art-family="${escapeHtml(artwork.family)}" tabindex="0" role="button" aria-label="Open ${escapeHtml(plan.name)}">
             <img src="${escapeHtml(artwork.src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='assets/program-covers/custom/custom-01.webp'">
             <div class="workout-live-program-shade"></div>
             <span class="workout-live-program-badge">${badge}</span>
             <div class="workout-live-program-copy">
                 <h3>${escapeHtml(plan.name)}</h3>
-                <p>${escapeHtml(shortDescription(plan.description))}</p>
+                <p>${signature ? escapeHtml(String(plan.durationWeeks)+"-week signature program") : escapeHtml(shortDescription(plan.description))}</p>
                 <div class="workout-live-program-meta">
                     <span>${calendarIcon()} ${stats.days} days/week</span>
                     <span>${barsIcon()} ${escapeHtml(shortLevel(plan.level))}</span>
@@ -484,10 +500,11 @@ function maybeRestoreLanding({ page, landing, render }) {
         page.querySelector("[data-routine-import-wizard]")
     ].some(element => element && !element.hidden);
 
-    if (!activeSurface) showLanding({ landing, render });
+    if (!activeSurface) showLanding({ landing });
 }
 
 function showLanding({ landing, render }) {
+    if (!landing.isConnected) return;
     render?.();
     landing.hidden = false;
     window.scrollTo({ top: 0, behavior: "smooth" });
