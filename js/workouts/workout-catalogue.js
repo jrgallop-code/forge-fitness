@@ -110,13 +110,18 @@ export function initializeWorkoutCatalogue(root = document) {
     let selectedChip = "all";
     const search = page.querySelector("[data-catalogue-search]");
     const chips = [...page.querySelectorAll("[data-discovery-chip]")];
-    const searchIndex = new Map();
+    let searchIndex;
+    function getSearchIndex() {
+    if (searchIndex) return searchIndex;
+    searchIndex = new Map();
     for (const plan of presetPlans) {
         const exercises = (plan.days || []).flatMap(day => (day.exercises || []).map(item => {
             const exercise = getExerciseById(item.id || item.exerciseId);
             return [exercise?.name, exercise?.muscleGroup, item.name].filter(Boolean).join(" ");
         }));
         searchIndex.set(String(plan.id), [plan.name, plan.description, plan.trainingType, plan.level, ...exercises].filter(Boolean).join(" ").toLowerCase());
+    }
+    return searchIndex;
     }
     search?.addEventListener("input", applyFilters);
     chips.forEach(chip => chip.addEventListener("click", () => {
@@ -144,6 +149,8 @@ export function initializeWorkoutCatalogue(root = document) {
         const level = page.querySelector("[data-catalogue-level]")?.value || "";
         const cards = [...page.querySelectorAll(".catalogue-plan-card")];
         let visible = 0;
+        const terms = (search?.value || "").toLowerCase().trim().split(/\s+/).filter(Boolean);
+        const index = terms.length ? getSearchIndex() : null;
 
         cards.forEach(card => {
             const durationValues = (card.dataset.duration || "").match(/\d+/g)?.map(Number) || [];
@@ -153,8 +160,7 @@ export function initializeWorkoutCatalogue(root = document) {
                 || (duration === "45" && maximum <= 45)
                 || (duration === "60" && minimum <= 60 && maximum > 45)
                 || (duration === "61" && maximum > 60);
-            const haystack = [card.dataset.name, card.dataset.type, card.dataset.level, card.textContent, searchIndex.get(card.dataset.planId)].filter(Boolean).join(" ").toLowerCase();
-            const terms = (search?.value || "").toLowerCase().trim().split(/\s+/).filter(Boolean);
+            const haystack = [card.dataset.name, card.dataset.type, card.dataset.level, card.textContent, index?.get(card.dataset.planId)].filter(Boolean).join(" ").toLowerCase();
             const chipMatch = selectedChip === "all" || (selectedChip === "glute" ? /glute|booty/.test(haystack) : selectedChip === "beginner" ? (card.dataset.level || "").includes("beginner") : selectedChip === "hypertrophy" ? (card.dataset.type || "").includes("hypertrophy") : /strength|powerlifting|powerbuild/.test(haystack));
             const matches = chipMatch && terms.every(term => haystack.includes(term)) && (!type || card.dataset.type.includes(type))
                 && (!days || card.dataset.days === days)
@@ -171,5 +177,14 @@ export function initializeWorkoutCatalogue(root = document) {
         if (empty) empty.hidden = visible !== 0;
     }
 
+    // The native landing has its own visible artwork. Load legacy card covers
+    // only if the user actually opens the legacy catalogue.
+    const hydrateArtwork = () => catalogue?.querySelectorAll("img[data-src]").forEach(img => {
+        img.src = img.dataset.src;
+        delete img.dataset.src;
+    });
+    page.querySelector("[data-catalogue-open]")?.addEventListener("click", hydrateArtwork);
+    page.querySelector(".catalogue-summary")?.addEventListener("click", hydrateArtwork);
+    if (!window.Capacitor?.isNativePlatform?.()) hydrateArtwork();
     applyFilters();
 }
