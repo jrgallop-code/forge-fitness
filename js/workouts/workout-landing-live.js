@@ -178,6 +178,7 @@ function renderLanding({ content, page, sourceHome, landing, state }) {
     `;
 
     bindLandingActions({ content, page, sourceHome, landing, state, render: () => renderLanding({ content, page, sourceHome, landing, state }) });
+    installLiveDiscovery({landing, state, content});
     mountSchedule({ page, sourceHome, landing });
 }
 
@@ -640,3 +641,45 @@ function pencilIcon() { return svg('<path d="m4 20 4-1 11-11-3-3L5 16l-1 4Z"/><p
 function importIcon() { return svg('<path d="M12 3v12M8 7l4-4 4 4M5 13v6h14v-6"/>'); }
 
 function circuitIcon() { return svg('<path d="M4 15a8 8 0 1 1 15-6"/><path d="M19 4v5h-5"/>'); }
+
+function installLiveDiscovery({landing,state,content}) {
+    const strip=landing.querySelector(".workout-live-filter-strip");
+    const section=landing.querySelector("[data-workout-live-all-plans]");
+    const list=section?.querySelector(".workout-live-plan-list");
+    if(!strip||!list)return;
+    const controls=document.createElement("div");
+    controls.className="workout-live-discovery";
+    controls.innerHTML='<style>.workout-live-discovery{margin:10px 0}.workout-live-discovery label{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:14px;padding:0 12px;background:var(--card,var(--surface));color:var(--muted)}.workout-live-discovery input{flex:1;min-width:0;background:transparent;border:0;color:var(--text);font-size:16px;min-height:46px;padding:0;outline:none}.workout-live-discovery label:focus-within{border-color:var(--accent,var(--red))}.workout-live-discovery-chips{display:flex;gap:7px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}.workout-live-discovery-chips button{flex:none;border:1px solid var(--line);border-radius:999px;padding:8px 13px;background:var(--card,var(--surface));color:var(--text);font-size:12px;white-space:nowrap}.workout-live-discovery-chips button[aria-pressed=true]{background:var(--accent,var(--red));color:var(--accent-contrast,#fff);border-color:transparent}.workout-live-search-results[hidden]{display:none!important}.workout-live-discovery-active .workout-live-recommended,.workout-live-discovery-active [data-workout-live-all-plans]{display:none!important}.workout-live-search-results .workout-live-row-copy em{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.workout-live-search-results .workout-live-row-main img,.circuit-library-row .circuit-program-cover{object-fit:contain;background:var(--card,var(--surface))}</style><label><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input type="search" placeholder="Search programs or exercises" aria-label="Search programs or exercises"></label><div class="workout-live-discovery-chips"></div>';
+    strip.insertAdjacentElement("beforebegin",controls);
+    const results=document.createElement("section");
+    results.className="workout-live-search-results workout-live-section";
+    results.hidden=true;
+    controls.insertAdjacentElement("afterend",results);
+    const input=controls.querySelector("input");
+    input.value=state.discoveryQuery||"";
+    const chips=controls.querySelector(".workout-live-discovery-chips");
+    const choices=["All","Hypertrophy","Strength","Glute","Beginner","Circuits"];
+    state.discoveryChip ||= "All";
+    chips.innerHTML=choices.map(label=>'<button type="button" aria-pressed="'+String(label===state.discoveryChip)+'">'+label+'</button>').join("");
+    const index=allCataloguePlans.map(plan=>{
+        const exercises=(plan.days||[]).flatMap(day=>(day.exercises||[]).map(item=>{const ex=exerciseMap.get(item.id||item.exerciseId);return [item.name,ex?.name,ex?.muscleGroup].filter(Boolean).join(" ");}));
+        const title=[plan.name,plan.description,plan.trainingType,plan.level,plan.sourceLabel].filter(Boolean).join(" ").toLowerCase();
+        return {plan,title,haystack:[title,plan.equipment,...exercises].filter(Boolean).join(" ").toLowerCase()};
+    });
+    const update=()=>{
+        const terms=input.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+        state.discoveryQuery=input.value;
+        const chip=state.discoveryChip;
+        const active=terms.length>0||chip!=="All";
+        results.hidden=!active;
+        const panel=controls.parentElement;
+        panel.classList.toggle("workout-live-discovery-active",active);
+        if(!active){results.innerHTML="";return;}
+        const found=index.filter(({plan,title,haystack})=>terms.every(term=>haystack.includes(term))&&(chip==="All"||(chip==="Circuits"?plan.trainingContext==="circuit":chip==="Glute"?/glute|booty/.test(title):chip==="Beginner"?/beginner/i.test(plan.level||""):chip==="Strength"?/strength|powerlifting|powerbuild/.test(title):/hypertrophy/i.test(plan.trainingType||""))));
+        results.innerHTML='<div class="workout-live-section-heading"><div><h2>Search results</h2><p aria-live="polite">'+found.length+' program'+(found.length===1?'':'s')+'</p></div></div><div class="workout-live-plan-list">'+(found.map(({plan},i)=>renderPlanRow(plan,i)).join("")||renderNoMatches())+'</div>';
+    };
+    input.addEventListener("input",update);
+    chips.addEventListener("click",event=>{const button=event.target.closest("button");if(!button)return;state.discoveryChip=button.textContent;chips.querySelectorAll("button").forEach(item=>item.setAttribute("aria-pressed",String(item===button)));update();});
+    results.addEventListener("click",event=>{const button=event.target.closest("[data-workout-live-catalogue-plan]");if(button)openCataloguePlan({content,landing,planId:button.dataset.workoutLiveCataloguePlan});});
+    update();
+}
