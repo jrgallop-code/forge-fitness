@@ -1,6 +1,6 @@
 import { initializeAppReviews } from "./feedback/app-reviews.js";
 import "./core/appearance-theme.js?v=appearance-themes-3";
-import { navigate } from "./core/router.js?v=negative-zero-fixed-20261123";
+import { navigate } from "./core/router.js?v=startup-responsive-1";
 import { renderNavbar, initializeNavbar } from "./components/navbar.js?v=fluidity-1";
 import { initializeWorkoutRuntime } from "./workouts/workout-session.js?v=history-rir-edit-1";
 import { scheduleIconDecoration } from "./core/icon-decoration-scheduler.js?v=fluidity-1";
@@ -62,6 +62,9 @@ if(content){
         scheduleIconDecoration(flushIconRoots);
     }).observe(content,{childList:true,subtree:true});
 }
+document.body.insertAdjacentHTML("beforeend",renderNavbar());
+initializeNavbar();
+// Bind navigation before rendering the first screen; decorate only once.
 navigate("home");
 decorateAppIcons(content||document);
 
@@ -74,10 +77,7 @@ if("serviceWorker" in navigator && !window.Capacitor?.isNativePlatform?.()){
         .catch(error=>console.warn("Service worker registration failed:",error));
 }
 
-document.body.insertAdjacentHTML("beforeend",renderNavbar());
-initializeNavbar();
 initializeMaintenanceCheckInAlert();
-decorateAppIcons(document);
 import "./core/non-timer-notification-cleanup.js?v=remove-non-timer-notifications-1";
 import { initializeIOSQuickLog } from "./core/ios-quick-log.js?v=nav-checkin-food-20261123";
 initializeIOSQuickLog();
