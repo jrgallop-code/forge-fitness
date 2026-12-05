@@ -1,4 +1,4 @@
-const CACHE_VERSION = "pwa-program-typography-20261205-1";
+const CACHE_VERSION = "pwa-signature-series-20261205-1";
 const CACHE_PREFIX = "level-up-";
 const SHELL_CACHE = `${CACHE_PREFIX}shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `${CACHE_PREFIX}runtime-${CACHE_VERSION}`;

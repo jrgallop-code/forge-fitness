@@ -1,4 +1,5 @@
 import { bodyweightWorkoutPlans } from './bodyweight-workout-plans.js';
+import { signaturePrograms } from './signature-programs.js';
 export const presetPlans = [
 
     {
@@ -4182,6 +4183,8 @@ presetPlans.push(...[
     "sourceLabel": "Level Up Original"
   }
 ]);
+
+presetPlans.push(...signaturePrograms);
 
 export function getPresetPlan(id) {
 
