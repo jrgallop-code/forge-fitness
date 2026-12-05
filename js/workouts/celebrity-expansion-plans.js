@@ -104,8 +104,74 @@ const profiles = [
     ["physical-culture-foundation", "Physical Culture Foundation", 3, "classic", "Eugen Sandow's early physical-culture methods", "Bodybuilder Inspired", "https://www.muscleandstrength.com/workouts/eugen-sandow-workout"],
 ];
 
+const programIntros = {
+  "fight-club-lean-definition": "Strip away the distractions and train with the gritty focus of an underground fighter.",
+  "bronze-age-warrior-mass": "Bring the imposing proportions of a mythical warrior into your training ambitions.",
+  "philadelphia-boxer-conditioning": "Bring the spirit of the Philadelphia boxing gym to a week of athletic resistance training.",
+  "jungle-veteran-strength": "Train with the rugged determination of a jungle veteran, building strength rather than rehearsing cinematic stunts.",
+  "metropolis-hero-mass": "Build your own heroic silhouette with a week devoted to muscular size and balanced development.",
+  "monster-slayer-athletic": "Forge strength for your next adventure, with confident movement and a capable upper and lower body.",
+  "first-avenger-build": "Chase the classic superhero silhouette: powerful shoulders, a substantial torso and strong legs.",
+  "mercenary-hero-muscle": "Bring a little irreverent energy to a serious muscle-building routine.",
+  "galactic-titan-mass": "Train for a commanding presence with a classic bodybuilding approach.",
+  "star-lord-athletic-muscle": "Build an athletic physique with a little intergalactic swagger.",
+  "road-house-fighter": "Channel the discipline of a screen fighter into a demanding but scalable fitness week.",
+  "southpaw-boxing-strength": "Approach training with the resolve of a southpaw preparing for the next round, without mistaking lifting for boxing practice.",
+  "mma-warrior-build": "Train with a fighter's determination while focusing on gym-based strength and muscle development.",
+  "masked-villain-strength": "Build a formidable silhouette with classic bodybuilding fundamentals.",
+  "secret-agent-athletic": "Train with the composed confidence of a secret agent.",
+  "reacher-power-build": "Build toward the broad, powerful look associated with an action-hero investigator.",
+  "jungle-lord-athletic": "Take inspiration from the strength and agility of a jungle adventurer.",
+  "cosmic-king-muscle": "Make your muscle-building journey feel like a heroic transformation.",
+  "martial-arts-hero-strength": "Bring the precision and discipline of a martial-arts hero to your resistance training.",
+  "beast-back-specialization": "Give back development a clear place in your week, with pull-ups, rows and pulldowns alongside balanced training.",
+  "cosmic-captain-strength": "Build your own superhero strength from the ground up.",
+  "amazon-warrior-conditioning": "Train like a warrior in spirit: purposeful, consistent and willing to build strength gradually.",
+  "mighty-heroine-strength": "Put powerful shoulders and arms on your training wishlist without neglecting the rest of your body.",
+  "widow-combat-athletic": "Bring the focused determination of an action heroine to the gym.",
+  "assassin-strength-conditioning": "Move with purpose and train with precision, drawing inspiration from action-film preparation.",
+  "vampire-hunter-athletic": "Build a strong, athletic silhouette with the energy of a supernatural action hero.",
+  "comic-vigilante-strength": "Channel the confidence of a comic-book vigilante into a balanced muscle-building routine.",
+  "wakandan-queen-strength": "Train with regal confidence and purposeful effort.",
+  "boxing-corner-athletic": "Bring the energy of a boxing corner to your gym sessions, with resistance work rather than sparring instruction.",
+  "galactic-warrior-conditioning": "Embark on your own strength-building adventure with a varied athletic lifting week.",
+  "four-time-olympia-volume": "Embrace the volume and discipline associated with championship bodybuilding.",
+  "seven-time-physique-detail": "Make the details matter, developing the physique beyond the most obvious muscle groups.",
+  "eight-time-symmetry-split": "Build with balance in mind: stimulate muscle without exhausting every possible resource.",
+  "aesthetic-golden-proportions": "Train for proportion rather than simply chasing the scale.",
+  "myth-era-mass": "Bring the ambition of a legendary mass-building era into a practical modern program.",
+  "heavy-duty-rotation": "Take inspiration from the intensity associated with Heavy Duty while following this distinct three-day Level Up split, not a strict low-volume Mentzer reconstruction.",
+  "quad-legend-specialization": "Bring the commitment of legendary leg training to your lower-body session, where squats and leg presses anchor the work.",
+  "hulking-classic-mass": "Build a substantial physique with old-school bodybuilding energy.",
+  "sardinian-power-physique": "Combine the spirit of power bodybuilding with the craftsmanship of classic physique training.",
+  "silver-era-powerbuilding": "Return to the foundations of strength and physique development, without claiming to reproduce an original 5×5 routine.",
+  "blade-consistency-split": "Make consistency your greatest asset through repeatable execution and sustainable progression.",
+  "predator-back-detail": "Approach your back training with deliberate focus, using rows, pull-ups and pulldowns within a balanced week.",
+  "sultan-symmetry-split": "Build with the eye of a sculptor, with symmetry as your guiding ambition.",
+  "classic-stage-detail": "Bring stage-inspired attention to your everyday training, giving each region of the body its due.",
+  "fullness-and-density": "Pursue a fuller, more substantial physique through purposeful resistance work.",
+  "dragon-slayer-arms": "Bring extra enthusiasm to arm training, with dedicated curls and triceps work on the shoulders-and-arms day.",
+  "grainy-hardness-split": "Train with the grit associated with demanding bodybuilding sessions, but let controlled technique set the standard.",
+  "king-snake-mass": "Put classic mass-building ambition into a modern five-day routine.",
+  "mountain-dog-hypertrophy": "Bring the spirit of thoughtful, muscle-focused bodybuilding to each set, without claiming this is the original Mountain Dog protocol.",
+  "physical-culture-foundation": "Rediscover the roots of physical culture through straightforward, disciplined lifting."
+};
+
+function describeProgram(profile, sessions) {
+    const [id, name, days, structure, inspiration] = profile;
+    const split = structure === "ppl"
+        ? (days === 5 ? "Five sessions move through push, pull and legs before revisiting upper-body detail and lower-body work." : "Four sessions cover push, pull, legs and upper-body detail.")
+        : structure === "classic"
+            ? (days === 5 ? "Five sessions cover chest and back, legs, shoulders and arms, back and chest detail, and legs and arms." : days === 4 ? "Four sessions cover chest and back, legs, shoulders and arms, and back and chest detail." : "Three focused sessions cover chest and back, legs, and shoulders and arms.")
+            : (days === 5 ? "Five sessions combine athletic full-body lifting, upper and lower training, strength and definition work, and total-body conditioning." : "Four sessions combine athletic full-body lifting, upper and lower training, and a strength and definition session.");
+    const opening = sessions[0].exercises.slice(0,3).map(e => e.id.replace(/-/g, " ")).join(", ");
+    const progression = structure === "athletic" ? "Intermediate trainees should scale loads to their ability and build repetitions with controlled movement before increasing difficulty." : "Intermediate and advanced lifters should progress within the prescribed rep ranges and leave enough recovery to maintain performance throughout the week.";
+    return programIntros[id] + " " + split + " The opening session features " + opening + ". " + progression + " A Level Up interpretation inspired by " + inspiration + ", not the original private program.";
+}
+
 export const celebrityExpansionPlans = profiles.map((profile, index) => {
     const [id, name, days, structure, inspiration, sourceLabel, sourceUrl] = profile;
+    const sessions = buildDays({ days, structure }, index);
     return {
         id,
         name,
@@ -116,7 +182,7 @@ export const celebrityExpansionPlans = profiles.map((profile, index) => {
         catalogueCategory: index < 30 ? "movie" : "bodybuilding",
         sourceLabel,
         sourceUrl,
-        description: `A sustainable Level Up adaptation inspired by ${inspiration}. It is not presented as the person's exact private program.`,
-        days: buildDays({ days, structure }, index)
+        description: describeProgram(profile, sessions),
+        days: sessions
     };
 });

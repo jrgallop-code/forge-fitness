@@ -197,15 +197,132 @@ function inferFamily(plan) {
     return "general";
 }
 
-export function getPlanArtwork(plan, index = 0) {
-    const id = String(plan?.id || "").toLowerCase();
-    const exact = EXACT_ART_BY_ID[id];
-    if (exact) return exact;
-
-    const family = inferFamily(plan);
-    const pool = ART_POOLS[family] || ART_POOLS.general;
-    const position = Math.abs(hashText(`${plan?.id || plan?.name || index}:${index}`)) % pool.length;
-    return { src: pool[position], family };
+const ILLUSTRATED_IDS = new Set([
+  "weekend-warrior",
+  "iron-anywhere",
+  "sleeve-splitter",
+  "natural-ascension",
+  "wingspan",
+  "busy-dad",
+  "hypertrophy-lab",
+  "the-comeback",
+  "project-peach",
+  "stimulus-protocol",
+  "adaptive-overload",
+  "minimum-effective-dose",
+  "the-booty-maker",
+  "glute-foundations",
+  "home-glute-sculpt",
+  "glute-strength-specialization",
+  "aesthetic-golden-proportions",
+  "amazon-hero-athletic-strength",
+  "amazon-warrior-conditioning",
+  "assassin-strength-conditioning",
+  "beast-back-specialization",
+  "blade-consistency-split",
+  "boxing-corner-athletic",
+  "bronze-age-warrior-mass",
+  "classic-physique-ppl",
+  "classic-stage-detail",
+  "comic-vigilante-strength",
+  "cosmic-captain-strength",
+  "cosmic-hero-foundation",
+  "cosmic-king-muscle",
+  "dragon-slayer-arms",
+  "eight-time-heavy-mass",
+  "eight-time-symmetry-split",
+  "fight-club-lean-definition",
+  "first-avenger-build",
+  "five-day-balanced-gym-cardio",
+  "five-day-cardio-variety",
+  "five-day-home-dumbbell-cardio",
+  "five-day-ppl-upper-lower",
+  "four-day-bodyweight-upper-lower",
+  "four-day-cardio-fitness-builder",
+  "four-day-dumbbell-upper-lower",
+  "four-day-gym-muscle-cardio-balance",
+  "four-day-strength-endurance",
+  "four-day-upper-lower-express",
+  "four-time-olympia-volume",
+  "full-body-foundation",
+  "fullness-and-density",
+  "galactic-titan-mass",
+  "galactic-warrior-conditioning",
+  "god-of-thunder-mass",
+  "golden-era-antagonist-supersets",
+  "grainy-hardness-split",
+  "heavy-duty-rotation",
+  "high-intensity-mass-rotation",
+  "hulking-classic-mass",
+  "jungle-lord-athletic",
+  "jungle-veteran-strength",
+  "king-snake-mass",
+  "level-up-circuit-bodyweight",
+  "level-up-circuit-dumbbells",
+  "level-up-circuit-upper",
+  "lifeguard-physique",
+  "martial-arts-hero-strength",
+  "masked-villain-strength",
+  "mercenary-hero-muscle",
+  "metallicadpa-ppl-adapted",
+  "metropolis-hero-mass",
+  "mighty-heroine-strength",
+  "mma-warrior-build",
+  "monster-hunter-athletic-muscle",
+  "monster-slayer-athletic",
+  "mountain-dog-hypertrophy",
+  "mutant-strength",
+  "myth-era-mass",
+  "ocean-warrior-strength",
+  "olympia-delt-specialization",
+  "philadelphia-boxer-conditioning",
+  "phul-adapted",
+  "physical-culture-foundation",
+  "ppl-compact",
+  "predator-back-detail",
+  "quad-legend-specialization",
+  "reacher-power-build",
+  "relic-raider-athletic",
+  "ringside-champion",
+  "road-house-fighter",
+  "sardinian-power-physique",
+  "secret-agent-athletic",
+  "seven-time-physique-detail",
+  "silver-era-powerbuilding",
+  "southpaw-boxing-strength",
+  "spartan-300-challenge",
+  "star-lord-athletic-muscle",
+  "stronglifts-5x5-adapted",
+  "sultan-symmetry-split",
+  "three-day-bodyweight-home-progression",
+  "three-day-dumbbell-upper-lower-full-body",
+  "three-day-full-body-home-hypertrophy",
+  "three-day-gym-strength-conditioning",
+  "three-day-push-pull-legs-express",
+  "three-day-upper-lower-full-body",
+  "two-day-bodyweight-strength-foundation",
+  "two-day-dumbbell-only-full-body",
+  "two-day-full-body-gym-hypertrophy",
+  "two-day-strength-cardio-starter",
+  "upper-lower-balanced",
+  "vampire-hunter-athletic",
+  "wakandan-queen-strength",
+  "web-slinger-athletic-strength",
+  "widow-combat-athletic"
+]);
+const COVER_ROOT = "assets/program-covers/";
+function stableCoverIndex(value) {
+ let hash=2166136261;
+ for(const ch of String(value||"custom")) hash=Math.imul(hash^ch.charCodeAt(0),16777619);
+ return (hash>>>0)%10;
+}
+export function getPlanArtwork(plan,index=0) {
+ const id=String(plan?.id||"").toLowerCase();
+ const source=String(plan?.sourceTemplateId||"").toLowerCase();
+ const key=ILLUSTRATED_IDS.has(id)?id:ILLUSTRATED_IDS.has(source)?source:"";
+ if(key)return {src:COVER_ROOT+"covers/"+key+".webp",family:"illustrated",titled:true};
+ const n=String(stableCoverIndex(id||plan?.name||index)+1).padStart(2,"0");
+ return {src:COVER_ROOT+"custom/custom-"+n+".webp",family:"custom-illustrated",titled:false};
 }
 
 export function getPlanArtFamily(plan) {

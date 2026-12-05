@@ -1,6 +1,9 @@
+import {installExerciseLibraryStyles} from "./exercise-library-page.js";
+import { renderRoutineSourceLabel, routineVideoThumbnail } from "./routine-video-links.js";
+import { buildWorkoutLibraryRows } from "./workout-library-rows.js";
 import { isBodyweightPlan } from './workout-equipment-filter.js';
 import { circuitTemplates } from './circuit-templates.js';
-import { openCircuitTemplate, renderCircuitLibraryRow, ensureCircuitStyles } from './circuit-library.js';
+import { openCircuitTemplate, renderCircuitLibraryRow, ensureCircuitStyles } from './circuit-library.js?v=circuit-art-2';
 import { getTrainingPreferences } from "../core/training-preferences.js?v=onboarding-training-days-1";
 import { getAllExercises } from "./exercise-library.js?v=exercise-library-catalogue-2";
 import { presetPlans } from "./workout-plans.js?v=proven-template-builder-1";
@@ -8,11 +11,11 @@ import { celebrityWorkoutPlans } from "./celebrity-workout-plans.js?v=celebrity-
 import { bodybuilderWorkoutPlans } from "./bodybuilder-workout-plans.js?v=bodybuilder-library-3";
 import { celebrityExpansionPlans } from "./celebrity-expansion-plans.js?v=celebrity-expansion-2";
 import { getPlanArtwork } from "./workout-art-manifest.js?v=workout-art-direction-1";
-import "./workout-plan-details.js?v=pwa-workout-sharing-1";
+import { openSavedPlanDetails } from "./workout-plan-details.js?v=pwa-workout-sharing-1";
 
 const PLAN_KEY = "forge_workout_plans";
 const STYLE_ID = "workout-landing-live-styles";
-const STYLE_HREF = "/css/workout-landing-live.css?v=workout-landing-live-1";
+const STYLE_HREF = "/css/workout-landing-live.css?v=taller-cards-2";
 
 const allCataloguePlans = [
     ...circuitTemplates,
@@ -23,6 +26,7 @@ const allCataloguePlans = [
 ].filter((plan, index, plans) => plans.findIndex(candidate => String(candidate?.id) === String(plan?.id)) === index);
 
 const exerciseMap = new Map(getAllExercises().map(exercise => [exercise.id, exercise]));
+let discoverySearchIndex;
 
 export function initializeWorkoutLandingLive(content = document) {
     const page = content.querySelector?.(".workout-page");
@@ -30,6 +34,7 @@ export function initializeWorkoutLandingLive(content = document) {
     if (!page || !sourceHome) return false;
 
     ensureStylesheet();
+    installExerciseLibraryStyles();
 
     content.__workoutLandingAbort?.abort?.();
     content.__workoutLandingObserver?.disconnect?.();
@@ -48,6 +53,8 @@ export function initializeWorkoutLandingLive(content = document) {
 
     const render = () => renderLanding({ content, page, sourceHome, landing, state });
     render();
+    document.addEventListener("levelup:open-linked-routine", event => openSavedPlan({content,landing,planId:event.detail?.planId}), {signal:controller.signal});
+    document.addEventListener("levelup:routine-saved", () => showLanding({ landing, render }), { signal: controller.signal });
 
     content.addEventListener("click", event => {
         const target = event.target;
@@ -110,13 +117,8 @@ function renderLanding({ content, page, sourceHome, landing, state }) {
     ensureCircuitStyles();
     const recommended = selectRecommended(matches, state.filters, 5);
     const saved = readSavedPlans();
-    const sourceRows = state.circuitsOnly ? circuitTemplates : [
-        ...saved.filter(plan => state.showAllPlans || matchesEquipment(plan, state.filters.equipment)).map(plan => ({ ...plan, isSavedPlan: true })),
-        ...(state.showAllPlans ? allCataloguePlans : matches)
-    ];
-    const rows = sourceRows
-        .filter((plan, index, plans) => plans.findIndex(candidate => String(candidate.id) === String(plan.id)) === index)
-        .slice(0, state.showAllPlans ? undefined : 14);
+    const rows = buildWorkoutLibraryRows(saved, state.circuitsOnly ? circuitTemplates : (state.showAllPlans ? allCataloguePlans : matches), state.showAllPlans);
+
 
     landing.innerHTML = `
         <section class="workout-live-schedule-section" data-workout-live-schedule>
@@ -167,7 +169,7 @@ function renderLanding({ content, page, sourceHome, landing, state }) {
                 </div>
                 ${state.showAllPlans
                     ? '<button type="button" data-workout-live-show-matches>Show Matches</button>'
-                    : '<button type="button" data-workout-live-filter="goal">Filter</button>'
+                    : ''
                 }
             </div>
             <div class="workout-live-plan-list">
@@ -177,6 +179,7 @@ function renderLanding({ content, page, sourceHome, landing, state }) {
     `;
 
     bindLandingActions({ content, page, sourceHome, landing, state, render: () => renderLanding({ content, page, sourceHome, landing, state }) });
+    installLiveDiscovery({landing, state, content});
     mountSchedule({ page, sourceHome, landing });
 }
 
@@ -230,10 +233,11 @@ function bindLandingActions({ content, page, sourceHome, landing, state, render 
 function renderRecommendedCard(plan, index) {
     const stats = planStats(plan);
     const artwork = getPlanArtwork(plan, index);
+    const thumbnail = routineVideoThumbnail(plan);
     const badge = index === 0 ? "BEST MATCH" : index === 1 ? "POPULAR" : index === 2 ? "TRENDING" : "FOR YOU";
     return `
         <article class="workout-live-program-card" data-workout-live-plan-card="${escapeHtml(plan.id)}" data-art-family="${escapeHtml(artwork.family)}" tabindex="0" role="button" aria-label="Open ${escapeHtml(plan.name)}">
-            <img src="${escapeHtml(artwork.src)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1745329532593-53a9ec306787?auto=format&fit=crop&w=1200&q=82'">
+            <img src="${escapeHtml(artwork.src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='assets/program-covers/custom/custom-01.webp'">
             <div class="workout-live-program-shade"></div>
             <span class="workout-live-program-badge">${badge}</span>
             <div class="workout-live-program-copy">
@@ -253,15 +257,16 @@ function renderPlanRow(plan, index) {
     const stats = planStats(plan);
     const isSaved = Boolean(plan.isSavedPlan);
     const artwork = getPlanArtwork(plan, index + 9);
+    const thumbnail = routineVideoThumbnail(plan);
     const next = plan.days?.[0]?.name?.replace(/^Day\s*\d+\s*[-–:]?\s*/i, "") || "Workout A";
     const attr = isSaved ? "data-workout-live-saved-plan" : "data-workout-live-catalogue-plan";
     return `
         <article class="workout-live-plan-row${isSaved ? " is-saved" : ""}" data-art-family="${escapeHtml(artwork.family)}">
             <button class="workout-live-row-main" type="button" ${attr}="${escapeHtml(plan.id)}">
-                <img src="${escapeHtml(artwork.src)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1745329532593-53a9ec306787?auto=format&fit=crop&w=1200&q=82'">
+                <img src="${escapeHtml(artwork.src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='assets/program-covers/custom/custom-01.webp'">
                 <span class="workout-live-row-copy">
                     <small>${isSaved ? "YOUR PLAN" : escapeHtml(plan.sourceLabel || "LEVEL UP")}</small>
-                    <strong>${escapeHtml(plan.name || "Workout Plan")}</strong>
+                    <strong>${escapeHtml(plan.name || "Workout Plan")}</strong>${renderRoutineSourceLabel(plan)}
                     <em>${escapeHtml(shortDescription(plan.description || "Your saved workout plan."))}</em>
                     <span class="workout-live-row-meta">
                         <b>${calendarIcon()} ${stats.days}d/wk</b>
@@ -413,14 +418,11 @@ function openCataloguePlan({ content, landing, planId }) {
 }
 
 function openSavedPlan({ content, landing, planId }) {
-    const card = content.querySelector(`[data-custom-plan-id="${cssEscape(planId)}"]`);
-    if (!card) {
-        showToast("That saved plan could not be opened.");
-        return;
-    }
+    const saved = readSavedPlans().find(plan => String(plan.id) === String(planId));
+    if (saved?.trainingContext === 'circuit' && openCircuitTemplate(planId, landing, saved)) return;
+    if (!openSavedPlanDetails(planId)) { showToast("That saved plan could not be opened."); return; }
     landing.hidden = true;
-    card.click();
-    verifyDestination(landing);
+
 }
 
 function verifyDestination(landing) {
@@ -465,7 +467,7 @@ function shapeSchedule(shell) {
 
 function maybeRestoreLanding({ page, landing, render }) {
     if (!landing.hidden) return;
-    if(page.querySelector("#standalone-exercise-library"))return;
+    if (page.querySelector("#standalone-exercise-library")) return;
     if (page.classList.contains("showing-plan-details")) return;
     if (page.querySelector("#workout-session-logger")) return;
 
@@ -640,3 +642,128 @@ function pencilIcon() { return svg('<path d="m4 20 4-1 11-11-3-3L5 16l-1 4Z"/><p
 function importIcon() { return svg('<path d="M12 3v12M8 7l4-4 4 4M5 13v6h14v-6"/>'); }
 
 function circuitIcon() { return svg('<path d="M4 15a8 8 0 1 1 15-6"/><path d="M19 4v5h-5"/>'); }
+
+
+function installLiveDiscovery({landing,state,content}) {
+    const strip=landing.querySelector(".workout-live-filter-strip");
+    const section=landing.querySelector("[data-workout-live-all-plans]");
+    if(!strip||!section)return;
+    const controls=document.createElement("div");
+    controls.className="workout-live-discovery";
+    controls.innerHTML=`<style>
+    .workout-live-discovery{margin:10px 0}.discovery-search-row{display:flex;align-items:center;gap:8px}
+    .workout-live-discovery label{flex:1;min-width:0;display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:0 11px;background:var(--card,var(--surface));color:var(--muted)}
+    .workout-live-discovery input{flex:1;width:0;min-width:0;background:transparent;border:0;color:var(--text);font-size:16px;min-height:46px;padding:0;outline:none}
+    .workout-live-discovery label:focus-within{border-color:var(--accent,var(--red))}
+    .discovery-filter-button{position:relative;flex:0 0 46px;height:46px;display:grid;place-items:center;border:1px solid var(--line);border-radius:12px;background:var(--card,var(--surface));color:var(--text)}
+    .discovery-filter-button b{position:absolute;top:-5px;right:-5px;background:var(--accent,var(--red));color:var(--accent-contrast,#fff);border-radius:99px;min-width:17px;padding:2px 4px;font-size:10px}
+    .discovery-active-chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:8px 0 0}
+    .discovery-active-chips:empty{display:none}.discovery-active-chips button,.discovery-filter-options button{border:1px solid var(--line);background:var(--card,var(--surface));color:var(--text);border-radius:8px;padding:9px 12px;font:inherit;font-size:12px}
+    .discovery-active-chips button{white-space:nowrap;flex:none;background:color-mix(in srgb,var(--accent,var(--red)) 17%,var(--card,var(--surface)))}
+    .workout-live-discovery~.workout-live-filter-strip{display:none!important}
+    .workout-live-search-results[hidden]{display:none!important}
+    .workout-live-discovery-active .workout-live-recommended,.workout-live-discovery-active [data-workout-live-all-plans]{display:none!important}
+    .workout-live-search-results .workout-live-row-copy em{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    .workout-live-search-results .workout-live-row-main img,.circuit-library-row .circuit-program-cover{object-fit:contain;background:var(--card,var(--surface))}
+    .workout-live-sheet.discovery-filter-sheet{display:flex;flex-direction:column;max-height:90dvh;height:90dvh;padding-bottom:0;overflow:hidden}
+    .discovery-filter-sheet .discovery-filter-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 2px 18px}
+    .discovery-filter-group{margin:0 0 21px}.discovery-filter-group h3{font-size:14px;margin:0 0 9px;color:var(--text)}
+    .discovery-filter-options{display:flex;flex-wrap:wrap;gap:7px}
+    .discovery-filter-options button[aria-pressed=true]{background:color-mix(in srgb,var(--accent,var(--red)) 22%,var(--card,var(--surface)));border-color:var(--accent,var(--red));color:var(--text);font-weight:700}
+    .discovery-filter-clear{border:0;background:transparent;color:var(--text);text-decoration:underline;font-size:13px;padding:6px 0}
+    .discovery-filter-footer{flex:none;padding:12px 0 max(16px,env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+    .discovery-filter-footer button{width:100%;min-height:48px}
+    </style><div class="discovery-search-row"><label><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input type="search" placeholder="Search programs or exercises" aria-label="Search programs or exercises"></label><button class="discovery-filter-button" type="button" aria-label="Program filters" aria-haspopup="dialog"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M6 12h12M10 18h4"/><circle cx="8" cy="6" r="2" fill="var(--card,var(--surface))"/><circle cx="15" cy="12" r="2" fill="var(--card,var(--surface))"/></svg><b hidden></b></button></div><div class="discovery-active-chips"></div>`;
+    strip.insertAdjacentElement("beforebegin",controls);
+    const results=document.createElement("section");
+    results.className="workout-live-search-results workout-live-section";
+    results.hidden=true;
+    controls.insertAdjacentElement("afterend",results);
+    const input=controls.querySelector("input");
+    input.value=state.discoveryQuery||"";
+    const groups=[
+        ["sort","Sort By",["Recommended","Name A–Z","Name Z–A","Shortest session"]],
+        ["category","Category",["Hypertrophy","Strength","Glutes","Hybrid","Cardio","Circuits","Bodyweight","Celebrity & Movie","Bodybuilding"]],
+        ["equipment","Equipment",["Full Gym","Dumbbells Only","Barbell","Machines & Cables","Bodyweight"]],
+        ["level","Difficulty Level",["Beginner","Intermediate","Advanced"]],
+        ["days","Days per Week",["1","2","3","4","5","6","7"]],
+        ["duration","Session Duration",["Up to 30 min","31–45 min","46–60 min","Over 60 min"]]
+    ];
+    const defaults=()=>({sort:"Recommended",category:[],equipment:[],level:[],days:[],duration:[]});
+    state.discoveryFilters ||= defaults();
+    const getIndex=()=>discoverySearchIndex ||= allCataloguePlans.map(plan=>{
+        const exercises=(plan.days||[]).flatMap(day=>(day.exercises||[]).map(item=>{const ex=exerciseMap.get(item.id||item.exerciseId);return [item.name,ex?.name,ex?.muscleGroup].filter(Boolean).join(" ");}));
+        const title=[plan.name,plan.description,plan.trainingType,plan.level,plan.sourceLabel,plan.catalogueCategory].filter(Boolean).join(" ").toLowerCase();
+        const minutes=String(plan.durationMinutes||plan.estimatedMinutes||"").match(/\d+/g)?.map(Number)||[];
+        return {plan,title,minutes:minutes.length?minutes.reduce((a,b)=>a+b,0)/minutes.length:0,haystack:[title,plan.equipment,...exercises].filter(Boolean).join(" ").toLowerCase()};
+    });
+    const countFilters=f=>groups.slice(1).reduce((n,[key])=>n+f[key].length,0)+(f.sort!=="Recommended"?1:0);
+    function categoryMatch(row,value){
+        const {plan,title}=row;
+        switch(value){
+            case "Circuits":return plan.trainingContext==="circuit";
+            case "Glutes":return /glute|booty/.test(title);
+            case "Strength":return /strength|powerlifting|powerbuild|5x5/.test(title);
+            case "Bodyweight":return isBodyweightPlan(plan,id=>exerciseMap.get(id));
+            case "Celebrity & Movie":return /celebrity|movie|inspired|cinematic/.test(title)||celebrityWorkoutPlans.some(p=>p.id===plan.id)||celebrityExpansionPlans.some(p=>p.id===plan.id);
+            case "Bodybuilding":return /bodybuild|olympia/.test(title)||bodybuilderWorkoutPlans.some(p=>p.id===plan.id);
+            default:return String(plan.trainingType||"").toLowerCase().includes(value.toLowerCase());
+        }
+    }
+    function equipmentMatch(plan,value){
+        if(value==="Full Gym")return plan.trainingContext!=="circuit"? !isBodyweightPlan(plan,id=>exerciseMap.get(id)) : /gym|machine|barbell/i.test(plan.equipment||"");
+        return matchesEquipment(plan,value==="Dumbbells Only"?"Dumbbells":value);
+    }
+    function durationMatch(minutes,value){
+        if(!minutes)return false;
+        return value==="Up to 30 min"?minutes<=30:value==="31–45 min"?minutes>30&&minutes<=45:value==="46–60 min"?minutes>45&&minutes<=60:minutes>60;
+    }
+    function find(f){
+        const terms=input.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+        const any=(values,predicate)=>!values.length||values.some(predicate);
+        const found=getIndex().filter(row=>terms.every(term=>row.haystack.includes(term))&&any(f.category,v=>categoryMatch(row,v))&&any(f.equipment,v=>equipmentMatch(row.plan,v))&&any(f.level,v=>String(row.plan.level||"").toLowerCase().includes(v.toLowerCase()))&&any(f.days,v=>planStats(row.plan).days===Number(v))&&any(f.duration,v=>durationMatch(row.minutes,v)));
+        if(f.sort==="Name A–Z"||f.sort==="Name Z–A")found.sort((a,b)=>a.plan.name.localeCompare(b.plan.name)*(f.sort==="Name A–Z"?1:-1));
+        else if(f.sort==="Shortest session")found.sort((a,b)=>(a.minutes||Infinity)-(b.minutes||Infinity));
+        else found.sort((a,b)=>recommendationScore(b.plan,state.filters)-recommendationScore(a.plan,state.filters));
+        return found;
+    }
+    const chips=controls.querySelector(".discovery-active-chips");
+    const filterButton=controls.querySelector(".discovery-filter-button");
+    const update=()=>{
+        state.discoveryQuery=input.value;
+        const f=state.discoveryFilters;
+        const count=countFilters(f);
+        const indicator=filterButton.querySelector("b");indicator.hidden=!count;indicator.textContent=String(count);
+        filterButton.setAttribute("aria-label",count?"Program filters, "+count+" active":"Program filters");
+        chips.innerHTML=groups.slice(1).flatMap(([key])=>f[key].map(v=>'<button type="button" data-filter-key="'+escapeHtml(key)+'" data-filter-value="'+escapeHtml(v)+'" aria-label="Remove '+escapeHtml(v)+' filter">'+escapeHtml(key==="days"?v+" days":v)+' ×</button>')).join("");
+        if(f.sort!=="Recommended")chips.insertAdjacentHTML("beforeend",'<button type="button" data-filter-key="sort">'+escapeHtml(f.sort)+' ×</button>');
+        const active=input.value.trim().length>0||count>0;
+        results.hidden=!active;
+        landing.classList.toggle("workout-live-discovery-active",active);
+        if(!active){results.innerHTML="";return;}
+        const found=find(f);
+        results.innerHTML='<div class="workout-live-section-heading"><div><h2>'+ (input.value.trim()?"Search results":"Matching programs")+'</h2><p aria-live="polite">'+found.length+' program'+(found.length===1?'':'s')+'</p></div></div><div class="workout-live-plan-list">'+(found.map(({plan},i)=>renderPlanRow(plan,i)).join("")||'<div class="workout-live-empty"><strong>No matching programs</strong><span>Try clearing a filter or changing your search.</span></div>')+'</div>';
+    };
+    input.addEventListener("input",update);
+    chips.addEventListener("click",event=>{const button=event.target.closest("[data-filter-key]");if(!button)return;const key=button.dataset.filterKey;if(key==="sort")state.discoveryFilters.sort="Recommended";else state.discoveryFilters[key]=state.discoveryFilters[key].filter(v=>v!==button.dataset.filterValue);update();});
+    filterButton.addEventListener("click",()=>{
+        input.blur();
+        let draft=JSON.parse(JSON.stringify(state.discoveryFilters));
+        const body='<div class="discovery-filter-scroll"><div style="display:flex;justify-content:flex-end"><button type="button" class="discovery-filter-clear">Clear all</button></div>'+groups.map(([key,label,values])=>'<section class="discovery-filter-group"><h3>'+label+'</h3><div class="discovery-filter-options">'+values.map(value=>'<button type="button" data-group="'+key+'" data-value="'+escapeHtml(value)+'" aria-pressed="false">'+escapeHtml(key==="days"?value+" day"+(value==="1"?"":"s"):value)+'</button>').join("")+'</div></section>').join("")+'</div><div class="discovery-filter-footer"><button class="primary-btn" type="button" data-apply-discovery>Show programs</button></div>';
+        openSheet({eyebrow:"EXPLORE",title:"Filters",body,onReady(sheet){
+            sheet.classList.add("discovery-filter-sheet");
+            const close=sheet.querySelector("[data-workout-live-sheet-close]");close.textContent="×";close.setAttribute("aria-label","Cancel filters");
+            const apply=sheet.querySelector("[data-apply-discovery]");
+            const refresh=()=>{sheet.querySelectorAll("[data-group]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.group==="sort"?draft.sort===b.dataset.value:draft[b.dataset.group].includes(b.dataset.value))));const n=find(draft).length;apply.textContent="Show "+n+" program"+(n===1?"":"s");};
+            sheet.querySelector(".discovery-filter-scroll").addEventListener("click",event=>{
+                if(event.target.closest(".discovery-filter-clear")){draft=defaults();refresh();return;}
+                const b=event.target.closest("[data-group]");if(!b)return;const key=b.dataset.group,v=b.dataset.value;
+                if(key==="sort")draft.sort=v;else draft[key]=draft[key].includes(v)?draft[key].filter(item=>item!==v):[...draft[key],v];refresh();
+            });
+            apply.addEventListener("click",()=>{state.discoveryFilters=draft;closeSheet();update();});
+            refresh();
+        }});
+    });
+    results.addEventListener("click",event=>{const button=event.target.closest("[data-workout-live-catalogue-plan]");if(button)openCataloguePlan({content,landing,planId:button.dataset.workoutLiveCataloguePlan});});
+    update();
+}
