@@ -8,8 +8,16 @@ const read = () => { try { const x = JSON.parse(localStorage.getItem(VIDEO_KEY) 
 let listenerBound = false;
 let checking = false;
 
-export function initializeInstagramSavedVideos(panel) {
+export function initializeInstagramSavedVideos(panel, { deferRender = false } = {}) {
     if (window.Capacitor?.getPlatform?.() !== 'ios' || !panel) return;
+    if (!listenerBound) {
+        listenerBound = true;
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) importPending(); });
+        window.addEventListener('focus', importPending);
+        window.Capacitor?.Plugins?.App?.addListener('appStateChange', ({isActive}) => { if (isActive) importPending(); });
+        setTimeout(importPending, 250);
+    }
+    if (deferRender || panel.querySelector('.ig-library')) return;
     if (!document.querySelector('link[href*="instagram-saved-videos.css"]')) {
         const style = document.createElement('link'); style.rel = 'stylesheet'; style.href = 'css/instagram-saved-videos.css'; document.head.append(style);
     }
@@ -24,16 +32,10 @@ export function initializeInstagramSavedVideos(panel) {
     };
     panel._igRefresh = (show = true) => { render(); if (show) document.querySelector('[data-workout-library-tab="videos"]')?.click(); };
     render();
-    if (!listenerBound) {
-        listenerBound = true;
-        document.addEventListener('visibilitychange', () => { if (!document.hidden) importPending(); });
-        window.addEventListener('focus', importPending);
-        window.Capacitor?.Plugins?.App?.addListener('appStateChange', ({isActive}) => { if (isActive) importPending(); });
-    }
-    importPending();
+    setTimeout(importPending, 0);
 }
 function cover(video) {
-    return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(video.cover || '') ? `<img src="${video.cover}" alt="Workout video cover">` : `<div class="ig-placeholder">${logo}<span>Instagram video</span></div>`;
+    return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(video.cover || '') ? `<img src="${video.cover}" loading="lazy" decoding="async" alt="Workout video cover">` : `<div class="ig-placeholder">${logo}<span>Instagram video</span></div>`;
 }
 function modal(title) {
     const shell = document.createElement('dialog'); shell.className = 'ig-dialog';
