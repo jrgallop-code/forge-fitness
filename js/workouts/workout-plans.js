@@ -2859,6 +2859,1330 @@ presetPlans.push(...[
   }
 ]);
 
+presetPlans.push(...[
+  {
+    "id": "hypertrophy-lab",
+    "name": "The Hypertrophy Lab",
+    "collection": "Science-Based Training",
+    "level": "Intermediate / Advanced",
+    "estimatedMinutes": "50-70",
+    "description": "Original Level Up adaptation of general hypertrophy principles associated with Dr. Mike Israetel. Begin at 3 RIR, progress toward 1–2 across four weeks, then deload by reducing sets and effort. Increase volume only if recovery supports it. Not an official RP program.",
+    "days": [
+      {
+        "name": "Upper A",
+        "exercises": [
+          {
+            "id": "incline-dumbbell-press",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "lat-pulldown",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "seated-cable-row",
+            "sets": 2,
+            "reps": "10-15"
+          },
+          {
+            "id": "lateral-raise",
+            "sets": 3,
+            "reps": "12-20"
+          },
+          {
+            "id": "tricep-pushdown",
+            "sets": 2,
+            "reps": "10-15"
+          },
+          {
+            "id": "dumbbell-curl",
+            "sets": 2,
+            "reps": "10-15"
+          }
+        ]
+      },
+      {
+        "name": "Lower A",
+        "exercises": [
+          {
+            "id": "back-squat",
+            "sets": 3,
+            "reps": "6-10"
+          },
+          {
+            "id": "romanian-deadlift",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "leg-curl",
+            "sets": 3,
+            "reps": "10-15"
+          },
+          {
+            "id": "standing-calf-raise",
+            "sets": 3,
+            "reps": "10-20"
+          }
+        ]
+      },
+      {
+        "name": "Upper B",
+        "exercises": [
+          {
+            "id": "barbell-bench-press",
+            "sets": 3,
+            "reps": "6-10"
+          },
+          {
+            "id": "chest-supported-row",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "dumbbell-shoulder-press",
+            "sets": 2,
+            "reps": "8-12"
+          },
+          {
+            "id": "lat-pulldown",
+            "sets": 3,
+            "reps": "10-12"
+          },
+          {
+            "id": "hammer-curl",
+            "sets": 2,
+            "reps": "10-15"
+          }
+        ]
+      },
+      {
+        "name": "Lower B",
+        "exercises": [
+          {
+            "id": "leg-press",
+            "sets": 3,
+            "reps": "10-15"
+          },
+          {
+            "id": "hip-thrust",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "seated-leg-curl",
+            "sets": 3,
+            "reps": "10-15"
+          },
+          {
+            "id": "seated-calf-raise",
+            "sets": 3,
+            "reps": "12-20"
+          }
+        ]
+      },
+      {
+        "name": "Arms and Delts",
+        "exercises": [
+          {
+            "id": "cable-lateral-raise",
+            "sets": 3,
+            "reps": "12-20"
+          },
+          {
+            "id": "reverse-pec-deck",
+            "sets": 3,
+            "reps": "12-20"
+          },
+          {
+            "id": "preacher-curl",
+            "sets": 3,
+            "reps": "10-15"
+          },
+          {
+            "id": "overhead-tricep-extension",
+            "sets": 3,
+            "reps": "10-15"
+          }
+        ]
+      }
+    ],
+    "daysPerWeek": 5,
+    "trainingType": "Hypertrophy",
+    "sourceLabel": "Level Up adaptation • Mike Israetel principles"
+  },
+  {
+    "id": "minimum-effective-dose",
+    "name": "Minimum Effective Dose",
+    "collection": "Science-Based Training",
+    "level": "Beginner / Intermediate",
+    "estimatedMinutes": "30-45",
+    "description": "Three nonconsecutive full-body sessions with two working sets per exercise. Progress reps before load, maintaining 2–3 RIR.",
+    "days": [
+      {
+        "name": "Full Body A",
+        "exercises": [
+          {
+            "id": "leg-press",
+            "sets": 2,
+            "reps": "8-12"
+          },
+          {
+            "id": "dumbbell-bench-press",
+            "sets": 2,
+            "reps": "8-12"
+          },
+          {
+            "id": "lat-pulldown",
+            "sets": 2,
+            "reps": "8-12"
+          },
+          {
+            "id": "romanian-deadlift",
+            "sets": 2,
+            "reps": "8-12"
+          },
+          {
+            "id": "lateral-raise",
+            "sets": 2,
+            "reps": "12-20"
+          }
+        ]
+      },
+      {
+        "name": "Full Body B",
+        "exercises": [
+          {
+            "id": "goblet-squat",
+            "sets": 2,
+            "reps": "8-12"
+          },
+          {
+            "id": "incline-dumbbell-press",
+            "sets": 2,
+            "reps": "8-12"
+          },
+          {
+            "id": "single-arm-dumbbell-row",
+            "sets": 2,
+            "reps": "8-12"
+          },
+          {
+            "id": "leg-curl",
+            "sets": 2,
+            "reps": "10-15"
+          }
+        ]
+      },
+      {
+        "name": "Full Body C",
+        "exercises": [
+          {
+            "id": "leg-press",
+            "sets": 2,
+            "reps": "10-15"
+          },
+          {
+            "id": "machine-chest-press",
+            "sets": 2,
+            "reps": "8-12"
+          },
+          {
+            "id": "seated-cable-row",
+            "sets": 2,
+            "reps": "8-12"
+          },
+          {
+            "id": "hip-thrust",
+            "sets": 2,
+            "reps": "8-12"
+          }
+        ]
+      }
+    ],
+    "daysPerWeek": 3,
+    "trainingType": "Hypertrophy",
+    "sourceLabel": "Level Up Original"
+  },
+  {
+    "id": "stimulus-protocol",
+    "name": "The Stimulus Protocol",
+    "collection": "Science-Based Training",
+    "level": "Intermediate",
+    "estimatedMinutes": "45-60",
+    "description": "Stable machines and cables, controlled full-range reps and 1–3 RIR to emphasize local muscular stimulus.",
+    "days": [
+      {
+        "name": "Upper A",
+        "exercises": [
+          {
+            "id": "machine-chest-press",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "chest-supported-row",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "cable-lateral-raise",
+            "sets": 3,
+            "reps": "12-20"
+          },
+          {
+            "id": "tricep-pushdown",
+            "sets": 2,
+            "reps": "10-15"
+          }
+        ]
+      },
+      {
+        "name": "Lower A",
+        "exercises": [
+          {
+            "id": "hack-squat",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "seated-leg-curl",
+            "sets": 3,
+            "reps": "10-15"
+          },
+          {
+            "id": "leg-extension",
+            "sets": 2,
+            "reps": "12-15"
+          },
+          {
+            "id": "standing-calf-raise",
+            "sets": 3,
+            "reps": "10-15"
+          }
+        ]
+      },
+      {
+        "name": "Upper B",
+        "exercises": [
+          {
+            "id": "incline-dumbbell-press",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "lat-pulldown",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "reverse-pec-deck",
+            "sets": 3,
+            "reps": "12-20"
+          },
+          {
+            "id": "preacher-curl",
+            "sets": 2,
+            "reps": "10-15"
+          }
+        ]
+      },
+      {
+        "name": "Lower B",
+        "exercises": [
+          {
+            "id": "leg-press",
+            "sets": 3,
+            "reps": "10-15"
+          },
+          {
+            "id": "hip-thrust",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "seated-leg-curl",
+            "sets": 3,
+            "reps": "10-15"
+          },
+          {
+            "id": "seated-calf-raise",
+            "sets": 3,
+            "reps": "12-20"
+          }
+        ]
+      }
+    ],
+    "daysPerWeek": 4,
+    "trainingType": "Hypertrophy",
+    "sourceLabel": "Level Up Original"
+  },
+  {
+    "id": "natural-ascension",
+    "name": "Natural Ascension",
+    "collection": "Science-Based Training",
+    "level": "Intermediate",
+    "estimatedMinutes": "45-60",
+    "description": "Balanced upper/lower training with moderate volume and double progression. Keep most sets at about 2 RIR.",
+    "days": [
+      {
+        "name": "Upper A",
+        "exercises": [
+          {
+            "id": "incline-dumbbell-press",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "lat-pulldown",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "seated-cable-row",
+            "sets": 2,
+            "reps": "10-15"
+          },
+          {
+            "id": "lateral-raise",
+            "sets": 3,
+            "reps": "12-20"
+          },
+          {
+            "id": "tricep-pushdown",
+            "sets": 2,
+            "reps": "10-15"
+          },
+          {
+            "id": "dumbbell-curl",
+            "sets": 2,
+            "reps": "10-15"
+          }
+        ]
+      },
+      {
+        "name": "Lower A",
+        "exercises": [
+          {
+            "id": "back-squat",
+            "sets": 3,
+            "reps": "6-10"
+          },
+          {
+            "id": "romanian-deadlift",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "leg-curl",
+            "sets": 3,
+            "reps": "10-15"
+          },
+          {
+            "id": "standing-calf-raise",
+            "sets": 3,
+            "reps": "10-20"
+          }
+        ]
+      },
+      {
+        "name": "Upper B",
+        "exercises": [
+          {
+            "id": "barbell-bench-press",
+            "sets": 3,
+            "reps": "6-10"
+          },
+          {
+            "id": "chest-supported-row",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "dumbbell-shoulder-press",
+            "sets": 2,
+            "reps": "8-12"
+          },
+          {
+            "id": "lat-pulldown",
+            "sets": 3,
+            "reps": "10-12"
+          },
+          {
+            "id": "hammer-curl",
+            "sets": 2,
+            "reps": "10-15"
+          }
+        ]
+      },
+      {
+        "name": "Lower B",
+        "exercises": [
+          {
+            "id": "leg-press",
+            "sets": 3,
+            "reps": "10-15"
+          },
+          {
+            "id": "hip-thrust",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "seated-leg-curl",
+            "sets": 3,
+            "reps": "10-15"
+          },
+          {
+            "id": "seated-calf-raise",
+            "sets": 3,
+            "reps": "12-20"
+          }
+        ]
+      }
+    ],
+    "daysPerWeek": 4,
+    "trainingType": "Hypertrophy",
+    "sourceLabel": "Level Up Original"
+  },
+  {
+    "id": "adaptive-overload",
+    "name": "Adaptive Overload",
+    "collection": "Science-Based Training",
+    "level": "Intermediate / Advanced",
+    "estimatedMinutes": "45-65",
+    "description": "Five-day split using logged performance to guide rep and load progression. Hold or reduce volume when recovery declines; automatic recovery-driven set changes are not included.",
+    "days": [
+      {
+        "name": "Upper",
+        "exercises": [
+          {
+            "id": "incline-dumbbell-press",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "lat-pulldown",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "seated-cable-row",
+            "sets": 2,
+            "reps": "10-15"
+          },
+          {
+            "id": "lateral-raise",
+            "sets": 3,
+            "reps": "12-20"
+          },
+          {
+            "id": "tricep-pushdown",
+            "sets": 2,
+            "reps": "10-15"
+          },
+          {
+            "id": "dumbbell-curl",
+            "sets": 2,
+            "reps": "10-15"
+          }
+        ]
+      },
+      {
+        "name": "Lower A",
+        "exercises": [
+          {
+            "id": "back-squat",
+            "sets": 3,
+            "reps": "6-10"
+          },
+          {
+            "id": "romanian-deadlift",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "leg-curl",
+            "sets": 3,
+            "reps": "10-15"
+          },
+          {
+            "id": "standing-calf-raise",
+            "sets": 3,
+            "reps": "10-20"
+          }
+        ]
+      },
+      {
+        "name": "Push",
+        "exercises": [
+          {
+            "id": "incline-barbell-press",
+            "sets": 3,
+            "reps": "6-10"
+          },
+          {
+            "id": "machine-chest-press",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "lateral-raise",
+            "sets": 3,
+            "reps": "12-20"
+          },
+          {
+            "id": "tricep-pushdown",
+            "sets": 3,
+            "reps": "10-15"
+          }
+        ]
+      },
+      {
+        "name": "Pull",
+        "exercises": [
+          {
+            "id": "lat-pulldown",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "barbell-row",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "reverse-pec-deck",
+            "sets": 3,
+            "reps": "12-20"
+          },
+          {
+            "id": "dumbbell-curl",
+            "sets": 3,
+            "reps": "10-15"
+          }
+        ]
+      },
+      {
+        "name": "Lower B",
+        "exercises": [
+          {
+            "id": "leg-press",
+            "sets": 3,
+            "reps": "10-15"
+          },
+          {
+            "id": "hip-thrust",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "seated-leg-curl",
+            "sets": 3,
+            "reps": "10-15"
+          },
+          {
+            "id": "seated-calf-raise",
+            "sets": 3,
+            "reps": "12-20"
+          }
+        ]
+      }
+    ],
+    "daysPerWeek": 5,
+    "trainingType": "Hypertrophy",
+    "sourceLabel": "Level Up Original"
+  },
+  {
+    "id": "project-peach",
+    "name": "Project Peach",
+    "collection": "Glute & Lower Body",
+    "level": "Intermediate",
+    "estimatedMinutes": "45-60",
+    "description": "Two focused glute sessions with thrusts, split squats and hinges, balanced by upper-body training.",
+    "days": [
+      {
+        "name": "Glutes and Quads",
+        "exercises": [
+          {
+            "id": "hip-thrust",
+            "sets": 4,
+            "reps": "8-12"
+          },
+          {
+            "id": "bulgarian-split-squat",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "leg-press",
+            "sets": 3,
+            "reps": "10-15"
+          }
+        ]
+      },
+      {
+        "name": "Upper A",
+        "exercises": [
+          {
+            "id": "incline-dumbbell-press",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "lat-pulldown",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "seated-cable-row",
+            "sets": 2,
+            "reps": "10-15"
+          },
+          {
+            "id": "lateral-raise",
+            "sets": 3,
+            "reps": "12-20"
+          },
+          {
+            "id": "tricep-pushdown",
+            "sets": 2,
+            "reps": "10-15"
+          },
+          {
+            "id": "dumbbell-curl",
+            "sets": 2,
+            "reps": "10-15"
+          }
+        ]
+      },
+      {
+        "name": "Glutes and Hamstrings",
+        "exercises": [
+          {
+            "id": "romanian-deadlift",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "hip-thrust",
+            "sets": 3,
+            "reps": "10-15"
+          },
+          {
+            "id": "leg-curl",
+            "sets": 3,
+            "reps": "10-15"
+          },
+          {
+            "id": "step-up",
+            "sets": 2,
+            "reps": "10-12"
+          }
+        ]
+      },
+      {
+        "name": "Upper B",
+        "exercises": [
+          {
+            "id": "barbell-bench-press",
+            "sets": 3,
+            "reps": "6-10"
+          },
+          {
+            "id": "chest-supported-row",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "dumbbell-shoulder-press",
+            "sets": 2,
+            "reps": "8-12"
+          },
+          {
+            "id": "lat-pulldown",
+            "sets": 3,
+            "reps": "10-12"
+          },
+          {
+            "id": "hammer-curl",
+            "sets": 2,
+            "reps": "10-15"
+          }
+        ]
+      }
+    ],
+    "daysPerWeek": 4,
+    "trainingType": "Hypertrophy",
+    "sourceLabel": "Level Up Original"
+  },
+  {
+    "id": "busy-dad",
+    "name": "The Busy Dad",
+    "collection": "Lifestyle Training",
+    "level": "Beginner / Intermediate",
+    "estimatedMinutes": "35-45",
+    "description": "Three short full-body sessions on nonconsecutive days, prioritizing repeatable compound lifts.",
+    "days": [
+      {
+        "name": "Full Body A",
+        "exercises": [
+          {
+            "id": "leg-press",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "dumbbell-bench-press",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "lat-pulldown",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "romanian-deadlift",
+            "sets": 2,
+            "reps": "8-12"
+          },
+          {
+            "id": "lateral-raise",
+            "sets": 2,
+            "reps": "12-20"
+          }
+        ]
+      },
+      {
+        "name": "Full Body B",
+        "exercises": [
+          {
+            "id": "goblet-squat",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "incline-dumbbell-press",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "single-arm-dumbbell-row",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "leg-curl",
+            "sets": 2,
+            "reps": "10-15"
+          }
+        ]
+      },
+      {
+        "name": "Full Body C",
+        "exercises": [
+          {
+            "id": "leg-press",
+            "sets": 3,
+            "reps": "10-15"
+          },
+          {
+            "id": "machine-chest-press",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "seated-cable-row",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "hip-thrust",
+            "sets": 2,
+            "reps": "8-12"
+          }
+        ]
+      }
+    ],
+    "daysPerWeek": 3,
+    "trainingType": "Hypertrophy",
+    "sourceLabel": "Level Up Original"
+  },
+  {
+    "id": "weekend-warrior",
+    "name": "Weekend Warrior",
+    "collection": "Lifestyle Training",
+    "level": "Beginner / Intermediate",
+    "estimatedMinutes": "40-55",
+    "description": "Two full-body sessions for a limited schedule. Keep effort moderate when training on consecutive days.",
+    "days": [
+      {
+        "name": "Session A",
+        "exercises": [
+          {
+            "id": "leg-press",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "dumbbell-bench-press",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "lat-pulldown",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "romanian-deadlift",
+            "sets": 2,
+            "reps": "8-12"
+          },
+          {
+            "id": "lateral-raise",
+            "sets": 2,
+            "reps": "12-20"
+          }
+        ]
+      },
+      {
+        "name": "Session B",
+        "exercises": [
+          {
+            "id": "goblet-squat",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "incline-dumbbell-press",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "single-arm-dumbbell-row",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "leg-curl",
+            "sets": 2,
+            "reps": "10-15"
+          }
+        ]
+      }
+    ],
+    "daysPerWeek": 2,
+    "trainingType": "Hypertrophy",
+    "sourceLabel": "Level Up Original"
+  },
+  {
+    "id": "iron-anywhere",
+    "name": "Iron Anywhere",
+    "collection": "Lifestyle Training",
+    "level": "Intermediate",
+    "estimatedMinutes": "35-50",
+    "description": "Dumbbell and bodyweight training for home or travel.",
+    "days": [
+      {
+        "name": "Upper",
+        "exercises": [
+          {
+            "id": "dumbbell-bench-press",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "single-arm-dumbbell-row",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "dumbbell-shoulder-press",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "dumbbell-curl",
+            "sets": 2,
+            "reps": "10-15"
+          }
+        ]
+      },
+      {
+        "name": "Lower",
+        "exercises": [
+          {
+            "id": "goblet-squat",
+            "sets": 3,
+            "reps": "10-15"
+          },
+          {
+            "id": "dumbbell-romanian-deadlift",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "bulgarian-split-squat",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "glute-bridge",
+            "sets": 3,
+            "reps": "12-20"
+          }
+        ]
+      },
+      {
+        "name": "Full Body",
+        "exercises": [
+          {
+            "id": "goblet-squat",
+            "sets": 3,
+            "reps": "10-15"
+          },
+          {
+            "id": "push-up",
+            "sets": 3,
+            "reps": "8-15"
+          },
+          {
+            "id": "single-arm-dumbbell-row",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "lateral-raise",
+            "sets": 2,
+            "reps": "12-20"
+          }
+        ]
+      }
+    ],
+    "daysPerWeek": 3,
+    "trainingType": "Hypertrophy",
+    "sourceLabel": "Level Up Original"
+  },
+  {
+    "id": "the-comeback",
+    "name": "The Comeback",
+    "collection": "Lifestyle Training",
+    "level": "Beginner",
+    "estimatedMinutes": "25-40",
+    "description": "Low-volume return to training. Begin light at 3–4 RIR and gradually rebuild consistency.",
+    "days": [
+      {
+        "name": "Full Body A",
+        "exercises": [
+          {
+            "id": "leg-press",
+            "sets": 2,
+            "reps": "8-12"
+          },
+          {
+            "id": "dumbbell-bench-press",
+            "sets": 2,
+            "reps": "8-12"
+          },
+          {
+            "id": "lat-pulldown",
+            "sets": 2,
+            "reps": "8-12"
+          },
+          {
+            "id": "romanian-deadlift",
+            "sets": 2,
+            "reps": "8-12"
+          },
+          {
+            "id": "lateral-raise",
+            "sets": 2,
+            "reps": "12-20"
+          }
+        ]
+      },
+      {
+        "name": "Full Body B",
+        "exercises": [
+          {
+            "id": "leg-press",
+            "sets": 2,
+            "reps": "10-15"
+          },
+          {
+            "id": "machine-chest-press",
+            "sets": 2,
+            "reps": "8-12"
+          },
+          {
+            "id": "seated-cable-row",
+            "sets": 2,
+            "reps": "8-12"
+          },
+          {
+            "id": "hip-thrust",
+            "sets": 2,
+            "reps": "8-12"
+          }
+        ]
+      }
+    ],
+    "daysPerWeek": 2,
+    "trainingType": "Hypertrophy",
+    "sourceLabel": "Level Up Original"
+  },
+  {
+    "id": "sleeve-splitter",
+    "name": "Sleeve Splitter",
+    "collection": "Muscle Specialization",
+    "level": "Intermediate",
+    "estimatedMinutes": "45-60",
+    "description": "Arm-focused training distributed across upper sessions, with lower body maintained.",
+    "days": [
+      {
+        "name": "Upper A",
+        "exercises": [
+          {
+            "id": "incline-dumbbell-press",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "lat-pulldown",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "seated-cable-row",
+            "sets": 2,
+            "reps": "10-15"
+          },
+          {
+            "id": "lateral-raise",
+            "sets": 3,
+            "reps": "12-20"
+          },
+          {
+            "id": "tricep-pushdown",
+            "sets": 2,
+            "reps": "10-15"
+          },
+          {
+            "id": "dumbbell-curl",
+            "sets": 2,
+            "reps": "10-15"
+          }
+        ]
+      },
+      {
+        "name": "Lower",
+        "exercises": [
+          {
+            "id": "back-squat",
+            "sets": 3,
+            "reps": "6-10"
+          },
+          {
+            "id": "romanian-deadlift",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "leg-curl",
+            "sets": 3,
+            "reps": "10-15"
+          },
+          {
+            "id": "standing-calf-raise",
+            "sets": 3,
+            "reps": "10-20"
+          }
+        ]
+      },
+      {
+        "name": "Arms",
+        "exercises": [
+          {
+            "id": "barbell-curl",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "preacher-curl",
+            "sets": 3,
+            "reps": "10-15"
+          },
+          {
+            "id": "tricep-pushdown",
+            "sets": 3,
+            "reps": "10-15"
+          },
+          {
+            "id": "overhead-tricep-extension",
+            "sets": 3,
+            "reps": "10-15"
+          },
+          {
+            "id": "hammer-curl",
+            "sets": 2,
+            "reps": "12-15"
+          }
+        ]
+      },
+      {
+        "name": "Upper B",
+        "exercises": [
+          {
+            "id": "barbell-bench-press",
+            "sets": 3,
+            "reps": "6-10"
+          },
+          {
+            "id": "chest-supported-row",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "dumbbell-shoulder-press",
+            "sets": 2,
+            "reps": "8-12"
+          },
+          {
+            "id": "lat-pulldown",
+            "sets": 3,
+            "reps": "10-12"
+          },
+          {
+            "id": "hammer-curl",
+            "sets": 2,
+            "reps": "10-15"
+          }
+        ]
+      }
+    ],
+    "daysPerWeek": 4,
+    "trainingType": "Hypertrophy",
+    "sourceLabel": "Level Up Original"
+  },
+  {
+    "id": "wingspan",
+    "name": "Wingspan",
+    "collection": "Muscle Specialization",
+    "level": "Intermediate",
+    "estimatedMinutes": "45-60",
+    "description": "Back-width emphasis with vertical pulls, controlled rows and shoulder work.",
+    "days": [
+      {
+        "name": "Back Width",
+        "exercises": [
+          {
+            "id": "pull-up",
+            "sets": 3,
+            "reps": "6-10"
+          },
+          {
+            "id": "lat-pulldown",
+            "sets": 4,
+            "reps": "8-12"
+          },
+          {
+            "id": "chest-supported-row",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "lateral-raise",
+            "sets": 3,
+            "reps": "12-20"
+          }
+        ]
+      },
+      {
+        "name": "Lower",
+        "exercises": [
+          {
+            "id": "back-squat",
+            "sets": 3,
+            "reps": "6-10"
+          },
+          {
+            "id": "romanian-deadlift",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "leg-curl",
+            "sets": 3,
+            "reps": "10-15"
+          },
+          {
+            "id": "standing-calf-raise",
+            "sets": 3,
+            "reps": "10-20"
+          }
+        ]
+      },
+      {
+        "name": "Push",
+        "exercises": [
+          {
+            "id": "incline-dumbbell-press",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "machine-chest-press",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "dumbbell-shoulder-press",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "tricep-pushdown",
+            "sets": 2,
+            "reps": "10-15"
+          }
+        ]
+      },
+      {
+        "name": "Back and Legs",
+        "exercises": [
+          {
+            "id": "lat-pulldown",
+            "sets": 3,
+            "reps": "10-15"
+          },
+          {
+            "id": "seated-cable-row",
+            "sets": 3,
+            "reps": "8-12"
+          },
+          {
+            "id": "leg-press",
+            "sets": 3,
+            "reps": "10-15"
+          },
+          {
+            "id": "leg-curl",
+            "sets": 3,
+            "reps": "10-15"
+          }
+        ]
+      }
+    ],
+    "daysPerWeek": 4,
+    "trainingType": "Hypertrophy",
+    "sourceLabel": "Level Up Original"
+  }
+]);
+
 export function getPresetPlan(id) {
 
     return presetPlans.find(
