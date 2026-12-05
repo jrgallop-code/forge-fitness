@@ -2866,7 +2866,7 @@ presetPlans.push(...[
     "collection": "Science-Based Training",
     "level": "Intermediate / Advanced",
     "estimatedMinutes": "50-70",
-    "description": "Original Level Up adaptation of general hypertrophy principles associated with Dr. Mike Israetel. Begin at 3 RIR, progress toward 1–2 across four weeks, then deload by reducing sets and effort. Increase volume only if recovery supports it. Not an official RP program.",
+    "description": "Turn the gym into your own muscle-building laboratory. This five-day program is built for intermediate and advanced lifters who want more than simply adding weight to the bar. Two upper days, two lower days and a dedicated arms-and-delts session combine compound lifts with targeted isolation work. Begin with three reps in reserve, work toward one or two over four weeks, then deload by reducing sets and effort. Add volume only when recovery supports it. An original Level Up adaptation of general hypertrophy principles associated with Dr. Mike Israetel, not an official RP program.",
     "days": [
       {
         "name": "Upper A",
@@ -3019,7 +3019,7 @@ presetPlans.push(...[
     "collection": "Science-Based Training",
     "level": "Beginner / Intermediate",
     "estimatedMinutes": "30-45",
-    "description": "Three nonconsecutive full-body sessions with two working sets per exercise. Progress reps before load, maintaining 2–3 RIR.",
+    "description": "Make every set earn its place. Designed for beginners and intermediate lifters who want meaningful muscle-building work without spending their lives in the gym, this three-day full-body routine pairs efficient presses, pulls and lower-body movements with just two working sets per exercise. Train on nonconsecutive days, build reps before adding load and keep two to three reps in reserve. A focused approach for anyone who values consistency over marathon sessions.",
     "days": [
       {
         "name": "Full Body A",
@@ -3112,7 +3112,7 @@ presetPlans.push(...[
     "collection": "Science-Based Training",
     "level": "Intermediate",
     "estimatedMinutes": "45-60",
-    "description": "Stable machines and cables, controlled full-range reps and 1–3 RIR to emphasize local muscular stimulus.",
+    "description": "Chase the stimulus, not the ego. This four-day upper/lower program puts muscular tension front and centre with stable machine presses, supported rows, cables and dedicated leg work. It is built for intermediate lifters who enjoy controlled, purposeful repetitions and want to make their working sets count. Use a comfortable full range of motion, keep one to three reps in reserve and let clean execution guide progression rather than momentum.",
     "days": [
       {
         "name": "Upper A",
@@ -3225,7 +3225,7 @@ presetPlans.push(...[
     "collection": "Science-Based Training",
     "level": "Intermediate",
     "estimatedMinutes": "45-60",
-    "description": "Balanced upper/lower training with moderate volume and double progression. Keep most sets at about 2 RIR.",
+    "description": "Build a physique that grows with you. Natural Ascension is a balanced four-day upper/lower split for intermediate lifters looking for sustainable muscle development without constantly reinventing their training. Presses, rows, squats and hinges form the backbone, with targeted accessories rounding out the physique. Keep most sets around two reps in reserve, build reps within the prescribed range and then increase load. The mission is steady, repeatable progress rather than a single heroic workout.",
     "days": [
       {
         "name": "Upper A",
@@ -3353,7 +3353,7 @@ presetPlans.push(...[
     "collection": "Science-Based Training",
     "level": "Intermediate / Advanced",
     "estimatedMinutes": "45-65",
-    "description": "Five-day split using logged performance to guide rep and load progression. Hold or reduce volume when recovery declines; automatic recovery-driven set changes are not included.",
+    "description": "Make your training log your competitive advantage. This five-day upper, lower, push, pull and lower split is designed for experienced lifters ready to turn logged performance into purposeful progression. Heavy compound movements and targeted accessories give each session a distinct role while keeping the entire physique in play. Use your recorded reps and loads to guide progression, and hold or reduce volume when recovery slips. Recovery-driven set changes are manual, not automatic.",
     "days": [
       {
         "name": "Upper",
@@ -3501,7 +3501,7 @@ presetPlans.push(...[
     "collection": "Glute & Lower Body",
     "level": "Intermediate",
     "estimatedMinutes": "45-60",
-    "description": "Two focused glute sessions with thrusts, split squats and hinges, balanced by upper-body training.",
+    "description": "Put glute development at the heart of your training week. Project Peach is a four-day gym split for intermediate lifters who want stronger, fuller glutes while continuing to develop a balanced upper body. A glute-and-quad session combines hip thrusts, split squats and leg presses, while a glute-and-hamstring session brings hinges, thrusts and step-ups into the mix. Two upper-body days round out the week. Progress with controlled reps and give your lower body time to recover between sessions.",
     "days": [
       {
         "name": "Glutes and Quads",
@@ -3624,7 +3624,7 @@ presetPlans.push(...[
     "collection": "Lifestyle Training",
     "level": "Beginner / Intermediate",
     "estimatedMinutes": "35-45",
-    "description": "Three short full-body sessions on nonconsecutive days, prioritizing repeatable compound lifts.",
+    "description": "A packed calendar does not have to mean putting your fitness on hold. The Busy Dad is built around three efficient, nonconsecutive full-body sessions of roughly 35–45 minutes, with practical presses, pulls and lower-body lifts that make the most of limited gym time. Ideal for beginners and intermediate lifters juggling work, family and everything in between. Focus on repeatable technique and small improvements each week. Make training a routine that fits your life, not another source of stress.",
     "days": [
       {
         "name": "Full Body A",
@@ -3717,7 +3717,7 @@ presetPlans.push(...[
     "collection": "Lifestyle Training",
     "level": "Beginner / Intermediate",
     "estimatedMinutes": "40-55",
-    "description": "Two full-body sessions for a limited schedule. Keep effort moderate when training on consecutive days.",
+    "description": "Two sessions. One clear mission: make your limited gym time count. Weekend Warrior delivers a pair of full-body workouts built around presses, rows, pulldowns, squats and hinges for beginner and intermediate lifters with demanding schedules. Each session covers the major movement patterns without unnecessary complexity. If your only opportunity is back-to-back days, keep effort moderate and adjust loads when fatigue builds. A practical way to keep momentum when the rest of the week belongs to everything else.",
     "days": [
       {
         "name": "Session A",
@@ -3785,7 +3785,7 @@ presetPlans.push(...[
     "collection": "Lifestyle Training",
     "level": "Intermediate",
     "estimatedMinutes": "35-50",
-    "description": "Dumbbell and bodyweight training for home or travel.",
+    "description": "Your gym is wherever you decide to train. Iron Anywhere is a three-day upper, lower and full-body program built around dumbbells and bodyweight, ideal for intermediate lifters training at home or on the road. From presses and rows to goblet squats, Romanian deadlifts and split squats, the routine makes simple equipment work hard. Use a stable support when needed, control every repetition and progress reps or load as equipment and technique allow. No elaborate machine lineup required.",
     "days": [
       {
         "name": "Upper",
@@ -3873,7 +3873,7 @@ presetPlans.push(...[
     "collection": "Lifestyle Training",
     "level": "Beginner",
     "estimatedMinutes": "25-40",
-    "description": "Low-volume return to training. Begin light at 3–4 RIR and gradually rebuild consistency.",
+    "description": "Your next chapter starts here, not where you left off. The Comeback is a gentle two-day full-body return-to-training program for beginners or anyone rebuilding consistency after time away. Straightforward presses, pulls, leg work and hip hinges offer a low-volume way to rediscover your rhythm without chasing old personal records. Start light with three to four reps in reserve and build confidence before pushing harder. The goal is to finish each session ready to come back for the next one.",
     "days": [
       {
         "name": "Full Body A",
@@ -3941,7 +3941,7 @@ presetPlans.push(...[
     "collection": "Muscle Specialization",
     "level": "Intermediate",
     "estimatedMinutes": "45-60",
-    "description": "Arm-focused training distributed across upper sessions, with lower body maintained.",
+    "description": "Give your arms their own spotlight. Sleeve Splitter is a four-day specialization program for intermediate lifters chasing fuller biceps, thicker triceps and a more commanding upper-body silhouette. A dedicated arm day brings barbell and preacher curls, hammer curls, pushdowns and overhead extensions together, while two upper sessions provide additional arm stimulus and balanced chest, back and shoulder work. A separate lower day keeps the rest of your physique in the game. Chase controlled contractions and gradually progress reps or load rather than swinging through the hard sets.",
     "days": [
       {
         "name": "Upper A",
@@ -4074,7 +4074,7 @@ presetPlans.push(...[
     "collection": "Muscle Specialization",
     "level": "Intermediate",
     "estimatedMinutes": "45-60",
-    "description": "Back-width emphasis with vertical pulls, controlled rows and shoulder work.",
+    "description": "Build a back that commands attention from every angle. Wingspan is a four-day intermediate hypertrophy split for lifters chasing wider lats, a stronger upper back and that unmistakable V-taper. Pull-ups and pulldowns put width first, supported and cable rows develop thickness, and lateral raises complement the silhouette. Dedicated lower and push sessions keep your physique balanced, with a second back-and-legs session bringing the weekly focus full circle. Make each pull deliberate, control the stretch and build performance over time.",
     "days": [
       {
         "name": "Back Width",
