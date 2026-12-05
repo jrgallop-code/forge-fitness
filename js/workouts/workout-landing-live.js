@@ -3,7 +3,7 @@ import { renderRoutineSourceLabel, routineVideoThumbnail } from "./routine-video
 import { buildWorkoutLibraryRows } from "./workout-library-rows.js";
 import { isBodyweightPlan } from './workout-equipment-filter.js';
 import { circuitTemplates } from './circuit-templates.js';
-import { openCircuitTemplate, renderCircuitLibraryRow, ensureCircuitStyles } from './circuit-library.js';
+import { openCircuitTemplate, renderCircuitLibraryRow, ensureCircuitStyles } from './circuit-library.js?v=circuit-art-2';
 import { getTrainingPreferences } from "../core/training-preferences.js?v=onboarding-training-days-1";
 import { getAllExercises } from "./exercise-library.js?v=exercise-library-catalogue-2";
 import { presetPlans } from "./workout-plans.js?v=proven-template-builder-1";
@@ -672,8 +672,7 @@ function installLiveDiscovery({landing,state,content}) {
         const chip=state.discoveryChip;
         const active=terms.length>0||chip!=="All";
         results.hidden=!active;
-        const panel=controls.parentElement;
-        panel.classList.toggle("workout-live-discovery-active",active);
+        landing.classList.toggle("workout-live-discovery-active",active);
         if(!active){results.innerHTML="";return;}
         const found=index.filter(({plan,title,haystack})=>terms.every(term=>haystack.includes(term))&&(chip==="All"||(chip==="Circuits"?plan.trainingContext==="circuit":chip==="Glute"?/glute|booty/.test(title):chip==="Beginner"?/beginner/i.test(plan.level||""):chip==="Strength"?/strength|powerlifting|powerbuild/.test(title):/hypertrophy/i.test(plan.trainingType||""))));
         results.innerHTML='<div class="workout-live-section-heading"><div><h2>Search results</h2><p aria-live="polite">'+found.length+' program'+(found.length===1?'':'s')+'</p></div></div><div class="workout-live-plan-list">'+(found.map(({plan},i)=>renderPlanRow(plan,i)).join("")||renderNoMatches())+'</div>';
