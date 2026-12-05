@@ -198,6 +198,18 @@ function inferFamily(plan) {
 }
 
 const ILLUSTRATED_IDS = new Set([
+  "weekend-warrior",
+  "iron-anywhere",
+  "sleeve-splitter",
+  "natural-ascension",
+  "wingspan",
+  "busy-dad",
+  "hypertrophy-lab",
+  "the-comeback",
+  "project-peach",
+  "stimulus-protocol",
+  "adaptive-overload",
+  "minimum-effective-dose",
   "the-booty-maker",
   "glute-foundations",
   "home-glute-sculpt",
