@@ -15,7 +15,7 @@ import { openSavedPlanDetails } from "./workout-plan-details.js?v=saved-plan-edi
 
 const PLAN_KEY = "forge_workout_plans";
 const STYLE_ID = "workout-landing-live-styles";
-const STYLE_HREF = "/css/workout-landing-live.css?v=workout-landing-live-1";
+const STYLE_HREF = "/css/workout-landing-live.css?v=taller-cards-2";
 
 const allCataloguePlans = [
     ...circuitTemplates,
