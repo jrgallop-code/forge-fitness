@@ -1,3 +1,4 @@
+import { programTierBadge } from "./program-access.js";
 import {installExerciseLibraryStyles} from "./exercise-library-page.js";
 import { renderRoutineSourceLabel, routineVideoThumbnail } from "./routine-video-links.js";
 import { buildWorkoutLibraryRows } from "./workout-library-rows.js";
@@ -15,7 +16,7 @@ import { openSavedPlanDetails } from "./workout-plan-details.js?v=saved-plan-edi
 
 const PLAN_KEY = "forge_workout_plans";
 const STYLE_ID = "workout-landing-live-styles";
-const STYLE_HREF = "/css/workout-landing-live.css?v=signature-consistent-1";
+const STYLE_HREF = "/css/workout-landing-live.css?v=signature-membership-2";
 
 const allCataloguePlans = [
     ...circuitTemplates,
@@ -257,12 +258,13 @@ function renderRecommendedCard(plan, index, signature = false) {
     const stats = planStats(plan);
     const artwork = getPlanArtwork(plan, index);
     const thumbnail = routineVideoThumbnail(plan);
-    const badge = signature ? "PREMIUM · EXCLUSIVE" : index === 0 ? "BEST MATCH" : index === 1 ? "POPULAR" : index === 2 ? "TRENDING" : "FOR YOU";
+    const badge = signature ? "" : index === 0 ? "BEST MATCH" : index === 1 ? "POPULAR" : index === 2 ? "TRENDING" : "FOR YOU";
     return `
         <article class="workout-live-program-card${signature ? " signature-program-card" : ""}" data-workout-live-plan-card="${escapeHtml(plan.id)}" data-art-family="${escapeHtml(artwork.family)}" tabindex="0" role="button" aria-label="Open ${escapeHtml(plan.name)}">
             <img src="${escapeHtml(artwork.src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='assets/program-covers/custom/custom-01.webp'">
             <div class="workout-live-program-shade"></div>
-            <span class="workout-live-program-badge">${badge}</span>
+            ${badge ? `<span class="workout-live-program-badge">${badge}</span>` : ""}
+            ${programTierBadge(plan)}
             <div class="workout-live-program-copy">
                 <h3>${escapeHtml(plan.name)}</h3>
                 <p>${signature ? escapeHtml(String(plan.durationWeeks)+"-week signature program") : escapeHtml(shortDescription(plan.description))}</p>
@@ -289,7 +291,7 @@ function renderPlanRow(plan, index) {
                 <img src="${escapeHtml(artwork.src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='assets/program-covers/custom/custom-01.webp'">
                 <span class="workout-live-row-copy">
                     <small>${isSaved ? "YOUR PLAN" : escapeHtml(plan.sourceLabel || "LEVEL UP")}</small>
-                    <strong>${escapeHtml(plan.name || "Workout Plan")}</strong>${renderRoutineSourceLabel(plan)}
+                    <strong>${escapeHtml(plan.name || "Workout Plan")} ${programTierBadge(plan)}</strong>${renderRoutineSourceLabel(plan)}
                     <em>${escapeHtml(shortDescription(plan.description || "Your saved workout plan."))}</em>
                     <span class="workout-live-row-meta">
                         <b>${calendarIcon()} ${stats.days}d/wk</b>

@@ -1,3 +1,4 @@
+import { allowProgramAction } from "./program-access.js";
 import { recordedSetDefaults } from "./recorded-set-defaults.js";
 import { plannedSessionFields, sessionTargetState } from './routine-builder-model.js';
 import { showCompletedWorkoutRecap } from "./workout-complete-recap.js?v=completion-flow-20261012";
@@ -151,6 +152,7 @@ export function getWorkoutSessions() {
 
 
 export function openWorkoutLogger(plan) {
+    if (!allowProgramAction(plan)) return;
 
     const active =
         getActiveWorkout();

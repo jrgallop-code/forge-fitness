@@ -1,3 +1,5 @@
+import { programLocked, programTierBadge, allowProgramAction } from "./program-access.js";
+import { applyGlassLock } from "../core/membership-simulator.js";
 import { renderRoutineSourcePreview } from "./routine-video-links.js";
 import { normalizeInstagramLink } from "./instagram-video-model.js";
 import { isStaticHold, holdTarget } from "./static-holds.js";
@@ -436,10 +438,11 @@ function renderPlanInfo(plan,stats) {
  const values=[["days",stats.days,"Days / week"],["time",plan.durationWeeks ? plan.durationWeeks+" weeks" : "","Program length"],["exercises",stats.exercises,"Exercises"],["sets",stats.workingSets,"Working sets"],["level",plan.level,"Experience"],["time",plan.estimatedMinutes ? String(plan.estimatedMinutes)+" min" : plan.durationMinutes ? String(plan.durationMinutes)+" min" : "","Session estimate"],["equipment",Array.isArray(equipment)?equipment.join(", "):equipment,"Equipment"]];
  return values.filter(x=>x[1]!==""&&x[1]!=null).map(([icon,value,label])=>`<div>${planInfoIcon(icon)}<span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join("");
 }
-function renderProgramAbout(plan, type) {
+function renderProgramAbout(plan, type, locked = false) {
     const days = Array.isArray(plan.days) ? plan.days : [];
     const cataloguePlan = plan.sourceTemplateId ? getPresetPlan(plan.sourceTemplateId) : null;
     const original = String(cataloguePlan?.description || plan.description || "").trim();
+    if (locked) return `<details class="plan-detail-panel plan-about" open><summary>About this program</summary><p>${escapeHtml(original || plan.name || "Premium training program")}</p></details>`;
     if (type !== "template" && !plan.sourceTemplateId) {
         return original ? `<details class="plan-detail-panel plan-about" open><summary>About this program</summary><p>${escapeHtml(original)}</p></details>` : "";
     }
@@ -565,6 +568,7 @@ function showPlanDetails({ plan, type, card }) {
 
     page.querySelector("#workout-plan-detail-screen")?.remove();
 
+    const locked = programLocked(plan);
     const stats = getPlanStats(plan);
     const artwork=getPlanArtwork(plan);
     const days = Array.isArray(plan?.days) ? plan.days : [];
@@ -577,25 +581,26 @@ function showPlanDetails({ plan, type, card }) {
         <button class="plan-detail-back" type="button" aria-label="Back to workout plans">← Workout Plans</button>
 
         <div class="plan-detail-header has-share-menu">
-            <div class="plan-detail-overflow">
+            <div class="plan-detail-overflow" ${locked ? "hidden" : ""}>
                 <button class="plan-detail-overflow-button" type="button" data-plan-overflow aria-label="More workout actions" aria-expanded="false">⋯</button>
                 <div class="plan-detail-overflow-menu" data-plan-overflow-menu hidden>
                     <button type="button" data-share-workout>Share Workout</button>
                 </div>
             </div>
-            <div class="plan-illustrated-header"><img src="${escapeHtml(artwork.src)}" alt="" loading="lazy"><div><span class="eyebrow">${String(plan?.sourceTemplateId || plan?.id || "").startsWith("signature-") ? "PREMIUM · SIGNATURE SERIES" : type === "template" ? "LEVEL UP TEMPLATE" : "WORKOUT PLAN"}</span><h2>${escapeHtml(plan?.name || "Workout Plan")}</h2><p>${type === "template" || plan.sourceTemplateId ? "By Level Up" : "Your routine"}</p></div></div>
+            <div class="plan-illustrated-header"><img src="${escapeHtml(artwork.src)}" alt="" loading="lazy"><div><span class="eyebrow">${String(plan?.sourceTemplateId || plan?.id || "").startsWith("signature-") ? "PREMIUM · SIGNATURE SERIES" : type === "template" ? "LEVEL UP TEMPLATE" : "WORKOUT PLAN"}</span><h2>${escapeHtml(plan?.name || "Workout Plan")} ${programTierBadge(plan)}</h2><p>${type === "template" || plan.sourceTemplateId ? "By Level Up" : "Your routine"}</p></div></div>
             ${renderRoutineSourcePreview(plan)}
             ${type === "template" && plan?.sourceUrl ? `<a class="plan-source-link" href="${escapeHtml(plan.sourceUrl)}" target="_blank" rel="noopener noreferrer">View documented training source ↗</a>` : ""}
         </div>
 
         <div class="plan-detail-stats plan-info-grid">${renderPlanInfo(plan,stats)}</div>
-        ${renderProgramAbout(plan, type)}
+        ${renderProgramAbout(plan, type, locked)}
         <h3 class="plan-workouts-title">Workout breakdown</h3>
-        <div class="plan-detail-days" aria-label="Workout days">
-            ${days.map(renderDay).join("")}
+        <div class="plan-detail-days" aria-label="Workout days" ${locked ? "hidden" : ""}>
+            ${locked ? "" : days.map(renderDay).join("")}
         </div>
+        ${locked ? `<section class="plan-detail-panel" data-program-pro-lock></section>` : ""}
 
-        ${days.length > 1 ? `
+        ${!locked && days.length > 1 ? `
             <div class="plan-day-swipe-guide">
                 <div class="plan-day-dots" aria-label="Workout day navigation">
                     ${days.map((_, index) => `<button type="button" data-plan-day-dot="${index}" aria-label="Show day ${index + 1}" class="${index === 0 ? "active" : ""}"></button>`).join("")}
@@ -606,7 +611,7 @@ function showPlanDetails({ plan, type, card }) {
         ` : ""}
 
         ${renderSimilarPlans(plan)}
-        <div class="plan-detail-bottom-actions">
+        <div class="plan-detail-bottom-actions" ${locked ? "hidden" : ""}>
             <button id="modify-workout-plan" class="secondary-btn" type="button">Modify Workout</button>
             <button id="start-workout-plan" class="primary-btn" type="button">Start Workout</button>
         </div>
@@ -615,7 +620,9 @@ function showPlanDetails({ plan, type, card }) {
     page.appendChild(screen);
     page.classList.add("showing-plan-details");
 
-    initializeDayCarousel(screen, days.length);
+    if (locked) {
+        applyGlassLock(screen.querySelector("[data-program-pro-lock]"), "Premium workout programs", `<div style="padding:18px"><h3>Day 1 · Workout preview</h3>${Array.from({length:5},(_,i)=>`<div style="display:flex;gap:12px;align-items:center;margin:14px 0"><div style="width:46px;height:46px;border-radius:9px;background:var(--muted)"></div><div style="flex:1"><div style="height:12px;background:var(--muted);width:${65+i*4}%;border-radius:6px"></div><div style="height:9px;background:var(--muted);width:40%;margin-top:8px;border-radius:5px"></div></div></div>`).join("")}</div>`);
+    } else initializeDayCarousel(screen, days.length);
 
     screen.addEventListener("click", event => {
         const similar=event.target.closest("[data-similar-plan]");
@@ -644,6 +651,7 @@ function showPlanDetails({ plan, type, card }) {
     screen.querySelector("[data-share-workout]")?.addEventListener("click", async event => {
         event.stopPropagation();
         closeOverflowMenu();
+        if (!allowProgramAction(plan)) return;
         const button = event.currentTarget;
         button.disabled = true;
         try {
@@ -672,11 +680,13 @@ function showPlanDetails({ plan, type, card }) {
     });
 
     screen.querySelector("#start-workout-plan")?.addEventListener("click", () => {
+        if (!allowProgramAction(plan)) return;
         closePlanDetails();
         requestAnimationFrame(() => openWorkoutLogger(plan));
     });
 
     screen.querySelector("#modify-workout-plan")?.addEventListener("click", () => {
+        if (!allowProgramAction(plan)) return;
         closePlanDetails();
 
         if (type === "custom") {

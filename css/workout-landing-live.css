@@ -157,3 +157,9 @@
 .workout-live-program-copy,.workout-live-program-badge{-webkit-backdrop-filter:none;backdrop-filter:none}
 .workout-live-program-card{box-shadow:none}
 .workout-live-plan-row{box-shadow:none}
+
+/* Small tier labels sit away from the athlete's face; visible only during the simulator. */
+.program-tier-chip{display:inline-flex;align-items:center;justify-content:center;padding:3px 6px;border-radius:5px;font-size:9px;line-height:1.1;font-weight:850;letter-spacing:.045em;white-space:nowrap;vertical-align:middle;flex:none;border:1px solid transparent}
+.program-tier-chip.is-pro{background:#e5c27b;color:#251b0d;border-color:#b38a47}.program-tier-chip.is-free{background:#283a34;color:#e7f8eb;border-color:#5b8068}
+.workout-live-program-card>.program-tier-chip{position:absolute;right:8px;top:8px;z-index:3}.workout-live-row-copy .program-tier-chip{margin-left:4px}
+.signature-program-card .workout-live-program-badge{display:none}

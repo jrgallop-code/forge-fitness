@@ -1,3 +1,4 @@
+import { allowProgramAction, programTier } from "./program-access.js";
 import { initializeRoutineEditor } from './manual-plan-setup.js';
 import { replaceRoutineExercise } from './routine-builder-model.js';
 import { isStaticHold, holdTarget } from "./static-holds.js";
@@ -395,7 +396,7 @@ function loadPreset(planId) {
         );
 
 
-    if (!preset) {
+    if (!preset || !allowProgramAction(preset)) {
         return;
     }
 
@@ -408,6 +409,8 @@ function loadPreset(planId) {
         );
 
 
+    workingPlan.sourceTemplateId = preset.id;
+    workingPlan.accessTier = programTier(preset);
     delete workingPlan.id;
 
     beginSupersetEditing(workingPlan);
@@ -490,7 +493,7 @@ function showBuilder() {
 
 function editSavedPlan(plan) {
 
-    if (!plan || typeof plan !== "object") {
+    if (!plan || typeof plan !== "object" || !allowProgramAction(plan)) {
         return false;
     }
 
