@@ -198,6 +198,14 @@ function inferFamily(plan) {
 }
 
 const ILLUSTRATED_IDS = new Set([
+  "signature-classic-crown",
+  "signature-glute-architecture",
+  "signature-golden-iron",
+  "signature-intensity-forge",
+  "signature-mass-foundry",
+  "signature-precision-hypertrophy",
+  "signature-quad-dynasty",
+  "signature-steel-silhouette",
   "weekend-warrior",
   "iron-anywhere",
   "sleeve-splitter",
