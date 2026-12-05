@@ -27,3 +27,4 @@ Release: replace ten program covers with individually generated high-resolution 
 Release: comprehensive detailed descriptions across all built-in program and circuit collections.
 Release: eliminate repeated workout catalogue exercise lookups, defer legacy artwork and search indexing, display full current program descriptions.
 Release: lazy Explore search indexing and My Videos rendering to reduce first Workout tab latency.
+Release: consistent program description typography across all workout templates.
