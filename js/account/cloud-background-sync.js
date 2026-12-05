@@ -16,6 +16,8 @@ const BACKUP_CHECK_INTERVAL_MS = 2 * 60 * 1000;
 const BACKUP_DEBOUNCE_MS = 3 * 1000;
 const CRITICAL_BACKUP_DELAY_MS = 350;
 
+// Allow the native WebView to settle before serializing the entire local history.
+const nativeStartupNotBefore = Date.now() + (window.Capacitor?.isNativePlatform?.() ? 8000 : 0);
 let lastProgressScrollAt = 0;
 let scrollDeferralStarted = 0;
 let backupTimer = null;
@@ -174,7 +176,7 @@ function bindNativeLifecycleBackup() {
 function scheduleBackup(delay) {
     recoverSessionIfChanged();
     if (authBlocked || isRecoveryLaunch() || isLocalDataSandbox() || !getSession() || !navigator.onLine) return;
-    const dueAt = Date.now() + Math.max(0, Number(delay) || 0);
+    const dueAt = Math.max(Date.now() + Math.max(0, Number(delay) || 0), document.visibilityState === "visible" ? nativeStartupNotBefore : 0);
     if (backupInFlight) {
         backupRequestedWhileInFlight = true;
         return;
