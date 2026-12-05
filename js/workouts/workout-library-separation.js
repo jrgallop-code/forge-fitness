@@ -16,7 +16,7 @@ export function initializeWorkoutLibrarySeparation(landing) {
     const filterStrip = landing.querySelector(".workout-live-filter-strip");
     const catalogueSection = landing.querySelector("[data-workout-live-all-plans]");
     const catalogueList = catalogueSection?.querySelector(".workout-live-plan-list");
-    const recommendedSection = landing.querySelector(".workout-live-recommended")?.closest(".workout-live-section");
+    const recommendedSection = landing.querySelector(".workout-live-recommended:not(.signature-program-list)")?.closest(".workout-live-section");
     if (!hero || !filterStrip || !catalogueSection || !catalogueList || !recommendedSection) return false;
 
     const hasVideos = window.Capacitor?.getPlatform?.() === "ios";
@@ -71,7 +71,11 @@ export function initializeWorkoutLibrarySeparation(landing) {
         if (element.parentElement !== explorePanel) explorePanel.appendChild(element);
     });
 
-    routinesPanel.innerHTML = renderRoutinesHeader(savedPlans.length);
+    const rowKey = savedRows.map(row=>rowPlanId(row)).join("|")+"::"+scheduledPlanId;
+    if (routinesPanel.dataset.rowKey !== rowKey || !routinesPanel.querySelector("[data-workout-live-your-training-list]")) {
+        routinesPanel.innerHTML = renderRoutinesHeader(savedPlans.length);
+        routinesPanel.dataset.rowKey = rowKey;
+    }
     const routinesList = routinesPanel.querySelector("[data-workout-live-your-training-list]");
 
     savedRows
@@ -102,7 +106,7 @@ export function initializeWorkoutLibrarySeparation(landing) {
                         : "Saved to My Routines.";
             }
 
-            routinesList?.appendChild(row);
+            if (row.parentElement !== routinesList) routinesList?.appendChild(row);
         });
 
     if (!savedRows.length && routinesList) {

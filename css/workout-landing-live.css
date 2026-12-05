@@ -149,3 +149,11 @@
     .workout-live-row-copy>em{display:none}
     .workout-live-row-meta b:nth-child(2){display:none}
 }
+
+/* Shared featured-card geometry; retain the complete portrait illustration. */
+.signature-program-card img{object-fit:contain;background:#111;object-position:center top}
+.signature-program-card .workout-live-program-shade{background:linear-gradient(180deg,transparent 50%,rgba(0,0,0,.12) 65%,rgba(0,0,0,.92) 100%)}
+.signature-program-card .workout-live-program-badge,.signature-program-card:first-child .workout-live-program-badge{background:#c4a15a;color:#17120a;text-shadow:none}
+.workout-live-program-copy,.workout-live-program-badge{-webkit-backdrop-filter:none;backdrop-filter:none}
+.workout-live-program-card{box-shadow:none}
+.workout-live-plan-row{box-shadow:none}
