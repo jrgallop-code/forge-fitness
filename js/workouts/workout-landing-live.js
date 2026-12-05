@@ -148,6 +148,13 @@ function renderLanding({ content, page, sourceHome, landing, state }) {
             <button class="workout-live-filter${state.circuitsOnly ? " active" : ""}" type="button" data-workout-live-circuits><span class="workout-live-filter-icon">${circuitIcon()}</span><span><strong>Circuits</strong></span></button>
         </div>
 
+        <section class="workout-live-section signature-series" data-signature-series ${state.circuitsOnly ? "hidden" : ""}>
+            <div class="workout-live-section-heading"><div><span style="font-size:10px;letter-spacing:.12em;color:var(--accent-text,var(--accent));font-weight:800">LEVEL UP EXCLUSIVE · VOL. 01</span><h2>Signature Series</h2><p>Original training programs. Legendary inspiration.</p></div></div>
+            <div class="signature-program-list" style="display:flex;overflow-x:auto;gap:10px;scroll-snap-type:x mandatory;padding:4px 0 10px">
+                ${allCataloguePlans.filter(p=>p.catalogueCategory==="signature").map(p=>`<button type="button" data-workout-live-catalogue-plan="${escapeHtml(p.id)}" style="flex:0 0 154px;scroll-snap-align:start;text-align:left;border:1px solid var(--line);border-radius:14px;padding:10px;background:var(--card,var(--surface));color:var(--text)"><img src="${escapeHtml(getPlanArtwork(p).src)}" alt="" loading="lazy" decoding="async" style="width:100%;height:98px;object-fit:cover;border-radius:8px"><small style="display:block;margin-top:6px;color:var(--accent-text,var(--accent));font-size:10px;font-weight:800">EXCLUSIVE</small><strong style="display:block;font-size:14px;margin:4px 0">${escapeHtml(p.name)}</strong><small style="font-size:11px">${p.durationWeeks} weeks · ${p.daysPerWeek} days/week</small></button>`).join("")}
+            </div>
+        </section>
+
         <section class="workout-live-section" ${state.circuitsOnly ? "hidden" : ""}>
             <div class="workout-live-section-heading">
                 <div><h2>Recommended for You</h2><p>Based on your current plan preferences.</p></div>
@@ -662,7 +669,7 @@ function installLiveDiscovery({landing,state,content}) {
     .discovery-active-chips button{white-space:nowrap;flex:none;background:color-mix(in srgb,var(--accent,var(--red)) 17%,var(--card,var(--surface)))}
     .workout-live-discovery~.workout-live-filter-strip{display:none!important}
     .workout-live-search-results[hidden]{display:none!important}
-    .workout-live-discovery-active .workout-live-recommended,.workout-live-discovery-active [data-workout-live-all-plans]{display:none!important}
+    .workout-live-discovery-active [data-signature-series],.workout-live-discovery-active .workout-live-recommended,.workout-live-discovery-active [data-workout-live-all-plans]{display:none!important}
     .workout-live-search-results .workout-live-row-copy em{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
     .workout-live-search-results .workout-live-row-main img,.circuit-library-row .circuit-program-cover{object-fit:contain;background:var(--card,var(--surface))}
     .workout-live-sheet.discovery-filter-sheet{display:flex;flex-direction:column;max-height:90dvh;height:90dvh;padding-bottom:0;overflow:hidden}

@@ -67,7 +67,7 @@ export function initializeWorkoutLibrarySeparation(landing) {
         panels.appendChild(routinesPanel);
     }
 
-    [landing.querySelector(".workout-live-discovery"), landing.querySelector(".workout-live-search-results"), filterStrip, recommendedSection, catalogueSection].filter(Boolean).forEach(element => {
+    [landing.querySelector(".workout-live-discovery"), landing.querySelector(".workout-live-search-results"), filterStrip, landing.querySelector('[data-signature-series]'), recommendedSection, catalogueSection].filter(Boolean).forEach(element => {
         if (element.parentElement !== explorePanel) explorePanel.appendChild(element);
     });
 
