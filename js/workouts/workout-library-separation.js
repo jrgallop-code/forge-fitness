@@ -122,8 +122,11 @@ export function initializeWorkoutLibrarySeparation(landing) {
             videosPanel.dataset.workoutLibraryPanel = 'videos';
             panels.appendChild(videosPanel);
         }
-        videosPanel.innerHTML = '<div class="workout-live-library-heading"><div><span>MY VIDEOS</span><h2>My Videos</h2><p>Saved workout videos, ready to turn into routines.</p></div></div>';
-        initializeInstagramSavedVideos(videosPanel);
+        if (!videosPanel.querySelector('.workout-live-library-heading')) {
+            videosPanel.innerHTML = '<div class="workout-live-library-heading"><div><span>MY VIDEOS</span><h2>My Videos</h2><p>Saved workout videos, ready to turn into routines.</p></div></div>';
+        }
+        // Keep the hidden video library lightweight until it is actually opened.
+        initializeInstagramSavedVideos(videosPanel, { deferRender: true });
     }
     switcher.classList.toggle('has-videos', hasVideos);
 
@@ -155,7 +158,10 @@ export function initializeWorkoutLibrarySeparation(landing) {
         });
         explorePanel.hidden = next !== "explore";
         routinesPanel.hidden = next !== "routines";
-        if (videosPanel) videosPanel.hidden = next !== "videos";
+        if (videosPanel) {
+            videosPanel.hidden = next !== "videos";
+            if (next === "videos") initializeInstagramSavedVideos(videosPanel);
+        }
     };
 
     switcher.querySelectorAll("[data-workout-library-tab]").forEach(button => {
