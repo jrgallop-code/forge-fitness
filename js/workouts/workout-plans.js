@@ -9,7 +9,7 @@ export const presetPlans = [
         level: "Beginner",
         trainingType: "Hypertrophy",
         description:
-            "Three balanced full-body sessions each week.",
+            "Build your first real foundation of strength, one confident session at a time. Three full-body workouts alternate squats, presses, rows and hip hinges so beginners can practice the major movement patterns without overwhelming their week. Lateral raises and arm work round out the physique. Start with manageable weights, leave a couple of good repetitions in reserve and record your performance. As technique becomes second nature, gradually build repetitions and load.",
 
         days: [
 
@@ -128,7 +128,7 @@ export const presetPlans = [
         level: "Beginner / Intermediate",
         trainingType: "Hypertrophy",
         description:
-            "Two upper-body and two lower-body sessions each week.",
+            "Give every major muscle group its moment to shine. This four-day split alternates two upper-body sessions with two lower-body sessions, pairing bench presses, rows and shoulder work with squats, Romanian deadlifts, leg presses and hip thrusts. Ideal for lifters ready to move beyond full-body training without sacrificing balance. Use the alternating sessions to recover between similar workouts and progress each lift at a pace your technique can support.",
 
         days: [
 
@@ -295,7 +295,7 @@ export const presetPlans = [
         level: "Intermediate",
         trainingType: "Hypertrophy",
         description:
-            "A compact three-day push, pull and legs split.",
+            "Three days, three clear missions. Push day builds the chest, shoulders and triceps; pull day develops the back and biceps through pulldowns, rows and curls; leg day puts squats, hinges and leg presses to work. This intermediate program is ideal if you love the classic bodybuilding split but can only commit to three gym visits. Make your compound lifts count, then finish with deliberate accessory work and repeatable progression.",
 
         days: [
 
@@ -413,7 +413,7 @@ export const presetPlans = [
     "estimatedMinutes": "45-60",
     "level": "Beginner / Intermediate",
     "trainingType": "Hypertrophy",
-    "description": "Two comprehensive gym sessions covering every major muscle group.",
+    "description": "A busy week can still be a productive training week. These two comprehensive gym sessions combine squats or leg presses, chest presses, pulldowns and rows with posterior-chain work and focused arm and shoulder accessories. Designed for beginners and intermediate lifters who want broad muscle-building coverage in just two visits. Space sessions apart when possible and aim to improve a repetition or a small amount of weight rather than cramming in extra sets.",
     "days": [
         {
             "name": "Day 1 - Full Body A",
@@ -495,7 +495,7 @@ export const presetPlans = [
     "estimatedMinutes": "30-45",
     "level": "Beginner",
     "trainingType": "Hypertrophy",
-    "description": "A compact home-friendly plan requiring only dumbbells and a bench.",
+    "description": "Turn a pair of dumbbells and a bench into your own muscle-building studio. Two sessions combine goblet squats, split squats, single-leg hinges, presses and rows with targeted shoulder and arm work. Perfect for beginners who prefer a home-friendly setup and a straightforward schedule. Use a stable bench, move through comfortable ranges and earn heavier weights by mastering the prescribed repetitions first.",
     "days": [
         {
             "name": "Day 1 - Dumbbell Full Body A",
@@ -572,7 +572,7 @@ export const presetPlans = [
     "estimatedMinutes": "30-45",
     "level": "Beginner",
     "trainingType": "Hypertrophy",
-    "description": "A no-gym resistance plan built around controlled bodyweight progressions.",
+    "description": "Learn to make your own bodyweight work for you. One session emphasizes pushing and legs with push-ups, split squats and dips; the other brings pull-ups, chin-ups, lunges and posterior-chain work into the picture. Core exercises reinforce control throughout. Ideal for beginners who prefer training outside a commercial gym, with access to secure pulling and dip supports. Scale demanding movements to your ability and progress only when repetitions stay clean.",
     "days": [
         {
             "name": "Day 1 - Push and Legs",
@@ -649,7 +649,7 @@ export const presetPlans = [
     "estimatedMinutes": "45-60",
     "level": "Beginner",
     "trainingType": "Hybrid",
-    "description": "Two balanced sessions combining full-body resistance work with accessible cardio.",
+    "description": "Take the first step toward being stronger and fitter at the same time. Two approachable gym sessions pair resistance training for the major muscle groups with stationary-bike and rowing work. Leg presses, dumbbell presses, rows and hinges give your muscles a reason to adapt while cardio builds your aerobic foundation. Start at a sustainable effort and gradually improve either resistance performance or cardio duration and pace without exhausting yourself.",
     "days": [
         {
             "name": "Day 1 - Full Body and Bike",
@@ -711,7 +711,7 @@ export const presetPlans = [
     "estimatedMinutes": "30-45",
     "level": "Beginner / Intermediate",
     "trainingType": "Hypertrophy",
-    "description": "Three efficient dumbbell and bodyweight sessions for home training.",
+    "description": "Bring the muscle-building experience home. Three dumbbell and bodyweight sessions rotate goblet squats, presses, rows, split squats and single-leg hinges, with dedicated shoulder and arm work for a well-rounded physique. Built for beginners and intermediate lifters who want to train consistently without commuting to a gym. Keep a stable training surface and use controlled repetitions to make the equipment you have count.",
     "days": [
         {
             "name": "Day 1 - Home Full Body A",
@@ -808,7 +808,7 @@ export const presetPlans = [
     "estimatedMinutes": "30-45",
     "level": "Intermediate",
     "trainingType": "Hypertrophy",
-    "description": "A condensed gym-based push, pull and legs split.",
+    "description": "Get in, train with purpose and get on with your day. This condensed three-day bodybuilding split covers chest, shoulders and triceps on push day, back and biceps on pull day, and squats, hinges and leg accessories on leg day. Designed for intermediate lifters who can spare roughly 30–45 minutes per visit. Prioritize the main lifts, avoid rushing challenging sets and make steady progress through the prescribed rep ranges.",
     "days": [
         {
             "name": "Day 1 - Push",
@@ -910,7 +910,7 @@ export const presetPlans = [
     "estimatedMinutes": "45-60",
     "level": "Beginner / Intermediate",
     "trainingType": "Hypertrophy",
-    "description": "An upper, lower and full-body rotation with balanced weekly coverage.",
+    "description": "Enjoy the focus of a split without losing the reach of full-body training. The first session develops the upper body with presses and rows, the second targets the legs with squats, hinges and accessories, and the third revisits the whole physique. Ideal for beginners and intermediate lifters who want three gym days with distinct purposes. Space workouts for recovery and build performance through small, consistent improvements.",
     "days": [
         {
             "name": "Day 1 - Upper",
@@ -1017,7 +1017,7 @@ export const presetPlans = [
     "estimatedMinutes": "30-45",
     "level": "Beginner / Intermediate",
     "trainingType": "Hypertrophy",
-    "description": "A home plan using bodyweight progressions with minimal equipment.",
+    "description": "Discover how much you can accomplish without a rack of weights. Three sessions separate pushing and core work, leg training, and pulling and posterior-chain movements. Push-ups, squats, lunges, pull-ups and chin-ups form a practical foundation, with core exercises supporting control. Built for home trainees with secure bars and supports where required. Choose manageable variations and progress toward harder repetitions as your strength improves.",
     "days": [
         {
             "name": "Day 1 - Push and Core",
@@ -1119,7 +1119,7 @@ export const presetPlans = [
     "estimatedMinutes": "45-60",
     "level": "Beginner / Intermediate",
     "trainingType": "Hypertrophy",
-    "description": "A complete dumbbell plan organized into upper, lower and full-body days.",
+    "description": "Simple equipment, seriously purposeful training. This three-day rotation gives your upper body a dedicated session of presses, rows and arm work, your lower body a session of squats, split squats and hinges, and your whole physique a final session. Ideal for beginner and intermediate dumbbell lifters who want more structure. Make controlled repetitions your standard and increase resistance as your equipment and ability allow.",
     "days": [
         {
             "name": "Day 1 - Dumbbell Upper",
@@ -1226,7 +1226,7 @@ export const presetPlans = [
     "estimatedMinutes": "45-60",
     "level": "Intermediate",
     "trainingType": "Hybrid",
-    "description": "Three gym sessions blending resistance training with short cardio finishes.",
+    "description": "Build muscle that can do more than look strong. This three-day hybrid program combines upper-body, lower-body and full-body resistance sessions with rowing, cycling and SkiErg finishes. Bench presses, rows, squats and split squats supply the lifting stimulus, while short cardio efforts challenge your fitness. Designed for intermediate trainees who enjoy variety. Keep the conditioning demanding but manageable so it does not undermine your next lifting session.",
     "days": [
         {
             "name": "Day 1 - Upper and Rower",
@@ -1313,7 +1313,7 @@ export const presetPlans = [
     "estimatedMinutes": "30-45",
     "level": "Intermediate",
     "trainingType": "Hypertrophy",
-    "description": "Four concise upper and lower sessions designed for shorter gym visits.",
+    "description": "A focused four-day split for lifters who value their time as much as their gains. Two upper sessions use presses, rows, pulldowns and accessories; two lower sessions target the legs with squats, hinges, leg presses and hip thrusts. The shorter exercise lists keep visits manageable without losing the weekly structure. Use your training log to pursue gradual improvements and take sufficient rest for quality working sets.",
     "days": [
         {
             "name": "Day 1 - Upper A",
@@ -1425,7 +1425,7 @@ export const presetPlans = [
     "estimatedMinutes": "30-45",
     "level": "Beginner / Intermediate",
     "trainingType": "Hypertrophy",
-    "description": "A four-day upper/lower split requiring only dumbbells and a bench.",
+    "description": "Make your dumbbells the centrepiece of a complete training week. Four sessions alternate upper-body presses, rows and shoulder and arm work with goblet squats, lunges, split squats and single-leg hinges. Ideal for beginners and intermediate lifters with a bench and dumbbells. Concentrate on stable positions and consistent rep quality, particularly on unilateral movements, and increase difficulty when you can control the current workload.",
     "days": [
         {
             "name": "Day 1 - Upper A",
@@ -1537,7 +1537,7 @@ export const presetPlans = [
     "estimatedMinutes": "30-45",
     "level": "Beginner / Intermediate",
     "trainingType": "Hypertrophy",
-    "description": "A no-gym upper/lower split using scalable bodyweight movements.",
+    "description": "Build a capable physique using bodyweight as your resistance. Two upper days combine push-ups, pull-ups, dips and core work, while two lower days feature squats, lunges, glute bridges and single-leg movements. This four-day home split suits lifters who want a more structured calisthenics routine and have secure bars and supports. Scale each movement to your current strength and use controlled progression rather than chasing repetitions at any cost.",
     "days": [
         {
             "name": "Day 1 - Upper A",
@@ -1649,7 +1649,7 @@ export const presetPlans = [
     "estimatedMinutes": "45-60",
     "level": "Intermediate",
     "trainingType": "Hybrid",
-    "description": "Two focused lifting days, one cardio day and one combined session.",
+    "description": "Train for the best of both worlds. A dedicated upper session and lower session anchor the week, a cardio day builds aerobic capacity, and a combined full-body and rowing session ties everything together. Presses, rows, squats and hinges keep muscle development in focus. Built for intermediate gym users who want strength and fitness without choosing one over the other. Adjust cardio effort to preserve quality in your lifting sessions.",
     "days": [
         {
             "name": "Day 1 - Upper",
@@ -1746,7 +1746,7 @@ export const presetPlans = [
     "estimatedMinutes": "45-60",
     "level": "Intermediate",
     "trainingType": "Hybrid",
-    "description": "Alternating full-body lifting and cardio sessions across four days.",
+    "description": "Become stronger without leaving your endurance behind. Two full-body lifting sessions alternate with bike intervals and steady cardio, creating a clear rhythm between resistance and aerobic work. Squats, bench presses, rows and hinges provide the strength foundation. Ideal for intermediate hybrid trainees who want distinct training priorities on different days. Progress the lifting and cardio workloads gradually rather than pushing both to the limit at once.",
     "days": [
         {
             "name": "Day 1 - Full Body Strength A",
@@ -1828,7 +1828,7 @@ export const presetPlans = [
     "estimatedMinutes": "30-45",
     "level": "Beginner / Intermediate",
     "trainingType": "Cardio",
-    "description": "A varied four-day cardio plan with easy, interval and longer sessions.",
+    "description": "Give your cardiovascular training a roadmap. Four sessions rotate easy cycling, rowing intervals, recovery cardio and a longer steady effort. This mix helps beginners and intermediate trainees practice different intensities instead of turning every workout into a race. Keep easy days genuinely easy, use controlled intervals and increase duration or pace gradually. A rewarding choice for building a more consistent aerobic routine.",
     "days": [
         {
             "name": "Day 1 - Easy Bike",
@@ -1880,7 +1880,7 @@ export const presetPlans = [
     "estimatedMinutes": "45-60",
     "level": "Intermediate",
     "trainingType": "Hypertrophy",
-    "description": "A five-day gym split combining PPL with an additional upper/lower rotation.",
+    "description": "Take your bodybuilding week to the next level. Three dedicated push, pull and leg sessions establish the foundation, then an upper and lower session revisit the major muscle groups with complementary movements. Free-weight compounds and machine accessories give intermediate lifters a broad range of muscle-building work. Make recovery part of the plan, use consistent technique and progress across the week rather than trying to set records every day.",
     "days": [
         {
             "name": "Day 1 - Push",
@@ -2047,7 +2047,7 @@ export const presetPlans = [
     "estimatedMinutes": "30-45",
     "level": "Beginner / Intermediate",
     "trainingType": "Hybrid",
-    "description": "Home-friendly dumbbell training alternated with simple cardio sessions.",
+    "description": "Create a complete fitness week without a commercial gym. Three dumbbell sessions cover upper body, lower body and full body, separated by easy cardio and interval days. Presses, rows, goblet squats and split squats provide resistance work while running-based sessions develop fitness. Ideal for beginners and intermediate trainees with limited equipment. Scale the cardio to your ability and build repetitions or load as your strength develops.",
     "days": [
         {
             "name": "Day 1 - Dumbbell Upper",
@@ -2154,7 +2154,7 @@ export const presetPlans = [
     "estimatedMinutes": "45-60",
     "level": "Intermediate",
     "trainingType": "Hybrid",
-    "description": "Three lifting sessions and two cardio days for a balanced weekly schedule.",
+    "description": "Build a physique that feels as capable as it looks. Upper, lower and full-body lifting sessions share the week with cardio intervals and steady aerobic work. Squats, presses, rows and hip thrusts anchor the resistance side while cycling and rowing add variety to conditioning. Designed for intermediate trainees who can commit five days and want both muscle and fitness. Manage effort across the week so each discipline supports rather than crowds out the other.",
     "days": [
         {
             "name": "Day 1 - Upper",
@@ -2261,7 +2261,7 @@ export const presetPlans = [
     "estimatedMinutes": "30-60",
     "level": "Intermediate",
     "trainingType": "Cardio",
-    "description": "A five-day rotation using varied cardio modes and session styles.",
+    "description": "Break free from the same cardio session on repeat. This five-day plan rotates an easy run, bike intervals, recovery rowing, SkiErg tempo work and a longer steady session. Each day brings a different challenge, helping intermediate trainees build a varied aerobic routine while managing intensity. Keep recovery sessions comfortable and progress harder efforts gradually. The aim is sustainable cardiovascular performance, not five consecutive all-out workouts.",
     "days": [
         {
             "name": "Day 1 - Easy Run",
@@ -2323,7 +2323,7 @@ export const presetPlans = [
   estimatedMinutes: "45-75",
   level: "Beginner",
   trainingType: "Strength",
-  description: "A Level Up adaptation of the alternating three-day full-body strength structure.",
+  description: "Master the barbell basics and build a foundation you can carry into years of training. This three-day Level Up adaptation alternates full-body sessions built around squats, bench presses, rows, overhead presses and deadlifts. Ideal for beginners who want a clear strength-oriented routine rather than a long list of accessories. Start conservatively, practice consistent technique and earn load increases through successful repetitions. This is a Level Up adaptation, not the official StrongLifts program.",
   templateFamily: "Full Body A/B",
   sourceName: "StrongLifts 5×5",
   sourceUrl: "https://stronglifts.com/stronglifts-5x5/",
@@ -2353,7 +2353,7 @@ export const presetPlans = [
   estimatedMinutes: "60-75",
   level: "Intermediate",
   trainingType: "Hybrid",
-  description: "A four-day upper/lower backbone pairing power-focused and hypertrophy-focused sessions.",
+  description: "Combine the satisfaction of heavier lifting with the detail of bodybuilding. This four-day Level Up adaptation of the PHUL structure separates upper and lower power sessions from upper and lower hypertrophy sessions. Bench presses, rows and squats anchor strength work, while additional presses, pulls, leg work and isolation exercises support muscle development. Designed for intermediate lifters who enjoy both styles. Match effort to the purpose of each session and recover between demanding workouts.",
   templateFamily: "Power Hypertrophy Upper Lower",
   sourceName: "PHUL",
   sourceUrl: "https://www.muscleandstrength.com/workouts/phul-workout",
@@ -2400,7 +2400,7 @@ export const presetPlans = [
   estimatedMinutes: "60-75",
   level: "Beginner / Intermediate",
   trainingType: "Hypertrophy",
-  description: "A six-day push/pull/legs rotation with compound anchors and accessory volume.",
+  description: "Immerse yourself in the rhythm of a classic six-day bodybuilding week. This Level Up adaptation repeats pull, push and legs with complementary exercises across the A and B sessions, combining deadlifts, rows, presses and squats with targeted accessories. Suited to beginner and intermediate lifters who can sustain frequent training and adequate recovery. Progress the compound anchors deliberately and resist the temptation to add volume simply because you train often. Not the original unmodified routine.",
   templateFamily: "Push Pull Legs ×2",
   sourceName: "Metallicadpa Linear PPL",
   sourceUrl: "https://www.reddit.com/r/Fitness/comments/37ylk5/a_linear_progression_based_ppl_program_for/",
@@ -2590,7 +2590,7 @@ presetPlans.push(...[
     "estimatedMinutes": "35-50",
     "level": "Beginner",
     "trainingType": "Hypertrophy",
-    "description": "An approachable three-day gym program for women learning to train their glutes effectively. Two lower-body workouts introduce hip thrusts, squats, hinges and unilateral work, with a separate upper-body day for balance. Keep at least two days between lower sessions where possible, prioritize repeatable technique, and build confidence before adding volume.",
+    "description": "Start building your glutes with confidence, not guesswork. This approachable three-day gym routine introduces hip thrusts, goblet squats, Romanian deadlifts, leg presses and step-ups across two dedicated lower-body sessions, with a separate upper-body day for balance. Created for women new to glute-focused lifting who want to feel comfortable with the essentials before tackling more demanding specialization. Leave recovery time between lower sessions, master your technique and build strength one repetition at a time.",
     "days": [
       {
         "name": "Day 1 - Glute Foundation A",
@@ -2671,7 +2671,7 @@ presetPlans.push(...[
     "estimatedMinutes": "30-45",
     "level": "Beginner / Intermediate",
     "trainingType": "Hypertrophy",
-    "description": "A dumbbell-and-bodyweight routine for building glutes at home without relying on gym machines. Two lower-body sessions alternate hip extension, single-leg work and hinges, while the middle session trains the upper body. Use a stable bench or surface where needed, and increase dumbbell load or reps as technique allows.",
+    "description": "Build stronger glutes from the comfort of home. Two lower-body sessions combine glute bridges, goblet squats, Romanian deadlifts and split squats, while a dedicated upper session keeps the rest of your physique developing. Designed for beginner and intermediate lifters with dumbbells and bodyweight rather than gym machines. Use stable supports, control the stretch and contraction, and increase reps or resistance when your current sets feel repeatable.",
     "equipmentNotes": "Dumbbells and a stable bench or step; no gym machines required.",
     "days": [
       {
@@ -2748,7 +2748,7 @@ presetPlans.push(...[
     "estimatedMinutes": "45-65",
     "level": "Advanced",
     "trainingType": "Hypertrophy",
-    "description": "A five-day glute specialization split for experienced women who recover well from frequent lower-body training. Three lower sessions distribute heavy hip thrusts, squat and hinge work, and a shorter unilateral session across the week. Two upper sessions maintain balanced development. Avoid taking every set to failure; reduce lower-body volume if performance or recovery declines.",
+    "description": "Make glute development the headline of your training week. This advanced five-day split distributes heavy hip thrusts, squat and hinge work, and unilateral accessories across three lower sessions, with two upper-body days to preserve balanced development. Built for experienced women who already train consistently and recover well from frequent lower-body work. Treat recovery as seriously as the lifting: avoid failure on every set and reduce volume when performance declines.",
     "days": [
       {
         "name": "Day 1 - Heavy Glutes",
