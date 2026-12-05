@@ -23,8 +23,7 @@ const cataloguePlans = [
 
 
 export function renderWorkoutBuilder() {
-    // One exercise lookup per route, not once for every hidden catalogue card.
-    const exerciseMap = new Map(getAllExercises().map(exercise => [exercise.id, exercise]));
+
 
     return `
 
@@ -193,51 +192,7 @@ export function renderWorkoutBuilder() {
 
                 <div class="preset-grid catalogue-grid">
 
-                    ${cataloguePlans.map(plan => {
-                        const equipment = getPlanEquipment(plan, exerciseMap);
-                        const art = getPlanArtwork(plan);
-                        return `
-                            <button
-                                class="preset-plan-card catalogue-plan-card"
-                                data-plan-id="${plan.id}"
-                                data-name="${escapeHtml(plan.name.toLowerCase())}"
-                                data-days="${plan.daysPerWeek}"
-                                data-duration="${escapeHtml(plan.estimatedMinutes)}"
-                                data-level="${escapeHtml(plan.level.toLowerCase())}"
-                                data-type="${escapeHtml((plan.trainingType || "Hypertrophy").toLowerCase())}"
-                                data-equipment="${escapeHtml(equipment.toLowerCase())}"
-                                type="button"
-                            >
-
-                                <img class="discovery-cover" data-src="${escapeHtml(art.src)}" alt="" loading="lazy" decoding="async"><div class="template-card-top">
-
-                                    <span class="plan-type-label">LEVEL UP TEMPLATE</span>
-
-                                    <span class="template-frequency">${plan.daysPerWeek} days/week</span>
-
-                                </div>
-
-                                <h4>${plan.name}</h4>
-
-                                <p>${escapeHtml(plan.description)}</p>
-
-                                <div class="template-details">
-
-                                    <span>⏱ ${plan.estimatedMinutes} min</span>
-
-                                    <span>${plan.trainingType || "Hypertrophy"}</span>
-
-                                    <span>${plan.level}</span>
-
-                                </div>
-
-                                <div class="catalogue-equipment">${escapeHtml(equipment)}</div>
-
-                                <div class="template-action">View & Customize →</div>
-
-                            </button>
-                        `;
-                    }).join("")}
+                    ${cataloguePlans.map(plan => `<button type="button" class="preset-plan-card catalogue-plan-card" data-plan-id="${escapeHtml(plan.id)}" hidden></button>`).join("")}
 
                 </div>
 
@@ -569,4 +524,23 @@ function escapeHtml(value) {
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#039;");
 
+}
+
+
+// The live library uses lightweight template targets; build the legacy cards only on explicit access.
+export function hydrateLegacyCatalogue(root) {
+    const grid = root?.querySelector(".catalogue-grid");
+    if (!grid || grid.dataset.hydrated === "true") return;
+    const exerciseMap = new Map(getAllExercises().map(exercise => [exercise.id, exercise]));
+    const plans = new Map(cataloguePlans.map(plan => [String(plan.id), plan]));
+    for (const button of grid.querySelectorAll(".catalogue-plan-card")) {
+        const plan = plans.get(button.dataset.planId);
+        if (!plan) continue;
+        const equipment = getPlanEquipment(plan, exerciseMap);
+        const art = getPlanArtwork(plan);
+        Object.assign(button.dataset, {name:plan.name.toLowerCase(),days:String(plan.daysPerWeek),duration:String(plan.estimatedMinutes),level:String(plan.level).toLowerCase(),type:String(plan.trainingType||"Hypertrophy").toLowerCase()+" "+String(plan.catalogueCategory||""),equipment:equipment.toLowerCase()});
+        button.innerHTML = `<img class="discovery-cover" src="${escapeHtml(art.src)}" alt="" loading="lazy" decoding="async"><div class="template-card-top"><span class="plan-type-label">${escapeHtml(plan.sourceLabel||"LEVEL UP TEMPLATE")}</span><span class="template-frequency">${plan.daysPerWeek} days/week</span></div><h4>${escapeHtml(plan.name)}</h4><p>${escapeHtml(plan.description)}</p><div class="template-details"><span>${escapeHtml(plan.estimatedMinutes)} min</span><span>${escapeHtml(plan.trainingType||"Hypertrophy")}</span><span>${escapeHtml(plan.level)}</span></div><div class="catalogue-equipment">${escapeHtml(equipment)}</div><div class="template-action">View &amp; Customize →</div>`;
+        button.hidden = false;
+    }
+    grid.dataset.hydrated = "true";
 }
