@@ -1857,8 +1857,7 @@ async function notifyRestComplete() {
 
 
 function previousPerformanceHistory(planId, dayIndex, excludedSessionId) {
-    return
-        resumeProgressionHistory(getSavedSessions(), getActiveWorkout())
+    return resumeProgressionHistory(getSavedSessions(), getActiveWorkout())
             .filter(session =>
                 session.id !== excludedSessionId &&
                 session.planId === planId &&
