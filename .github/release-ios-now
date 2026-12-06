@@ -49,3 +49,5 @@ Emergency logger typing priority: defer full cloud snapshots while workout is vi
 Emergency iOS release: indexed exercise lookup and single-pass logger history processing, December 6.
 
 Emergency hotfix: restore workout exercise rendering after history return statement regression.
+
+Release iOS: isolate catalogue template observer from active workout input and timer updates (6d1f3d06).
