@@ -198,6 +198,16 @@ function inferFamily(plan) {
 }
 
 const ILLUSTRATED_IDS = new Set([
+  "pro-engine-iron",
+  "pro-glute-goddess",
+  "pro-v-taper-project",
+  "pro-titan-protocol",
+  "pro-maximum-minimum",
+  "pro-femme-fortis",
+  "pro-chest-armour",
+  "pro-back-dominion",
+  "pro-built-to-last",
+  "pro-gravity-defied",
   "signature-classic-crown",
   "signature-glute-architecture",
   "signature-golden-iron",
