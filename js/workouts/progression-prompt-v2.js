@@ -13,9 +13,10 @@ import {
 const ACTIVE_WORKOUT_STORAGE_KEY = 'level_up_active_workout';
 const SESSION_STORAGE_KEY = 'forge_workout_sessions';
 
+const jsonCache = new Map();
 function readJson(key, fallback) {
   try {
-    const value = JSON.parse(localStorage.getItem(key) || 'null');
+    const raw=localStorage.getItem(key)||'null';const cached=jsonCache.get(key);if(cached?.raw===raw)return cached.value??fallback;const value=JSON.parse(raw);jsonCache.set(key,{raw,value});
     return value ?? fallback;
   } catch {
     return fallback;
@@ -576,28 +577,25 @@ function renderCard(card) {
 }
 
 function refreshLogger(logger) {
-  logger.querySelectorAll('.session-exercise-card').forEach(renderCard);
+ if(!logger?.isConnected)return;
+ const cards=[...logger.querySelectorAll('.session-exercise-card')];
+ const visible=cards.find(c=>!c.hidden&&c.classList.contains('active-exercise-card'))||cards.find(c=>!c.hidden);
+ if(visible)renderCard(visible);
 }
-
-function bindLogger(logger) {
-  if (!logger || logger.dataset.progressionV2Bound === 'true') return;
-  logger.dataset.progressionV2Bound = 'true';
-  const refresh = () => refreshLogger(logger);
-  refresh();
-  logger.addEventListener('input', event => {
-    if (event.target.matches('.session-weight, .session-reps')) setTimeout(refresh, 20);
-  });
-  logger.addEventListener('click', event => {
-    if (event.target.closest('.complete-set-btn')) setTimeout(refresh, 80);
-  });
+const pending=new WeakMap();
+function queueRefresh(logger,delay=100){if(!logger)return;clearTimeout(pending.get(logger));pending.set(logger,setTimeout(()=>{pending.delete(logger);refreshLogger(logger)},delay));}
+function bindLogger(logger){
+ if(!logger||logger.dataset.progressionV2Bound==='true')return;
+ logger.dataset.progressionV2Bound='true';
+ logger.addEventListener('input',e=>{if(e.target.matches('.session-weight,.session-reps')&&e.target.closest('.session-set-row.completed'))queueRefresh(logger,250)});
+ logger.addEventListener('focusout',e=>{if(e.target.matches('.session-weight,.session-reps'))queueRefresh(logger)});
+ logger.addEventListener('click',e=>{if(e.target.closest('.complete-set-btn,.exercise-carousel-next,.exercise-carousel-prev,[data-exercise-tab-index]'))queueRefresh(logger,80)});
+ logger.addEventListener('levelup:exercise-changed',()=>queueRefresh(logger,0));
+ logger.addEventListener('levelup:equipment-profile-selected',()=>queueRefresh(logger));
+ logger.addEventListener('levelup:set-rir-changed',()=>queueRefresh(logger));
+ new MutationObserver(()=>queueRefresh(logger,0)).observe(logger,{attributes:true,attributeFilter:['data-carousel-exercise-index']});
 }
-
-function scan() {
-  const logger = document.getElementById('workout-session-logger');
-  if (!logger) return;
-  bindLogger(logger);
-  refreshLogger(logger);
-}
+function scan(){const logger=document.getElementById('workout-session-logger');if(!logger)return;bindLogger(logger);queueRefresh(logger,0);}
 
 const observer = new MutationObserver(mutations => {
   const needsRefresh = mutations.some(mutation =>
