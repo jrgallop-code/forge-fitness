@@ -109,7 +109,7 @@ function rememberPlanFromKeyboard(event) {
     rememberPlanFromPointer(event);
 }
 
-function anatomyMarkup(side, volume) {
+function anatomyMarkup(side, volume = new Map()) {
     const front = side === "front";
     const { asset, regions, viewBox, imageX } = getAnatomyConfig(side);
     const svgClass = front ? "recovery-user-front-svg" : "recovery-user-back-svg";
