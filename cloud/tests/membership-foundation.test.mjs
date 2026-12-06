@@ -13,8 +13,8 @@ test('permanent grant remains active even with no cutoff',async()=>{
  const e=env(null,{tier:'founder',granted_at:'2026-12-03T00:00:00Z'});
  assert.equal((await readMembership({id:'a'},e)).permanentPro,true);
 });
-test('configured past cutoff binds authenticated account and uses strict earlier date',async()=>{
+test('configured past cutoff binds authenticated account and uses inclusive cutoff date',async()=>{
  const cutoff='2026-01-01T00:00:00Z';const e=env(cutoff);
  await readMembership({id:'a'},e);assert.equal(e.writes.length,1);
- assert.deepEqual(e.writes[0].args,[cutoff,'a',cutoff]);assert.ok(e.writes[0].sql.includes('julianday(created_at) < julianday(?)'));
+ assert.deepEqual(e.writes[0].args,[cutoff,'a',cutoff]);assert.ok(e.writes[0].sql.includes('julianday(created_at) <= julianday(?)'));
 });
