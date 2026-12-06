@@ -1,4 +1,4 @@
-const CACHE_VERSION = "logger-emergency-20261206-2";
+const CACHE_VERSION = "logger-input-priority-20261206-3";
 const CACHE_PREFIX = "level-up-";
 const SHELL_CACHE = `${CACHE_PREFIX}shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `${CACHE_PREFIX}runtime-${CACHE_VERSION}`;

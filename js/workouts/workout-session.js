@@ -991,7 +991,9 @@ function bindSessionInputs({
     editingSessionId
 }) {
 
+    let draftTimer = null;
     const persist = () => {
+        if(draftTimer !== null){clearTimeout(draftTimer);draftTimer=null;}
         if (!editingSessionId && isCircuit(session)) {
             const latest = getActiveWorkout();
             if (latest?.id === session.id) {
@@ -1005,6 +1007,18 @@ function bindSessionInputs({
         }
     };
 
+    // Keep keystrokes on the in-memory session; commit once after a short typing pause.
+    const queueDraft = () => {
+        if(editingSessionId)return;
+        clearTimeout(draftTimer);
+        draftTimer=setTimeout(()=>{draftTimer=null;if(logger.isConnected && getActiveWorkout()?.id===session.id)persist();},180);
+    };
+    const flushDraft=()=>{if(draftTimer!==null)persist();};
+    logger.addEventListener('focusout',flushDraft);
+    logger.addEventListener('pointerdown',event=>{if(!event.target.closest('input,textarea'))flushDraft();},true);
+    const flushOnHide=()=>{if(document.hidden&&logger.isConnected)flushDraft();};
+    document.addEventListener('visibilitychange',flushOnHide);
+    window.addEventListener('pagehide',()=>{if(logger.isConnected)flushDraft();},{once:true});
     logger.addEventListener("levelup:drop-sets-changed", event => {
         const exerciseIndex = Number(event.detail?.exerciseIndex);
         const setIndex = Number(event.detail?.setIndex);
@@ -1160,7 +1174,7 @@ function bindSessionInputs({
                                 set.weight = canonicalInputValue(event.target);
                                 session.currentExerciseIndex = exerciseIndex;
                                 session.currentSetIndex = setIndex;
-                                persist();
+                                queueDraft();
                             }
                         );
 
@@ -1175,7 +1189,7 @@ function bindSessionInputs({
                                         : Number(event.target.value);
                                 session.currentExerciseIndex = exerciseIndex;
                                 session.currentSetIndex = setIndex;
-                                persist();
+                                queueDraft();
                             }
                         );
 
