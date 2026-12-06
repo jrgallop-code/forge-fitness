@@ -57,7 +57,7 @@ function tidyCompleteButtons(logger) {
 
         row.dataset.setType = "working";
         const completed = row.classList.contains("completed");
-        button.textContent = completed ? "✓" : "";
+        const text=completed?"✓":""; if(button.textContent!==text)button.textContent=text;
         button.setAttribute("aria-label", completed ? "Working set completed" : "Complete working set");
     });
 }
@@ -79,7 +79,7 @@ function polishExerciseHeader(card, index, total) {
     }
 
     const position = title.querySelector(".logger-exercise-position");
-    if (position) position.textContent = `Exercise ${index + 1} of ${total}`;
+    const text=`Exercise ${index + 1} of ${total}`;if(position&&position.textContent!==text)position.textContent=text;
 
     const target = card.querySelector(".session-target");
     const note = card.querySelector(".session-lifting-note");
@@ -128,6 +128,7 @@ function setupExerciseStrip(logger) {
             const next = controls.querySelector(".exercise-carousel-next");
             const previous = controls.querySelector(".exercise-carousel-prev");
 
+            if(typeof logger.__levelUpShowExercise==='function'){logger.__levelUpShowExercise(target);updateExerciseStrip(logger,true);return;}
             while (current < target && next && !next.disabled) {
                 next.click();
                 current += 1;
@@ -139,9 +140,7 @@ function setupExerciseStrip(logger) {
             requestAnimationFrame(() => updateExerciseStrip(logger, true));
         });
 
-        container.addEventListener("pointerup", () => {
-            setTimeout(() => updateExerciseStrip(logger, true), 0);
-        });
+        logger.addEventListener('levelup:exercise-changed',()=>updateExerciseStrip(logger,true));
     }
 
     const signature = cards.map(card => card.querySelector("h4")?.textContent?.trim() || "Exercise").join("|");
@@ -170,7 +169,8 @@ function updateExerciseStrip(logger, centerActive = false) {
         const active = Number(button.dataset.exerciseTabIndex) === current;
         button.classList.toggle("active", active);
         button.setAttribute("aria-selected", String(active));
-        if (active && centerActive) {
+        if (active && centerActive && strip.dataset.centeredIndex !== String(current)) {
+            strip.dataset.centeredIndex=String(current);
             button.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
         }
     });
@@ -257,8 +257,8 @@ function renderWarmupRows(card) {
         row.innerHTML = `
             <strong aria-label="Warm-up set">W</strong>
             <span class="previous-set-value warmup-set-context">${escapeHtml(context)}</span>
-            <input class="session-warmup-weight" type="number" inputmode="decimal" min="0" step="0.5" value="${set.weight ?? ""}" placeholder="Weight" aria-label="Warm-up set ${warmupIndex + 1} weight">
-            <input class="session-warmup-reps" type="number" inputmode="numeric" min="0" step="1" value="${set.reps ?? ""}" placeholder="Reps" aria-label="Warm-up set ${warmupIndex + 1} reps">
+            <input class="session-warmup-weight" type="number" inputmode="decimal" min="0" step="0.5" value="${set.weight ?? ""}" placeholder="${set.targetWeight ?? "Weight"}" aria-label="Warm-up set ${warmupIndex + 1} weight">
+            <input class="session-warmup-reps" type="number" inputmode="numeric" min="0" step="1" value="${set.reps ?? ""}" placeholder="${set.targetReps ?? "Reps"}" aria-label="Warm-up set ${warmupIndex + 1} reps">
             <button class="complete-warmup-btn secondary-btn" type="button" aria-label="${set.completed ? "Warm-up set completed" : "Complete warm-up set"}"></button>
             <button class="logger-remove-set-btn logger-remove-warmup-btn" type="button" aria-label="Remove warm-up set ${warmupIndex + 1}">−</button>
         `;
@@ -415,7 +415,7 @@ const observer = new MutationObserver(mutations => {
         [...mutation.addedNodes].some(node =>
             node.nodeType === 1 && (
                 node.id === "workout-session-logger" ||
-                node.closest?.("#workout-session-logger") ||
+                node.matches?.(".session-exercise-card,.session-set-row,.exercise-warmup-panel,.session-warmup-row,.compact-exercise-header,.logger-form-guide-btn,.exercise-carousel-controls") ||
                 node.querySelector?.("#workout-session-logger")
             )
         )
