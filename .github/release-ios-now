@@ -35,3 +35,4 @@ Release: shared Signature Series card sizing and scoped, frame-coalesced Workout
 Release: Free/Pro workout catalogue simulation, premium detail overlay, compact membership labels.
 Release: consistent top-right program access labels, Signature Series integrated into regular Explore library.
 Release: automatically open membership comparison after onboarding, allow repeat preview, and add direct preview under More.
+Release: revised CAD simulation pricing and read-only native StoreKit 2 subscription foundation; purchases remain disabled.

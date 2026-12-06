@@ -2,6 +2,8 @@ import Foundation
 import SQLite3
 import Capacitor
 import HealthKit
+import StoreKit
+import UIKit
 
 final class LevelUpBridgeViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
@@ -18,6 +20,7 @@ final class LevelUpBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(LevelUpSpotifyPlugin())
         bridge?.registerPluginInstance(LevelUpFoodSpeechPlugin())
         bridge?.registerPluginInstance(LevelUpHealthKitPlugin())
+        bridge?.registerPluginInstance(LevelUpStoreKitPlugin())
     }
 }
 
@@ -495,6 +498,92 @@ final class LevelUpHealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
                 }
             }
             call.resolve(["steps": stepRows, "sleep": sleepRows, "readAt": self.iso.string(from: Date())])
+        }
+    }
+}
+
+
+// StoreKit discovery and recovery foundation. No purchase method is exposed
+// until authenticated server verification and transaction delivery are ready.
+@objc(LevelUpStoreKitPlugin)
+final class LevelUpStoreKitPlugin: CAPPlugin, CAPBridgedPlugin {
+    let identifier = "LevelUpStoreKitPlugin"
+    let jsName = "LevelUpStoreKit"
+    let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "products", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "entitlements", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "restore", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "manage", returnType: CAPPluginReturnPromise)
+    ]
+    private let ids: Set<String> = ["levelup.pro.monthly", "levelup.pro.annual"]
+
+    @objc func products(_ call: CAPPluginCall) {
+        Task {
+            do {
+                let products = try await Product.products(for: ids)
+                var rows: [[String: Any]] = []
+                for product in products {
+                    guard let subscription = product.subscription else { continue }
+                    let eligible = await subscription.isEligibleForIntroOffer
+                    let offer = subscription.introductoryOffer
+                    let twoWeekFreeTrial = offer?.paymentMode == .freeTrial &&
+                        offer?.period.unit == .week && offer?.period.value == 2 &&
+                        offer?.periodCount == 1
+                    rows.append([
+                        "id": product.id,
+                        "displayName": product.displayName,
+                        "description": product.description,
+                        "displayPrice": product.displayPrice,
+                        "periodValue": subscription.subscriptionPeriod.value,
+                        "periodUnit": String(describing: subscription.subscriptionPeriod.unit),
+                        "introTrialEligible": eligible && twoWeekFreeTrial,
+                        "purchaseEnabled": false
+                    ])
+                }
+                call.resolve(["products": rows, "purchaseEnabled": false])
+            } catch { call.reject("Could not load App Store subscriptions.", nil, error) }
+        }
+    }
+
+    private func verifiedEntitlements() async -> [[String: Any]] {
+        var rows: [[String: Any]] = []
+        for await result in StoreKit.Transaction.currentEntitlements {
+            guard case .verified(let transaction) = result,
+                  ids.contains(transaction.productID),
+                  transaction.revocationDate == nil, !transaction.isUpgraded else { continue }
+            rows.append([
+                "productId": transaction.productID,
+                "transactionId": String(transaction.id),
+                "originalTransactionId": String(transaction.originalID),
+                "signedTransaction": result.jwsRepresentation
+            ])
+        }
+        return rows
+    }
+
+    @objc func entitlements(_ call: CAPPluginCall) {
+        Task { call.resolve(["transactions": await verifiedEntitlements()]) }
+    }
+
+    // Only call from an explicit Restore Purchases action.
+    @objc func restore(_ call: CAPPluginCall) {
+        Task {
+            do {
+                try await AppStore.sync()
+                call.resolve(["transactions": await verifiedEntitlements(), "serverVerificationRequired": true])
+            } catch { call.reject("Unable to restore App Store purchases.", nil, error) }
+        }
+    }
+
+    @objc func manage(_ call: CAPPluginCall) {
+        Task { @MainActor in
+            guard let scene = self.bridge?.viewController?.view.window?.windowScene else {
+                call.reject("Subscription management is unavailable."); return
+            }
+            do {
+                try await AppStore.showManageSubscriptions(in: scene)
+                call.resolve(["opened": true])
+            } catch { call.reject("Unable to open subscription management.", nil, error) }
         }
     }
 }
