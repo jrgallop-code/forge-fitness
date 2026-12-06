@@ -1116,7 +1116,7 @@ function bindSessionInputs({
                         session.exercises[exerciseIndex].notes = event.target.value;
                         session.currentExerciseIndex = exerciseIndex;
                         syncNotePreview();
-                        persist();
+                        queueDraft();
                     }
                 );
 
@@ -1131,7 +1131,7 @@ function bindSessionInputs({
                                 : Number(event.target.value);
                         session.currentExerciseIndex =
                             exerciseIndex;
-                        persist();
+                        queueDraft();
                     }
                 );
 
@@ -1144,7 +1144,7 @@ function bindSessionInputs({
                             event.target.value;
                         session.currentExerciseIndex =
                             exerciseIndex;
-                        persist();
+                        queueDraft();
                     }
                 );
 
@@ -1157,7 +1157,7 @@ function bindSessionInputs({
                             event.target.value;
                         session.currentExerciseIndex =
                             exerciseIndex;
-                        persist();
+                        queueDraft();
                     }
                 );
 
@@ -1172,7 +1172,7 @@ function bindSessionInputs({
                                 ? null
                                 : value;
                         session.currentExerciseIndex = exerciseIndex;
-                        persist();
+                        queueDraft();
                     }
                 );
 
@@ -1219,18 +1219,22 @@ function bindSessionInputs({
                             () => {
                                 if (!set.completed && !isStaticHold(session.exercises[exerciseIndex])) {
                                     const exercise = session.exercises[exerciseIndex];
-                                    const history = resumeProgressionHistory(getSavedSessions(), session)
-                                        .filter(saved => saved.id !== editingSessionId && saved.id !== session.id &&
-                                            saved.adaptiveGuidance?.isDeload !== true)
-                                        .sort(compareSessionsNewest)
-                                        .map(saved => saved.exercises?.find(item =>
-                                            item.exerciseId === exercise.exerciseId &&
-                                            (item.equipmentProfileId || "default") === (exercise.equipmentProfileId || "default")))
-                                        .find(item => item?.sets?.some(s => s.completed !== false &&
-                                            Number.isFinite(s.weight) && s.weight >= 0 && Number.isFinite(s.reps) && s.reps > 0));
-                                    const defaults = recordedSetDefaults(exercise.sets, setIndex, history?.sets);
                                     const weightInput = row.querySelector(".session-weight");
                                     const repsInput = row.querySelector(".session-reps");
+                                    // Only consult history when a field actually needs a default.
+                                    let defaults = null;
+                                    if (weightInput?.value === "" || repsInput?.value === "") {
+                                        const history = resumeProgressionHistory(getSavedSessions(), session)
+                                            .filter(saved => saved.id !== editingSessionId && saved.id !== session.id &&
+                                                saved.adaptiveGuidance?.isDeload !== true)
+                                            .sort(compareSessionsNewest)
+                                            .map(saved => saved.exercises?.find(item =>
+                                                item.exerciseId === exercise.exerciseId &&
+                                                (item.equipmentProfileId || "default") === (exercise.equipmentProfileId || "default")))
+                                            .find(item => item?.sets?.some(s => s.completed !== false &&
+                                                Number.isFinite(s.weight) && s.weight >= 0 && Number.isFinite(s.reps) && s.reps > 0));
+                                        defaults = recordedSetDefaults(exercise.sets, setIndex, history?.sets);
+                                    }
                                     const weight = weightInput?.value === "" ? defaults?.weight : canonicalInputValue(weightInput);
                                     const reps = repsInput?.value === "" ? defaults?.reps : Number(repsInput?.value);
                                     if (!Number.isFinite(weight) || weight < 0 || !Number.isFinite(reps) || reps <= 0) {
