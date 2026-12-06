@@ -599,13 +599,13 @@ function showPlanDetails({ plan, type, card }) {
                     <button type="button" data-share-workout>Share Workout</button>
                 </div>
             </div>
-            <div class="plan-illustrated-header">${programTierBadge(plan)}<img src="${escapeHtml(artwork.src)}" alt="" loading="lazy"><div><span class="eyebrow">${String(plan?.sourceTemplateId || plan?.id || "").startsWith("signature-") ? "PREMIUM · SIGNATURE SERIES" : type === "template" ? "LEVEL UP TEMPLATE" : "WORKOUT PLAN"}</span><h2>${escapeHtml(plan?.name || "Workout Plan")}</h2><p>${type === "template" || plan.sourceTemplateId ? "By Level Up" : "Your routine"}</p></div></div>
+            <div class="plan-illustrated-header">${type === "template" || plan.sourceTemplateId ? programTierBadge(plan) : ""}<img src="${escapeHtml(artwork.src)}" alt="" loading="lazy"><div><span class="eyebrow">${String(plan?.sourceTemplateId || plan?.id || "").startsWith("signature-") ? "PREMIUM · SIGNATURE SERIES" : type === "template" ? "LEVEL UP TEMPLATE" : "WORKOUT PLAN"}</span><h2>${escapeHtml(plan?.name || "Workout Plan")}</h2><p>${type === "template" || plan.sourceTemplateId ? "By Level Up" : "Your routine"}</p></div></div>
             ${renderRoutineSourcePreview(plan)}
             ${type === "template" && plan?.sourceUrl ? `<a class="plan-source-link" href="${escapeHtml(plan.sourceUrl)}" target="_blank" rel="noopener noreferrer">View documented training source ↗</a>` : ""}
         </div>
 
         <div class="plan-detail-stats plan-info-grid">${renderPlanInfo(plan,stats)}</div>
-        <p class="program-access-message is-${programTier(plan)}">${escapeHtml(programAccessMessage(plan))}</p>
+        ${type === "template" || plan.sourceTemplateId ? `<p class="program-access-message is-${programTier(plan)}">${escapeHtml(programAccessMessage(plan))}</p>` : ""}
         ${renderProgramAbout(plan, type, locked)}
         <h3 class="plan-workouts-title">Workout breakdown</h3>
         <div class="plan-detail-days" aria-label="Workout days" ${locked ? "hidden" : ""}>

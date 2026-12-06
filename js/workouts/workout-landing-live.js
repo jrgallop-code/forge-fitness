@@ -281,7 +281,7 @@ function renderPlanRow(plan, index) {
     const attr = isSaved ? "data-workout-live-saved-plan" : "data-workout-live-catalogue-plan";
     return `
         <article class="workout-live-plan-row${isSaved ? " is-saved" : ""}" data-art-family="${escapeHtml(artwork.family)}">
-            ${programTierBadge(plan)}
+            ${isSaved && !plan.sourceTemplateId ? "" : programTierBadge(plan)}
             <button class="workout-live-row-main" type="button" ${attr}="${escapeHtml(plan.id)}">
                 <img src="${escapeHtml(artwork.src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='assets/program-covers/custom/custom-01.webp'">
                 <span class="workout-live-row-copy">

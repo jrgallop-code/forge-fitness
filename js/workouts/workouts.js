@@ -1436,7 +1436,7 @@ function renderSavedPlans(
             "preset-plan-card";
 
 
-        card.insertAdjacentHTML("afterbegin", programTierBadge(plan));
+        if (plan.sourceTemplateId) card.insertAdjacentHTML("afterbegin", programTierBadge(plan));
         card.dataset.customPlanId =
             plan.id ||
             "";
