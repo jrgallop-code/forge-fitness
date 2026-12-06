@@ -1,4 +1,4 @@
-import { allowProgramAction, programTier } from "./program-access.js";
+import { allowProgramAction, programTier, programTierBadge } from "./program-access.js";
 import { initializeRoutineEditor } from './manual-plan-setup.js';
 import { replaceRoutineExercise } from './routine-builder-model.js';
 import { isStaticHold, holdTarget } from "./static-holds.js";
@@ -1436,6 +1436,7 @@ function renderSavedPlans(
             "preset-plan-card";
 
 
+        card.insertAdjacentHTML("afterbegin", programTierBadge(plan));
         card.dataset.customPlanId =
             plan.id ||
             "";

@@ -1,5 +1,5 @@
 import { enhancePlanDetails } from "./workout-plan-target-map.js?v=carousel-performance-1";
-import { programLocked, programTierBadge, allowProgramAction } from "./program-access.js";
+import { programLocked, programTierBadge, allowProgramAction, programAccessMessage, programTier } from "./program-access.js";
 import { applyGlassLock } from "../core/membership-simulator.js";
 import { renderRoutineSourcePreview } from "./routine-video-links.js";
 import { normalizeInstagramLink } from "./instagram-video-model.js";
@@ -605,6 +605,7 @@ function showPlanDetails({ plan, type, card }) {
         </div>
 
         <div class="plan-detail-stats plan-info-grid">${renderPlanInfo(plan,stats)}</div>
+        <p class="program-access-message is-${programTier(plan)}">${escapeHtml(programAccessMessage(plan))}</p>
         ${renderProgramAbout(plan, type, locked)}
         <h3 class="plan-workouts-title">Workout breakdown</h3>
         <div class="plan-detail-days" aria-label="Workout days" ${locked ? "hidden" : ""}>

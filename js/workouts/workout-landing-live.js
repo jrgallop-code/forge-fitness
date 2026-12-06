@@ -1,4 +1,4 @@
-import { programTierBadge } from "./program-access.js";
+import { programTierBadge, programTier } from "./program-access.js";
 import {installExerciseLibraryStyles} from "./exercise-library-page.js";
 import { renderRoutineSourceLabel, routineVideoThumbnail } from "./routine-video-links.js";
 import { buildWorkoutLibraryRows } from "./workout-library-rows.js";
@@ -679,6 +679,7 @@ function installLiveDiscovery({landing,state,content}) {
     .discovery-filter-button{position:relative;flex:0 0 46px;height:46px;display:grid;place-items:center;border:1px solid var(--line);border-radius:12px;background:var(--card,var(--surface));color:var(--text)}
     .discovery-filter-button b{position:absolute;top:-5px;right:-5px;background:var(--accent,var(--red));color:var(--accent-contrast,#fff);border-radius:99px;min-width:17px;padding:2px 4px;font-size:10px}
     .discovery-active-chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:8px 0 0}
+    .discovery-tier-tabs{display:flex;gap:6px;margin-top:9px}.discovery-tier-tabs button{flex:1;min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--card,var(--surface));color:var(--text);font:inherit;font-size:12px;font-weight:650}.discovery-tier-tabs button[aria-pressed=true]{border-color:var(--accent,var(--red));background:color-mix(in srgb,var(--accent,var(--red)) 15%,var(--card,var(--surface)))}
     .discovery-active-chips:empty{display:none}.discovery-active-chips button,.discovery-filter-options button{border:1px solid var(--line);background:var(--card,var(--surface));color:var(--text);border-radius:8px;padding:9px 12px;font:inherit;font-size:12px}
     .discovery-active-chips button{white-space:nowrap;flex:none;background:color-mix(in srgb,var(--accent,var(--red)) 17%,var(--card,var(--surface)))}
     .workout-live-discovery~.workout-live-filter-strip{display:none!important}
@@ -694,7 +695,7 @@ function installLiveDiscovery({landing,state,content}) {
     .discovery-filter-clear{border:0;background:transparent;color:var(--text);text-decoration:underline;font-size:13px;padding:6px 0}
     .discovery-filter-footer{flex:none;padding:12px 0 max(16px,env(safe-area-inset-bottom));border-top:1px solid var(--line)}
     .discovery-filter-footer button{width:100%;min-height:48px}
-    </style><div class="discovery-search-row"><label><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input type="search" placeholder="Search programs or exercises" aria-label="Search programs or exercises"></label><button class="discovery-filter-button" type="button" aria-label="Program filters" aria-haspopup="dialog"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M6 12h12M10 18h4"/><circle cx="8" cy="6" r="2" fill="var(--card,var(--surface))"/><circle cx="15" cy="12" r="2" fill="var(--card,var(--surface))"/></svg><b hidden></b></button></div><div class="discovery-active-chips"></div>`;
+    </style><div class="discovery-search-row"><label><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input type="search" placeholder="Search programs or exercises" aria-label="Search programs or exercises"></label><button class="discovery-filter-button" type="button" aria-label="Program filters" aria-haspopup="dialog"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M6 12h12M10 18h4"/><circle cx="8" cy="6" r="2" fill="var(--card,var(--surface))"/><circle cx="15" cy="12" r="2" fill="var(--card,var(--surface))"/></svg><b hidden></b></button></div><div class="discovery-tier-tabs" role="group" aria-label="Program membership tier"><button type="button" data-tier="all" aria-pressed="true">All Programs</button><button type="button" data-tier="free" aria-pressed="false">Free</button><button type="button" data-tier="pro" aria-pressed="false">Pro</button></div><div class="discovery-active-chips"></div>`;
     strip.insertAdjacentElement("beforebegin",controls);
     const results=document.createElement("section");
     results.className="workout-live-search-results workout-live-section";
@@ -712,6 +713,7 @@ function installLiveDiscovery({landing,state,content}) {
     ];
     const defaults=()=>({sort:"Recommended",category:[],equipment:[],level:[],days:[],duration:[]});
     state.discoveryFilters ||= defaults();
+    state.discoveryTier ||= "all";
     const getIndex=()=>discoverySearchIndex ||= allCataloguePlans.map(plan=>{
         const exercises=(plan.days||[]).flatMap(day=>(day.exercises||[]).map(item=>{const ex=exerciseMap.get(item.id||item.exerciseId);return [item.name,ex?.name,ex?.muscleGroup].filter(Boolean).join(" ");}));
         const title=[plan.name,plan.description,plan.trainingType,plan.level,plan.sourceLabel,plan.catalogueCategory].filter(Boolean).join(" ").toLowerCase();
@@ -742,7 +744,7 @@ function installLiveDiscovery({landing,state,content}) {
     function find(f){
         const terms=input.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
         const any=(values,predicate)=>!values.length||values.some(predicate);
-        const found=getIndex().filter(row=>terms.every(term=>row.haystack.includes(term))&&any(f.category,v=>categoryMatch(row,v))&&any(f.equipment,v=>equipmentMatch(row.plan,v))&&any(f.level,v=>String(row.plan.level||"").toLowerCase().includes(v.toLowerCase()))&&any(f.days,v=>planStats(row.plan).days===Number(v))&&any(f.duration,v=>durationMatch(row.minutes,v)));
+        const found=getIndex().filter(row=>(state.discoveryTier==="all"||programTier(row.plan)===state.discoveryTier)&&terms.every(term=>row.haystack.includes(term))&&any(f.category,v=>categoryMatch(row,v))&&any(f.equipment,v=>equipmentMatch(row.plan,v))&&any(f.level,v=>String(row.plan.level||"").toLowerCase().includes(v.toLowerCase()))&&any(f.days,v=>planStats(row.plan).days===Number(v))&&any(f.duration,v=>durationMatch(row.minutes,v)));
         if(f.sort==="Name A–Z"||f.sort==="Name Z–A")found.sort((a,b)=>a.plan.name.localeCompare(b.plan.name)*(f.sort==="Name A–Z"?1:-1));
         else if(f.sort==="Shortest session")found.sort((a,b)=>(a.minutes||Infinity)-(b.minutes||Infinity));
         else found.sort((a,b)=>recommendationScore(b.plan,state.filters)-recommendationScore(a.plan,state.filters));
@@ -758,13 +760,15 @@ function installLiveDiscovery({landing,state,content}) {
         filterButton.setAttribute("aria-label",count?"Program filters, "+count+" active":"Program filters");
         chips.innerHTML=groups.slice(1).flatMap(([key])=>f[key].map(v=>'<button type="button" data-filter-key="'+escapeHtml(key)+'" data-filter-value="'+escapeHtml(v)+'" aria-label="Remove '+escapeHtml(v)+' filter">'+escapeHtml(key==="days"?v+" days":v)+' ×</button>')).join("");
         if(f.sort!=="Recommended")chips.insertAdjacentHTML("beforeend",'<button type="button" data-filter-key="sort">'+escapeHtml(f.sort)+' ×</button>');
-        const active=input.value.trim().length>0||count>0;
+        controls.querySelectorAll("[data-tier]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.tier===state.discoveryTier)));
+        const active=input.value.trim().length>0||count>0||state.discoveryTier!=="all";
         results.hidden=!active;
         landing.classList.toggle("workout-live-discovery-active",active);
         if(!active){results.innerHTML="";return;}
         const found=find(f);
         results.innerHTML='<div class="workout-live-section-heading"><div><h2>'+ (input.value.trim()?"Search results":"Matching programs")+'</h2><p aria-live="polite">'+found.length+' program'+(found.length===1?'':'s')+'</p></div></div><div class="workout-live-plan-list">'+(found.map(({plan},i)=>renderPlanRow(plan,i)).join("")||'<div class="workout-live-empty"><strong>No matching programs</strong><span>Try clearing a filter or changing your search.</span></div>')+'</div>';
     };
+    controls.querySelector(".discovery-tier-tabs").addEventListener("click",event=>{const b=event.target.closest("[data-tier]");if(!b||b.dataset.tier===state.discoveryTier)return;state.discoveryTier=b.dataset.tier;update();});
     input.addEventListener("input",update);
     chips.addEventListener("click",event=>{const button=event.target.closest("[data-filter-key]");if(!button)return;const key=button.dataset.filterKey;if(key==="sort")state.discoveryFilters.sort="Recommended";else state.discoveryFilters[key]=state.discoveryFilters[key].filter(v=>v!==button.dataset.filterValue);update();});
     filterButton.addEventListener("click",()=>{
