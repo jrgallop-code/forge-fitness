@@ -438,6 +438,17 @@ function escapeHtml(value) {
 document.addEventListener("click", handleClick, true);
 document.addEventListener("input", handleInput, true);
 
-observer = new MutationObserver(() => annotateLogger());
+// Superset annotations depend on structural changes, not timer text or input feedback.
+let annotationFrame = 0;
+const annotationSelector = "#workout-session-logger,.session-exercise-card,.logger-exercise-strip";
+observer = new MutationObserver(records => {
+    if (annotationFrame) return;
+    if (!records.some(record => Array.from(record.addedNodes).some(node =>
+        node.nodeType === 1 && (node.matches(annotationSelector) || node.querySelector(annotationSelector))))) return;
+    annotationFrame = requestAnimationFrame(() => {
+        annotationFrame = 0;
+        annotateLogger();
+    });
+});
 observer.observe(document.body, { childList: true, subtree: true });
 annotateLogger();
