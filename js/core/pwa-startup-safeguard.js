@@ -240,6 +240,17 @@
         }
     }
 
+    // Navigation has been bound before the first dashboard render. Release
+    // hit testing immediately when that content exists, not after the fade.
+    const releaseSplashHitTest = () => {
+        if (!content?.children?.length || !document.querySelector(".bottom-nav[data-bound=true]")) return;
+        splash.classList.add("levelup-ui-ready");
+        splash.style.pointerEvents = "none";
+        startupObserver.disconnect();
+    };
+    const startupObserver = new MutationObserver(releaseSplashHitTest);
+    if (content) startupObserver.observe(content, {childList:true});
+    releaseSplashHitTest();
     splash.addEventListener("animationend", event => {
         if (event.target === splash) dismissSplash();
     });

@@ -11,8 +11,6 @@ import { initializeMaintenanceCheckInAlert } from "./nutrition/maintenance-check
 import { initializeSatisfactionSurvey } from "./feedback/satisfaction-survey.js?v=satisfaction-survey-1";
 import { applyAppFeaturePreferences } from "./core/app-feature-preferences.js?v=nutrition-feature-choice-1";
 
-initializeSatisfactionSurvey();
-initializeAppReviews();
 applyAppFeaturePreferences();
 
 const FILLED_ICON = paths => `<svg class="app-inline-icon" viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
@@ -66,7 +64,8 @@ document.body.insertAdjacentHTML("beforeend",renderNavbar());
 initializeNavbar();
 // Bind navigation before rendering the first screen; decorate only once.
 navigate("home");
-decorateAppIcons(content||document);
+// The mutation observer already schedules decoration of newly rendered content.
+// Do not synchronously traverse the dashboard a second time on cold launch.
 
 if("serviceWorker" in navigator && !window.Capacitor?.isNativePlatform?.()){
     // Update the service worker in the background, but do not reload the open
@@ -77,7 +76,16 @@ if("serviceWorker" in navigator && !window.Capacitor?.isNativePlatform?.()){
         .catch(error=>console.warn("Service worker registration failed:",error));
 }
 
-initializeMaintenanceCheckInAlert();
+const runNoncriticalStartup = () => {
+    initializeSatisfactionSurvey();
+    initializeAppReviews();
+    initializeMaintenanceCheckInAlert();
+};
+// Yield to the first navigation gesture before nonessential startup work.
+setTimeout(() => {
+    if (typeof requestIdleCallback === "function") requestIdleCallback(runNoncriticalStartup, {timeout: 4000});
+    else setTimeout(runNoncriticalStartup, 1000);
+}, 3000);
 import "./core/non-timer-notification-cleanup.js?v=remove-non-timer-notifications-1";
 import { initializeIOSQuickLog } from "./core/ios-quick-log.js?v=nav-checkin-food-20261123";
 initializeIOSQuickLog();

@@ -36,3 +36,4 @@ Release: Free/Pro workout catalogue simulation, premium detail overlay, compact 
 Release: consistent top-right program access labels, Signature Series integrated into regular Explore library.
 Release: automatically open membership comparison after onboarding, allow repeat preview, and add direct preview under More.
 Release: revised CAD simulation pricing and read-only native StoreKit 2 subscription foundation; purchases remain disabled.
+Release: unblock splash hit testing at dashboard readiness, defer nonessential startup, remove duplicate icon scan and share router instance.

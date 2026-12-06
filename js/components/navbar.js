@@ -1,4 +1,4 @@
-import { navigate } from "../core/router.js?v=history-editor-route-1";
+import { navigate } from "../core/router.js?v=startup-responsive-1";
 
 
 export function renderNavbar() {
@@ -144,6 +144,7 @@ export function initializeNavbar() {
     }
 
     nav.dataset.bound = "true";
+    nav.style.touchAction = "manipulation";
     initializeNativeTabGlass(nav);
 
     nav.addEventListener(

@@ -102,8 +102,12 @@ export function navigate(page, { tab = null } = {}) {
                 safeInitialize("Workout performance", initializeWorkoutPerformance);
                 safeInitialize("Workout schedule", () => initializeWorkoutSchedule(content));
                 safeInitialize("Monthly report prompt", () => initializeMonthlyReportDashboardPrompt(content));
-                safeInitialize("Backup manager", initializeBackupManager);
-                safeInitialize("Google Drive sync", initializeGoogleDriveSync);
+                const dashboardEpoch = navigationEpoch;
+                setTimeout(() => {
+                    if (dashboardEpoch !== navigationEpoch) return;
+                    safeInitialize("Backup manager", initializeBackupManager);
+                    safeInitialize("Google Drive sync", initializeGoogleDriveSync);
+                }, 100);
                 if (!safeInitialize("What's New", showWhatsNewIfEligible)) {
                     safeInitialize("Satisfaction survey", () => showSatisfactionSurveyIfEligible(content));
                 }
