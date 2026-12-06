@@ -25,9 +25,25 @@ function initializeTemplateAdoption() {
 
     document.addEventListener("click", handleTemplateAction, true);
 
-    const observer = new MutationObserver(() => {
-        decoratePlanDetail();
-        decorateSaveLabels();
+    // Only catalogue/builder mutations warrant catalogue decoration. Workout
+    // timers and logger input must never cause document-wide catalogue scans.
+    const selector = "#workout-plan-detail-screen,#plan-builder,[data-smart-build-wizard],[data-routine-import-wizard],#save-plan-btn,[data-smart-save],[data-routine-save]";
+    let frame = 0;
+    const observer = new MutationObserver(records => {
+        if (frame) return;
+        const relevant = records.some(record => {
+            const target = record.target.nodeType === 1 ? record.target : record.target.parentElement;
+            if (target?.closest(selector)) return true;
+            return Array.from(record.addedNodes).some(node =>
+                node.nodeType === 1 && (node.matches(selector) || node.querySelector(selector)));
+        });
+        if (!relevant) return;
+        frame = requestAnimationFrame(() => {
+            frame = 0;
+            if (document.getElementById("workout-session-logger") && !document.querySelector("#workout-plan-detail-screen,#plan-builder,[data-smart-build-wizard],[data-routine-import-wizard]")) return;
+            decoratePlanDetail();
+            decorateSaveLabels();
+        });
     });
     const start = () => observer.observe(document.body, { childList: true, subtree: true, characterData: true });
     if (document.body) start();
