@@ -128,6 +128,7 @@ function setupExerciseStrip(logger) {
             const next = controls.querySelector(".exercise-carousel-next");
             const previous = controls.querySelector(".exercise-carousel-prev");
 
+            if(typeof logger.__levelUpShowExercise==='function'){logger.__levelUpShowExercise(target);updateExerciseStrip(logger,true);return;}
             while (current < target && next && !next.disabled) {
                 next.click();
                 current += 1;
@@ -139,9 +140,7 @@ function setupExerciseStrip(logger) {
             requestAnimationFrame(() => updateExerciseStrip(logger, true));
         });
 
-        container.addEventListener("pointerup", () => {
-            setTimeout(() => updateExerciseStrip(logger, true), 0);
-        });
+        logger.addEventListener('levelup:exercise-changed',()=>updateExerciseStrip(logger,true));
     }
 
     const signature = cards.map(card => card.querySelector("h4")?.textContent?.trim() || "Exercise").join("|");
@@ -170,7 +169,8 @@ function updateExerciseStrip(logger, centerActive = false) {
         const active = Number(button.dataset.exerciseTabIndex) === current;
         button.classList.toggle("active", active);
         button.setAttribute("aria-selected", String(active));
-        if (active && centerActive) {
+        if (active && centerActive && strip.dataset.centeredIndex !== String(current)) {
+            strip.dataset.centeredIndex=String(current);
             button.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
         }
     });

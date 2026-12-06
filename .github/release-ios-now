@@ -43,3 +43,4 @@ Release: permanent program tier labels, catalogue membership filter and entitlem
 Release: ten original premium programs and individually matched illustrated WebP covers.
 Release: hide catalogue tier badges on personal custom workouts and circuits.
 Emergency release: scope logger progression and PR work, eliminate timer redraw churn.
+Emergency follow-up: incremental active draft SQLite mirror and direct exercise switching.

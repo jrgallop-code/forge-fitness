@@ -33,6 +33,7 @@ final class LevelUpSQLiteStorePlugin: CAPPlugin, CAPBridgedPlugin {
     let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "loadStore", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "replaceStore", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "patchActiveWorkout", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "health", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "inspectRecovery", returnType: CAPPluginReturnPromise)
     ]
@@ -179,6 +180,38 @@ final class LevelUpSQLiteStorePlugin: CAPPlugin, CAPBridgedPlugin {
             }
             catch {
                 call.reject("Native SQLite data could not be saved.", nil, error)
+            }
+        }
+    }
+
+    @objc func patchActiveWorkout(_ call: CAPPluginCall) {
+        let value = call.getString("value")
+        guard value == nil || value!.utf8.count <= maximumEntryBytes else {
+            call.reject("Active workout is too large."); return
+        }
+        queue.async {
+            do {
+                let db = try self.openDatabase()
+                defer { sqlite3_close(db) }
+                var statement: OpaquePointer?
+                let sql = value == nil
+                    ? "DELETE FROM kv_store WHERE key = 'level_up_active_workout';"
+                    : "INSERT OR REPLACE INTO kv_store (key,value,updated_at) VALUES ('level_up_active_workout',?,datetime('now'));"
+                guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK else {
+                    throw SQLiteStoreError.database(self.message(db))
+                }
+                defer { sqlite3_finalize(statement) }
+                if let value = value {
+                    value.withCString { ptr in
+                        _ = sqlite3_bind_text(statement, 1, ptr, -1, levelUpSQLiteTransient)
+                    }
+                }
+                guard sqlite3_step(statement) == SQLITE_DONE else {
+                    throw SQLiteStoreError.database(self.message(db))
+                }
+                call.resolve(["saved": true])
+            } catch {
+                call.reject("Active workout could not be mirrored.", nil, error)
             }
         }
     }

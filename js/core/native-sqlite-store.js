@@ -10,6 +10,23 @@ const EXCLUDED_KEYS = new Set([
 
 const DATA_PREFIXES = ["level_up_", "forge_"];
 const QUICK_WRITE_MS = 120;
+const ACTIVE_WORKOUT_KEY = "level_up_active_workout";
+let draftTimer=null;
+let draftInFlight=false;
+let draftPending=false;
+function scheduleDraftMirror(){
+ if(!initialized||!plugin())return;
+ if(!plugin().patchActiveWorkout){schedulePersist(1200);return;}
+ if(draftTimer!==null)return;
+ draftTimer=window.setTimeout(async()=>{
+  draftTimer=null;
+  if(draftInFlight){draftPending=true;return;}
+  draftInFlight=true;
+  try{await plugin().patchActiveWorkout({value:localStorage.getItem(ACTIVE_WORKOUT_KEY)});}
+  catch(error){console.warn("Draft mirror failed",error);schedulePersist(1200);}
+  finally{draftInFlight=false;if(draftPending){draftPending=false;scheduleDraftMirror();}}
+ },250);
+}
 const GENERAL_WRITE_MS = 500;
 
 let initialized = false;
@@ -109,13 +126,19 @@ function installStorageHooks() {
 
     Storage.prototype.setItem = function(key, value) {
         const result = originalSetItem.call(this, key, value);
-        if (this === localStorage && shouldPersistKey(key)) schedulePersist(QUICK_WRITE_MS);
+        if (this === localStorage && shouldPersistKey(key)) {
+            if (String(key) === ACTIVE_WORKOUT_KEY) scheduleDraftMirror();
+            else schedulePersist(QUICK_WRITE_MS);
+        }
         return result;
     };
 
     Storage.prototype.removeItem = function(key) {
         const result = originalRemoveItem.call(this, key);
-        if (this === localStorage && shouldPersistKey(key)) schedulePersist(QUICK_WRITE_MS);
+        if (this === localStorage && shouldPersistKey(key)) {
+            if (String(key) === ACTIVE_WORKOUT_KEY) scheduleDraftMirror();
+            else schedulePersist(QUICK_WRITE_MS);
+        }
         return result;
     };
 
