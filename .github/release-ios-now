@@ -42,3 +42,4 @@ Release: fix anatomy rendering without supplied volume; preserve carousel optimi
 Release: permanent program tier labels, catalogue membership filter and entitlement-aware details.
 Release: ten original premium programs and individually matched illustrated WebP covers.
 Release: hide catalogue tier badges on personal custom workouts and circuits.
+Emergency release: scope logger progression and PR work, eliminate timer redraw churn.

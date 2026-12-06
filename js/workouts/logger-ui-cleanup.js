@@ -57,7 +57,7 @@ function tidyCompleteButtons(logger) {
 
         row.dataset.setType = "working";
         const completed = row.classList.contains("completed");
-        button.textContent = completed ? "✓" : "";
+        const text=completed?"✓":""; if(button.textContent!==text)button.textContent=text;
         button.setAttribute("aria-label", completed ? "Working set completed" : "Complete working set");
     });
 }
@@ -79,7 +79,7 @@ function polishExerciseHeader(card, index, total) {
     }
 
     const position = title.querySelector(".logger-exercise-position");
-    if (position) position.textContent = `Exercise ${index + 1} of ${total}`;
+    const text=`Exercise ${index + 1} of ${total}`;if(position&&position.textContent!==text)position.textContent=text;
 
     const target = card.querySelector(".session-target");
     const note = card.querySelector(".session-lifting-note");
@@ -415,7 +415,7 @@ const observer = new MutationObserver(mutations => {
         [...mutation.addedNodes].some(node =>
             node.nodeType === 1 && (
                 node.id === "workout-session-logger" ||
-                node.closest?.("#workout-session-logger") ||
+                node.matches?.(".session-exercise-card,.session-set-row,.exercise-warmup-panel,.session-warmup-row,.compact-exercise-header,.logger-form-guide-btn,.exercise-carousel-controls") ||
                 node.querySelector?.("#workout-session-logger")
             )
         )
