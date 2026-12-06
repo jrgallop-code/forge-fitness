@@ -44,3 +44,4 @@ Release: ten original premium programs and individually matched illustrated WebP
 Release: hide catalogue tier badges on personal custom workouts and circuits.
 Emergency release: scope logger progression and PR work, eliminate timer redraw churn.
 Emergency follow-up: incremental active draft SQLite mirror and direct exercise switching.
+Emergency logger typing priority: defer full cloud snapshots while workout is visible; coalesce draft input writes.

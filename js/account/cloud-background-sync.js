@@ -52,7 +52,7 @@ function installStorageBackupTriggers() {
     const changed = key => {
         if (NON_TRIGGER_KEYS.has(key)) return;
         if (!syncStarted) startCloudBackgroundSync();
-        scheduleBackup(CRITICAL_BACKUP_DELAY_MS);
+        scheduleBackup(key === 'level_up_active_workout' ? 15000 : CRITICAL_BACKUP_DELAY_MS);
     };
     proto.setItem = function(key, value) {
         const watched = this === localStorage && !NON_TRIGGER_KEYS.has(String(key));
@@ -144,9 +144,11 @@ function startCloudBackgroundSync() {
     window.addEventListener("pointerdown", noteInteraction, { passive: true, capture: true });
     window.addEventListener("touchmove", noteInteraction, { passive: true, capture: true });
     document.addEventListener("change", event => {
+        if (event.target.closest?.("#workout-session-logger")) return;
         if (!progressActive() || event.target.closest?.("form")) scheduleBackup(BACKUP_DEBOUNCE_MS);
     }, true);
     document.addEventListener("click", event => {
+        if (event.target.closest?.("#workout-session-logger")) return;
         if (!progressActive() && event.target.closest?.("button,[data-page]") &&
             !event.target.closest?.(".nav-btn,[data-page='progress']")) scheduleBackup(BACKUP_DEBOUNCE_MS);
     }, true);
@@ -173,6 +175,9 @@ function bindNativeLifecycleBackup() {
     }
 }
 
+function workoutLoggerVisible() {
+    return document.visibilityState === "visible" && !!document.querySelector("#workout-session-logger");
+}
 function scheduleBackup(delay) {
     recoverSessionIfChanged();
     if (authBlocked || isRecoveryLaunch() || isLocalDataSandbox() || !getSession() || !navigator.onLine) return;
@@ -220,6 +225,7 @@ async function runAutomaticBackup() {
         return;
     }
     if (authBlocked || isRecoveryLaunch() || isLocalDataSandbox() || !navigator.onLine || !getSession()) return;
+    if (workoutLoggerVisible()) { scheduleBackup(15000); return; }
     backupInFlight = true;
 
     try {
