@@ -109,7 +109,7 @@ function rememberPlanFromKeyboard(event) {
     rememberPlanFromPointer(event);
 }
 
-function anatomyMarkup(side) {
+function anatomyMarkup(side, volume) {
     const front = side === "front";
     const { asset, regions, viewBox, imageX } = getAnatomyConfig(side);
     const svgClass = front ? "recovery-user-front-svg" : "recovery-user-back-svg";
@@ -117,7 +117,9 @@ function anatomyMarkup(side) {
     const overlays = Object.entries(regions).flatMap(([muscle, ids]) =>
         ids.map(id => {
             const href = `${asset}#${id}`;
-            return `<use href="${href}" xlink:href="${href}" data-plan-target-muscle="${escapeHtml(muscle)}" class="plan-target-muscle"/>`;
+            const sets = volume.get(muscle) || 0;
+            const intensity = Math.max(0, Math.min(1, sets / NORMALIZATION_SETS));
+            return `<use href="${href}" xlink:href="${href}" data-plan-target-muscle="${escapeHtml(muscle)}" data-planned-sets="${Math.round(sets*10)/10}" style="--plan-target-fill:${TARGET_GREEN};--plan-target-intensity:${intensity}" class="plan-target-muscle"/>`;
         })
     ).join("");
 
@@ -129,7 +131,7 @@ function anatomyMarkup(side) {
     `;
 }
 
-function renderTargetMapSlide(side) {
+function renderTargetMapSlide(side, volume) {
     const label = side === "front" ? "Front" : "Back";
     return `
         <section class="plan-detail-day plan-target-map-slide" data-plan-target-map="${side}" aria-label="Plan Target Map — ${label}">
@@ -139,7 +141,7 @@ function renderTargetMapSlide(side) {
                 <p>Weekly planned set distribution</p>
             </div>
             <div class="plan-target-map-body">
-                ${anatomyMarkup(side)}
+                ${anatomyMarkup(side, volume)}
             </div>
             ${renderSetRangeLegend()}
         </section>
@@ -217,9 +219,14 @@ function initializePlanTargetCarousel(screen, dayCount) {
     const dots = [...guide.querySelectorAll("[data-plan-target-dot]")];
     const counter = guide.querySelector("[data-plan-target-counter]");
 
+    let frame = 0, lastIndex = -1;
     const updateIndicator = () => {
+        frame = 0;
+        if (!scroller.isConnected) return;
         const width = scroller.clientWidth || 1;
         const index = Math.max(0, Math.min(totalPages - 1, Math.round(scroller.scrollLeft / width)));
+        if(index === lastIndex) return;
+        lastIndex = index;
         dots.forEach((dot, dotIndex) => {
             dot.classList.toggle("active", dotIndex === index);
             dot.setAttribute("aria-current", dotIndex === index ? "true" : "false");
@@ -227,7 +234,7 @@ function initializePlanTargetCarousel(screen, dayCount) {
         if (counter) counter.textContent = pageLabel(index, dayCount);
     };
 
-    scroller.addEventListener("scroll", () => requestAnimationFrame(updateIndicator), { passive: true });
+    scroller.addEventListener("scroll", () => { if (!frame) frame = requestAnimationFrame(updateIndicator); }, { passive: true });
     dots.forEach((dot, index) => {
         dot.addEventListener("click", () => {
             scroller.scrollTo({ left: scroller.clientWidth * index, behavior: "smooth" });
@@ -251,22 +258,19 @@ function inferPlanFromScreen(screen) {
     return getSavedPlans().find(plan => plan?.name === name) || null;
 }
 
-function enhancePlanDetails(screen) {
+export function enhancePlanDetails(screen) {
     if (!screen || screen.dataset.planTargetMapReady === "true") return;
     const plan = inferPlanFromScreen(screen);
     if (!plan) return;
 
     const originalScroller = screen.querySelector(".plan-detail-days");
     const guide = screen.querySelector(".plan-day-swipe-guide");
-    if (!originalScroller) return;
+    if (!originalScroller || originalScroller.hidden) return false;
 
-    // Clone the day scroller to retain the existing day markup while removing the
-    // original day-only scroll listener. Form Guide clicks remain delegated by the screen.
-    const scroller = originalScroller.cloneNode(true);
+    const scroller = originalScroller;
     scroller.setAttribute("aria-label", "Plan target maps and workout days");
     const volume = getWeeklyPlanVolume(plan);
-    scroller.insertAdjacentHTML("afterbegin", `${renderTargetMapSlide("front")}${renderTargetMapSlide("back")}${renderMuscleBreakdownSlide(volume)}`);
-    originalScroller.replaceWith(scroller);
+    scroller.insertAdjacentHTML("afterbegin", `${renderTargetMapSlide("front",volume)}${renderTargetMapSlide("back",volume)}${renderMuscleBreakdownSlide(volume)}`);
 
     if (!guide) {
         const newGuide = document.createElement("div");
@@ -276,15 +280,11 @@ function enhancePlanDetails(screen) {
 
     screen.dataset.planTargetMapReady = "true";
     const days = Array.isArray(plan?.days) ? plan.days : [];
-    applyPlanVolume(screen, volume);
     initializePlanTargetCarousel(screen, days.length);
     scroller.scrollLeft = 0;
+    return true;
 }
 
-function queueEnhancement() {
-    const screen = document.getElementById("workout-plan-detail-screen");
-    if (screen) requestAnimationFrame(() => enhancePlanDetails(screen));
-}
 
 function escapeHtml(value) {
     return String(value ?? "")
@@ -295,12 +295,4 @@ function escapeHtml(value) {
         .replace(/'/g, "&#039;");
 }
 
-document.addEventListener("pointerdown", rememberPlanFromPointer, true);
-document.addEventListener("keydown", rememberPlanFromKeyboard, true);
-
-const content = document.getElementById("content");
-if (content) {
-    new MutationObserver(queueEnhancement).observe(content, { childList: true, subtree: true });
-}
-
-queueEnhancement();
+// Explicitly called by the plan detail renderer. No global DOM observer.

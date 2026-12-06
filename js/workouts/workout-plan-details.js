@@ -1,3 +1,4 @@
+import { enhancePlanDetails } from "./workout-plan-target-map.js?v=carousel-performance-1";
 import { programLocked, programTierBadge, allowProgramAction } from "./program-access.js";
 import { applyGlassLock } from "../core/membership-simulator.js";
 import { renderRoutineSourcePreview } from "./routine-video-links.js";
@@ -409,9 +410,14 @@ function initializeDayCarousel(screen, dayCount) {
     const counter = screen.querySelector("[data-plan-day-counter]");
     if (!scroller || dayCount <= 1) return;
 
+    let frame = 0, lastIndex = -1;
     const updateIndicator = () => {
+        frame = 0;
+        if (!scroller.isConnected) return;
         const width = scroller.clientWidth || 1;
         const index = Math.max(0, Math.min(dayCount - 1, Math.round(scroller.scrollLeft / width)));
+        if (index === lastIndex) return;
+        lastIndex = index;
         dots.forEach((dot, dotIndex) => {
             dot.classList.toggle("active", dotIndex === index);
             dot.setAttribute("aria-current", dotIndex === index ? "true" : "false");
@@ -419,7 +425,7 @@ function initializeDayCarousel(screen, dayCount) {
         if (counter) counter.textContent = `Day ${index + 1} of ${dayCount}`;
     };
 
-    scroller.addEventListener("scroll", () => requestAnimationFrame(updateIndicator), { passive: true });
+    scroller.addEventListener("scroll", () => { if (!frame) frame = requestAnimationFrame(updateIndicator); }, { passive: true });
     dots.forEach((dot, index) => {
         dot.addEventListener("click", () => {
             scroller.scrollTo({ left: scroller.clientWidth * index, behavior: "smooth" });
@@ -550,11 +556,16 @@ function programSimilarity(a,b){
     const reasons=Object.keys(factors).filter(k=>factors[k]!==null&&factors[k]>=.75).sort((x,y)=>PROGRAM_SIMILARITY_WEIGHTS[y]*factors[y]-PROGRAM_SIMILARITY_WEIGHTS[x]*factors[x]).slice(0,2).map(k=>labels[k]);
     return {score:weight?Math.round(100*points/weight):0,reasons};
 }
+const presetSimilarityProfiles = new WeakMap();
+function cachedPresetProfile(plan) {
+    if (!presetSimilarityProfiles.has(plan)) presetSimilarityProfiles.set(plan, similarityProfile(plan));
+    return presetSimilarityProfiles.get(plan);
+}
 function similarPlans(plan) {
     const source=similarityProfile(plan);
     return [...new Map(presetPlans.map(p=>[p.id,p])).values()]
         .filter(p=>p.id!==plan.id&&p.id!==plan.sourceTemplateId&&p.trainingContext!=="circuit"&&p.days?.length)
-        .map(p=>({plan:p,...programSimilarity(source,similarityProfile(p))}))
+        .map(p=>({plan:p,...programSimilarity(source,cachedPresetProfile(p))}))
         .sort((a,b)=>b.score-a.score||String(a.plan.name).localeCompare(String(b.plan.name))).slice(0,6);
 }
 function renderSimilarPlans(plan) {
@@ -566,6 +577,7 @@ function showPlanDetails({ plan, type, card }) {
     const page = document.querySelector(".workout-page");
     if (!page) return;
 
+    page.querySelector("#workout-plan-detail-screen")?.__similarObserver?.disconnect();
     page.querySelector("#workout-plan-detail-screen")?.remove();
 
     const locked = programLocked(plan);
@@ -610,7 +622,7 @@ function showPlanDetails({ plan, type, card }) {
             </div>
         ` : ""}
 
-        ${renderSimilarPlans(plan)}
+        <div data-similar-programs></div>
         <div class="plan-detail-bottom-actions" ${locked ? "hidden" : ""}>
             <button id="modify-workout-plan" class="secondary-btn" type="button">Modify Workout</button>
             <button id="start-workout-plan" class="primary-btn" type="button">Start Workout</button>
@@ -619,10 +631,21 @@ function showPlanDetails({ plan, type, card }) {
 
     page.appendChild(screen);
     page.classList.add("showing-plan-details");
+    const similarHost = screen.querySelector("[data-similar-programs]");
+    if (similarHost) {
+        const observer = new IntersectionObserver(entries => {
+            if (!entries.some(entry=>entry.isIntersecting)) return;
+            observer.disconnect();
+            setTimeout(() => { if (similarHost.isConnected) similarHost.innerHTML = renderSimilarPlans(plan); }, 0);
+        }, {rootMargin:"200px"});
+        similarHost.style.minHeight = "1px";
+        observer.observe(similarHost);
+        screen.__similarObserver = observer;
+    }
 
     if (locked) {
         applyGlassLock(screen.querySelector("[data-program-pro-lock]"), "Premium workout programs", `<div style="padding:18px"><h3>Day 1 · Workout preview</h3>${Array.from({length:5},(_,i)=>`<div style="display:flex;gap:12px;align-items:center;margin:14px 0"><div style="width:46px;height:46px;border-radius:9px;background:var(--muted)"></div><div style="flex:1"><div style="height:12px;background:var(--muted);width:${65+i*4}%;border-radius:6px"></div><div style="height:9px;background:var(--muted);width:40%;margin-top:8px;border-radius:5px"></div></div></div>`).join("")}</div>`);
-    } else initializeDayCarousel(screen, days.length);
+    } else if (!enhancePlanDetails(screen)) initializeDayCarousel(screen, days.length);
 
     screen.addEventListener("click", event => {
         const similar=event.target.closest("[data-similar-plan]");
@@ -701,6 +724,7 @@ function showPlanDetails({ plan, type, card }) {
 }
 
 function closePlanDetails() {
+    document.getElementById("workout-plan-detail-screen")?.__similarObserver?.disconnect();
     document.getElementById("workout-plan-detail-screen")?.remove();
     document.querySelector(".workout-page")?.classList.remove("showing-plan-details");
 }

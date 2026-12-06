@@ -79,7 +79,7 @@
     overflow-x:auto;
     overflow-y:hidden;
     scroll-snap-type:x mandatory;
-    scroll-behavior:smooth;
+    scroll-behavior:auto;
     scrollbar-width:none;
     overscroll-behavior-x:contain;
     touch-action:pan-x pan-y;
@@ -98,7 +98,7 @@
     border-radius:16px;
     background:var(--surface-raised,#121216);
     scroll-snap-align:start;
-    scroll-snap-stop:always;
+    scroll-snap-stop:normal;
 }
 
 .plan-detail-day-heading {
@@ -505,3 +505,7 @@
 #workout-plan-detail-screen .plan-detail-bottom-actions button,#workout-plan-detail-screen .plan-detail-bottom-actions #start-workout-plan{min-height:44px;padding:8px 6px;font-size:12px;border-radius:10px}
 #workout-plan-detail-screen .plan-detail-bottom-actions.has-save-to-routines{grid-template-columns:1fr 1fr!important;gap:6px!important}
 #workout-plan-detail-screen .plan-detail-bottom-actions.has-save-to-routines #save-workout-plan-to-routines{grid-column:1/-1;min-height:44px!important}
+
+/* Isolate slide paint during native horizontal scrolling. */
+.plan-detail-days>.plan-detail-day{contain:layout paint;box-sizing:border-box}
+.plan-detail-days[hidden]{display:none!important}
