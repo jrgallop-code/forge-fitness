@@ -47,3 +47,5 @@ Emergency follow-up: incremental active draft SQLite mirror and direct exercise 
 Emergency logger typing priority: defer full cloud snapshots while workout is visible; coalesce draft input writes.
 
 Emergency iOS release: indexed exercise lookup and single-pass logger history processing, December 6.
+
+Emergency hotfix: restore workout exercise rendering after history return statement regression.
