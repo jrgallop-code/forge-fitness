@@ -2,7 +2,7 @@
 const modes = { off:"Off — normal access", free:"Free", trial:"Pro trial — 14 days", pro:"Pro", founder:"Pro — Founding Member", expired:"Expired Pro" };
 let mode="off";
 let founderAcknowledged=false;
-export const simulatorAvailable=()=>window.Capacitor?.getPlatform?.()==="ios";
+export const simulatorAvailable=()=>window.Capacitor?.getPlatform?.()==="ios" || (window.Capacitor?.isNativePlatform?.()===true && /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent));
 export const membershipMode=()=>mode;
 export function selectOnboardingFreePreview(){if(simulatorAvailable()&&mode==="off")mode="free";}
 export const isSimulatedLocked=()=>simulatorAvailable()&&["free","expired"].includes(mode);
@@ -79,7 +79,7 @@ function showDialog(title,markup,bind){
  const d=document.createElement("dialog");d.id="membership-simulator-dialog";
  d.setAttribute("aria-label",title);
  d.innerHTML='<button type="button" class="sim-dialog-close" aria-label="Close" data-sim-close><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>'+markup;
- document.body.append(d);d.addEventListener("close",()=>d.remove(),{once:true});d.querySelector("[data-sim-close]").onclick=()=>d.close();bind?.(d);d.showModal();
+ document.body.append(d);d.addEventListener("close",()=>d.remove(),{once:true});d.querySelector("[data-sim-close]").onclick=()=>d.close();bind?.(d);if(typeof d.showModal==="function") { try { d.showModal(); } catch { d.setAttribute("open",""); d.style.zIndex="50001"; } } else { d.setAttribute("open",""); d.style.zIndex="50001"; }
 }
 const founderEmblem='<svg viewBox="0 0 64 72" width="64" height="72" fill="none" aria-hidden="true"><path d="M32 3 59 13v24c0 15-11 25-27 32C16 62 5 52 5 37V13Z" stroke="currentColor" stroke-width="2"/><path d="m16 25 8 7 8-13 8 13 8-7-4 19H20Z" fill="currentColor" fill-opacity=".14" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M23 51h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 export function founderBadgeMarkup(){

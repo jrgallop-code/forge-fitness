@@ -144,9 +144,10 @@ function themeCard(t){const s=answers.theme===t.id,e=resolveAppearanceTheme(t.id
 function unitChoice(kind,label,options){return `<div class="onboarding-unit-row"><strong>${label}</strong><div role="radiogroup" aria-label="${label}">${options.map(([v,t])=>`<button type="button" data-unit-kind="${kind}" data-unit-value="${v}" class="${answers.unitPreferences[kind]===v?"selected":""}" aria-pressed="${answers.unitPreferences[kind]===v}">${t}</button>`).join("")}</div></div>`}
 function choice(group,value,label,selected,detail=""){return `<button class="onboarding-option ${selected?"selected":""}" type="button" data-choice-group="${group}" data-choice-value="${esc(value)}"><strong>${esc(label)}</strong>${detail?`<small>${esc(detail)}</small>`:""}<i>✓</i></button>`}
 function renderFooter(){const keys=screenKeys();if(step===0||step===keys.length)return"";return `<footer class="levelup-onboarding-footer"><button class="secondary-btn" type="button" data-onboarding-back>Back</button><button class="primary-btn" type="button" data-onboarding-next>${currentScreen()==="acquisition"?"Create My Plan":"Continue"}</button></footer>`}
-function shouldOfferMembership(){return simulatorAvailable()&&(manualLaunch||membershipMode()==="off");}
+function shouldOfferMembership(){return simulatorAvailable();}
 function openOnboardingMembership(){
  if(!shouldOfferMembership())return finishRoute("home");
+ if(document.getElementById("membership-simulator-dialog"))return;
  openMembershipOffer({onboarding:true,nutritionEnabled:answers.trackNutrition===true,onSelect:selection=>{
   if(!manualLaunch&&selection==="free"&&answers.trackNutrition===true)setMaintenanceUpdateMode("track");
   finishRoute("home");
@@ -160,7 +161,7 @@ function renderCompletion(){
 function handleClick(e){
  const b=e.target.closest("button");if(!b||!overlay?.contains(b))return;
  if(b.matches("[data-onboarding-membership]"))return openOnboardingMembership();
- if(b.matches("[data-onboarding-skip]")){if(!manualLaunch&&step===screenKeys().length&&shouldOfferMembership())return openOnboardingMembership();return skipOnboarding();}
+ if(b.matches("[data-onboarding-skip]")){if(step===screenKeys().length&&shouldOfferMembership())return openOnboardingMembership();return skipOnboarding();}
  if(b.matches("[data-onboarding-start]")){step=1;return render()}
  if(b.matches("[data-onboarding-back]")){step=Math.max(0,step-1);return render()}
  if(b.matches("[data-onboarding-next]")){if(!valid(currentScreen()))return;if(step===screenKeys().length-1)return complete();step++;return render()}
@@ -200,6 +201,7 @@ function complete(){
  const age=Number(answers.age),mh=answers.unitPreferences.length==="cm",mw=answers.unitPreferences.bodyWeight==="kg",heightCm=mh?Number(answers.heightCm):feetAndInchesToCm(Number(answers.heightFeet),Number(answers.heightInches)),ti=centimetersToInches(heightCm),feet=mh?Math.floor(ti/12):Number(answers.heightFeet),inches=mh?Number((ti-feet*12).toFixed(1)):Number(answers.heightInches),weightLb=mw?kilogramsToPounds(Number(answers.weightKg)):Number(answers.weightLb),weightKg=poundsToKg(weightLb),goalWeightLb=goalWeightLbFromAnswers();let failed=false;const attempt=fn=>{try{fn()}catch(err){failed=true;console.warn("Level Up onboarding storage write failed",err)}};
  attempt(()=>saveNutritionProfile({...getNutritionProfile(),displayName:String(answers.displayName||"").trim().slice(0,40),age,sex:answers.sex,heightFeet:feet,heightInches:inches,weightLb,heightCm,weightKg}));attempt(()=>setUnitPreferences(answers.unitPreferences));attempt(()=>saveInitialWeight(weightLb));attempt(()=>saveOnboardingGoalWeight(goalWeightLb));attempt(()=>saveTrainingPreferences({primaryGoal:answers.primaryGoal,experience:answers.experience,priorities:answers.priorities,days:Number(answers.days),duration:Number(answers.duration),trainingDays:answers.trainingDays,trainingSetup:answers.trainingSetup,equipment:answers.equipment,excludedIds:answers.limitationMode==="choose"?answers.excludedIds:[],nutritionEnabled:answers.trackNutrition===true}));attempt(()=>saveNutritionOnboarding());attempt(()=>markOnboardingComplete({migrated:false}));attempt(()=>setNutritionEnabled(answers.trackNutrition===true));
  if(answers.acquisitionSource)void saveReportedSource(answers.acquisitionSource,answers.acquisitionOther);void trackProductEvent("onboarding_completed",{eventKey:"onboarding-v2",metadata:{primaryGoal:answers.primaryGoal,experience:answers.experience,days:Number(answers.days),trainingSetup:answers.trainingSetup,nutritionEnabled:answers.trackNutrition===true}});completionStorageWarning=failed;window.dispatchEvent(new CustomEvent("levelup:nutrition-updated"));step=screenKeys().length;render();
+ if(shouldOfferMembership())openOnboardingMembership();
 }
 function nutritionProfileFromAnswers(){const mh=answers.unitPreferences.length==="cm",mw=answers.unitPreferences.bodyWeight==="kg",heightCm=mh?Number(answers.heightCm):feetAndInchesToCm(Number(answers.heightFeet),Number(answers.heightInches)),weightLb=mw?kilogramsToPounds(Number(answers.weightKg)):Number(answers.weightLb);return{...getNutritionProfile(),age:Number(answers.age),sex:answers.sex,heightCm,weightLb,weightKg:poundsToKg(weightLb)}}
 function saveNutritionOnboarding(){
