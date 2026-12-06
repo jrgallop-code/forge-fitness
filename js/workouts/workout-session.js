@@ -694,6 +694,9 @@ function renderSessionExercises({
     };
     bindEquipmentProfileEvents(logger);
 
+    const previousHistory = String(plan.id).startsWith('level-up-circuit-') ? null :
+        previousPerformanceHistory(plan.id, dayIndex, editingSessionId || session.resumedFromSessionId);
+
     container.innerHTML = `
         ${editingSessionId ? "" : renderRestTimerPanel(session)}
 
@@ -709,7 +712,8 @@ function renderSessionExercises({
                     dayIndex,
                     plannedExercise.id,
                     state.equipmentProfileId,
-                    editingSessionId || session.resumedFromSessionId
+                    editingSessionId || session.resumedFromSessionId,
+                    previousHistory
                 );
 
             if (isStaticHold(plannedExercise)) state.trackingType = "duration";
@@ -1714,13 +1718,13 @@ function updateTimerDisplays() {
     document
         .querySelectorAll("[data-active-duration]")
         .forEach(element => {
-            element.textContent = duration;
+            if (element.textContent !== duration) element.textContent = duration;
         });
 
     const durationDisplay =
         document.getElementById("workout-duration-display");
     if (durationDisplay) {
-        durationDisplay.textContent = duration;
+        if (durationDisplay.textContent !== duration) durationDisplay.textContent = duration;
     }
 
     const pause =
@@ -1728,10 +1732,10 @@ function updateTimerDisplays() {
     const resume =
         document.getElementById("resume-workout-timer");
     if (pause) {
-        pause.hidden = Boolean(active.pausedAt);
+        if (pause.hidden !== Boolean(active.pausedAt)) pause.hidden = Boolean(active.pausedAt);
     }
     if (resume) {
-        resume.hidden = !active.pausedAt;
+        if (resume.hidden !== !active.pausedAt) resume.hidden = !active.pausedAt;
     }
 
     const restDisplay =
@@ -1739,17 +1743,18 @@ function updateTimerDisplays() {
     if (restDisplay) {
         const timer = active.restTimer;
         if (!timer) {
-            restDisplay.textContent = "Ready";
+            if (restDisplay.textContent !== "Ready") restDisplay.textContent = "Ready";
         }
         else {
             const remaining =
                 timer.status === "running"
                     ? Math.max(0, new Date(timer.endAt).getTime() - Date.now())
                     : Math.max(0, Number(timer.remainingMs) || 0);
-            restDisplay.textContent =
+            const label =
                 timer.status === "finished"
                     ? "Rest complete"
                     : `${timer.status === "paused" ? "Paused • " : ""}${formatCountdown(remaining)}`;
+            if (restDisplay.textContent !== label) restDisplay.textContent = label;
         }
     }
 
@@ -1851,16 +1856,8 @@ async function notifyRestComplete() {
 }
 
 
-function getPreviousPerformance(
-    planId,
-    dayIndex,
-    exerciseId,
-    equipmentProfileId = "default",
-    excludedSessionId = null
-) {
-
-    if (String(planId).startsWith('level-up-circuit-')) return circuitPreviousPerformance(planId, exerciseId, excludedSessionId);
-    const sessions =
+function previousPerformanceHistory(planId, dayIndex, excludedSessionId) {
+    return
         resumeProgressionHistory(getSavedSessions(), getActiveWorkout())
             .filter(session =>
                 session.id !== excludedSessionId &&
@@ -1869,6 +1866,20 @@ function getPreviousPerformance(
                 Number(session.trainingDayIndex) === Number(dayIndex)
             )
             .sort(compareSessionsNewest);
+}
+
+
+function getPreviousPerformance(
+    planId,
+    dayIndex,
+    exerciseId,
+    equipmentProfileId = "default",
+    excludedSessionId = null,
+    preparedHistory = null
+) {
+
+    if (String(planId).startsWith('level-up-circuit-')) return circuitPreviousPerformance(planId, exerciseId, excludedSessionId);
+    const sessions = preparedHistory || previousPerformanceHistory(planId, dayIndex, excludedSessionId);
 
     for (const session of sessions) {
         const performance =
