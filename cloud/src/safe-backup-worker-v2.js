@@ -10,19 +10,41 @@ export default {
             const user = await authenticatedUser(request, env, ctx);
             if (!user) return safeWorker.fetch(request, env, ctx);
 
+            // Read metadata first. Fetching twenty multi-megabyte snapshots in
+            // a single D1 response can exceed database/Worker resource limits.
             const rows = await env.DB.prepare(`
-                SELECT version, payload, byte_size, client_exported_at, created_at
+                SELECT version, byte_size, client_exported_at, created_at
                 FROM backup_history
                 WHERE user_id = ?
                 ORDER BY version DESC
                 LIMIT ?
             `).bind(user.id, BACKUP_HISTORY_LIMIT).all();
 
-            const backups = (rows.results || []).map(row => historyEntry(row));
-            const recommendedVersion = recommendVersion(backups);
+            const backups = [];
+            for (const row of rows.results || []) {
+                try {
+                    const item = await env.DB.prepare(`
+                        SELECT payload FROM backup_history
+                        WHERE user_id = ? AND version = ?
+                    `).bind(user.id, row.version).first();
+                    if (!item?.payload) throw new Error("Backup payload unavailable");
+                    const parsed = JSON.parse(item.payload);
+                    if (!parsed?.data || typeof parsed.data !== "object" || Array.isArray(parsed.data)) throw new Error("Invalid backup payload");
+                    backups.push(historyEntry(row, parsed));
+                } catch {
+                    // Keep the version selectable even if its summary cannot
+                    // be computed. The selected restore still verifies data.
+                    console.warn(JSON.stringify({ event: "backup_history_summary_unavailable", version: Number(row.version) }));
+                    backups.push({ version: Number(row.version), byte_size: Number(row.byte_size) || 0,
+                        client_exported_at: row.client_exported_at || null, created_at: row.created_at,
+                        summary: null, health: "unknown", healthReasons: [] });
+                }
+            }
+            const assessed = backups.filter(entry => entry.summary !== null);
+            const recommendedVersion = assessed.length === backups.length ? recommendVersion(assessed) : null;
             const enriched = backups.map(entry => ({
                 ...entry,
-                recommended: Number(entry.version) === Number(recommendedVersion)
+                recommended: recommendedVersion !== null && Number(entry.version) === Number(recommendedVersion)
             }));
 
             return jsonResponse({
@@ -168,9 +190,7 @@ async function authenticatedUser(request, env, ctx) {
     catch { return null; }
 }
 
-function historyEntry(row) {
-    let backup = null;
-    try { backup = JSON.parse(row.payload); } catch {}
+function historyEntry(row, backup) {
     const summary = backupSummary(backup);
     return {
         version: Number(row.version),
