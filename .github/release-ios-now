@@ -55,3 +55,5 @@ Release iOS: isolate catalogue template observer from active workout input and t
 Emergency release: restrict workout mode and superset observers to structural changes; avoid unnecessary set completion history scans (d841bbc8).
 
 Regression isolation: selectively restore build 599 catalogue rendering and initialization; retain current programme content and artwork (3f78a9a8).
+
+Release: compact floating rest timer, horizontal-only exercise strip scrolling, same-session scroll preservation, next-set highlighting.
