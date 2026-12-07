@@ -67,3 +67,5 @@ Release: backup recovery history unavailable summaries handled safely (783fdfe8)
 Release: theme-aware visual refinement, CSS only (53d2a013).
 
 Release: prevent catalogue scroll jump when selecting a plan and restore scroll position on Back (b0c28a85).
+
+Release: Try Pro outlined header button with existing membership offer routing (1e3b08db).
