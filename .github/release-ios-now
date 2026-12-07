@@ -61,3 +61,5 @@ Release: compact floating rest timer, horizontal-only exercise strip scrolling, 
 Release: restore original timer appearance and preserve set position during completion and keyboard transitions (3b2618e1).
 
 Release: native iOS HTTPS backup recovery history transport and explicit error reporting (43981ae5).
+
+Release: backup recovery history unavailable summaries handled safely (783fdfe8).
