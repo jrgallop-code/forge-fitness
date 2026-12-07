@@ -171,7 +171,10 @@ function updateExerciseStrip(logger, centerActive = false) {
         button.setAttribute("aria-selected", String(active));
         if (active && centerActive && strip.dataset.centeredIndex !== String(current)) {
             strip.dataset.centeredIndex=String(current);
-            button.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+            // Center only the horizontal strip; scrollIntoView also moves vertical ancestors.
+            const stripBox = strip.getBoundingClientRect();
+            const buttonBox = button.getBoundingClientRect();
+            strip.scrollTo({ left: strip.scrollLeft + buttonBox.left - stripBox.left - (strip.clientWidth - buttonBox.width) / 2, behavior: "smooth" });
         }
     });
 }
