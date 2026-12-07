@@ -266,7 +266,7 @@ function configureSchedulePresentation(landing) {
         editButton.type = "button";
         editButton.className = "workout-live-schedule-edit";
         editButton.dataset.workoutLiveScheduleEdit = "";
-        heading.appendChild(editButton);
+        (heading.querySelector(".workout-live-schedule-actions") || heading).appendChild(editButton);
     }
 
     if (!nativeEdit) {
