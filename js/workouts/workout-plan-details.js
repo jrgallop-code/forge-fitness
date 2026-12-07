@@ -577,6 +577,9 @@ function showPlanDetails({ plan, type, card }) {
     const page = document.querySelector(".workout-page");
     if (!page) return;
 
+    const previousDetail = page.querySelector("#workout-plan-detail-screen");
+    const landing = page.querySelector(".workout-live-landing");
+    const returnScroll = previousDetail?.__returnScroll ?? landing?.__planReturnScroll ?? window.scrollY;
     page.querySelector("#workout-plan-detail-screen")?.__similarObserver?.disconnect();
     page.querySelector("#workout-plan-detail-screen")?.remove();
 
@@ -630,8 +633,11 @@ function showPlanDetails({ plan, type, card }) {
         </div>
     `;
 
+    screen.__returnScroll = returnScroll;
     page.appendChild(screen);
     page.classList.add("showing-plan-details");
+    // Navigate directly to the new detail, never animate through the old list.
+    window.scrollTo({ top: 0, behavior: "instant" });
     const similarHost = screen.querySelector("[data-similar-programs]");
     if (similarHost) {
         const observer = new IntersectionObserver(entries => {
@@ -655,7 +661,7 @@ function showPlanDetails({ plan, type, card }) {
         if (trigger) showExerciseGuide(screen, trigger.dataset.exerciseGuide);
     });
 
-    screen.querySelector(".plan-detail-back")?.addEventListener("click", closePlanDetails);
+    screen.querySelector(".plan-detail-back")?.addEventListener("click", () => closePlanDetails(true));
 
     const overflowButton = screen.querySelector("[data-plan-overflow]");
     const overflowMenu = screen.querySelector("[data-plan-overflow-menu]");
@@ -721,13 +727,21 @@ function showPlanDetails({ plan, type, card }) {
         if(card){bypassNextPlanClick = true;card.click();}
     });
 
-    window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-function closePlanDetails() {
+function closePlanDetails(restoreScroll = false) {
+    const screen = document.getElementById("workout-plan-detail-screen");
+    const page = screen?.closest(".workout-page");
+    const landing = page?.querySelector(".workout-live-landing");
+    const returnScroll = screen?.__returnScroll ?? 0;
     document.getElementById("workout-plan-detail-screen")?.__similarObserver?.disconnect();
     document.getElementById("workout-plan-detail-screen")?.remove();
     document.querySelector(".workout-page")?.classList.remove("showing-plan-details");
+    if (restoreScroll && landing) {
+        landing.hidden = false;
+        delete landing.__planReturnScroll;
+        window.scrollTo({ top: returnScroll, behavior: "instant" });
+    }
 }
 
 function handlePlanClick(event) {
