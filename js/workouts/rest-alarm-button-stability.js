@@ -136,6 +136,20 @@ function ensureGlobalStyle() {
       }
     }
   `;
+    style.textContent += `
+      body.levelup-workout-mode-active #${BANNER_ID} {
+        top:auto !important;
+        bottom:calc(env(safe-area-inset-bottom) + 90px) !important;
+      }
+      body.levelup-workout-mode-active #${BANNER_ID}.is-minimized {
+        display:flex; align-items:center; gap:0;
+      }
+      body.levelup-workout-mode-active:has(#workout-session-logger input:focus) #${BANNER_ID},
+      body.levelup-workout-mode-active:has(#workout-session-logger textarea:focus) #${BANNER_ID} {
+        visibility:hidden; pointer-events:none;
+      }
+      #${BANNER_ID}[hidden] { display:none !important; }
+    `;
   document.head.appendChild(style);
 }
 
