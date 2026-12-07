@@ -108,7 +108,9 @@ function renderHistory(panel, backups, recommendedVersion) {
         const summary = entry.summary || {};
         const recommended = Number(entry.version) === Number(recommendedVersion) || entry.recommended === true;
         const reduced = entry.health === "reduced";
-        const healthCopy = reduced
+        const healthCopy = entry.summary == null
+            ? "Saved recovery point · history counts unavailable"
+            : reduced
             ? "Contains less history than another saved copy"
             : recommended
                 ? "Newest healthy recovery point"
@@ -125,12 +127,12 @@ function renderHistory(panel, backups, recommendedVersion) {
                 </div>
                 ${recommended ? `<span class="account-backup-history-badge is-recommended">RECOMMENDED</span>` : reduced ? `<span class="account-backup-history-badge is-reduced">CHECK</span>` : `<span class="account-backup-history-badge">SAVED</span>`}
             </div>
-            <div class="account-backup-history-stats">
+            ${entry.summary == null ? "" : `<div class="account-backup-history-stats">
                 <span><b>${number(summary.completedWorkouts)}</b> workouts</span>
                 <span><b>${number(summary.weighIns)}</b> weigh-ins</span>
                 <span><b>${number(summary.foodLogDays)}</b> food days</span>
                 <span><b>${number(summary.measurements)}</b> measurements</span>
-            </div>
+            </div>`}
             <p>${escapeHtml(healthCopy)}</p>
             ${reasonCopy}
             <button type="button" class="${recommended ? "primary-btn" : "secondary-btn"}" data-restore-backup-version="${Number(entry.version)}">
