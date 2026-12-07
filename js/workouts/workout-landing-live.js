@@ -1,4 +1,5 @@
 import { programTierBadge, programTier } from "./program-access.js";
+import { isSimulatedLocked, openProPreview } from "../core/membership-simulator.js";
 import {installExerciseLibraryStyles} from "./exercise-library-page.js";
 import { renderRoutineSourceLabel, routineVideoThumbnail } from "./routine-video-links.js";
 import { buildWorkoutLibraryRows } from "./workout-library-rows.js";
@@ -16,7 +17,7 @@ import { openSavedPlanDetails } from "./workout-plan-details.js?v=saved-plan-edi
 
 const PLAN_KEY = "forge_workout_plans";
 const STYLE_ID = "workout-landing-live-styles";
-const STYLE_HREF = "/css/workout-landing-live.css?v=program-tier-corners-1";
+const STYLE_HREF = "/css/workout-landing-live.css?v=try-pro-header-1";
 
 const allCataloguePlans = [
     ...circuitTemplates,
@@ -148,6 +149,7 @@ function renderLanding({ content, page, sourceHome, landing, state }) {
         </section>
 
         <header class="workout-live-hero">
+            ${isSimulatedLocked() ? '<button class="workout-live-try-pro" type="button" data-workout-live-try-pro aria-label="Try Level Up Pro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 6 4.5 5L12 4l4.5 7L21 6l-2 12H5Z"/><path d="M5 21h14"/></svg><span>Try Pro</span><svg class="try-pro-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg></button>' : ""}
             <div>
                 <span class="workout-live-kicker">TRAINING</span>
                 <h1>Workout Plans</h1>
@@ -203,6 +205,7 @@ function renderLanding({ content, page, sourceHome, landing, state }) {
 function bindLandingActions({ content, page, sourceHome, landing, state, render }) {
     landing.querySelector("[data-workout-live-circuits]")?.addEventListener("click", () => { state.circuitsOnly = true; state.showAllPlans = false; render(); });
     landing.querySelector("[data-workout-live-new-plan]")?.addEventListener("click", () => openNewPlanSheet({ content, landing }));
+    landing.querySelector("[data-workout-live-try-pro]")?.addEventListener("click", () => openProPreview());
 
     landing.querySelector("[data-workout-live-see-all]")?.addEventListener("click", () => {
         state.circuitsOnly = false;
