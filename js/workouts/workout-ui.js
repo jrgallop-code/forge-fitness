@@ -24,6 +24,7 @@ const cataloguePlans = [
 
 
 export function renderWorkoutBuilder() {
+    const exerciseMap = new Map(getAllExercises().map(exercise => [exercise.id, exercise]));
 
 
     return `
@@ -191,9 +192,13 @@ export function renderWorkoutBuilder() {
 
                 <p class="catalogue-result-count" data-catalogue-count></p>
 
-                <div class="preset-grid catalogue-grid">
+                <div class="preset-grid catalogue-grid" data-hydrated="true">
 
-                    ${cataloguePlans.map(plan => `<button type="button" class="preset-plan-card catalogue-plan-card" data-plan-id="${escapeHtml(plan.id)}" hidden></button>`).join("")}
+                    ${cataloguePlans.map(plan => {
+                        const equipment = getPlanEquipment(plan, exerciseMap);
+                        const art = getPlanArtwork(plan);
+                        return `<button type="button" class="preset-plan-card catalogue-plan-card" data-plan-id="${escapeHtml(plan.id)}" data-name="${escapeHtml(plan.name.toLowerCase())}" data-days="${escapeHtml(plan.daysPerWeek)}" data-duration="${escapeHtml(plan.estimatedMinutes)}" data-level="${escapeHtml(String(plan.level).toLowerCase())}" data-type="${escapeHtml(String(plan.trainingType||"Hypertrophy").toLowerCase()+" "+String(plan.catalogueCategory||""))}" data-equipment="${escapeHtml(equipment.toLowerCase())}">${programTierBadge(plan)}<img class="discovery-cover" data-src="${escapeHtml(art.src)}" alt="" loading="lazy" decoding="async"><div class="template-card-top"><span class="plan-type-label">${escapeHtml(plan.sourceLabel||"LEVEL UP TEMPLATE")}</span><span class="template-frequency">${plan.daysPerWeek} days/week</span></div><h4>${escapeHtml(plan.name)}</h4><p>${escapeHtml(plan.description)}</p><div class="template-details"><span>${escapeHtml(plan.estimatedMinutes)} min</span><span>${escapeHtml(plan.trainingType||"Hypertrophy")}</span><span>${escapeHtml(plan.level)}</span></div><div class="catalogue-equipment">${escapeHtml(equipment)}</div><div class="template-action">View &amp; Customize →</div></button>`;
+                    }).join("")}
 
                 </div>
 
