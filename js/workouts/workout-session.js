@@ -1012,6 +1012,52 @@ function bindSessionInputs({
 }) {
 
     watchMusicSession(session);
+    // Capture the row before a completion tap blurs the numeric keyboard. Restore
+    // its position only for this interaction, never during user scrolling.
+    if (!editingSessionId && !isCircuit(session) && !logger.__levelUpSetScrollBound) {
+        logger.__levelUpSetScrollBound = true;
+        let anchor = null;
+        let generation = 0;
+        let startY = null;
+        const cancel = () => { generation++; anchor = null; };
+        logger.addEventListener("pointerdown", event => {
+            const row = event.target.closest(".complete-set-btn")?.closest(".session-set-row");
+            const mode = logger.closest("#levelup-workout-mode");
+            if (!row || !mode) { cancel(); return; }
+            const input = document.activeElement;
+            anchor = { row, mode, top: row.getBoundingClientRect().top,
+                input: input?.matches(".session-weight,.session-reps") && logger.contains(input) ? input : null,
+                at: performance.now() };
+            generation++;
+        }, true);
+        // Prevent the completion control stealing focus from a numeric field.
+        logger.addEventListener("mousedown", event => {
+            if (anchor?.input && event.target.closest(".complete-set-btn")) event.preventDefault();
+        }, true);
+        logger.addEventListener("touchstart", event => { startY = event.touches[0]?.clientY ?? null; }, {passive:true});
+        logger.addEventListener("touchmove", event => {
+            if (startY !== null && Math.abs((event.touches[0]?.clientY ?? startY) - startY) > 8) cancel();
+        }, {passive:true});
+        logger.addEventListener("wheel", cancel, {passive:true});
+        logger.addEventListener("click", event => {
+            const row = event.target.closest(".complete-set-btn")?.closest(".session-set-row");
+            const saved = anchor;
+            if (!saved || saved.row !== row || performance.now() - saved.at > 1000) return;
+            const token = generation;
+            const restore = () => {
+                if (token !== generation || !saved.row.isConnected || !saved.mode.isConnected ||
+                    saved.row.closest(".session-exercise-card")?.hidden) return;
+                const delta = saved.row.getBoundingClientRect().top - saved.top;
+                if (Math.abs(delta) > 1) saved.mode.scrollTop += delta;
+            };
+            // Cover synchronous row changes, the deferred progression message,
+            // and the short native keyboard transition. No observer or interval.
+            requestAnimationFrame(restore);
+            setTimeout(restore, 120);
+            setTimeout(restore, 350);
+            setTimeout(() => { if (token === generation) anchor = null; }, 420);
+        }, true);
+    }
     let draftTimer = null;
     const persist = () => {
         if(draftTimer !== null){clearTimeout(draftTimer);draftTimer=null;}
