@@ -432,15 +432,20 @@ function openCataloguePlan({ content, landing, planId }) {
         showToast("That plan could not be opened.");
         return;
     }
-    landing.hidden = true;
+    landing.__planReturnScroll = window.scrollY;
+    // Keep the source visible until the detail has mounted. Hiding it first
+    // collapses the document and visibly jumps to the top of the list.
     card.click();
+    if (content.querySelector("#workout-plan-detail-screen")) landing.hidden = true;
+    else delete landing.__planReturnScroll;
     verifyDestination(landing);
 }
 
 function openSavedPlan({ content, landing, planId }) {
     const saved = readSavedPlans().find(plan => String(plan.id) === String(planId));
     if (saved?.trainingContext === 'circuit' && openCircuitTemplate(planId, landing, saved)) return;
-    if (!openSavedPlanDetails(planId)) { showToast("That saved plan could not be opened."); return; }
+    landing.__planReturnScroll = window.scrollY;
+    if (!openSavedPlanDetails(planId)) { delete landing.__planReturnScroll; showToast("That saved plan could not be opened."); return; }
     landing.hidden = true;
 
 }
