@@ -346,9 +346,11 @@ function renderWorkoutLogger({
     }
 
 
-    document
-        .getElementById("workout-session-logger")
-        ?.remove();
+    const previousLogger = document.getElementById("workout-session-logger");
+    const previousMode = previousLogger?.closest("#levelup-workout-mode");
+    const preserveScroll = Boolean(!editingSessionId && session?.id && previousLogger?.__levelUpSession?.id === session.id && previousMode);
+    const previousScroll = preserveScroll ? previousMode.scrollTop : 0;
+    previousLogger?.remove();
 
 
     const logger =
@@ -497,7 +499,7 @@ function renderWorkoutLogger({
 
     const workoutMode = logger.closest("#levelup-workout-mode");
     if (workoutMode) {
-        workoutMode.scrollTop = 0;
+        workoutMode.scrollTop = previousScroll;
     }
     else {
         logger.scrollIntoView({
