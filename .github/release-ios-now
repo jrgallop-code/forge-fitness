@@ -63,3 +63,5 @@ Release: restore original timer appearance and preserve set position during comp
 Release: native iOS HTTPS backup recovery history transport and explicit error reporting (43981ae5).
 
 Release: backup recovery history unavailable summaries handled safely (783fdfe8).
+
+Release: theme-aware visual refinement, CSS only (53d2a013).
