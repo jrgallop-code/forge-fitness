@@ -19,7 +19,7 @@ function compactAlarmMarkup(value) {
         <path d="M6.4 4.8 3.8 7.4M17.6 4.8l2.6 2.6M7.1 18.2 5.6 20M16.9 18.2l1.5 1.8M12 5.4a6.7 6.7 0 1 1 0 13.4 6.7 6.7 0 0 1 0-13.4Zm0 3.1v4l2.6 1.5"/>
       </svg>
       <span>${escapeHtml(value)}</span>
-    </button>`;
+    </button><button class="rest-alarm-mini-skip" type="button" data-rest-action="skip">Skip</button>`;
 }
 
 function collapseControlMarkup() {
@@ -30,12 +30,13 @@ function collapseControlMarkup() {
 }
 
 function syncCompactState(banner, active, timer, complete) {
-  const identity = `${active.currentExerciseIndex}|${active.currentSetIndex}|${timer.durationSeconds || "timer"}`;
+  const identity = String(timer.timerId || timer.endAt || timer.durationSeconds || "timer");
   if (banner.dataset.restTimerIdentity !== identity) {
     banner.dataset.restTimerIdentity = identity;
-    banner.classList.remove("is-minimized");
+    banner.classList.toggle("is-minimized", Boolean(document.getElementById("workout-session-logger")));
   }
-  if (complete) banner.classList.remove("is-minimized");
+  // Keep the compact state at expiry while logging; expand only on request.
+  if (complete && !document.getElementById("workout-session-logger")) banner.classList.remove("is-minimized");
 }
 
 function getActive() {
@@ -272,6 +273,9 @@ function ensureStyles() {
       font: inherit;
     }
     #${BANNER_ID}.is-minimized .rest-alarm-mini { display: inline-grid; }
+    .rest-alarm-mini-skip { display:none; }
+    #${BANNER_ID}.is-minimized .rest-alarm-mini-skip { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:0 14px; border:0; border-left:1px solid var(--line); background:transparent; color:var(--text); font:inherit; font-size:12px; font-weight:700; }
+    #${BANNER_ID}.is-minimized > .rest-alarm-mini-skip { display:inline-flex !important; }
     .rest-alarm-mini svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
     .rest-alarm-mini span { font-size: 13px; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
     .rest-alarm-controls {
