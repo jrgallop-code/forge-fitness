@@ -3,10 +3,10 @@ import { celebrityWorkoutPlans } from "./celebrity-workout-plans.js?v=celebrity-
 import { bodybuilderWorkoutPlans } from "./bodybuilder-workout-plans.js?v=bodybuilder-library-3";
 import { celebrityExpansionPlans } from "./celebrity-expansion-plans.js?v=celebrity-expansion-2";
 import "./manual-form-guide-fix.js?v=manual-guide-page-2";
-import { initializeWorkoutLibrarySeparation } from "./workout-library-separation.js?v=restore-layout-2";
+import { initializeWorkoutLibrarySeparation } from "./workout-library-separation.js?v=workout-library-separation-1";
 
 const STYLE_ID = "workout-landing-live-polish-styles";
-const STYLE_HREF = "/css/workout-landing-live-polish.css?v=taller-cards-8";
+const STYLE_HREF = "/css/workout-landing-live-polish.css?v=workout-landing-live-polish-7";
 
 // workout-plan-details.js intentionally uses the unversioned workout-plans module.
 // Keep that module instance populated with every catalogue family so a tap on any
@@ -50,20 +50,12 @@ export function initializeWorkoutLandingLivePolish(content = document) {
     configureSchedulePresentation(landing);
     decorateSavedPlanActions({ content, landing });
     initializeWorkoutLibrarySeparation(landing);
-    // Initial separation is already complete; avoid rebuilding library panels on the next frame.
     requestAnimationFrame(() => {
-        if (!landing.isConnected) return;
+        renameCustomPlanAction(landing);
         configureSchedulePresentation(landing);
-    });
-
-    document.addEventListener("levelup:routine-saved", event => {
         decorateSavedPlanActions({ content, landing });
         initializeWorkoutLibrarySeparation(landing);
-        landing.querySelector('[data-workout-library-tab="routines"]')?.click();
-        const savedButton = [...landing.querySelectorAll('[data-workout-live-saved-plan]')]
-            .find(button => button.dataset.workoutLiveSavedPlan === event.detail?.planId);
-        savedButton?.closest('.workout-live-plan-row')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }, { signal: controller.signal });
+    });
 
     document.addEventListener("click", event => {
         const target = event.target;

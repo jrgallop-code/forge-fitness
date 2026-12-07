@@ -32,7 +32,7 @@ function getStatus() {
     return { active, status: evaluateLiveWorkoutPrs(active, getHistoricalSessions()) };
 }
 
-function refreshLiveDisplay(precomputed) {
+function refreshLiveDisplay() {
     if (document.querySelector(".history-workout-card")) {
         initializeWorkoutPrBadges();
     }
@@ -43,7 +43,7 @@ function refreshLiveDisplay(precomputed) {
         return;
     }
 
-    const status = precomputed?.details instanceof Map ? precomputed : getStatus().status;
+    const { status } = getStatus();
     logger.querySelectorAll(".live-pr-exercise-badge").forEach(element => element.remove());
     logger.querySelectorAll(".session-set-row.live-pr-set").forEach(row => row.classList.remove("live-pr-set"));
 
@@ -82,7 +82,7 @@ function handleCompletedSet(button, beforeStatus) {
     const card = button.closest(".session-exercise-card");
     const exerciseId = card?.dataset.exerciseId;
     const after = getStatus().status;
-    refreshLiveDisplay(after);
+    refreshLiveDisplay();
 
     if (!row?.classList.contains("completed") || !exerciseId) return;
     const afterDetail = after.details.get(exerciseId);
@@ -144,8 +144,7 @@ document.addEventListener("click", event => {
         window.setTimeout(() => handleCompletedSet(completeButton, before), 0);
         return;
     }
-    if (event.target.closest?.('#workout-session-logger')) return;
-    if(event.target.closest?.('[data-page],.history-workout-card,#resume-active-workout'))window.setTimeout(refreshLiveDisplay,0);
+    window.setTimeout(refreshLiveDisplay, 0);
 }, true);
 
 document.addEventListener("change", event => {

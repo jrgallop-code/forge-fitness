@@ -222,8 +222,3 @@ html[data-theme] .workout-live-page #plan-builder .remove-exercise-btn{
   .workout-live-page .workout-live-row-copy>em{display:none!important}
   .workout-live-page .workout-live-row-delete span{display:none}
 }
-/* Taller catalogue artwork; saved routine cards retain original dimensions. */
-.workout-live-page .workout-live-plan-row:not(.is-saved){min-height:136px!important}
-.workout-live-page .workout-live-plan-row:not(.is-saved) .workout-live-row-main>img{height:114px!important}
-.workout-live-page .workout-live-plan-row:not(.is-saved) .workout-live-row-copy>em{-webkit-line-clamp:2!important}
-@media(max-width:600px){.workout-live-page .workout-live-plan-row:not(.is-saved){min-height:128px!important}.workout-live-page .workout-live-plan-row:not(.is-saved) .workout-live-row-main>img{height:106px!important}}

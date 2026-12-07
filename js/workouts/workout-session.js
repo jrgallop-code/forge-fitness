@@ -684,10 +684,6 @@ function renderSessionExercises({
     };
     bindEquipmentProfileEvents(logger);
 
-    // Parse, repair, filter and sort history once per render, not once per exercise.
-    const previousHistory = String(plan.id).startsWith('level-up-circuit-') ? null :
-        previousPerformanceHistory(plan.id, dayIndex, editingSessionId || session.resumedFromSessionId);
-
     container.innerHTML = `
         ${editingSessionId ? "" : renderRestTimerPanel(session)}
 
@@ -703,8 +699,7 @@ function renderSessionExercises({
                     dayIndex,
                     plannedExercise.id,
                     state.equipmentProfileId,
-                    editingSessionId || session.resumedFromSessionId,
-                    previousHistory
+                    editingSessionId || session.resumedFromSessionId
                 );
 
             if (isStaticHold(plannedExercise)) state.trackingType = "duration";
@@ -996,9 +991,7 @@ function bindSessionInputs({
     editingSessionId
 }) {
 
-    let draftTimer = null;
     const persist = () => {
-        if(draftTimer !== null){clearTimeout(draftTimer);draftTimer=null;}
         if (!editingSessionId && isCircuit(session)) {
             const latest = getActiveWorkout();
             if (latest?.id === session.id) {
@@ -1012,18 +1005,6 @@ function bindSessionInputs({
         }
     };
 
-    // Keep keystrokes on the in-memory session; commit once after a short typing pause.
-    const queueDraft = () => {
-        if(editingSessionId)return;
-        clearTimeout(draftTimer);
-        draftTimer=setTimeout(()=>{draftTimer=null;if(logger.isConnected && getActiveWorkout()?.id===session.id)persist();},180);
-    };
-    const flushDraft=()=>{if(draftTimer!==null)persist();};
-    logger.addEventListener('focusout',flushDraft);
-    logger.addEventListener('pointerdown',event=>{if(!event.target.closest('input,textarea'))flushDraft();},true);
-    const flushOnHide=()=>{if(document.hidden&&logger.isConnected)flushDraft();};
-    document.addEventListener('visibilitychange',flushOnHide);
-    window.addEventListener('pagehide',()=>{if(logger.isConnected)flushDraft();},{once:true});
     logger.addEventListener("levelup:drop-sets-changed", event => {
         const exerciseIndex = Number(event.detail?.exerciseIndex);
         const setIndex = Number(event.detail?.setIndex);
@@ -1102,7 +1083,7 @@ function bindSessionInputs({
                         session.exercises[exerciseIndex].notes = event.target.value;
                         session.currentExerciseIndex = exerciseIndex;
                         syncNotePreview();
-                        queueDraft();
+                        persist();
                     }
                 );
 
@@ -1117,7 +1098,7 @@ function bindSessionInputs({
                                 : Number(event.target.value);
                         session.currentExerciseIndex =
                             exerciseIndex;
-                        queueDraft();
+                        persist();
                     }
                 );
 
@@ -1130,7 +1111,7 @@ function bindSessionInputs({
                             event.target.value;
                         session.currentExerciseIndex =
                             exerciseIndex;
-                        queueDraft();
+                        persist();
                     }
                 );
 
@@ -1143,7 +1124,7 @@ function bindSessionInputs({
                             event.target.value;
                         session.currentExerciseIndex =
                             exerciseIndex;
-                        queueDraft();
+                        persist();
                     }
                 );
 
@@ -1158,7 +1139,7 @@ function bindSessionInputs({
                                 ? null
                                 : value;
                         session.currentExerciseIndex = exerciseIndex;
-                        queueDraft();
+                        persist();
                     }
                 );
 
@@ -1179,7 +1160,7 @@ function bindSessionInputs({
                                 set.weight = canonicalInputValue(event.target);
                                 session.currentExerciseIndex = exerciseIndex;
                                 session.currentSetIndex = setIndex;
-                                queueDraft();
+                                persist();
                             }
                         );
 
@@ -1194,7 +1175,7 @@ function bindSessionInputs({
                                         : Number(event.target.value);
                                 session.currentExerciseIndex = exerciseIndex;
                                 session.currentSetIndex = setIndex;
-                                queueDraft();
+                                persist();
                             }
                         );
 
@@ -1205,22 +1186,18 @@ function bindSessionInputs({
                             () => {
                                 if (!set.completed && !isStaticHold(session.exercises[exerciseIndex])) {
                                     const exercise = session.exercises[exerciseIndex];
+                                    const history = resumeProgressionHistory(getSavedSessions(), session)
+                                        .filter(saved => saved.id !== editingSessionId && saved.id !== session.id &&
+                                            saved.adaptiveGuidance?.isDeload !== true)
+                                        .sort(compareSessionsNewest)
+                                        .map(saved => saved.exercises?.find(item =>
+                                            item.exerciseId === exercise.exerciseId &&
+                                            (item.equipmentProfileId || "default") === (exercise.equipmentProfileId || "default")))
+                                        .find(item => item?.sets?.some(s => s.completed !== false &&
+                                            Number.isFinite(s.weight) && s.weight >= 0 && Number.isFinite(s.reps) && s.reps > 0));
+                                    const defaults = recordedSetDefaults(exercise.sets, setIndex, history?.sets);
                                     const weightInput = row.querySelector(".session-weight");
                                     const repsInput = row.querySelector(".session-reps");
-                                    // Only consult history when a field actually needs a default.
-                                    let defaults = null;
-                                    if (weightInput?.value === "" || repsInput?.value === "") {
-                                        const history = resumeProgressionHistory(getSavedSessions(), session)
-                                            .filter(saved => saved.id !== editingSessionId && saved.id !== session.id &&
-                                                saved.adaptiveGuidance?.isDeload !== true)
-                                            .sort(compareSessionsNewest)
-                                            .map(saved => saved.exercises?.find(item =>
-                                                item.exerciseId === exercise.exerciseId &&
-                                                (item.equipmentProfileId || "default") === (exercise.equipmentProfileId || "default")))
-                                            .find(item => item?.sets?.some(s => s.completed !== false &&
-                                                Number.isFinite(s.weight) && s.weight >= 0 && Number.isFinite(s.reps) && s.reps > 0));
-                                        defaults = recordedSetDefaults(exercise.sets, setIndex, history?.sets);
-                                    }
                                     const weight = weightInput?.value === "" ? defaults?.weight : canonicalInputValue(weightInput);
                                     const reps = repsInput?.value === "" ? defaults?.reps : Number(repsInput?.value);
                                     if (!Number.isFinite(weight) || weight < 0 || !Number.isFinite(reps) || reps <= 0) {
@@ -1704,13 +1681,13 @@ function updateTimerDisplays() {
     document
         .querySelectorAll("[data-active-duration]")
         .forEach(element => {
-            if (element.textContent !== duration) element.textContent = duration;
+            element.textContent = duration;
         });
 
     const durationDisplay =
         document.getElementById("workout-duration-display");
     if (durationDisplay) {
-        if (durationDisplay.textContent !== duration) durationDisplay.textContent = duration;
+        durationDisplay.textContent = duration;
     }
 
     const pause =
@@ -1718,10 +1695,10 @@ function updateTimerDisplays() {
     const resume =
         document.getElementById("resume-workout-timer");
     if (pause) {
-        if (pause.hidden !== Boolean(active.pausedAt)) pause.hidden = Boolean(active.pausedAt);
+        pause.hidden = Boolean(active.pausedAt);
     }
     if (resume) {
-        if (resume.hidden !== !active.pausedAt) resume.hidden = !active.pausedAt;
+        resume.hidden = !active.pausedAt;
     }
 
     const restDisplay =
@@ -1729,17 +1706,17 @@ function updateTimerDisplays() {
     if (restDisplay) {
         const timer = active.restTimer;
         if (!timer) {
-            if (restDisplay.textContent !== "Ready") restDisplay.textContent = "Ready";
+            restDisplay.textContent = "Ready";
         }
         else {
             const remaining =
                 timer.status === "running"
                     ? Math.max(0, new Date(timer.endAt).getTime() - Date.now())
                     : Math.max(0, Number(timer.remainingMs) || 0);
-            const label = timer.status === "finished"
+            restDisplay.textContent =
+                timer.status === "finished"
                     ? "Rest complete"
                     : `${timer.status === "paused" ? "Paused • " : ""}${formatCountdown(remaining)}`;
-            if (restDisplay.textContent !== label) restDisplay.textContent = label;
         }
     }
 
@@ -1841,27 +1818,24 @@ async function notifyRestComplete() {
 }
 
 
-function previousPerformanceHistory(planId, dayIndex, excludedSessionId, active = getActiveWorkout()) {
-    return resumeProgressionHistory(getSavedSessions(), active)
-        .filter(session => session.id !== excludedSessionId &&
-            session.planId === planId &&
-            session.adaptiveGuidance?.isDeload !== true &&
-            Number(session.trainingDayIndex) === Number(dayIndex))
-        .sort(compareSessionsNewest);
-}
-
-
 function getPreviousPerformance(
     planId,
     dayIndex,
     exerciseId,
     equipmentProfileId = "default",
-    excludedSessionId = null,
-    preparedHistory = null
+    excludedSessionId = null
 ) {
 
     if (String(planId).startsWith('level-up-circuit-')) return circuitPreviousPerformance(planId, exerciseId, excludedSessionId);
-    const sessions = preparedHistory || previousPerformanceHistory(planId, dayIndex, excludedSessionId);
+    const sessions =
+        resumeProgressionHistory(getSavedSessions(), getActiveWorkout())
+            .filter(session =>
+                session.id !== excludedSessionId &&
+                session.planId === planId &&
+                session.adaptiveGuidance?.isDeload !== true &&
+                Number(session.trainingDayIndex) === Number(dayIndex)
+            )
+            .sort(compareSessionsNewest);
 
     for (const session of sessions) {
         const performance =

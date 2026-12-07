@@ -95,13 +95,18 @@ function syncVisibleTimer() {
 
   if (!logger) return;
 
-  const ms=remainingMs(active?.restTimer);
-  const line=active?.restTimer&&active.restTimer.status!=='finished'&&ms>0?ensureTimerLine(logger,active):null;
-  logger.querySelectorAll('.inline-rest-timer').forEach(other=>{if(other!==line&&!other.hidden)other.hidden=true;});
-  if(!line)return;
-  if(line.hidden)line.hidden=false;
-  const text=(active.restTimer.status==='paused'?'Paused · ':'')+formatSeconds(ms/1000);
-  if(line.textContent!==text)line.textContent=text;
+  logger.querySelectorAll('.inline-rest-timer').forEach(line => {
+    line.hidden = true;
+    line.textContent = '';
+  });
+
+  const ms = remainingMs(active?.restTimer);
+  if (!active?.restTimer || active.restTimer.status === 'finished' || ms <= 0) return;
+
+  const line = ensureTimerLine(logger, active);
+  if (!line) return;
+  line.hidden = false;
+  line.textContent = `${active.restTimer.status === 'paused' ? 'Paused · ' : ''}${formatSeconds(ms / 1000)}`;
 }
 
 function resumeActiveWorkoutFromAlert() {
@@ -112,7 +117,7 @@ function resumeActiveWorkoutFromAlert() {
   }, 90);
 }
 
-setInterval(syncVisibleTimer, 500);
+setInterval(syncVisibleTimer, 250);
 document.addEventListener('click', event => {
   if (event.target.closest('.complete-set-btn, .complete-warmup-btn, .exercise-rest-duration, .exercise-timer-enabled')) {
     setTimeout(syncVisibleTimer, 30);

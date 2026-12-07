@@ -89,20 +89,7 @@ function syncWorkoutMode() {
   }
 }
 
-// Only mounting/removal of the logger or its enclosing surface can change workout mode.
-let modeFrame = 0;
-const modeSelector = "#workout-session-logger,#levelup-workout-mode";
-const observer = new MutationObserver(records => {
-  if (modeFrame) return;
-  const relevant = records.some(record =>
-    [...record.addedNodes, ...record.removedNodes].some(node =>
-      node.nodeType === 1 && (node.matches(modeSelector) || node.querySelector(modeSelector))));
-  if (!relevant) return;
-  modeFrame = requestAnimationFrame(() => {
-    modeFrame = 0;
-    syncWorkoutMode();
-  });
-});
+const observer = new MutationObserver(() => requestAnimationFrame(syncWorkoutMode));
 observer.observe(document.body, { childList: true, subtree: true });
 
 document.addEventListener('keydown', event => {

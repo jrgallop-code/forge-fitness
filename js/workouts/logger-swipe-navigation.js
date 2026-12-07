@@ -15,7 +15,6 @@ function saveActiveWorkout(active) {
 }
 
 function showExercise(logger, container, requestedIndex) {
-  if(typeof logger.__levelUpShowExercise==='function'){logger.__levelUpShowExercise(requestedIndex);return;}
   const cards = [...container.querySelectorAll('.session-exercise-card')];
   if (!cards.length) return;
 

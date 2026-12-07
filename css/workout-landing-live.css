@@ -61,7 +61,7 @@
 
 .workout-live-recommended{display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;margin:0 -12px;padding:0 12px 6px;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .workout-live-recommended::-webkit-scrollbar{display:none}
-.workout-live-program-card{position:relative;flex:0 0 252px;height:354px;overflow:hidden;border:1px solid var(--card-border);border-radius:19px;background:var(--card);color:#fff;scroll-snap-align:start;box-shadow:0 14px 35px rgba(0,0,0,.24);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.workout-live-program-card{position:relative;flex:0 0 252px;height:330px;overflow:hidden;border:1px solid var(--card-border);border-radius:19px;background:var(--card);color:#fff;scroll-snap-align:start;box-shadow:0 14px 35px rgba(0,0,0,.24);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .workout-live-program-card:active{transform:scale(.987)}
 .workout-live-program-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:var(--surface-raised)}
 .workout-live-program-card[data-art-family="cinematicMale"] img,.workout-live-program-card[data-art-family="cinematicFemale"] img{filter:contrast(1.08) saturate(.88)}
@@ -129,7 +129,7 @@
     .workout-live-hero h1{font-size:34px}
     .workout-live-new-plan{min-height:38px;padding:0 11px;font-size:11px}
     .workout-live-filter{flex-basis:136px}
-    .workout-live-program-card{flex-basis:238px;height:339px}
+    .workout-live-program-card{flex-basis:238px;height:315px}
     .workout-live-plan-row{grid-template-columns:minmax(0,1fr) 56px}
     .workout-live-row-main{grid-template-columns:74px minmax(0,1fr)}
     .workout-live-row-main>img{width:74px;height:80px}
@@ -149,11 +149,3 @@
     .workout-live-row-copy>em{display:none}
     .workout-live-row-meta b:nth-child(2){display:none}
 }
-
-/* Shared featured-card geometry; retain the complete portrait illustration. */
-.signature-program-card img{object-fit:contain;background:#111;object-position:center top}
-.signature-program-card .workout-live-program-shade{background:linear-gradient(180deg,transparent 50%,rgba(0,0,0,.12) 65%,rgba(0,0,0,.92) 100%)}
-.signature-program-card .workout-live-program-badge,.signature-program-card:first-child .workout-live-program-badge{background:#c4a15a;color:#17120a;text-shadow:none}
-.workout-live-program-copy,.workout-live-program-badge{-webkit-backdrop-filter:none;backdrop-filter:none}
-.workout-live-program-card{box-shadow:none}
-.workout-live-plan-row{box-shadow:none}

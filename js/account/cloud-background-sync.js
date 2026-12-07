@@ -43,7 +43,7 @@ function installStorageBackupTriggers() {
     const changed = key => {
         if (NON_TRIGGER_KEYS.has(key)) return;
         if (!syncStarted) startCloudBackgroundSync();
-        scheduleBackup(key === 'level_up_active_workout' ? 15000 : CRITICAL_BACKUP_DELAY_MS);
+        scheduleBackup(CRITICAL_BACKUP_DELAY_MS);
     };
     proto.setItem = function(key, value) {
         const watched = this === localStorage && !NON_TRIGGER_KEYS.has(String(key));
@@ -152,9 +152,6 @@ function bindNativeLifecycleBackup() {
     }
 }
 
-function workoutLoggerVisible() {
-    return document.visibilityState === "visible" && !!document.querySelector("#workout-session-logger");
-}
 function scheduleBackup(delay) {
     recoverSessionIfChanged();
     if (authBlocked || isRecoveryLaunch() || isLocalDataSandbox() || !getSession() || !navigator.onLine) return;
@@ -192,7 +189,6 @@ async function runAutomaticBackup() {
         return;
     }
     if (authBlocked || isRecoveryLaunch() || isLocalDataSandbox() || !navigator.onLine || !getSession()) return;
-    if (workoutLoggerVisible()) { scheduleBackup(15000); return; }
     backupInFlight = true;
 
     try {

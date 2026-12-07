@@ -241,7 +241,6 @@ function setupExerciseCarousel(logger) {
     if (!latestCards.length) return;
 
     const index = Math.max(0, Math.min(Number(requestedIndex) || 0, latestCards.length - 1));
-    if(Number(logger.dataset.carouselExerciseIndex)===index&&latestCards[index].classList.contains('active-exercise-card')&&latestCards.every((card,i)=>card.hidden===(i!==index)))return;
     logger.dataset.carouselExerciseIndex = String(index);
 
     latestCards.forEach((card, cardIndex) => {
@@ -263,13 +262,11 @@ function setupExerciseCarousel(logger) {
     if (!logger.dataset.editingSessionId) {
       const active = getActive();
       if (active) {
-        const nextIndex=Number(latestCards[index].dataset.exerciseIndex)||index;
-        if(active.currentExerciseIndex!==nextIndex){active.currentExerciseIndex=nextIndex;saveActive(active);}
+        active.currentExerciseIndex = Number(latestCards[index].dataset.exerciseIndex) || index;
+        saveActive(active);
       }
     }
-    logger.dispatchEvent(new CustomEvent('levelup:exercise-changed'));
   };
-  logger.__levelUpShowExercise=showExercise;
 
   const savedIndex = Number(logger.dataset.carouselExerciseIndex);
   const activeIndex = Number(getActive()?.currentExerciseIndex);

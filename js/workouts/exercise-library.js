@@ -837,40 +837,14 @@ export function getAllExercises() {
 }
 
 
-// Keep the hot workout lookup independent of catalogue allocation and storage parsing.
-let builtInIndex = new Map();
-let indexedLength = -1;
-let customIndex = new Map();
-let indexedCustomStorage;
-
 export function getExerciseById(id) {
-    // Expansion modules append to the exported array after initialization.
-    if (indexedLength !== exercises.length) {
-        builtInIndex = new Map();
-        for (const exercise of exercises) {
-            if (!builtInIndex.has(exercise.id)) builtInIndex.set(exercise.id, exercise);
-        }
-        indexedLength = exercises.length;
-    }
-    if (builtInIndex.has(id)) return builtInIndex.get(id);
 
-    // Read the raw value only for custom/missing IDs, including after restore or sync.
-    const raw = localStorage.getItem(CUSTOM_EXERCISE_STORAGE_KEY);
-    if (raw !== indexedCustomStorage) {
-        customIndex = new Map();
-        try {
-            const items = JSON.parse(raw || "[]");
-            if (Array.isArray(items)) {
-                for (const item of items) {
-                    if (item && !customIndex.has(item.id)) customIndex.set(item.id, item);
-                }
-            }
-        } catch { /* Match the existing invalid-storage fallback. */ }
-        indexedCustomStorage = raw;
-    }
-    const item = customIndex.get(id);
-    // Preserve the old lookup's detached custom object semantics.
-    return item === undefined ? undefined : JSON.parse(JSON.stringify(item));
+    return getAllExercises()
+        .find(
+            exercise =>
+                exercise.id === id
+        );
+
 }
 
 

@@ -87,9 +87,6 @@ if ("scrollRestoration" in history) {
 export function navigate(page) {
     const content = document.getElementById("content");
     if (!content) return;
-    content.__workoutLandingAbort?.abort?.();
-    content.__workoutLandingPolishAbort?.abort?.();
-    content.__workoutLandingObserver?.disconnect?.();
     if (["nutrition", "energy"].includes(page) && !isNutritionEnabled()) page = "home";
     const muscleMode = page === "progress" ? window.__levelUpProgressMuscleMode : null;
     delete window.__levelUpProgressMuscleMode;
