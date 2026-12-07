@@ -50,10 +50,12 @@ export function initializeWorkoutLandingLivePolish(content = document) {
     configureSchedulePresentation(landing);
     decorateSavedPlanActions({ content, landing });
     initializeWorkoutLibrarySeparation(landing);
-    // Initial separation is already complete; avoid rebuilding library panels on the next frame.
     requestAnimationFrame(() => {
-        if (!landing.isConnected) return;
+        if (!landing.isConnected || controller.signal.aborted) return;
+        renameCustomPlanAction(landing);
         configureSchedulePresentation(landing);
+        decorateSavedPlanActions({ content, landing });
+        initializeWorkoutLibrarySeparation(landing);
     });
 
     document.addEventListener("levelup:routine-saved", event => {
