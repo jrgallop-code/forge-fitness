@@ -1,0 +1,51 @@
+/* Level Up iOS visual refinement. Paint and typography only: preserve layout,
+   chart geometry, touch targets, safe areas, and every interaction. */
+html[data-theme="level-up"] {
+  --bg:#090a0c;
+  --surface:#131417;
+  --surface-raised:#202126;
+  --card:#191a1e;
+  --card-border:rgba(255,255,255,.115);
+  --line:rgba(255,255,255,.11);
+  --muted:#a5a5af;
+  --input-bg:#15161a;
+  --nav-bg:#191a1e;
+  --body-background:#090a0c;
+}
+html[data-theme] {
+  --shadow:0 2px 8px rgba(0,0,0,.09);
+}
+html[data-theme-mode="light"] { --shadow:0 2px 8px rgba(20,30,50,.05); }
+html[data-theme] :is(.section-card,.metric-card,.analytics-card,.weight-chart-card,.dashboard-weight-trend-card,.dashboard-habit-card,.dashboard-seven-day-sets-card,.dashboard-nutrition-target-card,.training-summary-card,.cardio-summary-card,.cardio-analytics-card,.calorie-stat-card,.nutrition-planner-card,.measurement-progress-card,.more-menu-group,.account-cloud-card,.session-exercise-card,.schedule-dashboard-card,.performance-dashboard-card,.overall-strength-index-card) {
+  border-color:var(--card-border)!important;
+  box-shadow:none!important;
+}
+html[data-theme] :is(.section-card,.analytics-card,.weight-chart-card,.dashboard-weight-trend-card,.dashboard-habit-card,.training-summary-card,.nutrition-planner-card,.account-cloud-card) {
+  border-radius:16px;
+}
+html[data-theme] :is(.section-card,.dashboard-command-header,.analytics-card,.dashboard-weight-trend-card,.training-summary-card) :is(h1,h2,h3,h4) {
+  letter-spacing:-.025em;
+  font-weight:700;
+}
+html[data-theme] :is(.eyebrow,.plan-type-label) { letter-spacing:.075em; font-weight:700; }
+html[data-theme] :is(.metric-card,.dashboard-weight-trend-card,.analytics-card,.training-summary-card,.calorie-stat-card) :is(strong,b) { font-variant-numeric:tabular-nums; }
+html[data-theme] :is(.primary-btn,.secondary-btn) {
+  box-shadow:none!important;
+  font-weight:650;
+  border-radius:12px;
+}
+html[data-theme] .primary-btn { background:var(--accent)!important; color:var(--accent-contrast)!important; }
+html[data-theme] .secondary-btn { border-color:var(--line)!important; }
+html[data-theme] .bottom-nav {
+  box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  background:var(--surface-raised)!important;
+  border-color:var(--card-border)!important;
+}
+html[data-theme] .bottom-nav .nav-btn.active { background:var(--accent-soft)!important; }
+html[data-theme] .bottom-nav .nav-btn span { font-weight:650; letter-spacing:0; }
+html[data-theme] .more-menu-group .more-menu-icon { box-shadow:none!important; }
+@media (prefers-reduced-motion:reduce) {
+  html[data-theme] :is(.primary-btn,.secondary-btn,.bottom-nav .nav-btn) { transition:none; }
+}
