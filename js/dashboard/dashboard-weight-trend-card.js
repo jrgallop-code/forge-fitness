@@ -131,14 +131,9 @@ function renderWeightTrendCard() {
 }
 
 function openWeightProgress() {
-    const progressButton = document.querySelector('.nav-btn[data-page="progress"]');
-    if (!progressButton) return;
-
-    progressButton.click();
-    window.setTimeout(() => {
-        document.getElementById("weight-tab")?.click();
-        document.getElementById("weight-progress")?.scrollIntoView({ block: "start" });
-    }, 0);
+    document.dispatchEvent(new CustomEvent("levelup:navigate", {
+        detail: { page: "progress", tab: "weight" }
+    }));
 }
 
 function queueRender() {
