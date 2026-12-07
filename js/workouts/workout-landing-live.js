@@ -17,7 +17,7 @@ import { openSavedPlanDetails } from "./workout-plan-details.js?v=saved-plan-edi
 
 const PLAN_KEY = "forge_workout_plans";
 const STYLE_ID = "workout-landing-live-styles";
-const STYLE_HREF = "/css/workout-landing-live.css?v=try-pro-header-1";
+const STYLE_HREF = "/css/workout-landing-live.css?v=try-pro-schedule-2";
 
 const allCataloguePlans = [
     ...circuitTemplates,
@@ -142,6 +142,7 @@ function renderLanding({ content, page, sourceHome, landing, state }) {
         <section class="workout-live-schedule-section" data-workout-live-schedule>
             <div class="workout-live-schedule-heading">
                 <div><h2>This Week</h2><p>Your workout schedule at a glance.</p></div>
+                <div class="workout-live-schedule-actions">${isSimulatedLocked() ? '<button class="workout-live-try-pro" type="button" data-workout-live-try-pro aria-label="Try Level Up Pro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 6 4.5 5L12 4l4.5 7L21 6l-2 12H5Z"/><path d="M5 21h14"/></svg><span>Try Pro</span><svg class="try-pro-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg></button>' : ""}</div>
             </div>
             <div class="workout-live-schedule-slot" data-workout-live-schedule-slot>
                 <div class="workout-live-schedule-loading">Loading your schedule…</div>
@@ -149,7 +150,6 @@ function renderLanding({ content, page, sourceHome, landing, state }) {
         </section>
 
         <header class="workout-live-hero">
-            ${isSimulatedLocked() ? '<button class="workout-live-try-pro" type="button" data-workout-live-try-pro aria-label="Try Level Up Pro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 6 4.5 5L12 4l4.5 7L21 6l-2 12H5Z"/><path d="M5 21h14"/></svg><span>Try Pro</span><svg class="try-pro-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg></button>' : ""}
             <div>
                 <span class="workout-live-kicker">TRAINING</span>
                 <h1>Workout Plans</h1>
