@@ -35,3 +35,8 @@ body.levelup-workout-mode-active{overflow:hidden}
 
 /* Suggested values must remain distinct from entered values in every theme. */
 #workout-session-logger .session-set-row input::placeholder{color:var(--text-secondary,#a1a1aa)!important;opacity:.3!important;-webkit-text-fill-color:currentColor!important}
+
+/* Keep the next unfinished working set visually distinct without changing geometry. */
+#levelup-workout-mode #workout-session-logger .session-exercise-card[data-tracking-type="reps"] .session-set-row:not(.completed):not(.session-set-row:not(.completed) ~ .session-set-row){outline:1px solid var(--accent);outline-offset:-1px;border-radius:8px}
+#levelup-workout-mode{scroll-behavior:auto;scroll-padding-bottom:150px}
+#levelup-workout-mode-content{padding-bottom:100px}
