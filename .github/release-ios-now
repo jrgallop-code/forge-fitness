@@ -59,3 +59,5 @@ Regression isolation: selectively restore build 599 catalogue rendering and init
 Release: compact floating rest timer, horizontal-only exercise strip scrolling, same-session scroll preservation, next-set highlighting.
 
 Release: restore original timer appearance and preserve set position during completion and keyboard transitions (3b2618e1).
+
+Release: native iOS HTTPS backup recovery history transport and explicit error reporting (43981ae5).
