@@ -207,21 +207,42 @@ function recoverySummary(backup) {
 async function api(path) {
     const token = sessionToken();
     if (!token) throw new Error("Sign in is required to view cloud backup history.");
+    const headers = { Authorization: `Bearer ${token}`, Accept: "application/json" };
     let response;
-    try {
-        response = await fetch(`${API_URL}${path}`, {
-            headers: {
-                "Authorization": `Bearer ${token}`,
-                "Accept": "application/json"
-            }
-        });
+    let payload;
+    // Use Capacitor's native HTTPS bridge for recovery GETs on iOS. This
+    // avoids WebView-specific cross-origin failures without changing auth,
+    // the server, or the restore confirmation/verification safeguards.
+    const nativeHttp = window.Capacitor?.isNativePlatform?.() &&
+        window.Capacitor?.getPlatform?.() === "ios" &&
+        window.Capacitor?.Plugins?.CapacitorHttp;
+    if (nativeHttp?.get) {
+        try {
+            response = await nativeHttp.get({
+                url: `${API_URL}${path}`,
+                headers,
+                connectTimeout: 15000,
+                readTimeout: 45000,
+                responseType: "json",
+                disableRedirects: true
+            });
+        } catch {
+            throw new Error("Unable to connect to the cloud recovery service from iOS. Your local data has not been changed. Please try again.");
+        }
+        try { payload = typeof response.data === "string" ? JSON.parse(response.data) : response.data; }
+        catch { payload = null; }
+        if (response.status < 200 || response.status >= 300)
+            throw new Error(payload?.error || (response.status === 401 ? "Your cloud session has expired. Reauthentication is required before recovery." : `Cloud backup history request failed (HTTP ${response.status}).`));
+    } else {
+        try {
+            response = await fetch(`${API_URL}${path}`, { method: "GET", headers });
+        } catch {
+            throw new Error("Level Up cloud could not be reached. Check your connection and try again.");
+        }
+        try { payload = await response.json(); } catch { payload = null; }
+        if (!response.ok) throw new Error(payload?.error || `Cloud backup history request failed (HTTP ${response.status}).`);
     }
-    catch {
-        throw new Error("Level Up cloud could not be reached. Check your connection and try again.");
-    }
-    let payload = {};
-    try { payload = await response.json(); } catch {}
-    if (!response.ok) throw new Error(payload.error || "Cloud backup history could not be loaded.");
+    if (!payload || typeof payload !== "object") throw new Error("Cloud recovery returned an invalid response. No data was changed.");
     return payload;
 }
 
