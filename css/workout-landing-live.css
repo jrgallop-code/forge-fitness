@@ -178,8 +178,8 @@
 .program-access-message.is-free{border-left:3px solid #5b8068;padding-left:9px}
 
 /* Compact theme-aware Pro entry point. No fixed overlay or extra render loop. */
-.workout-live-hero:has(>.workout-live-try-pro){position:relative;padding-top:48px}
-.workout-live-hero>.workout-live-try-pro{position:absolute;top:0;right:0;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 13px;border:1px solid var(--accent);border-radius:999px;background:linear-gradient(125deg,var(--accent-soft),var(--surface));color:var(--heading);font:inherit;font-size:13px;font-weight:750;white-space:nowrap;box-shadow:none;touch-action:manipulation}
+.workout-live-schedule-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex:0 0 auto}.workout-live-schedule-heading>div:first-child{min-width:0;flex:1}
+.workout-live-schedule-actions>.workout-live-try-pro{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:0 9px;border:1px solid var(--accent);border-radius:999px;background:linear-gradient(125deg,var(--accent-soft),var(--surface));color:var(--heading);font:inherit;font-size:13px;font-weight:750;white-space:nowrap;box-shadow:none;touch-action:manipulation}
 .workout-live-try-pro>svg{width:19px;height:19px;flex:none;color:var(--accent-text)}
 .workout-live-try-pro>svg.try-pro-chevron{width:14px;height:14px}
 .workout-live-try-pro:active{background:var(--accent-soft)}
