@@ -51,3 +51,5 @@ Emergency iOS release: indexed exercise lookup and single-pass logger history pr
 Emergency hotfix: restore workout exercise rendering after history return statement regression.
 
 Release iOS: isolate catalogue template observer from active workout input and timer updates (6d1f3d06).
+
+Emergency release: restrict workout mode and superset observers to structural changes; avoid unnecessary set completion history scans (d841bbc8).
