@@ -205,6 +205,7 @@ export function navigate(page, { tab = null } = {}) {
                 loadVisible(initialTab);
                 routeRoot.addEventListener("levelup:progress-tab-selected", event => loadVisible(event.detail.name));
                 if (tab === "steps") routeDestination = routeRoot.querySelector(".progress-tabs");
+                if (tab === "weight") routeDestination = routeRoot.querySelector("#weight-progress");
                 if (muscleMode) routeDestination = initializeMuscleOverviewDestination(muscleMode);
                 break;
             }
