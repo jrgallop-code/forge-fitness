@@ -1,3 +1,4 @@
+import { newBeginningPrograms } from './new-beginning-programs.js';
 import { bodyweightWorkoutPlans } from './bodyweight-workout-plans.js';
 import { proOriginalPrograms } from './pro-original-programs.js';
 import { signaturePrograms } from './signature-programs.js';
@@ -4186,6 +4187,7 @@ presetPlans.push(...[
   }
 ]);
 
+presetPlans.push(...newBeginningPrograms);
 presetPlans.push(...strengthSeries);
 presetPlans.push(...signaturePrograms);
 presetPlans.push(...proOriginalPrograms);

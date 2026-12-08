@@ -167,6 +167,7 @@ function renderLanding({ content, page, sourceHome, landing, state }) {
             <button class="workout-live-filter${state.circuitsOnly ? " active" : ""}" type="button" data-workout-live-circuits><span class="workout-live-filter-icon">${circuitIcon()}</span><span><strong>Circuits</strong></span></button>
         </div>
 
+        ${!state.circuitsOnly ? `<section class="workout-live-section"><div class="workout-live-section-heading"><div><h2>The New Beginning</h2><p>Eight programs. One fresh start.</p></div></div><div class="workout-live-recommended" aria-label="New Beginning Collection">${allCataloguePlans.filter(p=>p.collection==="New Beginning Collection").map((p,i)=>renderRecommendedCard(p,i)).join("")}</div></section>` : ""}
         <section class="workout-live-section" ${state.circuitsOnly ? "hidden" : ""}>
             <div class="workout-live-section-heading">
                 <div><h2>Recommended for You</h2><p>Based on your current plan preferences.</p></div>
@@ -250,12 +251,12 @@ function bindLandingActions({ content, page, sourceHome, landing, state, render 
     });
 }
 
-function renderRecommendedCard(plan, index) {
+function renderRecommendedCard(plan, index, collection = false) {
     const signature = String(plan.id).startsWith("signature-");
     const stats = planStats(plan);
     const artwork = getPlanArtwork(plan, index);
     const thumbnail = routineVideoThumbnail(plan);
-    const badge = signature ? "" : index === 0 ? "BEST MATCH" : index === 1 ? "POPULAR" : index === 2 ? "TRENDING" : "FOR YOU";
+    const badge = (signature || String(plan.id).startsWith("new-beginning-")) ? "" : index === 0 ? "BEST MATCH" : index === 1 ? "POPULAR" : index === 2 ? "TRENDING" : "FOR YOU";
     return `
         <article class="workout-live-program-card${signature ? " signature-program-card" : ""}" data-workout-live-plan-card="${escapeHtml(plan.id)}" data-art-family="${escapeHtml(artwork.family)}" tabindex="0" role="button" aria-label="Open ${escapeHtml(plan.name)}">
             <img src="${escapeHtml(artwork.src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='assets/program-covers/custom/custom-01.webp'">
