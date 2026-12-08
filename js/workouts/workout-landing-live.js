@@ -1,3 +1,4 @@
+import { openSeriesBrowser, seriesForPlan } from "./workout-series-browser.js";
 import { ratingSlot, hydrateRatings } from "./program-reviews.js";
 import { programTierBadge, programTier } from "./program-access.js";
 import { isSimulatedLocked, openProPreview } from "../core/membership-simulator.js";
@@ -139,6 +140,7 @@ function renderLanding({ content, page, sourceHome, landing, state }) {
     const rows = buildWorkoutLibraryRows(saved, state.circuitsOnly ? circuitTemplates : (state.showAllPlans ? allCataloguePlans : matches), state.showAllPlans);
 
 
+    landing.classList.remove("lu-series-open");
     landing.innerHTML = `
         <section class="workout-live-schedule-section" data-workout-live-schedule>
             <div class="workout-live-schedule-heading">
@@ -706,12 +708,13 @@ function installLiveDiscovery({landing,state,content}) {
     .discovery-filter-clear{border:0;background:transparent;color:var(--text);text-decoration:underline;font-size:13px;padding:6px 0}
     .discovery-filter-footer{flex:none;padding:12px 0 max(16px,env(safe-area-inset-bottom));border-top:1px solid var(--line)}
     .discovery-filter-footer button{width:100%;min-height:48px}
-    </style><div class="discovery-search-row"><label><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input type="search" placeholder="Search programs or exercises" aria-label="Search programs or exercises"></label><button class="discovery-filter-button" type="button" aria-label="Program filters" aria-haspopup="dialog"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M6 12h12M10 18h4"/><circle cx="8" cy="6" r="2" fill="var(--card,var(--surface))"/><circle cx="15" cy="12" r="2" fill="var(--card,var(--surface))"/></svg><b hidden></b></button></div><div class="discovery-tier-tabs" role="group" aria-label="Program membership tier"><button type="button" data-tier="all" aria-pressed="true">All Programs</button><button type="button" data-tier="free" aria-pressed="false">Free</button><button type="button" data-tier="pro" aria-pressed="false">Pro</button></div><div class="discovery-active-chips"></div>`;
+    </style><div class="discovery-search-row"><label><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input type="search" placeholder="Search programs or exercises" aria-label="Search programs or exercises"></label><button class="discovery-filter-button" type="button" aria-label="Program filters" aria-haspopup="dialog"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M6 12h12M10 18h4"/><circle cx="8" cy="6" r="2" fill="var(--card,var(--surface))"/><circle cx="15" cy="12" r="2" fill="var(--card,var(--surface))"/></svg><b hidden></b></button></div><div class="discovery-tier-tabs" role="group" aria-label="Program membership tier"><button type="button" data-tier="all" aria-pressed="true">All Programs</button><button type="button" data-tier="free" aria-pressed="false">Free</button><button type="button" data-tier="pro" aria-pressed="false">Pro</button></div><button class="lu-series-entry" type="button" data-open-series><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="5" height="15" rx="1"/><rect x="9" y="3" width="5" height="17" rx="1"/><path d="m16 6 4-1 3 14-4 1Z"/></svg><span><strong>Browse Series</strong><small>Explore program collections</small></span><span aria-hidden="true">›</span></button><div class="discovery-active-chips"></div>`;
     strip.insertAdjacentElement("beforebegin",controls);
     const results=document.createElement("section");
     results.className="workout-live-search-results workout-live-section";
     results.hidden=true;
     controls.insertAdjacentElement("afterend",results);
+    controls.querySelector("[data-open-series]").addEventListener("click",()=>openSeriesBrowser({landing,plans:allCataloguePlans,getArtwork:getPlanArtwork,renderRow:renderPlanRow,openPlan:planId=>openCataloguePlan({content,landing,planId}),hydrate:hydrateRatings,escape:escapeHtml,programTier,initialQuery:""}));
     const input=controls.querySelector("input");
     input.value=state.discoveryQuery||"";
     const groups=[
@@ -727,7 +730,7 @@ function installLiveDiscovery({landing,state,content}) {
     state.discoveryTier ||= "all";
     const getIndex=()=>discoverySearchIndex ||= allCataloguePlans.map(plan=>{
         const exercises=(plan.days||[]).flatMap(day=>(day.exercises||[]).map(item=>{const ex=exerciseMap.get(item.id||item.exerciseId);return [item.name,ex?.name,ex?.muscleGroup].filter(Boolean).join(" ");}));
-        const title=[plan.name,plan.description,plan.trainingType,plan.level,plan.sourceLabel,plan.catalogueCategory].filter(Boolean).join(" ").toLowerCase();
+        const title=[plan.name,plan.description,plan.trainingType,plan.level,plan.sourceLabel,plan.catalogueCategory,plan.collection,seriesForPlan(plan)].filter(Boolean).join(" ").toLowerCase();
         const minutes=String(plan.durationMinutes||plan.estimatedMinutes||"").match(/\d+/g)?.map(Number)||[];
         return {plan,title,minutes:minutes.length?minutes.reduce((a,b)=>a+b,0)/minutes.length:0,haystack:[title,plan.equipment,...exercises].filter(Boolean).join(" ").toLowerCase()};
     });
