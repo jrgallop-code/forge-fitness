@@ -1,3 +1,4 @@
+import { programReviewRoute } from "./program-reviews.js";
 import { readMembership, membershipOverview } from "./membership-foundation.js";
 import { instagramAdmin, instagramWebhook, instagramCallback } from './instagram/automation.js';
 import { coachAssignmentRoute } from "./coach-assignments.js";
@@ -84,6 +85,10 @@ async function handleRequest(request, env, ctx) {
     if (request.method === "OPTIONS") return preflight(request, env);
     if (origin && !allowedOrigins(env).has(origin)) return json({ error: "Origin not allowed." }, 403, request, env);
     if (url.pathname === "/health" && request.method === "GET") return json({ ok: true }, 200, request, env);
+    if (url.pathname === "/v1/program-reviews" || url.pathname.startsWith("/v1/program-reviews/")) {
+        const user = await requireUser(request, env);
+        return programReviewRoute({request,env,url,user,json,readJson,isAdmin:!!user && isAdminUser(user,env)});
+    }
     // Public, read-only catalogue. Incomplete recipes remain flagged and cannot be scheduled.
     if (url.pathname === "/v1/meal-recipes" && request.method === "GET") {
         const requestedLimit = Number(url.searchParams.get("limit"));
