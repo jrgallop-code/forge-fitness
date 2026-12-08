@@ -1,7 +1,7 @@
 import { simulatorAvailable, membershipMode, isSimulatedLocked, openProPreview } from "../core/membership-simulator.js";
 
 // Explicit editorial selection. Default to Free; original and imported personal routines remain free.
-const PRO_IDS = new Set(["hypertrophy-lab","stimulus-protocol","adaptive-overload","sleeve-splitter","wingspan","glute-strength-specialization","golden-era-antagonist-supersets","high-intensity-mass-rotation","eight-time-heavy-mass","classic-physique-ppl","olympia-delt-specialization","god-of-thunder-mass","reacher-power-build","beast-back-specialization","four-time-olympia-volume","seven-time-physique-detail","quad-legend-specialization","predator-back-detail","dragon-slayer-arms","mountain-dog-hypertrophy"]);
+const PRO_IDS = new Set(["strength-1rm-project","strength-bench-breaker","strength-squat-dominion","strength-deadlift-dynasty","strength-limit-breaker","hypertrophy-lab","stimulus-protocol","adaptive-overload","sleeve-splitter","wingspan","glute-strength-specialization","golden-era-antagonist-supersets","high-intensity-mass-rotation","eight-time-heavy-mass","classic-physique-ppl","olympia-delt-specialization","god-of-thunder-mass","reacher-power-build","beast-back-specialization","four-time-olympia-volume","seven-time-physique-detail","quad-legend-specialization","predator-back-detail","dragon-slayer-arms","mountain-dog-hypertrophy"]);
 export function programTier(plan) {
     const id = String(plan?.sourceTemplateId || plan?.id || "");
     return id.startsWith("signature-") || PRO_IDS.has(id) || plan?.catalogueCategory === "signature" || plan?.accessTier === "pro" ? "pro" : "free";
