@@ -198,6 +198,14 @@ function inferFamily(plan) {
 }
 
 const ILLUSTRATED_IDS = new Set([
+  "new-beginning-flagship",
+  "new-beginning-great-reset",
+  "new-beginning-stronger-her",
+  "new-beginning-project-90",
+  "new-beginning-start-anywhere",
+  "new-beginning-no-more-excuses",
+  "new-beginning-built-different",
+  "new-beginning-reinvention",
   "strength-iron-foundations",
   "strength-big-three",
   "strength-primal-force",

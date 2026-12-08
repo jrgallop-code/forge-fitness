@@ -512,3 +512,5 @@
 
 /* Preserve title lettering in similar-program thumbnails. */
 #workout-plan-detail-screen .plan-similar-carousel img[src*="/covers/strength-"] {object-fit:contain!important;object-position:center top!important;background:#17130f;}
+
+#workout-plan-detail-screen .plan-similar-carousel img[src*="/covers/new-beginning-"], #workout-plan-detail-screen .plan-illustrated-header img[src*="/covers/new-beginning-"] {object-fit:contain!important;object-position:center top!important;background:#171717;}
