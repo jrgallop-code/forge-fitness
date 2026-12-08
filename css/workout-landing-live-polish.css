@@ -227,3 +227,6 @@ html[data-theme] .workout-live-page #plan-builder .remove-exercise-btn{
 .workout-live-page .workout-live-plan-row:not(.is-saved) .workout-live-row-main>img{height:114px!important}
 .workout-live-page .workout-live-plan-row:not(.is-saved) .workout-live-row-copy>em{-webkit-line-clamp:2!important}
 @media(max-width:600px){.workout-live-page .workout-live-plan-row:not(.is-saved){min-height:128px!important}.workout-live-page .workout-live-plan-row:not(.is-saved) .workout-live-row-main>img{height:106px!important}}
+
+/* Strength Series: preserve the entire title area in existing thumbnail geometry. */
+.workout-live-page .workout-live-row-main>img[src*="/covers/strength-"], .workout-live-program-card img[src*="/covers/strength-"] { object-fit:contain!important; object-position:center top!important; background:#17130f!important; }

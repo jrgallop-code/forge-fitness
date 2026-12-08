@@ -509,3 +509,6 @@
 /* Isolate slide paint during native horizontal scrolling. */
 .plan-detail-days>.plan-detail-day{contain:layout paint;box-sizing:border-box}
 .plan-detail-days[hidden]{display:none!important}
+
+/* Preserve title lettering in similar-program thumbnails. */
+#workout-plan-detail-screen .plan-similar-carousel img[src*="/covers/strength-"] {object-fit:contain!important;object-position:center top!important;background:#17130f;}

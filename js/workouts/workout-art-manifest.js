@@ -348,7 +348,7 @@ export function getPlanArtwork(plan,index=0) {
  const id=String(plan?.id||"").toLowerCase();
  const source=String(plan?.sourceTemplateId||"").toLowerCase();
  const key=ILLUSTRATED_IDS.has(id)?id:ILLUSTRATED_IDS.has(source)?source:"";
- if(key)return {src:COVER_ROOT+"covers/"+key+".webp",family:"illustrated",titled:true};
+ if(key)return {src:COVER_ROOT+"covers/"+key+".webp"+(key.startsWith("strength-")?"?v=vintage-comic-2":""),family:"illustrated",titled:true};
  const n=String(stableCoverIndex(id||plan?.name||index)+1).padStart(2,"0");
  return {src:COVER_ROOT+"custom/custom-"+n+".webp",family:"custom-illustrated",titled:false};
 }
