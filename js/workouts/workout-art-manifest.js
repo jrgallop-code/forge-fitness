@@ -198,6 +198,16 @@ function inferFamily(plan) {
 }
 
 const ILLUSTRATED_IDS = new Set([
+  "strength-iron-foundations",
+  "strength-big-three",
+  "strength-primal-force",
+  "strength-heavy-metal",
+  "strength-power-mass",
+  "strength-1rm-project",
+  "strength-bench-breaker",
+  "strength-squat-dominion",
+  "strength-deadlift-dynasty",
+  "strength-limit-breaker",
   "pro-engine-iron",
   "pro-glute-goddess",
   "pro-v-taper-project",
