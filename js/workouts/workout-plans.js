@@ -1,3 +1,4 @@
+import { heroSeries } from './hero-series.js';
 import { newBeginningPrograms } from './new-beginning-programs.js';
 import { bodyweightWorkoutPlans } from './bodyweight-workout-plans.js';
 import { proOriginalPrograms } from './pro-original-programs.js';
@@ -4188,6 +4189,7 @@ presetPlans.push(...[
 ]);
 
 presetPlans.push(...newBeginningPrograms);
+presetPlans.push(...heroSeries);
 presetPlans.push(...strengthSeries);
 presetPlans.push(...signaturePrograms);
 presetPlans.push(...proOriginalPrograms);

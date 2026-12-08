@@ -198,6 +198,14 @@ function inferFamily(plan) {
 }
 
 const ILLUSTRATED_IDS = new Set([
+  "hero-vigilante",
+  "hero-superhero",
+  "hero-god-of-thunder",
+  "hero-gamma-hero",
+  "hero-web-warrior",
+  "hero-super-soldier",
+  "hero-armored-genius",
+  "hero-amazon-warrior",
   "new-beginning-flagship",
   "new-beginning-great-reset",
   "new-beginning-stronger-her",
