@@ -1,6 +1,7 @@
 import { bodyweightWorkoutPlans } from './bodyweight-workout-plans.js';
 import { proOriginalPrograms } from './pro-original-programs.js';
 import { signaturePrograms } from './signature-programs.js';
+import { strengthSeries } from './strength-series.js';
 export const presetPlans = [
 
     {
@@ -4185,6 +4186,7 @@ presetPlans.push(...[
   }
 ]);
 
+presetPlans.push(...strengthSeries);
 presetPlans.push(...signaturePrograms);
 presetPlans.push(...proOriginalPrograms);
 

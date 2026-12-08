@@ -481,7 +481,8 @@ function renderProgramAbout(plan, type, locked = false) {
             const detail = cardioOnly ? items.map(e => exerciseName(e.id || e.exerciseId) + (e.reps ? " — " + e.reps : "")).join("; ") : names(items) + (items.length ? ` · ${items.length} exercises · ${count} prescribed sets` : "");
             return `<p><strong>${escapeHtml(day.name || "Day " + (index+1))}</strong><br>${escapeHtml(detail)}</p>`;
         }).join("")}</div>
-        <h4>How to progress</h4><p>${escapeHtml(progression)}</p>
+        <h4>How to progress</h4><p>${escapeHtml(plan.progression || cataloguePlan?.progression || progression)}</p>
+        ${(plan.science || cataloguePlan?.science) ? `<h4>The science behind this program</h4><p>${escapeHtml(plan.science || cataloguePlan?.science)}</p><p>Original Level Up programming, informed by resistance training research; not a clinically validated individual program. Weekly loading instructions are manual adjustments to the starting template.</p><p><a href="https://pubmed.ncbi.nlm.nih.gov/37385345/" target="_blank" rel="noopener noreferrer">Resistance training prescription for muscle strength and hypertrophy — systematic review and network meta-analysis</a></p>` : ""}
         ${plan.equipmentNotes ? `<h4>Equipment notes</h4><p>${escapeHtml(plan.equipmentNotes)}</p>` : ""}
         ${plan.adaptationNote ? `<h4>Program adaptation</h4><p>${escapeHtml(plan.adaptationNote)}</p>` : ""}
     </details>`;

@@ -325,7 +325,7 @@ function filterButton(key, label, value, icon) {
 
 function openFilterSheet({ key, state, render }) {
     const options = {
-        goal: ["Hypertrophy", "Hybrid", "Cardio", "Any goal"],
+        goal: ["Hypertrophy", "Strength", "Hybrid", "Cardio", "Any goal"],
         days: [2, 3, 4, 5, 6],
         level: ["Beginner", "Intermediate", "Advanced", "Any level"],
         equipment: ["Gym", "Dumbbells", "Barbell", "Machines & Cables", "Bodyweight"]
@@ -521,6 +521,7 @@ function filteredPlans(filters) {
         const type = String(plan.trainingType || "Hypertrophy").toLowerCase();
         const goalMatch = filters.goal === "Any goal"
             || (filters.goal === "Hypertrophy" && type.includes("hypertrophy"))
+            || (filters.goal === "Strength" && type.includes("strength"))
             || (filters.goal === "Hybrid" && type.includes("hybrid"))
             || (filters.goal === "Cardio" && type.includes("cardio"));
         const daysMatch = !filters.days || Number(plan.daysPerWeek || plan.days?.length) === Number(filters.days);
@@ -581,7 +582,7 @@ function safePreferences() {
 }
 
 function normalizeGoal(value) {
-    return value === "track_training" ? "Any goal" : value === "build_strength" ? "Hybrid" : "Hypertrophy";
+    return value === "track_training" ? "Any goal" : value === "build_strength" ? "Strength" : "Hypertrophy";
 }
 
 function normalizeLevel(value) {
