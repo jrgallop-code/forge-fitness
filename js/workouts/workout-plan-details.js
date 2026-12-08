@@ -1,3 +1,4 @@
+import { mountProgramReviews } from "./program-reviews.js";
 import { enhancePlanDetails } from "./workout-plan-target-map.js?v=carousel-performance-1";
 import { programLocked, programTierBadge, allowProgramAction, programAccessMessage, programTier } from "./program-access.js";
 import { applyGlassLock } from "../core/membership-simulator.js";
@@ -627,6 +628,7 @@ function showPlanDetails({ plan, type, card }) {
             </div>
         ` : ""}
 
+        ${type === "template" || plan.sourceTemplateId ? `<section class="plan-detail-panel" data-lu-program-reviews></section>` : ""}
         <div data-similar-programs></div>
         <div class="plan-detail-bottom-actions" ${locked ? "hidden" : ""}>
             <button id="modify-workout-plan" class="secondary-btn" type="button">Modify Workout</button>
@@ -639,6 +641,7 @@ function showPlanDetails({ plan, type, card }) {
     page.classList.add("showing-plan-details");
     // Navigate directly to the new detail, never animate through the old list.
     window.scrollTo({ top: 0, behavior: "instant" });
+    mountProgramReviews(screen,plan);
     const similarHost = screen.querySelector("[data-similar-programs]");
     if (similarHost) {
         const observer = new IntersectionObserver(entries => {

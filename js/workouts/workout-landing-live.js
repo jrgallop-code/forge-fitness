@@ -1,3 +1,4 @@
+import { ratingSlot, hydrateRatings } from "./program-reviews.js";
 import { programTierBadge, programTier } from "./program-access.js";
 import { isSimulatedLocked, openProPreview } from "../core/membership-simulator.js";
 import {installExerciseLibraryStyles} from "./exercise-library-page.js";
@@ -197,6 +198,7 @@ function renderLanding({ content, page, sourceHome, landing, state }) {
         </section>
     `;
 
+    setTimeout(()=>{if(landing.isConnected)hydrateRatings(landing)},0);
     bindLandingActions({ content, page, sourceHome, landing, state, render: () => renderLanding({ content, page, sourceHome, landing, state }) });
     installLiveDiscovery({landing, state, content});
     mountSchedule({ page, sourceHome, landing });
@@ -263,7 +265,7 @@ function renderRecommendedCard(plan, index) {
             ${badge ? `<span class="workout-live-program-badge">${badge}</span>` : ""}
             ${programTierBadge(plan)}
             <div class="workout-live-program-copy">
-                <h3>${escapeHtml(plan.name)}</h3>
+                <h3>${escapeHtml(plan.name)}</h3>${ratingSlot(plan)}
                 <p>${signature ? escapeHtml(String(plan.durationWeeks)+"-week signature program") : escapeHtml(shortDescription(plan.description))}</p>
                 <div class="workout-live-program-meta">
                     <span>${calendarIcon()} ${stats.days} days/week</span>
@@ -289,7 +291,7 @@ function renderPlanRow(plan, index) {
                 <img src="${escapeHtml(artwork.src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='assets/program-covers/custom/custom-01.webp'">
                 <span class="workout-live-row-copy">
                     <small>${isSaved ? "YOUR PLAN" : escapeHtml(plan.sourceLabel || "LEVEL UP")}</small>
-                    <strong>${escapeHtml(plan.name || "Workout Plan")}</strong>${renderRoutineSourceLabel(plan)}
+                    <strong>${escapeHtml(plan.name || "Workout Plan")}</strong>${renderRoutineSourceLabel(plan)}${ratingSlot(plan)}
                     <em>${escapeHtml(shortDescription(plan.description || "Your saved workout plan."))}</em>
                     <span class="workout-live-row-meta">
                         <b>${calendarIcon()} ${stats.days}d/wk</b>
