@@ -95,3 +95,5 @@ Release public five-star programme reviews and optional outcomes, iOS.
 Release ten Parenthood Strength home routines with illustrated covers.
 
 Release Browse Series discovery grid and collection detail pages.
+
+Retry intermittent Apple signing HTTP 401 with fresh JWT and bounded backoff.

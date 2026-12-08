@@ -36,7 +36,9 @@ function token() {
 }
 
 async function api(endpoint, options = {}) {
-  const retryable = new Set([429, 500, 502, 503, 504]);
+  // Apple occasionally rejects a freshly signed token after successful authentication.
+  // Retry only bounded explicit HTTP failures; every attempt signs a new token.
+  const retryable = new Set([401, 429, 500, 502, 503, 504]);
   for (let attempt = 0; attempt < 5; attempt += 1) {
     const response = await fetch(`${apiRoot}${endpoint}`, {
       ...options,
@@ -51,11 +53,11 @@ async function api(endpoint, options = {}) {
     if (response.ok) return body;
     const details = body?.errors?.map((error) => error.detail || error.title).filter(Boolean).join('; ');
     if (!retryable.has(response.status) || attempt === 4) {
-      throw new Error(`App Store Connect ${response.status}: ${details || 'request failed'}`);
+      throw new Error(`App Store Connect ${response.status}: ${details || 'request failed'} [${options.method || 'GET'} ${endpoint}]`);
     }
     const retryAfter = Number(response.headers.get('retry-after'));
     const delay = Number.isFinite(retryAfter) && retryAfter > 0
-      ? retryAfter * 1000
+      ? Math.min(retryAfter * 1000, 30000)
       : 1500 * (2 ** attempt);
     console.warn(`App Store Connect ${response.status}; retrying ${endpoint} in ${Math.round(delay / 1000)}s.`);
     await new Promise((resolve) => setTimeout(resolve, delay));
