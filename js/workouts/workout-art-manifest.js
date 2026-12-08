@@ -198,6 +198,16 @@ function inferFamily(plan) {
 }
 
 const ILLUSTRATED_IDS = new Set([
+  "parenthood-newborn-parent",
+  "parenthood-nap-time-gains",
+  "parenthood-dad-strength",
+  "parenthood-strong-mama",
+  "parenthood-minimalist",
+  "parenthood-after-bedtime",
+  "parenthood-early-bird",
+  "parenthood-living-room-lift",
+  "parenthood-parent-power",
+  "parenthood-controlled-chaos",
   "hero-vigilante",
   "hero-superhero",
   "hero-god-of-thunder",

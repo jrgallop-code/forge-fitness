@@ -234,3 +234,5 @@ html[data-theme] .workout-live-page #plan-builder .remove-exercise-btn{
 .workout-live-page .workout-live-row-main>img[src*="/covers/new-beginning-"], .workout-live-program-card img[src*="/covers/new-beginning-"] {object-fit:cover!important;object-position:center top!important;background:#171717!important;}
 
 .workout-live-page .workout-live-row-main>img[src*="/covers/hero-"], .workout-live-program-card img[src*="/covers/hero-"] {object-fit:contain!important;object-position:center top!important;background:#181818!important;}
+
+.workout-live-page .workout-live-row-main>img[src*="/covers/parenthood-"], .workout-live-program-card img[src*="/covers/parenthood-"] {object-fit:cover!important;object-position:center top!important;}

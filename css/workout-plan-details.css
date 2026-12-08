@@ -516,3 +516,5 @@
 #workout-plan-detail-screen .plan-similar-carousel img[src*="/covers/new-beginning-"], #workout-plan-detail-screen .plan-illustrated-header img[src*="/covers/new-beginning-"] {object-fit:cover!important;object-position:center top!important;background:#171717;}
 
 #workout-plan-detail-screen .plan-similar-carousel img[src*="/covers/hero-"], #workout-plan-detail-screen .plan-illustrated-header img[src*="/covers/hero-"] {object-fit:contain!important;object-position:center top!important;background:#181818;}
+
+#workout-plan-detail-screen .plan-similar-carousel img[src*="/covers/parenthood-"], #workout-plan-detail-screen .plan-illustrated-header img[src*="/covers/parenthood-"] {object-fit:cover!important;object-position:center top!important;}
