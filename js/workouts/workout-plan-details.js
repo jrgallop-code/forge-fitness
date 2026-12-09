@@ -442,14 +442,14 @@ function planInfoIcon(kind) {
  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[kind]+'</svg>';
 }
 function renderPlanInfo(plan,stats) {
- const equipment=plan.equipment || [...new Set((plan.days||[]).flatMap(d=>(d.exercises||[]).map(e=>getExerciseById(e.id)?.equipment)).filter(Boolean))].join(", ");
- const values=[["days",stats.days,"Days / week"],["time",plan.durationWeeks ? plan.durationWeeks+" weeks" : "","Program length"],["exercises",stats.exercises,"Exercises"],["sets",stats.workingSets,"Working sets"],["level",plan.level,"Experience"],["time",plan.estimatedMinutes ? String(plan.estimatedMinutes)+" min" : plan.durationMinutes ? String(plan.durationMinutes)+" min" : "","Session estimate"],["equipment",Array.isArray(equipment)?equipment.join(", "):equipment,"Equipment"]];
+ const equipment=(plan.programDetails?.equipment!=="Not specified" && plan.programDetails?.equipment) || plan.equipment || [...new Set((plan.days||[]).flatMap(d=>(d.exercises||[]).map(e=>getExerciseById(e.id)?.equipment)).filter(Boolean))].join(", ");
+ const values=[["days",stats.days,"Days / week"],["time",plan.durationWeeks ? plan.durationWeeks+" weeks" : "","Program length"],["exercises",stats.exercises,"Exercises"],["sets",stats.workingSets,"Working sets"],["level",(plan.programDetails?.difficulty!=="Not specified" && plan.programDetails?.difficulty)||plan.level,"Experience"],["time",plan.estimatedMinutes ? String(plan.estimatedMinutes)+" min" : plan.durationMinutes ? String(plan.durationMinutes)+" min" : "","Session estimate"],["equipment",Array.isArray(equipment)?equipment.join(", "):equipment,"Equipment"]];
  return values.filter(x=>x[1]!==""&&x[1]!=null).map(([icon,value,label])=>`<div>${planInfoIcon(icon)}<span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join("");
 }
 function renderProgramAbout(plan, type, locked = false) {
     const days = Array.isArray(plan.days) ? plan.days : [];
     const cataloguePlan = plan.sourceTemplateId ? getPresetPlan(plan.sourceTemplateId) : null;
-    const original = String(cataloguePlan?.description || plan.description || "").trim();
+    const original = String(plan.description || cataloguePlan?.description || "").trim();
     if (locked) return `<details class="plan-detail-panel plan-about" open><summary>About this program</summary><p>${escapeHtml(original || plan.name || "Premium training program")}</p></details>`;
     if (type !== "template" && !plan.sourceTemplateId) {
         return original ? `<details class="plan-detail-panel plan-about" open><summary>About this program</summary><p>${escapeHtml(original)}</p></details>` : "";
@@ -576,8 +576,10 @@ function renderSimilarPlans(plan) {
     return `<section class="plan-detail-panel"><h3>Similar Programs</h3><div class="plan-similar-carousel">${matches.map(({plan:p,score,reasons})=>`<button type="button" data-similar-plan="${escapeHtml(p.id)}">${programTierBadge(p)}<img src="${escapeHtml(getPlanArtwork(p).src)}" loading="lazy" alt=""><strong>${escapeHtml(p.name)}</strong><small>${p.daysPerWeek||p.days.length} days / week</small><small class="plan-similarity-score" style="color:var(--accent-text,var(--accent));font-weight:800">${score}% match</small>${reasons.length?`<small>${escapeHtml(reasons.join(" · "))}</small>`:""}</button>`).join("")}</div></section>`;
 }
 
-function showPlanDetails({ plan, type, card }) {
-    const page = document.querySelector(".workout-page");
+export function renderDraftProgramPreview(host,plan){return showPlanDetails({plan,type:"custom",card:null,previewHost:host});}
+function showPlanDetails({ plan, type, card, previewHost }) {
+    const preview=Boolean(previewHost);
+    const page = previewHost || document.querySelector(".workout-page");
     if (!page) return;
 
     const previousDetail = page.querySelector("#workout-plan-detail-screen");
@@ -586,7 +588,7 @@ function showPlanDetails({ plan, type, card }) {
     page.querySelector("#workout-plan-detail-screen")?.__similarObserver?.disconnect();
     page.querySelector("#workout-plan-detail-screen")?.remove();
 
-    const locked = programLocked(plan);
+    const locked = !preview && programLocked(plan);
     const stats = getPlanStats(plan);
     const artwork=getPlanArtwork(plan);
     const days = Array.isArray(plan?.days) ? plan.days : [];
@@ -640,6 +642,15 @@ function showPlanDetails({ plan, type, card }) {
 
     screen.__returnScroll = returnScroll;
     page.appendChild(screen);
+    if(preview){
+        screen.querySelector(".plan-detail-back")?.remove();
+        screen.querySelector(".plan-detail-overflow")?.remove();
+        screen.querySelector(".plan-detail-bottom-actions")?.remove();
+        screen.querySelector("[data-lu-program-reviews]")?.remove();
+        screen.querySelector("[data-similar-programs]")?.remove();
+        if (!enhancePlanDetails(screen)) initializeDayCarousel(screen,days.length);
+        return screen;
+    }
     page.classList.add("showing-plan-details");
     // Navigate directly to the new detail, never animate through the old list.
     window.scrollTo({ top: 0, behavior: "instant" });

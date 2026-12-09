@@ -108,3 +108,4 @@ Release: replace two Reddit illustrations with matching photographic covers and 
 2026-12-09: shared program details and private/link publishing flow.
 2026-12-09 18:05 AST: retry signed release 650 cancelled before archive completed; retain program details changes.
 2026-12-09: reconcile cancelled release 650 signing certificate via exact profile and retry guarded release.
+2026-12-09: safe-area full-screen program creation, existing artwork and photo thumbnails, real detail preview.

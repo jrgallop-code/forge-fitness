@@ -21,7 +21,7 @@ export function initializeRoutineEditor(next) {
  const heading=builder.querySelector('.builder-heading h3');if(heading)heading.textContent=builder.dataset.editingPlan==='true'?'Edit Routine':'Build Routine';
  builder.querySelector('.builder-heading p')?.setAttribute('hidden','');
  builder.querySelector('#close-plan-builder-btn')?.replaceChildren(document.createTextNode('Close'));
- builder.querySelector('#save-plan-btn')?.replaceChildren(document.createTextNode('Save Routine'));
+ builder.querySelector('#save-plan-btn')?.replaceChildren(document.createTextNode('Next'));
  selectedDay=Math.min(selectedDay,Math.max(0,next.plan.days.length-1));
  let tabs=builder.querySelector('[data-routine-days]');if(!tabs){tabs=document.createElement('div');tabs.dataset.routineDays='';document.getElementById('workout-days').before(tabs);}
  tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Routine days');
