@@ -1,3 +1,4 @@
+import { openProgramDetails, programCoverMarkup } from "./program-details-editor.js";
 import { mountProgramReviews } from "./program-reviews.js";
 import { enhancePlanDetails } from "./workout-plan-target-map.js?v=carousel-performance-1";
 import { programLocked, programTierBadge, allowProgramAction, programAccessMessage, programTier } from "./program-access.js";
@@ -601,10 +602,11 @@ function showPlanDetails({ plan, type, card }) {
             <div class="plan-detail-overflow" ${locked ? "hidden" : ""}>
                 <button class="plan-detail-overflow-button" type="button" data-plan-overflow aria-label="More workout actions" aria-expanded="false">⋯</button>
                 <div class="plan-detail-overflow-menu" data-plan-overflow-menu hidden>
+                    ${type === "custom" ? `<button type="button" data-edit-program-details>Edit Program Details</button>` : ""}
                     <button type="button" data-share-workout>Share Workout</button>
                 </div>
             </div>
-            <div class="plan-illustrated-header">${type === "template" || plan.sourceTemplateId ? programTierBadge(plan) : ""}<img src="${escapeHtml(artwork.src)}" alt="" loading="lazy"><div><span class="eyebrow">${(String(plan?.sourceTemplateId || plan?.id || "").startsWith("reddit-") || String(plan?.sourceTemplateId || plan?.id || "") === "metallicadpa-ppl-adapted") ? "REDDIT COMMUNITY SERIES" : String(plan?.sourceTemplateId || plan?.id || "").startsWith("signature-") ? "PREMIUM · SIGNATURE SERIES" : type === "template" ? "LEVEL UP TEMPLATE" : "WORKOUT PLAN"}</span><h2>${escapeHtml(plan?.name || "Workout Plan")}</h2><p>${escapeHtml((String(plan.sourceTemplateId || plan.id || "").startsWith("reddit-") || String(plan.sourceTemplateId || plan.id || "") === "metallicadpa-ppl-adapted") ? (plan.sourceLabel && !/level up/i.test(plan.sourceLabel) ? plan.sourceLabel : plan.sourceName || "Reddit community contributors") : plan.subtitle || (type === "template" || plan.sourceTemplateId ? "By Level Up" : "Your routine"))}</p></div></div>
+            <div class="plan-illustrated-header">${type === "template" || plan.sourceTemplateId ? programTierBadge(plan) : ""}${programCoverMarkup(plan) || `<img src="${escapeHtml(artwork.src)}" alt="" loading="lazy">`}<div><span class="eyebrow">${(String(plan?.sourceTemplateId || plan?.id || "").startsWith("reddit-") || String(plan?.sourceTemplateId || plan?.id || "") === "metallicadpa-ppl-adapted") ? "REDDIT COMMUNITY SERIES" : String(plan?.sourceTemplateId || plan?.id || "").startsWith("signature-") ? "PREMIUM · SIGNATURE SERIES" : type === "template" ? "LEVEL UP TEMPLATE" : "WORKOUT PLAN"}</span><h2>${escapeHtml(plan?.name || "Workout Plan")}</h2><p>${escapeHtml((String(plan.sourceTemplateId || plan.id || "").startsWith("reddit-") || String(plan.sourceTemplateId || plan.id || "") === "metallicadpa-ppl-adapted") ? (plan.sourceLabel && !/level up/i.test(plan.sourceLabel) ? plan.sourceLabel : plan.sourceName || "Reddit community contributors") : plan.subtitle || (type === "template" || plan.sourceTemplateId ? "By Level Up" : "Your routine"))}</p></div></div>
             ${renderRoutineSourcePreview(plan)}
             ${type === "template" && plan?.sourceUrl ? `<a class="plan-source-link" href="${escapeHtml(plan.sourceUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(plan.sourceName || "View documented training source")} ↗</a>` : ""}
         </div>
@@ -682,6 +684,10 @@ function showPlanDetails({ plan, type, card }) {
         overflowButton.setAttribute("aria-expanded", opening ? "true" : "false");
     });
 
+    screen.querySelector("[data-edit-program-details]")?.addEventListener("click", () => {
+        closeOverflowMenu();
+        openProgramDetails(plan,{onSave:updated=>{const plans=getSavedPlans();const i=plans.findIndex(p=>p.id===plan.id);if(i<0)throw Error("Plan not found");plans[i]=updated;localStorage.setItem(PLAN_STORAGE_KEY,JSON.stringify(plans));closePlanDetails();document.dispatchEvent(new CustomEvent("levelup:routine-saved",{detail:{planId:updated.id}}));}});
+    });
     screen.querySelector("[data-share-workout]")?.addEventListener("click", async event => {
         event.stopPropagation();
         closeOverflowMenu();

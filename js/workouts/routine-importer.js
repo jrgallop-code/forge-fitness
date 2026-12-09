@@ -1,3 +1,4 @@
+import { openProgramDetails } from "./program-details-editor.js";
 import { isStaticHold } from "./static-holds.js";
 import { applyImportExerciseDefaults } from "./routine-import-defaults.js";
 import { openCustomExerciseForImport } from "./workouts.js?v=saved-plan-edit-2";
@@ -334,6 +335,9 @@ function saveRoutine(button, page) {
     Object.assign(plan,{circuitId:plan.id,trainingContext:'circuit',trainingType:'circuit',catalogueCategory:'circuit',rounds:importState.rounds,circuitRestSeconds:importState.rest,daysPerWeek:1});
     for(const day of plan.days) for(const exercise of day.exercises) Object.assign(exercise,{sets:plan.rounds,trainingContext:'circuit',circuitId:plan.id,supersetGroup:plan.id});
   }
+  openProgramDetails(plan,{onSave:updated=>persistImportedRoutine(button,page,updated)});
+}
+function persistImportedRoutine(button,page,plan){
   plan.savedAt = new Date().toISOString();
   const plans = readPlans();
   plans.push(plan);

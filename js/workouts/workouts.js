@@ -1,3 +1,4 @@
+import { openProgramDetails } from "./program-details-editor.js";
 import { allowProgramAction, programTier, programTierBadge } from "./program-access.js";
 import { initializeRoutineEditor } from './manual-plan-setup.js';
 import { replaceRoutineExercise } from './routine-builder-model.js';
@@ -1241,6 +1242,11 @@ function savePlan() {
         "My Workout Plan";
 
 
+    openProgramDetails(workingPlan,{onSave: savePlanWithDetails});
+}
+
+function savePlanWithDetails(plan) {
+    workingPlan = plan;
     const plans =
         getSavedPlans();
 

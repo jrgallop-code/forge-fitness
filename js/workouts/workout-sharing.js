@@ -28,7 +28,7 @@ const PRIVATE_KEYS = new Set([
     "lastWeight",
     "lastReps",
     "loggedWeight",
-    "weightHistory"
+    "weightHistory", "weight", "weightLb", "weightKg", "equipmentProfileId", "originalText", "sourceVideo", "smartBuild", "notes", "personalNotes"
 ]);
 const DANGEROUS_KEYS = new Set(["__proto__", "prototype", "constructor"]);
 
