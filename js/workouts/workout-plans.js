@@ -2401,16 +2401,16 @@ export const presetPlans = [
 },
 {
   id: "metallicadpa-ppl-adapted",
-  name: "Linear PPL — Level Up Adaptation",
+  name: "A Linear Progression Based PPL Program for Beginners (Adapted)",
   daysPerWeek: 6,
   estimatedMinutes: "60-75",
   level: "Beginner / Intermediate",
   trainingType: "Hypertrophy",
   description: "Immerse yourself in the rhythm of a classic six-day bodybuilding week. This Level Up adaptation repeats pull, push and legs with complementary exercises across the A and B sessions, combining deadlifts, rows, presses and squats with targeted accessories. Suited to beginner and intermediate lifters who can sustain frequent training and adequate recovery. Progress the compound anchors deliberately and resist the temptation to add volume simply because you train often. Not the original unmodified routine.",
   templateFamily: "Push Pull Legs ×2",
-  sourceName: "Metallicadpa Linear PPL",
+  sourceName: "u/Metallicadpa · r/Fitness · Original Reddit post",
   sourceUrl: "https://www.reddit.com/r/Fitness/comments/37ylk5/a_linear_progression_based_ppl_program_for/",
-  adaptationNote: "Level Up preserves the repeated push/pull/legs structure while adapting volume, equipment, and exercise preferences.",
+  adaptationNote: "Originally shared on r/Fitness by u/Metallicadpa (the original account is now deleted). This adaptation changes exercise selection, sets and volume, and uses Level Up progression recommendations rather than automatically enforcing the original linear weight increases, AMRAP targets and deload rules. See the original thread for the unmodified program.",
   days: [
     { name: "Pull A", exercises: [
       { id: "conventional-deadlift", sets: 3, reps: "5" },
