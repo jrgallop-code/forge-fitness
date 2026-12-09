@@ -4196,6 +4196,279 @@ presetPlans.push(...strengthSeries);
 presetPlans.push(...signaturePrograms);
 presetPlans.push(...proOriginalPrograms);
 
+// Attributed community routines; original progression instructions are manual.
+presetPlans.push(...[
+  {
+    "id": "reddit-basic-beginner",
+    "name": "r/Fitness Basic Beginner Routine",
+    "accessTier": "free",
+    "sourceLabel": "r/Fitness Wiki",
+    "sourceName": "r/Fitness Wiki contributors",
+    "sourceUrl": "https://thefitness.wiki/routines/r-fitness-basic-beginner-routine/",
+    "level": "Beginner",
+    "daysPerWeek": 3,
+    "estimatedMinutes": "30-45",
+    "trainingType": "Strength",
+    "description": "Learn the foundational barbell movements with two short alternating workouts. Alternate A/B/A one week and B/A/B the next, leaving a rest day between lifting sessions. Each exercise has two sets of five and a final set of at least five, stopping with one or two good reps in reserve. Rest 2–3 minutes between sets. Follow for no more than three months. Include two conditioning days: 15–30 minutes easy and 10–15 minutes harder.",
+    "progression": "Original rules: add 2.5 lb to upper lifts and 5 lb to lower lifts each exposure; double these increases if the final set exceeds ten reps. Reduce load by 10% if fewer than 15 total reps are completed. Apply these manually.",
+    "adaptationNote": "Logger lists five reps per set; manually record extra repetitions on the final set. The two workouts must alternate across weeks; the displayed third session is A, so swap it with B as needed and follow the source schedule. Automatic Level Up suggestions do not enforce the original AMRAP or deload rules.",
+    "days": [
+      {
+        "name": "Workout A",
+        "exercises": [
+          {
+            "id": "barbell-row",
+            "sets": 3,
+            "reps": "5"
+          },
+          {
+            "id": "barbell-bench-press",
+            "sets": 3,
+            "reps": "5"
+          },
+          {
+            "id": "back-squat",
+            "sets": 3,
+            "reps": "5"
+          }
+        ]
+      },
+      {
+        "name": "Workout B",
+        "exercises": [
+          {
+            "id": "chin-up",
+            "sets": 3,
+            "reps": "5"
+          },
+          {
+            "id": "overhead-press",
+            "sets": 3,
+            "reps": "5"
+          },
+          {
+            "id": "conventional-deadlift",
+            "sets": 3,
+            "reps": "5"
+          }
+        ]
+      },
+      {
+        "name": "Workout A (alternate with B next week)",
+        "exercises": [
+          {
+            "id": "barbell-row",
+            "sets": 3,
+            "reps": "5"
+          },
+          {
+            "id": "barbell-bench-press",
+            "sets": 3,
+            "reps": "5"
+          },
+          {
+            "id": "back-squat",
+            "sets": 3,
+            "reps": "5"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "reddit-dumbbell-ppl",
+    "name": "Dumbbell P/P/L (Proposed Alternative to Dumbbell Stopgap)",
+    "accessTier": "free",
+    "sourceLabel": "u/gregariousHermit",
+    "sourceName": "u/gregariousHermit · r/Fitness",
+    "sourceUrl": "https://thefitness.wiki/reddit-archive/dumbbell-stopgap-ppl/",
+    "level": "Beginner / Intermediate",
+    "daysPerWeek": 6,
+    "estimatedMinutes": "35-55",
+    "trainingType": "Hypertrophy",
+    "description": "A dumbbell-focused push, pull and legs routine for lifters with adjustable weights, a bench and a pull-up bar. Repeat the three sessions twice weekly with a rest day, or take a rest day after each three-session cycle. Complete three sets of up to twelve reps, resting 90 seconds. Match reps on both sides for unilateral movements. Use bodyweight initially for pull-ups and hanging leg raises.",
+    "progression": "Original instructions: increase weight when all three sets reach twelve; after three unchanged sessions reduce by two weight increments. Apply manually where app recommendations differ.",
+    "adaptationNote": "The six-day schedule includes hanging leg raises every second workout. Use dumbbells for the reverse fly, lunge, single-leg hinge and overhead extension. Rep range 1–12 represents the original cap, not a requirement to train to failure; exercise mappings are equivalent variants where exact equipment-specific entries are unavailable.",
+    "days": [
+      {
+        "name": "Push",
+        "exercises": [
+          {
+            "id": "dumbbell-bench-press",
+            "sets": 3,
+            "reps": "1-12"
+          },
+          {
+            "id": "incline-dumbbell-fly",
+            "sets": 3,
+            "reps": "1-12"
+          },
+          {
+            "id": "arnold-press",
+            "sets": 3,
+            "reps": "1-12"
+          },
+          {
+            "id": "overhead-tricep-extension",
+            "sets": 3,
+            "reps": "1-12"
+          }
+        ]
+      },
+      {
+        "name": "Pull",
+        "exercises": [
+          {
+            "id": "pull-up",
+            "sets": 3,
+            "reps": "1-12"
+          },
+          {
+            "id": "dumbbell-bent-over-row",
+            "sets": 3,
+            "reps": "1-12"
+          },
+          {
+            "id": "rear-delt-fly",
+            "sets": 3,
+            "reps": "1-12"
+          },
+          {
+            "id": "dumbbell-shrug",
+            "sets": 3,
+            "reps": "1-12"
+          },
+          {
+            "id": "dumbbell-curl",
+            "sets": 3,
+            "reps": "1-12"
+          },
+          {
+            "id": "hanging-leg-raise",
+            "sets": 3,
+            "reps": "1-12"
+          }
+        ]
+      },
+      {
+        "name": "Legs",
+        "exercises": [
+          {
+            "id": "goblet-squat",
+            "sets": 3,
+            "reps": "1-12"
+          },
+          {
+            "id": "lunge",
+            "sets": 3,
+            "reps": "1-12"
+          },
+          {
+            "id": "single-leg-romanian-deadlift",
+            "sets": 3,
+            "reps": "1-12"
+          },
+          {
+            "id": "dumbbell-standing-calf-raise",
+            "sets": 3,
+            "reps": "1-12"
+          }
+        ]
+      },
+      {
+        "name": "Push",
+        "exercises": [
+          {
+            "id": "dumbbell-bench-press",
+            "sets": 3,
+            "reps": "1-12"
+          },
+          {
+            "id": "incline-dumbbell-fly",
+            "sets": 3,
+            "reps": "1-12"
+          },
+          {
+            "id": "arnold-press",
+            "sets": 3,
+            "reps": "1-12"
+          },
+          {
+            "id": "overhead-tricep-extension",
+            "sets": 3,
+            "reps": "1-12"
+          },
+          {
+            "id": "hanging-leg-raise",
+            "sets": 3,
+            "reps": "1-12"
+          }
+        ]
+      },
+      {
+        "name": "Pull",
+        "exercises": [
+          {
+            "id": "pull-up",
+            "sets": 3,
+            "reps": "1-12"
+          },
+          {
+            "id": "dumbbell-bent-over-row",
+            "sets": 3,
+            "reps": "1-12"
+          },
+          {
+            "id": "rear-delt-fly",
+            "sets": 3,
+            "reps": "1-12"
+          },
+          {
+            "id": "dumbbell-shrug",
+            "sets": 3,
+            "reps": "1-12"
+          },
+          {
+            "id": "dumbbell-curl",
+            "sets": 3,
+            "reps": "1-12"
+          }
+        ]
+      },
+      {
+        "name": "Legs",
+        "exercises": [
+          {
+            "id": "goblet-squat",
+            "sets": 3,
+            "reps": "1-12"
+          },
+          {
+            "id": "lunge",
+            "sets": 3,
+            "reps": "1-12"
+          },
+          {
+            "id": "single-leg-romanian-deadlift",
+            "sets": 3,
+            "reps": "1-12"
+          },
+          {
+            "id": "dumbbell-standing-calf-raise",
+            "sets": 3,
+            "reps": "1-12"
+          },
+          {
+            "id": "hanging-leg-raise",
+            "sets": 3,
+            "reps": "1-12"
+          }
+        ]
+      }
+    ]
+  }
+]);
+
 export function getPresetPlan(id) {
 
     return presetPlans.find(
