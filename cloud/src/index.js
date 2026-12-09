@@ -85,6 +85,7 @@ async function handleRequest(request, env, ctx) {
     if (request.method === "OPTIONS") return preflight(request, env);
     if (origin && !allowedOrigins(env).has(origin)) return json({ error: "Origin not allowed." }, 403, request, env);
     if (url.pathname === "/health" && request.method === "GET") return json({ ok: true }, 200, request, env);
+    if (url.pathname === "/v1/website-traffic" && request.method === "POST") return recordWebsiteTraffic(request, env);
     if (url.pathname === "/v1/program-reviews" || url.pathname.startsWith("/v1/program-reviews/")) {
         const user = await requireUser(request, env);
         return programReviewRoute({request,env,url,user,json,readJson,isAdmin:!!user && isAdminUser(user,env)});
@@ -213,6 +214,10 @@ async function handleRequest(request, env, ctx) {
     }
     if (url.pathname === "/v1/account/transfer-code" && request.method === "POST") {
         return createAccountTransferCode(user, request, env);
+    }
+    if (url.pathname === "/v1/admin/website-traffic" && request.method === "GET") {
+        if (!isAdminUser(user, env)) return json({error:"Admin access required."},403,request,env);
+        return websiteTrafficSummary(url,request,env);
     }
     if (url.pathname === "/v1/admin/analytics" && request.method === "GET") {
         return getAdminAnalytics(user, url, request, env);
@@ -3579,4 +3584,35 @@ class HttpError extends Error {
         super(message);
         this.status = status;
     }
+}
+
+async function recordWebsiteTraffic(request,env) {
+    const origin=request.headers.get("Origin");
+    if (!["https://leveluphypertrophy.com","https://www.leveluphypertrophy.com"].includes(origin)) return json({error:"Origin not allowed."},403,request,env);
+    if (/bot|crawler|spider|preview|headless/i.test(request.headers.get("User-Agent")||"")) return json({ok:true},200,request,env);
+    const body=await readJson(request,2048);
+    const path=String(body?.path||"/").replace(/\/+$/,"")||"/";
+    if (!/^\/[a-zA-Z0-9/_-]{0,180}$/.test(path)||!["view","appstore"].includes(body?.event)) return json({error:"Invalid event."},400,request,env);
+    if (!/^[a-f0-9-]{36}$/i.test(String(body?.session||""))||!/^[a-f0-9-]{36}$/i.test(String(body?.id||""))) return json({error:"Invalid event ID."},400,request,env);
+    const sources=new Set(["google","bing","reddit","social","other","direct"]);
+    const source=sources.has(body.source)?body.source:"other";
+    // Store an ephemeral browser-tab identifier, never IP, account, raw URL or user agent.
+    const ts=new Date().toISOString();
+    await env.DB.prepare("INSERT OR IGNORE INTO website_traffic (id,session_id,event,path,source,occurred_at) VALUES (?,?,?,?,?,?)").bind(body.id,body.session,body.event,path,source,ts).run();
+    return json({ok:true},200,request,env);
+}
+async function websiteTrafficSummary(url,request,env) {
+    const period=url.searchParams.get("period")||"7d";
+    const options={"24h":[24,1],"7d":[168,24],"30d":[720,24],"90d":[2160,24]};
+    const [hours,bucket]=options[period]||options["7d"];
+    const end=Date.now(), start=end-hours*3600000, since=new Date(start).toISOString();
+    const base=" FROM website_traffic WHERE occurred_at>=?";
+    const [totals,series,pages,sources]=await Promise.all([
+      env.DB.prepare("SELECT SUM(event='view') views,COUNT(DISTINCT CASE WHEN event='view' THEN session_id END) visits,SUM(event='appstore') clicks"+base).bind(since).first(),
+      env.DB.prepare("SELECT CAST((unixepoch(occurred_at)-?)/? AS INTEGER) bucket,SUM(event='view') views,COUNT(DISTINCT CASE WHEN event='view' THEN session_id END) visits,SUM(event='appstore') clicks"+base+" GROUP BY bucket ORDER BY bucket").bind(Math.floor(start/1000),bucket*3600,since).all(),
+      env.DB.prepare("SELECT path,SUM(event='view') views,SUM(event='appstore') clicks"+base+" GROUP BY path ORDER BY views DESC LIMIT 20").bind(since).all(),
+      env.DB.prepare("SELECT source,SUM(event='view') views,COUNT(DISTINCT CASE WHEN event='view' THEN session_id END) visits"+base+" GROUP BY source ORDER BY views DESC").bind(since).all()
+    ]);
+    const map=new Map(series.results.map(x=>[Number(x.bucket),x]));
+    return json({period,start:since,totals,series:Array.from({length:Math.ceil(hours/bucket)},(_,i)=>({at:new Date(start+i*bucket*3600000).toISOString(),views:Number(map.get(i)?.views||0),visits:Number(map.get(i)?.visits||0),clicks:Number(map.get(i)?.clicks||0)})),pages:pages.results,sources:sources.results},200,request,env);
 }

@@ -1,3 +1,4 @@
+import { renderWebsiteTraffic } from "./website-traffic.js?v=1";
 import { renderInstagram, initializeInstagram } from './instagram.js?v=drafts-20261028';
 import { renderFeatureRequests, initializeFeatureRequests } from "./feature-requests.js?v=owner-feature-review-1";
 import { renderAdminAnalytics, initializeAdminAnalytics } from "./admin-analytics.js?v=ios-account-update-1";
@@ -121,10 +122,12 @@ function showDashboard(user) {
     </section>
     <nav class="owner-console-nav" aria-label="Owner console sections">
       <button type="button" data-owner-section="analytics" aria-pressed="true">Analytics</button>
+      <button type="button" data-owner-section="website" aria-pressed="false">Website Analytics</button>
       <button type="button" data-owner-section="features" aria-pressed="false">Feature Requests</button>
       <button type="button" data-owner-section="instagram" aria-pressed="false">Instagram</button>
     </nav>
     <div id="owner-analytics-root"></div>
+    <div id="owner-website-root" hidden></div>
     <div id="owner-features-root" hidden></div>
     <div id="owner-instagram-root" hidden></div>`;
   signOutButton?.toggleAttribute("hidden", false);
@@ -141,7 +144,11 @@ function showDashboard(user) {
   root.querySelectorAll("[data-owner-section]").forEach(button => button.addEventListener("click", () => {
     const showFeatures = button.dataset.ownerSection === "features";
     const showInstagram = button.dataset.ownerSection === 'instagram';
-    target.hidden = showFeatures || showInstagram;
+    const website=document.getElementById("owner-website-root");
+    const showWebsite=button.dataset.ownerSection==="website";
+    website.hidden=!showWebsite;
+    if(showWebsite) renderWebsiteTraffic(website,api);
+    target.hidden = showFeatures || showInstagram || showWebsite;
     instagram.hidden = !showInstagram;
     if (showInstagram && !instagramInitialized) {
       instagramInitialized = true;
