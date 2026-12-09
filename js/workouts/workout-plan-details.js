@@ -595,7 +595,7 @@ function showPlanDetails({ plan, type, card }) {
     screen.className = "workout-plan-detail-screen";
     screen.innerHTML = `
         <style>#workout-plan-detail-screen .plan-detail-exercise-row.is-overview-superset{border-left:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--card,var(--surface)))}#workout-plan-detail-screen .plan-overview-superset-label{display:block;width:fit-content;margin:5px 0;font-size:11px;font-weight:800;line-height:1.4;color:var(--accent-text,var(--accent));border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);border-radius:6px;padding:2px 7px}</style>
-        <button class="plan-detail-back" type="button" aria-label="Back to workout plans">← Workout Plans</button>
+        <button class="plan-detail-back" type="button" aria-label="Back to all plans"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg><span>All Plans</span></button>
 
         <div class="plan-detail-header has-share-menu">
             <div class="plan-detail-overflow" ${locked ? "hidden" : ""}>
