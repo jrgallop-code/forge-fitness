@@ -217,8 +217,8 @@ jobs:
           # Find the current CI certificate from successful release runs; the
           # signing script verifies exact profile, identity and processing state.
           GITHUB_TOKEN: ${{ github.token }}
-          # This exact prior run was rejected with Apple 90186 and 90062; its CI profile may be rotated only after the existing identity and pending-build checks.
-          LEVEL_UP_VERIFIED_PRIOR_RUN: "47129560346-1"
+          # Release 650 created signing assets but was cancelled before archive/upload. Resolve its exact profile, retaining all identity and pending-build checks.
+          LEVEL_UP_VERIFIED_PRIOR_RUN: "48391244482-1"
         run: |
           echo "SIGNING_DIR=$SIGNING_DIR" >> "$GITHUB_ENV"
           echo "SIGNING_STATE_PATH=$SIGNING_DIR/state.json" >> "$GITHUB_ENV"
