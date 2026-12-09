@@ -28,6 +28,8 @@ function ensureStyles() {
 }
 
 export async function showSatisfactionSurveyIfEligible(root = document.getElementById("content")) {
+    // Native iOS ratings belong in StoreKit, not our private feedback database.
+    if (window.Capacitor?.getPlatform?.() === 'ios') return;
     if (!root?.querySelector(".dashboard") || root.querySelector("[data-satisfaction-survey]")) return;
     const trigger = eligibilityTrigger();
     const state = readState();

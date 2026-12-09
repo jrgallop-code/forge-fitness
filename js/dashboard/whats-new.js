@@ -109,6 +109,7 @@ export function openWhatsNew({ force = false } = {}) {
     document.body.style.overflow = previousOverflow;
     markSeen();
     previouslyFocused?.focus?.();
+    window.dispatchEvent(new CustomEvent("levelup:whats-new-dismissed"));
   };
   const onKeydown = event => { if (event.key === "Escape") close(); };
   document.addEventListener("keydown", onKeydown);

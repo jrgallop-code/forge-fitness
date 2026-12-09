@@ -3,6 +3,11 @@ export const REVIEW_URL = 'https://apps.apple.com/app/id6810024008?action=write-
 const DAY = 86400000;
 let initialized = false;
 let pendingSessionId = null;
+let launchInFlight = false;
+let launchFinished = false;
+let launchTimer = null;
+let launchRetries = 0;
+const PREF_KEY = 'level_up_training_preferences';
 const nativePlugin = () => window.Capacitor?.getPlatform?.() === 'ios' ? window.Capacitor?.Plugins?.LevelUpAppIcon : null;
 
 export function reviewEligibility(sessions, now = Date.now()) {
@@ -29,9 +34,52 @@ export async function openAppReviews() {
     if (plugin?.openReviews) return plugin.openReviews();
     window.location.href = REVIEW_URL;
 }
+// Existing users can receive an early version-specific request after the home UI is ready.
+// New users first experience a meaningful success, rather than reviewing onboarding itself.
+export function earlyReviewEligibility(prefs, history) {
+    return Boolean(prefs?.onboardingComplete || prefs?.onboardingSkipped) &&
+        (history.completedWorkouts >= 1);
+}
+function readPrefs() {
+    try { return JSON.parse(localStorage.getItem(PREF_KEY) || 'null') || {}; } catch { return {}; }
+}
+function reviewBlocked() {
+    return document.hidden || document.documentElement?.classList.contains('level-up-login-required') ||
+        document.body?.classList.contains('levelup-onboarding-open') ||
+        Boolean(document.querySelector('[data-workout-complete-recap], [role="dialog"][aria-modal="true"], .whats-new-overlay')) ||
+        (() => { try { return JSON.parse(localStorage.getItem('level_up_active_workout') || 'null')?.status === 'in_progress'; } catch { return true; } })();
+}
+function scheduleEarlyReview(delay = 1500) {
+    if (launchFinished || launchInFlight || launchTimer !== null) return;
+    if (!earlyReviewEligibility(readPrefs(), reviewEligibility(sessions()))) return;
+    launchTimer = window.setTimeout(async () => {
+        launchTimer = null;
+        if (launchFinished || launchInFlight) return;
+        if (reviewBlocked()) {
+            if (++launchRetries <= 8) scheduleEarlyReview(2000);
+            return;
+        }
+        launchInFlight = true;
+        try {
+            const stats = reviewEligibility(sessions());
+            if (!earlyReviewEligibility(readPrefs(), stats)) return;
+            const result = await nativePlugin()?.requestReview({...stats, reason:'earlyVersion'});
+            if (result?.reason === 'inactive') {
+                launchInFlight = false;
+                if (++launchRetries <= 8) scheduleEarlyReview(2000);
+                return;
+            }
+            launchFinished = true;
+        } catch (error) { console.warn('App review request unavailable', error); }
+        finally { launchInFlight = false; }
+    }, delay);
+}
 export function initializeAppReviews() {
     if (initialized || !nativePlugin()) return;
     initialized = true;
+    scheduleEarlyReview();
+    window.addEventListener('levelup:onboarding-finished', () => { launchRetries = 0; scheduleEarlyReview(); });
+    window.addEventListener('levelup:whats-new-dismissed', () => { launchRetries = 0; scheduleEarlyReview(); });
     window.addEventListener('levelup:workout-completed', event => { pendingSessionId = event.detail?.sessionId || null; });
     window.addEventListener('levelup:workout-recap-dismissed', event => {
         const sessionId = pendingSessionId;
@@ -39,14 +87,15 @@ export function initializeAppReviews() {
         if (!sessionId || event.detail?.sessionId !== sessionId || event.detail?.resumed) return;
         window.setTimeout(async () => {
             // Avoid interrupting a new/resumed workout, another sheet or background app.
-            if (document.hidden || document.querySelector('[data-workout-complete-recap], [role="dialog"][aria-modal="true"]')) return;
+            if (reviewBlocked()) return;
             try {
                 const active = JSON.parse(localStorage.getItem('level_up_active_workout') || 'null');
                 if (active?.status === 'in_progress') return;
                 const history = sessions();
                 if (!history.some(item => item.id === sessionId)) return;
                 const stats = reviewEligibility(history);
-                if (stats.eligible) await nativePlugin()?.requestReview(stats);
+                if (stats.eligible) await nativePlugin()?.requestReview({...stats, reason:'milestone'});
+                else if (earlyReviewEligibility(readPrefs(), stats)) scheduleEarlyReview();
             } catch (error) { console.warn('App review request unavailable', error); }
         }, 1000);
     });
