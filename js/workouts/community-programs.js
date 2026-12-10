@@ -45,7 +45,7 @@ export async function submitCommunityProgram(plan,creatorName){
 export function openCommunityPrograms(initialOwn=false){
  if(document.querySelector('[data-community-dialog]'))return;
  const d=document.createElement('dialog');d.dataset.communityDialog='';
- d.style.cssText='position:fixed;inset:0;margin:0;width:100%;max-width:none;height:100dvh;max-height:none;box-sizing:border-box;background:var(--surface);color:var(--text);border:0;padding:calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 18px);overflow:auto';
+ d.style.cssText='position:fixed;inset:0;margin:0;width:100%;max-width:none;height:100dvh;max-height:none;box-sizing:border-box;background:var(--surface);color:var(--text);border:0;padding:calc(max(env(safe-area-inset-top), 48px) + 12px) 18px calc(env(safe-area-inset-bottom) + 18px);overflow:auto';
  const h=document.createElement('h2');h.textContent=initialOwn?'My Publications':'Community Programs';
  const close=document.createElement('button');close.textContent='‹ Back';close.className='secondary-btn';close.onclick=()=>d.close();
  const intro=document.createElement('p');intro.textContent='Share your training routines. Every submission is reviewed by Level Up before it appears publicly.';
@@ -70,16 +70,18 @@ export function openCommunityPrograms(initialOwn=false){
  d.showModal();load(initialOwn);
 }
 function renderSubmission(body,plan,onDone){
- body.replaceChildren();const form=document.createElement('form');
+ body.replaceChildren();const form=document.createElement('form');form.style.cssText='display:grid;gap:14px;padding:16px 0';
  const title=document.createElement('h3');title.textContent='Review your publication';form.append(title);
- function field(label,value,max,multiline=false){const l=document.createElement('label');l.style.cssText='display:grid;gap:6px;margin:12px 0';l.textContent=label;const el=document.createElement(multiline?'textarea':'input');el.value=String(value||'');el.maxLength=max;el.style.cssText='width:100%;box-sizing:border-box;padding:10px;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;font-size:16px';l.append(el);form.append(l);return el}
- const name=field('Program name',plan.name,120);name.required=true;
- const desc=field('Public description',plan.description,2000,true);
- const creator=document.createElement('p');creator.textContent='Your saved creator profile will be used automatically.';form.append(creator);getCreatorProfile().then(p=>{if(p&&creator.isConnected)creator.textContent='Publishing as @'+p.username}).catch(()=>{});
+ const name=document.createElement('h2');name.textContent=plan.name;name.style.margin='0';form.append(name);
+ let desc=null;
+ if(String(plan.description||'').trim()){const p=document.createElement('p');p.textContent=plan.description;p.style.cssText='white-space:pre-wrap;margin:0';form.append(p);}
+ else{const label=document.createElement('label');label.textContent='Add a description';label.style.cssText='display:grid;gap:8px';desc=document.createElement('textarea');desc.maxLength=2000;desc.placeholder='Describe the program and who it is for';desc.style.cssText='width:100%;min-height:88px;box-sizing:border-box;padding:12px;border:1px solid var(--line);background:var(--surface-raised);color:var(--text);border-radius:12px;font-size:16px';label.append(desc);form.append(label);}
+ const creator=document.createElement('p');creator.textContent='Your saved creator profile will be used.';form.append(creator);getCreatorProfile().then(p=>{if(p&&creator.isConnected)creator.textContent='Publishing as @'+p.username}).catch(()=>{});
  const summary=document.createElement('p');summary.textContent=plan.days.length+' training days · '+plan.days.reduce((n,d)=>n+(d.exercises||[]).length,0)+' exercises. Personal training history and logged weights are not included.';form.append(summary);
- const consent=document.createElement('label');consent.style.cssText='display:flex;align-items:flex-start;gap:8px;margin:16px 0';const check=document.createElement('input');check.type='checkbox';check.required=true;consent.append(check,document.createTextNode('I have permission to distribute this routine and understand it will be public after approval.'));form.append(consent);
- const submit=document.createElement('button');submit.className='primary-btn';submit.type='submit';submit.textContent='Submit for review';const cancel=document.createElement('button');cancel.type='button';cancel.className='secondary-btn';cancel.textContent='Cancel';cancel.onclick=onDone;const status=document.createElement('p');status.setAttribute('role','status');form.append(submit,cancel,status);
- form.onsubmit=async e=>{e.preventDefault();submit.disabled=true;try{await submitCommunityProgram({...plan,name:name.value,description:desc.value},undefined);status.textContent='Submitted for review. Your original routine is unchanged.';submit.textContent='Submitted';cancel.textContent='View my publications'}catch(err){status.textContent=err.message;submit.disabled=false}};
+ const consent=document.createElement('label');consent.style.cssText='display:flex;align-items:flex-start;gap:10px';const check=document.createElement('input');check.type='checkbox';check.required=true;consent.append(check,document.createTextNode('I have permission to distribute this routine and understand it will be public after approval.'));form.append(consent);
+ const status=document.createElement('p');status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.style.cssText='margin:0;font-size:14px;line-height:1.45;overflow-wrap:anywhere';
+ const submit=document.createElement('button');submit.className='primary-btn';submit.type='submit';submit.textContent='Submit for review';const cancel=document.createElement('button');cancel.type='button';cancel.className='secondary-btn';cancel.textContent='Cancel';cancel.onclick=onDone;form.append(status,submit,cancel);
+ form.onsubmit=async e=>{e.preventDefault();submit.disabled=true;submit.textContent='Submitting…';status.textContent='Submitting your program for review…';try{await submitCommunityProgram({...plan,description:desc?desc.value.trim():plan.description});status.textContent='Submitted for review. Your original routine is unchanged.';submit.textContent='Submitted ✓';cancel.textContent='View my publications';onDone();}catch(err){status.textContent=err.message;submit.textContent='Try again';submit.disabled=false;status.scrollIntoView({block:'nearest'});}};
  body.append(form);
 }
 
