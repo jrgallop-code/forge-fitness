@@ -1,4 +1,3 @@
-import { isSimulatedLocked, openProPreview } from "../core/membership-simulator.js";
 import { openExerciseLibrary } from "./exercise-library-page.js";
 import { initializeInstagramSavedVideos } from "./instagram-saved-videos.js";
 import "./workout-template-adoption.js?v=workout-template-adoption-1";
@@ -40,15 +39,6 @@ export function initializeWorkoutLibrarySeparation(landing) {
         hero.insertAdjacentElement("afterend", switcher);
     }
 
-    // The schedule now lives inside My Routines. Keep the upgrade CTA outside
-    // those tab panels, alongside the existing horizontal tab strip.
-    let toolbar=landing.querySelector(".lu-workout-library-toolbar");
-    if(!toolbar){toolbar=document.createElement("div");toolbar.className="lu-workout-library-toolbar";switcher.before(toolbar);toolbar.append(switcher);}
-    let upgrade=toolbar.querySelector("[data-workout-live-try-pro]");
-    if(isSimulatedLocked()){
-        if(!upgrade){upgrade=document.createElement("button");upgrade.type="button";upgrade.className="lu-toolbar-try-pro";upgrade.dataset.workoutLiveTryPro="";upgrade.setAttribute("aria-label","Try Level Up Pro");upgrade.innerHTML='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 6 4.5 5L12 4l4.5 7L21 6l-2 12H5Z"/><path d="M5 21h14"/></svg><span>Try Pro</span>';upgrade.onclick=()=>openProPreview();toolbar.append(upgrade);}
-    }else upgrade?.remove();
-
     switcher.innerHTML = `
         <button type="button" role="tab" data-workout-library-tab="explore">Explore</button>
         <button type="button" role="tab" data-workout-library-tab="routines">My Routines <span>${savedPlans.length}</span></button>
@@ -60,7 +50,7 @@ export function initializeWorkoutLibrarySeparation(landing) {
         panels = document.createElement("div");
         panels.className = "workout-live-library-panels";
         panels.dataset.workoutLibraryPanels = "";
-        toolbar.insertAdjacentElement("afterend", panels);
+        switcher.insertAdjacentElement("afterend", panels);
     }
 
     if (!explorePanel) {

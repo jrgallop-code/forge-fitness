@@ -235,6 +235,7 @@ export function navigate(page, { tab = null } = {}) {
         content.innerHTML = `<section class="section-card"><h2>Page could not load</h2><p class="section-description">The page hit an initialization error. Navigation is still available below.</p></section>`;
     }
     finally {
+        mountNormalScreenPro(content,page);
         finishRouteChange(routeDestination);
         const duration = Math.round(performance.now() - navigationStartedAt);
         const timings = window.__levelUpNavigationTimings ||= [];
@@ -351,4 +352,27 @@ function safeInitializeMeasured(name, initializer) {
             console.warn("[Level Up performance] slow initializer", name, duration + "ms");
         }
     }
+}
+
+// Route-level CTA is independent of workout tabs, schedule and lock overlays.
+function mountNormalScreenPro(content,page){
+ document.getElementById("lu-normal-screen-pro")?.remove();
+ if(!["home","workout","workouts","progress","nutrition","energy","more"].includes(page)||!isSimulatedLocked())return;
+ if(!document.getElementById("lu-normal-screen-pro-style")){
+  const style=document.createElement("style");style.id="lu-normal-screen-pro-style";style.textContent=`
+#lu-normal-screen-pro{flex:none;min-height:36px;padding:0 10px;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;border:1px solid var(--accent);border-radius:999px;background:var(--card,var(--surface));color:var(--accent-text,var(--accent));font:inherit;font-size:12px;font-weight:800;box-shadow:none}
+#lu-normal-screen-pro svg{width:15px;height:15px;flex:none}
+.lu-pro-route-toolbar{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0;margin:0 0 8px}
+.lu-pro-route-toolbar>.workout-live-library-switcher{flex:1 1 0;min-width:0!important;width:0;margin:0!important;align-self:stretch}
+.lu-pro-route-head{position:relative;padding-right:90px!important}
+.lu-pro-route-head>#lu-normal-screen-pro{position:absolute;right:0;top:0;z-index:9}
+#lu-normal-screen-pro:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+`;document.head.append(style);
+ }
+ const button=document.createElement("button");button.id="lu-normal-screen-pro";button.type="button";button.setAttribute("aria-label","Try Level Up Pro");button.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 6 4.5 5L12 4l4.5 7L21 6l-2 12H5Z"/><path d="M5 21h14"/></svg><span>Try Pro</span>';button.onclick=()=>openProPreview();
+ const tabs=content.querySelector(".workout-live-library-switcher");
+ if(tabs){const toolbar=document.createElement("div");toolbar.className="lu-pro-route-toolbar";tabs.before(toolbar);toolbar.append(tabs,button);return;}
+ const heading=content.querySelector(".dashboard-welcome,.more-compact-header,.food-log-header,.progress-page-header");
+ if(heading){heading.classList.add("lu-pro-route-head");heading.append(button);return;}
+ const toolbar=document.createElement("div");toolbar.className="lu-pro-route-toolbar";toolbar.append(button);content.prepend(toolbar);
 }

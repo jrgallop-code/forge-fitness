@@ -263,9 +263,9 @@ function renderRecommendedCard(plan, index) {
             <img src="${escapeHtml(artwork.src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='assets/program-covers/custom/custom-01.webp'">
             <div class="workout-live-program-shade"></div>
             ${badge ? `<span class="workout-live-program-badge">${badge}</span>` : ""}
-            ${programTierBadge(plan)}${ratingSlot(plan)}
+            ${programTierBadge(plan)}
             <div class="workout-live-program-copy">
-                <h3>${escapeHtml(plan.name)}</h3>
+                <h3>${escapeHtml(plan.name)}</h3>${ratingSlot(plan)}
                 <p>${signature ? escapeHtml(String(plan.durationWeeks)+"-week signature program") : escapeHtml(shortDescription(plan.description))}</p>
                 <div class="workout-live-program-meta">
                     <span>${calendarIcon()} ${stats.days} days/week</span>
@@ -291,7 +291,7 @@ export function renderPlanRow(plan, index=0) {
                 ${ratedArtwork(plan,`<img src="${escapeHtml(artwork.src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='assets/program-covers/custom/custom-01.webp'">`)}
                 <span class="workout-live-row-copy">
                     <small>${isSaved ? "YOUR PLAN" : escapeHtml(plan.sourceLabel || "LEVEL UP")}</small>
-                    <strong>${escapeHtml(plan.name || "Workout Plan")}</strong>${renderRoutineSourceLabel(plan)}
+                    <strong>${escapeHtml(plan.name || "Workout Plan")}</strong>${renderRoutineSourceLabel(plan)}${ratingSlot(plan)}
                     <em>${escapeHtml(shortDescription(plan.description || "Your saved workout plan."))}</em>
                     <span class="workout-live-row-meta">
                         <b>${calendarIcon()} ${stats.days}d/wk</b>
