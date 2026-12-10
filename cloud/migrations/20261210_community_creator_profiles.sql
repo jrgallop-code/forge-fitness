@@ -1,0 +1,12 @@
+CREATE TABLE IF NOT EXISTS community_creator_profiles (
+ owner_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+ public_id TEXT NOT NULL UNIQUE,
+ username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+ display_name TEXT NOT NULL,
+ bio TEXT NOT NULL DEFAULT '',
+ instagram TEXT NOT NULL DEFAULT '',
+ youtube TEXT NOT NULL DEFAULT '',
+ website TEXT NOT NULL DEFAULT '',
+ photo TEXT NOT NULL DEFAULT '',
+ updated_at TEXT NOT NULL
+);
