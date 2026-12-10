@@ -513,6 +513,7 @@ function maybeRestoreLanding({ page, landing, render }) {
 }
 
 function showLanding({ landing, render }) {
+    requestAnimationFrame(()=>{if(landing.isConnected&&!landing.hidden)hydrateRatings(landing);});
     if (!landing.isConnected) return;
     render?.();
     landing.hidden = false;
@@ -807,6 +808,7 @@ function installLiveDiscovery({landing,state,content}) {
         if(!active){results.innerHTML="";return;}
         const found=find(f);
         results.innerHTML='<div class="workout-live-section-heading"><div><h2>'+ (input.value.trim()?"Search results":"Matching programs")+'</h2><p aria-live="polite">'+found.length+' program'+(found.length===1?'':'s')+'</p></div></div><div class="workout-live-plan-list">'+(found.map(({plan},i)=>renderPlanRow(plan,i)).join("")||'<div class="workout-live-empty"><strong>No matching programs</strong><span>Try clearing a filter or changing your search.</span></div>')+'</div>';
+        hydrateRatings(results);
     };
     controls.querySelector(".discovery-tier-tabs").addEventListener("click",event=>{const b=event.target.closest("[data-tier]");if(!b||b.dataset.tier===state.discoveryTier)return;state.discoveryTier=b.dataset.tier;update();});
     input.addEventListener("input",()=>{if(state.discoverySource==="community"){state.communityQuery=input.value;clearTimeout(communityTimer);communityTimer=setTimeout(()=>{if(!communityPanel.hidden&&communityPanel.isConnected)showCommunity();},350);}else update();});
