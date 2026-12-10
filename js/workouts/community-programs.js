@@ -70,6 +70,17 @@ function renderSubmission(body,plan,onDone){
  body.append(form);
 }
 
+async function openPublicCreator(id){
+ const v=await api('/creator-'+encodeURIComponent(id));const p=v.profile;
+ const d=document.createElement('dialog');d.style.cssText='position:fixed;inset:0;margin:0;width:100%;max-width:none;height:100dvh;max-height:none;box-sizing:border-box;background:var(--surface);color:var(--text);border:0;padding:calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 18px);overflow:auto';
+ const back=document.createElement('button');back.type='button';back.className='secondary-btn';back.textContent='‹ Back';back.onclick=()=>d.close();d.append(back);
+ if(p.photo){const img=document.createElement('img');img.src=p.photo;img.alt='Creator profile photo';img.style.cssText='display:block;width:88px;height:88px;border-radius:50%;object-fit:cover;margin:16px auto';d.append(img)}
+ const h=document.createElement('h2');h.textContent=p.displayName;const handle=document.createElement('p');handle.textContent='@'+p.username;const bio=document.createElement('p');bio.textContent=p.bio||'';d.append(h,handle,bio);
+ for(const [key,label] of [['instagram','Instagram'],['youtube','YouTube'],['website','Website']]){if(!p[key])continue;try{const url=new URL(p[key]);if(url.protocol!=='https:')continue;const link=document.createElement('a');link.href=url.href;link.target='_blank';link.rel='noopener noreferrer';link.textContent=label;link.style.cssText='display:inline-block;margin:0 12px 12px 0';d.append(link)}catch{}}
+ const heading=document.createElement('h3');heading.textContent='Published Programs';d.append(heading);
+ for(const program of v.programs){const card=document.createElement('section');card.style.cssText='border:1px solid var(--line);padding:12px;border-radius:12px;margin:10px 0';const name=document.createElement('strong');name.textContent=program.workout.plan.name;const meta=document.createElement('p');meta.textContent=program.workout.plan.days.length+' days · '+(program.workout.plan.description||'');const add=document.createElement('button');add.className='primary-btn';add.textContent='Add to My Routines';add.onclick=()=>{try{importSharedWorkoutPackage(program.workout);add.disabled=true;add.textContent='Added'}catch(e){add.textContent=e.message}};card.append(name,meta,add);d.append(card)}
+ document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();
+}
 export function mountCommunityPrograms(body,getQuery=()=>"",initialOwn=false){
  let generation=0;
  async function load(own=false,offset=0){
@@ -86,6 +97,7 @@ export function mountCommunityPrograms(body,getQuery=()=>"",initialOwn=false){
     const meta=document.createElement('p');meta.textContent='By '+p.creatorName+' · '+p.workout.plan.days.length+' days'+(own?' · '+p.status:'');
     const desc=document.createElement('p');desc.textContent=p.workout.plan.description||'';
     card.append(title,meta,desc);
+    if(!own&&p.creatorId){const profile=document.createElement('button');profile.type='button';profile.className='secondary-btn';profile.textContent='View creator';profile.onclick=()=>openPublicCreator(p.creatorId).catch(e=>alert(e.message));card.append(profile);}
     const button=document.createElement('button');button.className='primary-btn';button.textContent=own?'Withdraw':'Add to My Routines';button.disabled=own&&p.status==='withdrawn';
     button.onclick=async()=>{button.disabled=true;try{if(own){if(!confirm('Withdraw this listing?')){button.disabled=false;return}await api('/'+encodeURIComponent(p.id),'DELETE');load(true)}else{importSharedWorkoutPackage(p.workout);button.textContent='Added'}}catch(e){button.textContent=e.message;button.disabled=false}};
     card.append(button);
