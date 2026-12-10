@@ -1,3 +1,4 @@
+import {getPlanArtwork} from "./workout-art-manifest.js?v=cover-preservation-2";
 import {createSharedWorkoutPackage,importSharedWorkoutPackage} from './workout-sharing.js';
 const base='https://api.leveluphypertrophy.com/v1/community-programs';
 const token=()=>{try{return JSON.parse(localStorage.getItem('level_up_cloud_session')||'null')?.token||''}catch{return ''}};
@@ -40,18 +41,18 @@ export function editCreatorProfile(profile=null){
 export async function ensureCreatorProfile(){const profile=await getCreatorProfile();return profile||editCreatorProfile();}
 export async function submitCommunityProgram(plan,creatorName){
  if(!token())throw Error('Sign in to publish a program.');
- await ensureCreatorProfile();return api('','POST',{workout:createSharedWorkoutPackage(plan),permissionConfirmed:true});
+ await ensureCreatorProfile();const snapshot={...plan,programDetails:{...plan.programDetails,coverImage:getPlanArtwork(plan).src}};return api('','POST',{workout:createSharedWorkoutPackage(snapshot),permissionConfirmed:true});
 }
 export function openCommunityPrograms(initialOwn=false){
  if(document.querySelector('[data-community-dialog]'))return;
- const d=document.createElement('dialog');d.dataset.communityDialog='';
+ const d=document.createElement('dialog');d.dataset.communityDialog='';d.classList.add('workout-live-page');
  d.style.cssText='position:fixed;inset:0;margin:0;width:100%;max-width:none;height:100dvh;max-height:none;box-sizing:border-box;background:var(--surface);color:var(--text);border:0;padding:calc(max(env(safe-area-inset-top), 48px) + 12px) 18px calc(env(safe-area-inset-bottom) + 18px);overflow:auto';
  const h=document.createElement('h2');h.textContent=initialOwn?'My Publications':'Community Programs';
  const close=document.createElement('button');close.textContent='‹ Back';close.className='secondary-btn';close.onclick=()=>d.close();
  const intro=document.createElement('p');intro.textContent='Share your training routines. Every submission is reviewed by Level Up before it appears publicly.';
  const publish=document.createElement('button');publish.className='primary-btn';publish.textContent='Publish an existing routine';publish.style.cssText='width:100%;margin:12px 0;min-height:46px';
  const body=document.createElement('div');
- const profileButton=document.createElement('button');profileButton.type='button';profileButton.className='secondary-btn';profileButton.textContent='My creator profile';profileButton.onclick=()=>openMyCreatorProfile().catch(e=>{if(e.message!=='Profile setup cancelled.')alert(e.message)});if(initialOwn&&token())getCreatorProfile().then(p=>{if(p&&d.isConnected)profileButton.textContent='My profile · @'+p.username}).catch(()=>{});d.append(close,h,intro,profileButton,publish,body);document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});
+ const profileButton=document.createElement('button');profileButton.type='button';profileButton.className='secondary-btn';publicationProfileHeader(profileButton,null);profileButton.onclick=()=>openMyCreatorProfile().catch(e=>{if(e.message!=='Profile setup cancelled.')alert(e.message)});if(initialOwn&&token())getCreatorProfile().then(p=>{if(p&&d.isConnected)publicationProfileHeader(profileButton,p)}).catch(()=>{});d.append(close,h,intro,profileButton,publish,body);document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});
  const load=mountCommunityPrograms(body);
  publish.onclick=()=>{
   let plans=[];try{plans=JSON.parse(localStorage.getItem('forge_workout_plans')||'[]')}catch{}
@@ -85,6 +86,11 @@ function renderSubmission(body,plan,onDone){
  body.append(form);
 }
 
+function publicationProfileHeader(button,p){
+ button.replaceChildren();button.style.cssText='display:flex;align-items:center;gap:12px;text-align:left;width:100%;padding:12px;border-radius:16px;min-height:76px';
+ const avatar=document.createElement('span');avatar.style.cssText='width:52px;height:52px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--surface-raised);flex:none';if(p?.photo){const img=document.createElement('img');img.src=p.photo;img.alt='';img.style.cssText='width:100%;height:100%;object-fit:cover';avatar.append(img);}else avatar.append(creatorIcon(['M20 21v-2a7 7 0 0 0-7-7h-2a7 7 0 0 0-7 7v2','M16 6a4 4 0 1 1-8 0 4 4 0 0 1 8 0'],24));
+ const copy=document.createElement('span');copy.style.cssText='display:grid;gap:3px;flex:1';const name=document.createElement('strong');name.textContent=p?.displayName||'My creator profile';const handle=document.createElement('small');handle.textContent=p?'@'+p.username:'Set up your profile';handle.style.color='var(--muted)';copy.append(name,handle);button.append(avatar,copy,creatorIcon(['m9 18 6-6-6-6'],20));
+}
 const socialIcons={instagram:['M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4z','M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0','M17.5 6.5h.01'],youtube:['M3 7c0-2 2-3 9-3s9 1 9 3v10c0 2-2 3-9 3s-9-1-9-3z','m10 8 6 4-6 4z'],website:['M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0','M3 12h18','M12 3c5 5 5 13 0 18-5-5-5-13 0-18']};
 async function openPublicCreator(id){const v=await api('/creator-'+encodeURIComponent(id));showCreatorPage(v.profile,v.programs||[]);}
 export async function openMyCreatorProfile(){
@@ -97,10 +103,10 @@ function showCreatorPage(profile,programs,own=false){
  const back=document.createElement('button');back.type='button';back.setAttribute('aria-label','Back');back.append(creatorIcon(['m15 18-6-6 6-6']));back.onclick=()=>d.close();const title=document.createElement('h2');title.textContent=own?'My Profile':'Creator Profile';top.append(back,title);
  const scroll=document.createElement('main');scroll.className='lu-creator-scroll';const content=document.createElement('div');content.className='lu-creator-content';scroll.append(content);d.append(top,scroll);
  function render(){
-  content.replaceChildren();const hero=document.createElement('section');hero.style.cssText='display:grid;justify-items:center;text-align:center;gap:8px;padding:12px 0 24px;border-bottom:1px solid var(--line)';
+  content.replaceChildren();const hero=document.createElement('section');hero.style.cssText='display:grid;justify-items:center;text-align:center;gap:8px;padding:0 0 24px;border-bottom:1px solid var(--line)';
   const avatar=document.createElement('div');avatar.className='lu-creator-avatar';if(profile.photo){const img=document.createElement('img');img.src=profile.photo;img.alt='Creator photo';avatar.append(img);}else avatar.append(creatorIcon(['M20 21v-2a7 7 0 0 0-7-7h-2a7 7 0 0 0-7 7v2','M16 6a4 4 0 1 1-8 0 4 4 0 0 1 8 0'],40));
   const name=document.createElement('h1');name.textContent=profile.displayName;name.style.cssText='font-size:27px;letter-spacing:-.04em;margin:4px 0 0;color:var(--heading)';
-  const handle=document.createElement('span');handle.textContent='@'+profile.username;handle.style.color='var(--muted)';hero.append(avatar,name,handle);
+  const handle=document.createElement('span');handle.textContent='@'+profile.username;handle.style.color='var(--muted)';const banner=document.createElement('div');banner.className='lu-creator-gym-banner';banner.style.cssText='width:100%;height:172px;border-radius:15px;background:#24272a url(assets/creator-gym-banner.svg) center/cover no-repeat';hero.append(banner,avatar,name,handle);avatar.style.cssText+=';margin-top:-54px;border:4px solid var(--surface);width:108px;height:108px;z-index:1';
   if(profile.bio){const bio=document.createElement('p');bio.textContent=profile.bio;bio.style.cssText='white-space:pre-wrap;line-height:1.5;font-size:14px;margin:6px 0';hero.append(bio);}
   const social=document.createElement('div');social.style.cssText='display:flex;gap:10px;justify-content:center;margin:8px 0';
   for(const [key,label] of [['instagram','Instagram'],['youtube','YouTube'],['website','Website']]){if(!profile[key])continue;try{const url=new URL(profile[key]);if(url.protocol!=='https:')continue;const link=document.createElement('a');link.href=url.href;link.target='_blank';link.rel='noopener noreferrer';link.setAttribute('aria-label',label);link.title=label;link.style.cssText='width:46px;height:46px;display:grid;place-items:center;border:1px solid var(--line);border-radius:14px;color:var(--text);background:var(--surface-raised)';link.append(creatorIcon(socialIcons[key],23));social.append(link);}catch{}}
@@ -145,7 +151,7 @@ export function mountCommunityPrograms(body,getQuery=()=>"",initialOwn=false){
    const visible=v.programs.filter(p=>own||!query||[p.workout.plan.name,p.creatorName,p.workout.plan.description].join(" ").toLowerCase().includes(query));
    if(v.programs.length&&!visible.length)body.textContent="No matches on this page.";
    if(!own&&visible.length){const cards=document.createElement('div');body.append(cards);await communityCards(cards,visible);}
-   if(own)for(const p of visible){const card=document.createElement('section');card.style.cssText='border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0';const title=document.createElement('strong');title.textContent=p.workout.plan.name;const meta=document.createElement('p');meta.textContent=p.status;const button=document.createElement('button');button.className='secondary-btn';button.textContent='Withdraw';button.disabled=p.status==='withdrawn';button.onclick=async()=>{if(!confirm('Withdraw this listing?'))return;try{await api('/'+encodeURIComponent(p.id),'DELETE');load(true);}catch(e){button.textContent=e.message;}};card.append(title,meta,button);body.append(card);}
+   if(own)for(const p of visible){const card=document.createElement('section');card.style.cssText='margin:12px 0;display:grid;gap:8px';const cards=document.createElement('div');card.append(cards);body.append(card);await communityCards(cards,[p]);if(p.status!=='public'){cards.onclick=null;cards.querySelectorAll('button').forEach(b=>b.disabled=true);}const controls=document.createElement('div');controls.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px';const meta=document.createElement('small');meta.textContent=({public:'Published',pending:'Pending review',hidden:'Hidden / rejected',withdrawn:'Withdrawn'})[p.status]||p.status;const button=document.createElement('button');button.className='secondary-btn';button.textContent='Withdraw';button.disabled=p.status==='withdrawn';button.onclick=async()=>{if(!confirm('Withdraw this listing?'))return;try{await api('/'+encodeURIComponent(p.id),'DELETE');load(true);}catch(e){button.textContent=e.message;}};controls.append(meta,button);card.append(controls);}
    if(!own&&v.hasMore){const next=document.createElement('button');next.textContent='Next page';next.onclick=()=>load(false,offset+20);body.append(next);}
   }catch(e){if(current===generation)body.textContent=e.message;}
  }

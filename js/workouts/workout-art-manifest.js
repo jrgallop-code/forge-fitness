@@ -373,7 +373,7 @@ function stableCoverIndex(value) {
  return (hash>>>0)%10;
 }
 export const CUSTOM_PROGRAM_COVERS = Array.from({length:10},(_,i)=>COVER_ROOT+"custom/custom-"+String(i+1).padStart(2,"0")+".webp");
-export function validProgramCover(value){return CUSTOM_PROGRAM_COVERS.includes(value)|| (typeof value==="string" && value.length<=45000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(value));}
+export function validProgramCover(value){return CUSTOM_PROGRAM_COVERS.includes(value)||(typeof value==="string" && /^assets\/program-covers\/covers\/[a-z0-9-]+\.webp(?:\?v=[a-zA-Z0-9-]+)?$/.test(value))|| (typeof value==="string" && value.length<=45000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(value));}
 export function getPlanArtwork(plan,index=0) {
  const chosen=plan?.programDetails?.coverImage;
  if(validProgramCover(chosen))return {src:chosen,family:"custom-illustrated",titled:false};
