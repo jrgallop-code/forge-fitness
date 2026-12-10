@@ -330,6 +330,7 @@ function capture(ev) {
   }
 
   if (t.id === "add-day-btn") {
+    if (picker || !existingIds(0).size) { ev.preventDefault(); ev.stopImmediatePropagation(); return; }
     const before = dayCards().length;
     requestAnimationFrame(() => {
       if (dayCards().length > before) openPicker(dayCards().length - 1);

@@ -16,3 +16,6 @@
 body:has(#plan-builder.routine-builder:not([hidden])) .bottom-nav{display:none!important}
 .session-routine-note{margin:8px 0 12px;padding:8px 10px;border-left:2px solid var(--accent);color:var(--text-secondary);font-size:.85rem;white-space:pre-wrap}.session-planned-extras{margin:8px 0;color:var(--muted);font-size:.75rem}
 @media(prefers-reduced-motion:reduce){.routine-builder *,.routine-sheet *{scroll-behavior:auto!important;transition:none!important}}
+
+/* Keep training-day creation out of the exercise picker and hidden until day one is populated. */
+#plan-builder #add-day-btn[hidden],body.manual-picker-open #plan-builder #add-day-btn{display:none!important}

@@ -22,6 +22,7 @@ export function initializeRoutineEditor(next) {
  builder.querySelector('.builder-heading p')?.setAttribute('hidden','');
  builder.querySelector('#close-plan-builder-btn')?.replaceChildren(document.createTextNode('Close'));
  builder.querySelector('#save-plan-btn')?.replaceChildren(document.createTextNode('Next'));
+ const addDay=builder.querySelector('#add-day-btn');if(addDay)addDay.hidden=!next.plan.days[0]?.exercises?.some(ex=>Boolean(ex.id));
  selectedDay=Math.min(selectedDay,Math.max(0,next.plan.days.length-1));
  let tabs=builder.querySelector('[data-routine-days]');if(!tabs){tabs=document.createElement('div');tabs.dataset.routineDays='';document.getElementById('workout-days').before(tabs);}
  tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Routine days');
