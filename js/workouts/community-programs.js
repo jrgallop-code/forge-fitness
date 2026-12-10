@@ -109,12 +109,31 @@ function showCreatorPage(profile,programs,own=false){
   content.append(hero);
   const header=document.createElement('div');header.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:8px;margin:24px 0 12px';const h=document.createElement('h3');h.textContent='Published programs';h.style.margin='0';const count=document.createElement('span');count.textContent=programs.length+' programs';count.style.color='var(--muted)';header.append(h,count);content.append(header);
   if(!programs.length){const p=document.createElement('p');p.textContent='No published programs yet.';p.style.color='var(--muted)';content.append(p);}
-  for(const program of programs){const p=program.workout.plan;const card=document.createElement('section');card.style.cssText='border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0;display:grid;gap:9px';const cover=p.programDetails?.coverImage;if(typeof cover==='string'&&(/^assets\/program-covers\/custom\/custom-(0[1-9]|10)\.webp$/.test(cover)||(cover.length<=45000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(cover)))){const img=document.createElement('img');img.src=cover;img.alt='Program artwork';img.style.cssText='width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px';card.append(img);}const name=document.createElement('strong');name.textContent=p.name;const meta=document.createElement('small');meta.textContent=[p.days.length+' days/week',p.programDetails?.focus,p.programDetails?.difficulty].filter(Boolean).join(' · ');meta.style.color='var(--muted)';const desc=document.createElement('p');desc.textContent=p.description||'';desc.style.cssText='font-size:13px;margin:0;line-height:1.5';card.append(name,meta,desc);
-  const add=document.createElement('button');add.type='button';add.className='primary-btn';add.textContent='Add to My Routines';add.onclick=()=>{try{importSharedWorkoutPackage(program.workout);add.disabled=true;add.textContent='Added';}catch(e){add.textContent=e.message;}};card.append(add);content.append(card);}
+  if(programs.length){const cards=document.createElement('div');content.append(cards);communityCards(cards,programs).catch(e=>{cards.textContent=e.message;});}
   if(own){const hint=document.createElement('p');hint.textContent='Only approved programs appear here. Pending submissions stay private in My Publications.';hint.style.cssText='color:var(--muted);font-size:12px;line-height:1.5';content.append(hint);}
  }
  render();document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();
 }
+function communityPlan(program){return {...program.workout.plan,id:program.id,communityProgram:true,sourceLabel:'By '+program.creatorName,subtitle:'By '+program.creatorName};}
+async function communityCards(host,programs){
+ const [{renderPlanRow},{hydrateRatings}]=await Promise.all([import('./workout-landing-live.js'),import('./program-reviews.js')]);
+ if(!host.isConnected)return;
+ host.classList.add('workout-live-plan-list');host.innerHTML=programs.map((p,i)=>renderPlanRow(communityPlan(p),i)).join('');
+ const byId=new Map(programs.map(p=>[p.id,p]));host.onclick=e=>{const b=e.target.closest('[data-community-program]');if(b&&byId.has(b.dataset.communityProgram))openCommunityDetail(byId.get(b.dataset.communityProgram)).catch(err=>alert(err.message));};hydrateRatings(host);
+}
+async function openCommunityDetail(program){
+ const {renderCommunityProgramPreview}=await import('./workout-plan-details.js?v=carousel-performance-1');
+ creatorEditorStyles();const d=document.createElement('dialog');d.className='lu-creator-editor workout-page';d.dataset.communityDetail='';
+ const top=document.createElement('header');top.className='lu-creator-top';top.style.paddingTop='calc(max(env(safe-area-inset-top),48px) + 10px)';const back=document.createElement('button');back.type='button';back.setAttribute('aria-label','Back');back.append(creatorIcon(['m15 18-6-6 6-6']));back.onclick=()=>d.close();const title=document.createElement('h2');title.textContent='Community program';top.append(back,title);
+ const scroll=document.createElement('main');scroll.className='lu-creator-scroll';scroll.style.padding='12px 14px';const footer=document.createElement('footer');footer.className='lu-creator-footer';
+ const add=document.createElement('button');add.type='button';add.className='primary-btn';add.textContent='Add to My Routines';add.onclick=()=>{try{const saved=importSharedWorkoutPackage(program.workout);add.disabled=true;add.textContent='Added to My Routines ✓';}catch(e){add.textContent=e.message;}};
+ footer.append(add);d.append(top,scroll,footer);document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();
+ const screen=renderCommunityProgramPreview(scroll,communityPlan(program));
+ const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;margin:12px 0';
+ if(program.creatorId){const creator=document.createElement('button');creator.type='button';creator.className='secondary-btn';creator.textContent='View creator';creator.onclick=()=>openPublicCreator(program.creatorId).catch(e=>alert(e.message));actions.append(creator);}
+ const report=document.createElement('button');report.type='button';report.className='secondary-btn';report.textContent='Report';report.onclick=async()=>{if(!confirm('Report this program for moderation?'))return;try{await api('/'+encodeURIComponent(program.id)+'/report','POST');report.textContent='Reported';report.disabled=true;}catch(e){report.textContent=e.message;}};actions.append(report);screen?.querySelector('.plan-detail-header')?.append(actions);
+}
+
 export function mountCommunityPrograms(body,getQuery=()=>"",initialOwn=false){
  let generation=0;
  async function load(own=false,offset=0){
@@ -125,19 +144,8 @@ export function mountCommunityPrograms(body,getQuery=()=>"",initialOwn=false){
    const query=String(getQuery()).trim().toLowerCase();
    const visible=v.programs.filter(p=>own||!query||[p.workout.plan.name,p.creatorName,p.workout.plan.description].join(" ").toLowerCase().includes(query));
    if(v.programs.length&&!visible.length)body.textContent="No matches on this page.";
-   for(const p of visible){
-    const card=document.createElement('section');card.style.cssText='border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0';
-    const title=document.createElement('strong');title.textContent=p.workout.plan.name;
-    const meta=document.createElement('p');meta.textContent='By '+p.creatorName+' · '+p.workout.plan.days.length+' days'+(own?' · '+p.status:'');
-    const desc=document.createElement('p');desc.textContent=p.workout.plan.description||'';
-    card.append(title,meta,desc);
-    if(!own&&p.creatorId){const profile=document.createElement('button');profile.type='button';profile.className='secondary-btn';profile.textContent='View creator';profile.onclick=()=>openPublicCreator(p.creatorId).catch(e=>alert(e.message));card.append(profile);}
-    const button=document.createElement('button');button.className='primary-btn';button.textContent=own?'Withdraw':'Add to My Routines';button.disabled=own&&p.status==='withdrawn';
-    button.onclick=async()=>{button.disabled=true;try{if(own){if(!confirm('Withdraw this listing?')){button.disabled=false;return}await api('/'+encodeURIComponent(p.id),'DELETE');load(true)}else{importSharedWorkoutPackage(p.workout);button.textContent='Added'}}catch(e){button.textContent=e.message;button.disabled=false}};
-    card.append(button);
-    if(!own){const report=document.createElement('button');report.className='secondary-btn';report.textContent='Report';report.onclick=async()=>{if(!confirm('Report this program for moderation?'))return;try{await api('/'+encodeURIComponent(p.id)+'/report','POST');report.textContent='Reported';report.disabled=true}catch(e){report.textContent=e.message}};card.append(report);}
-    body.append(card);
-   }
+   if(!own&&visible.length){const cards=document.createElement('div');body.append(cards);await communityCards(cards,visible);}
+   if(own)for(const p of visible){const card=document.createElement('section');card.style.cssText='border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0';const title=document.createElement('strong');title.textContent=p.workout.plan.name;const meta=document.createElement('p');meta.textContent=p.status;const button=document.createElement('button');button.className='secondary-btn';button.textContent='Withdraw';button.disabled=p.status==='withdrawn';button.onclick=async()=>{if(!confirm('Withdraw this listing?'))return;try{await api('/'+encodeURIComponent(p.id),'DELETE');load(true);}catch(e){button.textContent=e.message;}};card.append(title,meta,button);body.append(card);}
    if(!own&&v.hasMore){const next=document.createElement('button');next.textContent='Next page';next.onclick=()=>load(false,offset+20);body.append(next);}
   }catch(e){if(current===generation)body.textContent=e.message;}
  }

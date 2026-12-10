@@ -577,6 +577,7 @@ function renderSimilarPlans(plan) {
     return `<section class="plan-detail-panel"><h3>Similar Programs</h3><div class="plan-similar-carousel">${matches.map(({plan:p,score,reasons})=>`<button type="button" data-similar-plan="${escapeHtml(p.id)}">${programTierBadge(p)}<img src="${escapeHtml(getPlanArtwork(p).src)}" loading="lazy" alt=""><strong>${escapeHtml(p.name)}</strong><small>${p.daysPerWeek||p.days.length} days / week</small><small class="plan-similarity-score" style="color:var(--accent-text,var(--accent));font-weight:800">${score}% match</small>${reasons.length?`<small>${escapeHtml(reasons.join(" · "))}</small>`:""}</button>`).join("")}</div></section>`;
 }
 
+export function renderCommunityProgramPreview(host,plan){return showPlanDetails({plan,type:"community",card:null,previewHost:host});}
 export function renderDraftProgramPreview(host,plan){return showPlanDetails({plan,type:"custom",card:null,previewHost:host});}
 function showPlanDetails({ plan, type, card, previewHost }) {
     const preview=Boolean(previewHost);
@@ -609,7 +610,7 @@ function showPlanDetails({ plan, type, card, previewHost }) {
                     <button type="button" data-share-workout>Share Workout</button>
                 </div>
             </div>
-            <div class="plan-illustrated-header">${type === "template" || plan.sourceTemplateId ? programTierBadge(plan) : ""}${programCoverMarkup(plan) || `<img src="${escapeHtml(artwork.src)}" alt="" loading="lazy">`}<div><span class="eyebrow">${(String(plan?.sourceTemplateId || plan?.id || "").startsWith("reddit-") || String(plan?.sourceTemplateId || plan?.id || "") === "metallicadpa-ppl-adapted") ? "REDDIT COMMUNITY SERIES" : String(plan?.sourceTemplateId || plan?.id || "").startsWith("signature-") ? "PREMIUM · SIGNATURE SERIES" : type === "template" ? "LEVEL UP TEMPLATE" : "WORKOUT PLAN"}</span><h2>${escapeHtml(plan?.name || "Workout Plan")}</h2><p>${escapeHtml((String(plan.sourceTemplateId || plan.id || "").startsWith("reddit-") || String(plan.sourceTemplateId || plan.id || "") === "metallicadpa-ppl-adapted") ? (plan.sourceLabel && !/level up/i.test(plan.sourceLabel) ? plan.sourceLabel : plan.sourceName || "Reddit community contributors") : plan.subtitle || (type === "template" || plan.sourceTemplateId ? "By Level Up" : "Your routine"))}</p></div></div>
+            <div class="plan-illustrated-header">${type === "template" || plan.sourceTemplateId ? programTierBadge(plan) : ""}${programCoverMarkup(plan) || `<img src="${escapeHtml(artwork.src)}" alt="" loading="lazy">`}<div><span class="eyebrow">${(String(plan?.sourceTemplateId || plan?.id || "").startsWith("reddit-") || String(plan?.sourceTemplateId || plan?.id || "") === "metallicadpa-ppl-adapted") ? "REDDIT COMMUNITY SERIES" : String(plan?.sourceTemplateId || plan?.id || "").startsWith("signature-") ? "PREMIUM · SIGNATURE SERIES" : type === "community" ? "COMMUNITY PROGRAM" : type === "template" ? "LEVEL UP TEMPLATE" : "WORKOUT PLAN"}</span><h2>${escapeHtml(plan?.name || "Workout Plan")}</h2><p>${escapeHtml((String(plan.sourceTemplateId || plan.id || "").startsWith("reddit-") || String(plan.sourceTemplateId || plan.id || "") === "metallicadpa-ppl-adapted") ? (plan.sourceLabel && !/level up/i.test(plan.sourceLabel) ? plan.sourceLabel : plan.sourceName || "Reddit community contributors") : plan.subtitle || (type === "template" || plan.sourceTemplateId ? "By Level Up" : "Your routine"))}</p></div></div>
             ${renderRoutineSourcePreview(plan)}
             ${type === "template" && plan?.sourceUrl ? `<a class="plan-source-link" href="${escapeHtml(plan.sourceUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(plan.sourceName || "View documented training source")} ↗</a>` : ""}
         </div>
@@ -647,7 +648,7 @@ function showPlanDetails({ plan, type, card, previewHost }) {
         screen.querySelector(".plan-detail-back")?.remove();
         screen.querySelector(".plan-detail-overflow")?.remove();
         screen.querySelector(".plan-detail-bottom-actions")?.remove();
-        screen.querySelector("[data-lu-program-reviews]")?.remove();
+        if(type==="community"){const reviews=document.createElement("section");reviews.className="plan-detail-panel";reviews.dataset.luProgramReviews="";screen.append(reviews);mountProgramReviews(screen,plan);}else screen.querySelector("[data-lu-program-reviews]")?.remove();
         screen.querySelector("[data-similar-programs]")?.remove();
         if (!enhancePlanDetails(screen)) initializeDayCarousel(screen,days.length);
         return screen;

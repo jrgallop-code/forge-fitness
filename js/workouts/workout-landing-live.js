@@ -278,17 +278,17 @@ function renderRecommendedCard(plan, index) {
     `;
 }
 
-function renderPlanRow(plan, index) {
-    if (plan.trainingContext === "circuit") return renderCircuitLibraryRow(plan);
+export function renderPlanRow(plan, index=0) {
+    if (!plan.communityProgram && plan.trainingContext === "circuit") return renderCircuitLibraryRow(plan);
     const stats = planStats(plan);
     const isSaved = Boolean(plan.isSavedPlan);
     const artwork = getPlanArtwork(plan, index + 9);
     const thumbnail = routineVideoThumbnail(plan);
     const next = plan.days?.[0]?.name?.replace(/^Day\s*\d+\s*[-–:]?\s*/i, "") || "Workout A";
-    const attr = isSaved ? "data-workout-live-saved-plan" : "data-workout-live-catalogue-plan";
+    const attr = plan.communityProgram ? "data-community-program" : isSaved ? "data-workout-live-saved-plan" : "data-workout-live-catalogue-plan";
     return `
         <article class="workout-live-plan-row${isSaved ? " is-saved" : ""}" data-art-family="${escapeHtml(artwork.family)}">
-            ${isSaved && !plan.sourceTemplateId ? "" : programTierBadge(plan)}
+            ${plan.communityProgram || (isSaved && !plan.sourceTemplateId) ? "" : programTierBadge(plan)}
             <button class="workout-live-row-main" type="button" ${attr}="${escapeHtml(plan.id)}">
                 <img src="${escapeHtml(artwork.src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='assets/program-covers/custom/custom-01.webp'">
                 <span class="workout-live-row-copy">
@@ -298,7 +298,7 @@ function renderPlanRow(plan, index) {
                     <span class="workout-live-row-meta">
                         <b>${calendarIcon()} ${stats.days}d/wk</b>
                         <b>${dumbbellIcon()} ${stats.exercises} exercises</b>
-                        <b>${documentIcon()} Next: ${escapeHtml(next)}</b>
+                        <b>${documentIcon()} ${escapeHtml(plan.communityProgram ? (plan.programDetails?.difficulty || plan.programDetails?.focus || "Community") : "Next: "+next)}</b>
                     </span>
                 </span>
             </button>
