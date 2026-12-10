@@ -336,7 +336,7 @@ function ensureStyles() {
 .workout-live-page .workout-live-library-switcher button.active{border-bottom-color:var(--accent)!important;color:var(--heading)!important}
 .lu-routines-create[hidden]{display:none!important}
 .lu-routines-tools{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:12px 0 20px}
-.lu-routines-tools button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:84px;padding:9px 2px;border:1px solid color-mix(in srgb,var(--accent) 25%,var(--line));border-radius:13px;background:linear-gradient(145deg,var(--surface-raised,var(--card)) 55%,color-mix(in srgb,var(--accent) 12%,var(--card)));color:var(--text);font:inherit;font-size:10px;font-weight:750;line-height:1.15;text-align:center;box-shadow:inset 0 1px 0 color-mix(in srgb,var(--text) 8%,transparent)} .lu-routines-tools svg{width:25px;height:25px;color:var(--accent-text,var(--accent));flex:none}.lu-routines-tools button:active{transform:scale(.97)}
+.lu-routines-tools button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:84px;padding:9px 2px;border:1px solid #e5e5e5;border-radius:13px;background:#111111;color:#ffffff;-webkit-text-fill-color:#ffffff;font:inherit;font-size:10px;font-weight:750;line-height:1.15;text-align:center;box-shadow:none} .lu-routines-tools svg{width:25px;height:25px;color:#ffffff;stroke:#ffffff;flex:none}.lu-routines-tools button:active{transform:scale(.97)}
 @media(max-width:350px){.lu-routines-tools{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 .workout-live-page .workout-live-library-switcher.has-videos{grid-template-columns:none}
