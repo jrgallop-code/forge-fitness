@@ -1,3 +1,4 @@
+import { isSimulatedLocked, openProPreview } from "../core/membership-simulator.js";
 import { openExerciseLibrary } from "./exercise-library-page.js";
 import { initializeInstagramSavedVideos } from "./instagram-saved-videos.js";
 import "./workout-template-adoption.js?v=workout-template-adoption-1";
@@ -39,6 +40,15 @@ export function initializeWorkoutLibrarySeparation(landing) {
         hero.insertAdjacentElement("afterend", switcher);
     }
 
+    // The schedule now lives inside My Routines. Keep the upgrade CTA outside
+    // those tab panels, alongside the existing horizontal tab strip.
+    let toolbar=landing.querySelector(".lu-workout-library-toolbar");
+    if(!toolbar){toolbar=document.createElement("div");toolbar.className="lu-workout-library-toolbar";switcher.before(toolbar);toolbar.append(switcher);}
+    let upgrade=toolbar.querySelector("[data-workout-live-try-pro]");
+    if(isSimulatedLocked()){
+        if(!upgrade){upgrade=document.createElement("button");upgrade.type="button";upgrade.className="lu-toolbar-try-pro";upgrade.dataset.workoutLiveTryPro="";upgrade.setAttribute("aria-label","Try Level Up Pro");upgrade.innerHTML='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 6 4.5 5L12 4l4.5 7L21 6l-2 12H5Z"/><path d="M5 21h14"/></svg><span>Try Pro</span>';upgrade.onclick=()=>openProPreview();toolbar.append(upgrade);}
+    }else upgrade?.remove();
+
     switcher.innerHTML = `
         <button type="button" role="tab" data-workout-library-tab="explore">Explore</button>
         <button type="button" role="tab" data-workout-library-tab="routines">My Routines <span>${savedPlans.length}</span></button>
@@ -50,7 +60,7 @@ export function initializeWorkoutLibrarySeparation(landing) {
         panels = document.createElement("div");
         panels.className = "workout-live-library-panels";
         panels.dataset.workoutLibraryPanels = "";
-        switcher.insertAdjacentElement("afterend", panels);
+        toolbar.insertAdjacentElement("afterend", panels);
     }
 
     if (!explorePanel) {
@@ -329,6 +339,11 @@ function ensureStyles() {
     const style = document.createElement("style");
     style.id = STYLE_ID;
     style.textContent = `
+.lu-workout-library-toolbar{display:flex;align-items:center;gap:8px;min-width:0;width:100%;margin:0 0 12px;box-sizing:border-box}
+.workout-live-page .lu-workout-library-toolbar>.workout-live-library-switcher{flex:1 1 0;min-width:0!important;width:0;margin:0!important;align-self:stretch}
+.workout-live-page .lu-toolbar-try-pro{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:4px;align-self:center;height:44px;min-height:44px;padding:0 9px;border:0;border-radius:999px;background:transparent;color:var(--accent-text,var(--accent));font:inherit;font-size:12px;font-weight:800;white-space:nowrap;box-shadow:none;position:relative;touch-action:manipulation}
+.lu-toolbar-try-pro::before{content:"";position:absolute;inset:7px 0;border:1px solid currentColor;border-radius:999px;background:var(--accent-soft,transparent);opacity:.8;pointer-events:none}.lu-toolbar-try-pro>svg,.lu-toolbar-try-pro>span{position:relative}.lu-toolbar-try-pro:focus-visible{outline:2px solid var(--accent-text,var(--accent));outline-offset:2px}
+
 .workout-live-page .workout-live-hero[hidden]{display:none!important}
 .workout-live-page .workout-live-library-switcher,.workout-live-page .workout-live-library-switcher.has-videos{border:0!important;border-radius:0!important;background:transparent!important;padding:0!important;gap:12px!important;border-bottom:1px solid var(--line)!important;margin-bottom:12px!important}
 .workout-live-page .workout-live-library-switcher button{border-radius:0!important;border-bottom:3px solid transparent!important;box-shadow:none!important;background:transparent!important}
