@@ -1,22 +1,39 @@
 // Strict public projection: never copy arbitrary private routine properties.
 const text=(v,n)=>typeof v==="string"?v.trim().slice(0,n):"";
 const integer=(v,min,max)=>Number.isFinite(Number(v))?Math.max(min,Math.min(max,Math.floor(Number(v)))):min;
-export function publicWorkout(input){
+export function validatePublicWorkout(input){
  const p=input?.plan;
- if(!p||!Array.isArray(p.days)||!p.days.length||p.days.length>14||!text(p.name,120))return null;
- const days=[];
- for(const d of p.days){
-  if(!Array.isArray(d?.exercises)||!d.exercises.length||d.exercises.length>60)return null;
+ if(!p||!text(p.name,120))return {error:"Enter a program name."};
+ if(!Array.isArray(p.days)||!p.days.length||p.days.length>14)return {error:"Your routine must contain 1–14 training days."};
+ const custom=new Map();
+ for(const e of Array.isArray(input.customExercises)?input.customExercises.slice(0,100):[]){
+  if(!/^custom-[-a-zA-Z0-9_]{1,153}$/.test(e?.id||"")||!text(e.name,120))continue;
+  custom.set(e.id,{id:e.id,name:text(e.name,120),muscleGroup:text(e.muscleGroup,80)||"Other",equipment:text(e.equipment,80)||"Other",type:text(e.type,40)||"compound",recommendedReps:text(e.recommendedReps,40),defaultSets:integer(e.defaultSets??3,1,20),trackingType:text(e.trackingType,40)||"reps",isCustom:true});
+ }
+ const used=new Map(),days=[];
+ for(const [i,d] of p.days.entries()){
+  const name=text(d?.name,120)||"Day "+(i+1);
+  if(!Array.isArray(d?.exercises)||!d.exercises.length||d.exercises.length>60)return {error:name+" must contain 1–60 exercises."};
   const exercises=[];
   for(const e of d.exercises){
-   if(!text(e?.id,160)||!/^[-a-zA-Z0-9_]+$/.test(e.id)||e.id.startsWith("custom-"))return null;
-   exercises.push({id:e.id,sets:integer(e.sets,1,30),reps:text(String(e.reps??""),80)});
+   if(!text(e?.id,160)||!/^[-a-zA-Z0-9_]{1,160}$/.test(e.id))return {error:name+" contains an invalid exercise. Edit the routine and select the exercise again."};
+   let id=e.id;
+   if(id.startsWith("custom-")){
+    const definition=custom.get(id);
+    if(!definition)return {error:name+" contains a missing custom exercise ("+id+"). Restore or replace that exercise before publishing."};
+    // Namespace the public definition by its content to avoid overriding another user's exercise.
+    const serialized=JSON.stringify(definition);let hash=2166136261;for(let j=0;j<serialized.length;j++)hash=Math.imul(hash^serialized.charCodeAt(j),16777619);
+    id="custom-community-"+(hash>>>0).toString(16)+"-"+definition.id.slice(7,130);
+    used.set(id,{...definition,id});
+   }
+   exercises.push({id,sets:integer(e.sets,1,30),reps:text(String(e.reps??""),80)});
   }
-  days.push({name:text(d.name,120)||"Workout Day",exercises});
+  days.push({name,exercises});
  }
- const m=p.programDetails||{};
- return {kind:"levelup-workout",version:1,plan:{name:text(p.name,120),description:text(p.description,2000),days,programDetails:{focus:text(m.focus,60),difficulty:text(m.difficulty,60),equipment:text(m.equipment,60)}},customExercises:[]};
+ const m=p.programDetails||{},cover=typeof m.coverImage==="string"&&(/^assets\/program-covers\/custom\/custom-(0[1-9]|10)\.webp$/.test(m.coverImage)||(m.coverImage.length<=45000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(m.coverImage)))?m.coverImage:"";
+ return {workout:{kind:"levelup-workout",version:1,plan:{name:text(p.name,120),description:text(p.description,2000),days,programDetails:{focus:text(m.focus,60),difficulty:text(m.difficulty,60),equipment:text(m.equipment,60),coverImage:cover}},customExercises:[...used.values()]}};
 }
+export function publicWorkout(input){return validatePublicWorkout(input).workout||null;}
 export async function communityRoute({request,env,url,user,json,readJson,isAdmin}){
  const reply=(v,s=200)=>json(v,s,request,env),db=env.DB,method=request.method;
  const match=url.pathname.match(/^\/v1\/community-programs(?:\/([a-z0-9-]+))?(?:\/(report|moderate))?$/);
@@ -66,8 +83,11 @@ export async function communityRoute({request,env,url,user,json,readJson,isAdmin
  }
  if(!user)return reply({error:"Sign in required"},401);
  if(!id&&method==="POST"){
-  const b=await readJson(request,65536),workout=publicWorkout(b?.workout),profile=await profileFor(user.id),name=profile?.display_name;
-  if(!workout||!name||b?.permissionConfirmed!==true)return reply({error:"Valid routine, saved creator profile and distribution permission required. Custom exercises are not yet supported."},400);
+  const b=await readJson(request,200000),profile=await profileFor(user.id),name=profile?.display_name;
+  if(!name)return reply({error:"Save your creator profile before submitting."},400);
+  if(b?.permissionConfirmed!==true)return reply({error:"Confirm you have permission to distribute this program."},400);
+  const result=validatePublicWorkout(b?.workout),workout=result.workout;
+  if(!workout)return reply({error:result.error},400);
   const count=await db.prepare("SELECT COUNT(*) AS n FROM community_programs WHERE owner_id=?").bind(user.id).first();
   if(Number(count?.n)>=20)return reply({error:"Publication limit reached"},429);
   const id="community-"+crypto.randomUUID(),now=new Date().toISOString();
