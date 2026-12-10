@@ -22,8 +22,34 @@ export async function communityRoute({request,env,url,user,json,readJson,isAdmin
  const match=url.pathname.match(/^\/v1\/community-programs(?:\/([a-z0-9-]+))?(?:\/(report|moderate))?$/);
  if(!match)return reply({error:"Not found"},404);
  const [,id,action]=match;
- const cols="id,creator_name,payload_json,created_at,updated_at";
- const project=r=>({id:r.id,creatorName:r.creator_name,workout:JSON.parse(r.payload_json),createdAt:r.created_at,updatedAt:r.updated_at});
+ const profileFields="public_id,username,display_name,bio,instagram,youtube,website,photo";
+ const profileFor=owner=>db.prepare("SELECT "+profileFields+" FROM community_creator_profiles WHERE owner_id=?").bind(owner).first();
+ const profileView=p=>p?{id:p.public_id,username:p.username,displayName:p.display_name,bio:p.bio,instagram:p.instagram,youtube:p.youtube,website:p.website,photo:p.photo}:null;
+ if(id==="profile"&&!action){
+  if(!user)return reply({error:"Sign in required"},401);
+  if(method==="GET")return reply({profile:profileView(await profileFor(user.id))});
+  if(method==="PUT"){
+   const b=await readJson(request,150000),username=text(b?.username,30).toLowerCase(),name=text(b?.displayName,40),bio=text(b?.bio,500);
+   if(!/^[a-z0-9_]{3,30}$/.test(username)||!name)return reply({error:"Enter a display name and a username of 3–30 letters, numbers or underscores."},400);
+   const links=[];
+   for(const k of ["instagram","youtube","website"]){const s=text(b?.[k],500);if(s){try{const u=new URL(s);if(u.protocol!=="https:"||u.username||u.password)throw Error();if(k==="instagram"&&!["instagram.com","www.instagram.com"].includes(u.hostname))throw Error();if(k==="youtube"&&!["youtube.com","www.youtube.com","youtu.be"].includes(u.hostname))throw Error();}catch{return reply({error:"Use valid HTTPS social links."},400)}}links.push(s);}
+   const photo=typeof b?.photo==="string"?b.photo:"";
+   if(photo&&(photo.length>120000||!/^data:image\\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(photo)))return reply({error:"Invalid profile photograph."},400);
+   const existing=await profileFor(user.id),taken=await db.prepare("SELECT owner_id FROM community_creator_profiles WHERE username=? COLLATE NOCASE").bind(username).first();
+   if(taken&&taken.owner_id!==user.id)return reply({error:"Username already taken."},409);
+   try{await db.prepare("INSERT INTO community_creator_profiles(owner_id,public_id,username,display_name,bio,instagram,youtube,website,photo,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(owner_id) DO UPDATE SET username=excluded.username,display_name=excluded.display_name,bio=excluded.bio,instagram=excluded.instagram,youtube=excluded.youtube,website=excluded.website,photo=excluded.photo,updated_at=excluded.updated_at").bind(user.id,existing?.public_id||crypto.randomUUID(),username,name,bio,...links,photo,new Date().toISOString()).run();}catch(e){if(/unique/i.test(String(e)))return reply({error:"Username already taken."},409);throw e;}
+   return reply({profile:profileView(await profileFor(user.id))});
+  }
+  return reply({error:"Not found"},404);
+ }
+ if(id?.startsWith("creator-")&&!action&&method==="GET"){
+  const p=await db.prepare("SELECT "+profileFields+" FROM community_creator_profiles WHERE public_id=? AND EXISTS(SELECT 1 FROM community_programs WHERE owner_id=community_creator_profiles.owner_id AND status='public')").bind(id.slice(8)).first();
+  if(!p)return reply({error:"Creator not found"},404);
+  const rows=await db.prepare("SELECT id,creator_name,payload_json,created_at,updated_at FROM community_programs WHERE owner_id=(SELECT owner_id FROM community_creator_profiles WHERE public_id=?) AND status='public' ORDER BY created_at DESC LIMIT 100").bind(p.public_id).all();
+  return reply({profile:profileView(p),programs:(rows.results||[]).map(r=>({id:r.id,creatorName:p.display_name,creatorId:p.public_id,workout:JSON.parse(r.payload_json),createdAt:r.created_at,updatedAt:r.updated_at}))});
+ }
+ const cols="id,creator_name,payload_json,created_at,updated_at,(SELECT display_name FROM community_creator_profiles WHERE owner_id=community_programs.owner_id) AS profile_name,(SELECT public_id FROM community_creator_profiles WHERE owner_id=community_programs.owner_id) AS creator_id";
+ const project=r=>({id:r.id,creatorName:r.profile_name||r.creator_name,creatorId:r.creator_id||null,workout:JSON.parse(r.payload_json),createdAt:r.created_at,updatedAt:r.updated_at});
  if(!id&&method==="GET"){
   const offset=integer(url.searchParams.get("offset"),0,10000);
   const rows=await db.prepare("SELECT "+cols+" FROM community_programs WHERE status='public' ORDER BY created_at DESC,id LIMIT 21 OFFSET ?").bind(offset).all();
@@ -40,8 +66,8 @@ export async function communityRoute({request,env,url,user,json,readJson,isAdmin
  }
  if(!user)return reply({error:"Sign in required"},401);
  if(!id&&method==="POST"){
-  const b=await readJson(request,65536),workout=publicWorkout(b?.workout),name=text(b?.creatorName,40);
-  if(!workout||!name||b?.permissionConfirmed!==true)return reply({error:"Valid routine, public creator name and distribution permission required. Custom exercises are not yet supported."},400);
+  const b=await readJson(request,65536),workout=publicWorkout(b?.workout),profile=await profileFor(user.id),name=profile?.display_name;
+  if(!workout||!name||b?.permissionConfirmed!==true)return reply({error:"Valid routine, saved creator profile and distribution permission required. Custom exercises are not yet supported."},400);
   const count=await db.prepare("SELECT COUNT(*) AS n FROM community_programs WHERE owner_id=?").bind(user.id).first();
   if(Number(count?.n)>=20)return reply({error:"Publication limit reached"},429);
   const id="community-"+crypto.randomUUID(),now=new Date().toISOString();
