@@ -336,7 +336,14 @@ function ensureStyles() {
 .workout-live-page .workout-live-library-switcher button.active{border-bottom-color:var(--accent)!important;color:var(--heading)!important}
 .lu-routines-create[hidden]{display:none!important}
 .lu-routines-tools{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:12px 0 20px}
-.lu-routines-tools button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:84px;padding:9px 2px;border:1px solid #e5e5e5;border-radius:13px;background:#111111;color:#ffffff;-webkit-text-fill-color:#ffffff;font:inherit;font-size:10px;font-weight:750;line-height:1.15;text-align:center;box-shadow:none} .lu-routines-tools svg{width:25px;height:25px;color:#ffffff;stroke:#ffffff;flex:none}.lu-routines-tools button:active{transform:scale(.97)}
+.workout-live-page .lu-routines-tools{--shortcut-fill:var(--card);--shortcut-outline:var(--accent-text);--shortcut-ink:var(--heading);--shortcut-icon:var(--accent-text)}
+html:not([data-theme]) .workout-live-page .lu-routines-tools,html[data-theme="level-up"] .workout-live-page .lu-routines-tools{--shortcut-fill:#111111;--shortcut-outline:var(--accent);--shortcut-ink:#ffffff;--shortcut-icon:var(--accent-text)}
+.workout-live-page .lu-routines-tools button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:84px;padding:9px 2px;border:1px solid var(--shortcut-outline)!important;border-radius:13px;background:var(--shortcut-fill)!important;color:var(--shortcut-ink)!important;-webkit-text-fill-color:var(--shortcut-ink);font:inherit;font-size:10px;font-weight:750;line-height:1.15;text-align:center;box-shadow:none!important}
+.workout-live-page .lu-routines-tools button span{color:var(--shortcut-ink)!important;-webkit-text-fill-color:var(--shortcut-ink)}
+.workout-live-page .lu-routines-tools button svg{width:25px;height:25px;color:var(--shortcut-icon)!important;stroke:currentColor!important;fill:none!important;flex:none}
+.workout-live-page .lu-routines-tools button svg :is(path,rect,circle,line,polyline){stroke:currentColor!important;fill:none!important}
+.workout-live-page .lu-routines-tools button:active{transform:scale(.97)}
+.workout-live-page .lu-routines-tools button:focus-visible{outline:2px solid var(--shortcut-ink);outline-offset:2px}
 @media(max-width:350px){.lu-routines-tools{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 .workout-live-page .workout-live-library-switcher.has-videos{grid-template-columns:none}
