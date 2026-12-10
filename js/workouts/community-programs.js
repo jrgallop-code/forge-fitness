@@ -51,7 +51,7 @@ export function openCommunityPrograms(initialOwn=false){
  const intro=document.createElement('p');intro.textContent='Share your training routines. Every submission is reviewed by Level Up before it appears publicly.';
  const publish=document.createElement('button');publish.className='primary-btn';publish.textContent='Publish an existing routine';publish.style.cssText='width:100%;margin:12px 0;min-height:46px';
  const body=document.createElement('div');
- const profileButton=document.createElement('button');profileButton.type='button';profileButton.className='secondary-btn';profileButton.textContent='Create / edit creator profile';profileButton.onclick=async()=>{try{const p=await getCreatorProfile();const updated=await editCreatorProfile(p);profileButton.textContent='Publishing as @'+updated.username;}catch(e){if(e.message!=='Profile setup cancelled.')alert(e.message)}};if(initialOwn&&token())getCreatorProfile().then(p=>{if(p&&d.isConnected)profileButton.textContent='Publishing as @'+p.username}).catch(()=>{});d.append(close,h,intro,profileButton,publish,body);document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});
+ const profileButton=document.createElement('button');profileButton.type='button';profileButton.className='secondary-btn';profileButton.textContent='My creator profile';profileButton.onclick=()=>openMyCreatorProfile().catch(e=>{if(e.message!=='Profile setup cancelled.')alert(e.message)});if(initialOwn&&token())getCreatorProfile().then(p=>{if(p&&d.isConnected)profileButton.textContent='My profile · @'+p.username}).catch(()=>{});d.append(close,h,intro,profileButton,publish,body);document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});
  const load=mountCommunityPrograms(body);
  publish.onclick=()=>{
   let plans=[];try{plans=JSON.parse(localStorage.getItem('forge_workout_plans')||'[]')}catch{}
@@ -85,16 +85,35 @@ function renderSubmission(body,plan,onDone){
  body.append(form);
 }
 
-async function openPublicCreator(id){
- const v=await api('/creator-'+encodeURIComponent(id));const p=v.profile;
- const d=document.createElement('dialog');d.style.cssText='position:fixed;inset:0;margin:0;width:100%;max-width:none;height:100dvh;max-height:none;box-sizing:border-box;background:var(--surface);color:var(--text);border:0;padding:calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 18px);overflow:auto';
- const back=document.createElement('button');back.type='button';back.className='secondary-btn';back.textContent='‹ Back';back.onclick=()=>d.close();d.append(back);
- if(p.photo){const img=document.createElement('img');img.src=p.photo;img.alt='Creator profile photo';img.style.cssText='display:block;width:88px;height:88px;border-radius:50%;object-fit:cover;margin:16px auto';d.append(img)}
- const h=document.createElement('h2');h.textContent=p.displayName;const handle=document.createElement('p');handle.textContent='@'+p.username;const bio=document.createElement('p');bio.textContent=p.bio||'';d.append(h,handle,bio);
- for(const [key,label] of [['instagram','Instagram'],['youtube','YouTube'],['website','Website']]){if(!p[key])continue;try{const url=new URL(p[key]);if(url.protocol!=='https:')continue;const link=document.createElement('a');link.href=url.href;link.target='_blank';link.rel='noopener noreferrer';link.textContent=label;link.style.cssText='display:inline-block;margin:0 12px 12px 0';d.append(link)}catch{}}
- const heading=document.createElement('h3');heading.textContent='Published Programs';d.append(heading);
- for(const program of v.programs){const card=document.createElement('section');card.style.cssText='border:1px solid var(--line);padding:12px;border-radius:12px;margin:10px 0';const name=document.createElement('strong');name.textContent=program.workout.plan.name;const meta=document.createElement('p');meta.textContent=program.workout.plan.days.length+' days · '+(program.workout.plan.description||'');const add=document.createElement('button');add.className='primary-btn';add.textContent='Add to My Routines';add.onclick=()=>{try{importSharedWorkoutPackage(program.workout);add.disabled=true;add.textContent='Added'}catch(e){add.textContent=e.message}};card.append(name,meta,add);d.append(card)}
- document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();
+const socialIcons={instagram:['M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4z','M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0','M17.5 6.5h.01'],youtube:['M3 7c0-2 2-3 9-3s9 1 9 3v10c0 2-2 3-9 3s-9-1-9-3z','m10 8 6 4-6 4z'],website:['M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0','M3 12h18','M12 3c5 5 5 13 0 18-5-5-5-13 0-18']};
+async function openPublicCreator(id){const v=await api('/creator-'+encodeURIComponent(id));showCreatorPage(v.profile,v.programs||[]);}
+export async function openMyCreatorProfile(){
+ let p=await getCreatorProfile();if(!p)p=await editCreatorProfile();
+ const v=await api('/mine');showCreatorPage(p,(v.programs||[]).filter(x=>x.status==='public'),true);
+}
+function showCreatorPage(profile,programs,own=false){
+ creatorEditorStyles();const d=document.createElement('dialog');d.className='lu-creator-editor';d.dataset.creatorPage='';
+ const top=document.createElement('header');top.className='lu-creator-top';top.style.paddingTop='calc(max(env(safe-area-inset-top),48px) + 10px)';
+ const back=document.createElement('button');back.type='button';back.setAttribute('aria-label','Back');back.append(creatorIcon(['m15 18-6-6 6-6']));back.onclick=()=>d.close();const title=document.createElement('h2');title.textContent=own?'My Profile':'Creator Profile';top.append(back,title);
+ const scroll=document.createElement('main');scroll.className='lu-creator-scroll';const content=document.createElement('div');content.className='lu-creator-content';scroll.append(content);d.append(top,scroll);
+ function render(){
+  content.replaceChildren();const hero=document.createElement('section');hero.style.cssText='display:grid;justify-items:center;text-align:center;gap:8px;padding:12px 0 24px;border-bottom:1px solid var(--line)';
+  const avatar=document.createElement('div');avatar.className='lu-creator-avatar';if(profile.photo){const img=document.createElement('img');img.src=profile.photo;img.alt='Creator photo';avatar.append(img);}else avatar.append(creatorIcon(['M20 21v-2a7 7 0 0 0-7-7h-2a7 7 0 0 0-7 7v2','M16 6a4 4 0 1 1-8 0 4 4 0 0 1 8 0'],40));
+  const name=document.createElement('h1');name.textContent=profile.displayName;name.style.cssText='font-size:27px;letter-spacing:-.04em;margin:4px 0 0;color:var(--heading)';
+  const handle=document.createElement('span');handle.textContent='@'+profile.username;handle.style.color='var(--muted)';hero.append(avatar,name,handle);
+  if(profile.bio){const bio=document.createElement('p');bio.textContent=profile.bio;bio.style.cssText='white-space:pre-wrap;line-height:1.5;font-size:14px;margin:6px 0';hero.append(bio);}
+  const social=document.createElement('div');social.style.cssText='display:flex;gap:10px;justify-content:center;margin:8px 0';
+  for(const [key,label] of [['instagram','Instagram'],['youtube','YouTube'],['website','Website']]){if(!profile[key])continue;try{const url=new URL(profile[key]);if(url.protocol!=='https:')continue;const link=document.createElement('a');link.href=url.href;link.target='_blank';link.rel='noopener noreferrer';link.setAttribute('aria-label',label);link.title=label;link.style.cssText='width:46px;height:46px;display:grid;place-items:center;border:1px solid var(--line);border-radius:14px;color:var(--text);background:var(--surface-raised)';link.append(creatorIcon(socialIcons[key],23));social.append(link);}catch{}}
+  if(social.children.length)hero.append(social);
+  if(own){const edit=document.createElement('button');edit.type='button';edit.className='secondary-btn';edit.textContent='Edit profile';edit.style.cssText='min-height:44px;min-width:160px';edit.onclick=async()=>{try{profile=await editCreatorProfile(profile);render();}catch(e){if(e.message!=='Profile setup cancelled.')alert(e.message);}};hero.append(edit);}
+  content.append(hero);
+  const header=document.createElement('div');header.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:8px;margin:24px 0 12px';const h=document.createElement('h3');h.textContent='Published programs';h.style.margin='0';const count=document.createElement('span');count.textContent=programs.length+' programs';count.style.color='var(--muted)';header.append(h,count);content.append(header);
+  if(!programs.length){const p=document.createElement('p');p.textContent='No published programs yet.';p.style.color='var(--muted)';content.append(p);}
+  for(const program of programs){const p=program.workout.plan;const card=document.createElement('section');card.style.cssText='border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0;display:grid;gap:9px';const cover=p.programDetails?.coverImage;if(typeof cover==='string'&&(/^assets\/program-covers\/custom\/custom-(0[1-9]|10)\.webp$/.test(cover)||(cover.length<=45000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(cover)))){const img=document.createElement('img');img.src=cover;img.alt='Program artwork';img.style.cssText='width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px';card.append(img);}const name=document.createElement('strong');name.textContent=p.name;const meta=document.createElement('small');meta.textContent=[p.days.length+' days/week',p.programDetails?.focus,p.programDetails?.difficulty].filter(Boolean).join(' · ');meta.style.color='var(--muted)';const desc=document.createElement('p');desc.textContent=p.description||'';desc.style.cssText='font-size:13px;margin:0;line-height:1.5';card.append(name,meta,desc);
+  const add=document.createElement('button');add.type='button';add.className='primary-btn';add.textContent='Add to My Routines';add.onclick=()=>{try{importSharedWorkoutPackage(program.workout);add.disabled=true;add.textContent='Added';}catch(e){add.textContent=e.message;}};card.append(add);content.append(card);}
+  if(own){const hint=document.createElement('p');hint.textContent='Only approved programs appear here. Pending submissions stay private in My Publications.';hint.style.cssText='color:var(--muted);font-size:12px;line-height:1.5';content.append(hint);}
+ }
+ render();document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();
 }
 export function mountCommunityPrograms(body,getQuery=()=>"",initialOwn=false){
  let generation=0;
