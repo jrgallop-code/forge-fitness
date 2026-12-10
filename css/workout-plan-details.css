@@ -453,7 +453,7 @@
 
 /* Illustrated program detail refresh — uses active appearance variables. */
 #workout-plan-detail-screen .plan-illustrated-header{display:flex;align-items:center;gap:15px;padding:8px 30px 12px 0}
-#workout-plan-detail-screen .plan-illustrated-header>img{width:92px;height:123px;object-fit:cover;flex:none;border-radius:13px;border:1px solid var(--line)}
+#workout-plan-detail-screen .plan-illustrated-header :is(img,.lu-rated-artwork>img){width:92px;height:123px;object-fit:cover;flex:none;border-radius:13px;border:1px solid var(--line)}
 #workout-plan-detail-screen .plan-illustrated-header>div{min-width:0}
 #workout-plan-detail-screen .plan-illustrated-header h2{font-size:clamp(19px,5.5vw,27px);overflow-wrap:anywhere;line-height:1.15;margin:5px 0}
 #workout-plan-detail-screen .plan-illustrated-header p{font-size:12px}
@@ -485,7 +485,7 @@
 #workout-plan-detail-screen{padding-top:max(0px,calc(env(safe-area-inset-top,0px) - 8px));padding-bottom:110px;margin-top:0}
 #workout-plan-detail-screen .plan-detail-back{min-height:44px;margin:0 0 6px;padding:8px 0;border:0;background:transparent;border-radius:0;font-size:14px}
 #workout-plan-detail-screen .plan-illustrated-header{gap:12px;padding:4px 40px 6px 0}
-#workout-plan-detail-screen .plan-illustrated-header>img{width:72px;height:96px;border-radius:10px}
+#workout-plan-detail-screen .plan-illustrated-header :is(img,.lu-rated-artwork>img){width:72px;height:96px;border-radius:10px}
 #workout-plan-detail-screen .plan-illustrated-header h2{font-size:clamp(19px,5.5vw,24px);line-height:1.14;margin:4px 0}
 #workout-plan-detail-screen .plan-illustrated-header .eyebrow{font-size:10px;letter-spacing:.08em}
 #workout-plan-detail-screen .plan-illustrated-header p{font-size:12px}

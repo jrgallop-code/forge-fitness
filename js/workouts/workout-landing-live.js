@@ -1,5 +1,5 @@
 import { openSeriesBrowser, seriesForPlan } from "./workout-series-browser.js";
-import { ratingSlot, hydrateRatings } from "./program-reviews.js";
+import { ratingSlot, ratedArtwork, hydrateRatings } from "./program-reviews.js";
 import { programTierBadge, programTier } from "./program-access.js";
 import { isSimulatedLocked, openProPreview } from "../core/membership-simulator.js";
 import {installExerciseLibraryStyles} from "./exercise-library-page.js";
@@ -265,9 +265,9 @@ function renderRecommendedCard(plan, index) {
             <img src="${escapeHtml(artwork.src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='assets/program-covers/custom/custom-01.webp'">
             <div class="workout-live-program-shade"></div>
             ${badge ? `<span class="workout-live-program-badge">${badge}</span>` : ""}
-            ${programTierBadge(plan)}
+            ${programTierBadge(plan)}${ratingSlot(plan)}
             <div class="workout-live-program-copy">
-                <h3>${escapeHtml(plan.name)}</h3>${ratingSlot(plan)}
+                <h3>${escapeHtml(plan.name)}</h3>
                 <p>${signature ? escapeHtml(String(plan.durationWeeks)+"-week signature program") : escapeHtml(shortDescription(plan.description))}</p>
                 <div class="workout-live-program-meta">
                     <span>${calendarIcon()} ${stats.days} days/week</span>
@@ -290,10 +290,10 @@ export function renderPlanRow(plan, index=0) {
         <article class="workout-live-plan-row${isSaved ? " is-saved" : ""}" data-art-family="${escapeHtml(artwork.family)}">
             ${plan.communityProgram || (isSaved && !plan.sourceTemplateId) ? "" : programTierBadge(plan)}
             <button class="workout-live-row-main" type="button" ${attr}="${escapeHtml(plan.id)}">
-                <img src="${escapeHtml(artwork.src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='assets/program-covers/custom/custom-01.webp'">
+                ${ratedArtwork(plan,`<img src="${escapeHtml(artwork.src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='assets/program-covers/custom/custom-01.webp'">`)}
                 <span class="workout-live-row-copy">
                     <small>${isSaved ? "YOUR PLAN" : escapeHtml(plan.sourceLabel || "LEVEL UP")}</small>
-                    <strong>${escapeHtml(plan.name || "Workout Plan")}</strong>${renderRoutineSourceLabel(plan)}${ratingSlot(plan)}
+                    <strong>${escapeHtml(plan.name || "Workout Plan")}</strong>${renderRoutineSourceLabel(plan)}
                     <em>${escapeHtml(shortDescription(plan.description || "Your saved workout plan."))}</em>
                     <span class="workout-live-row-meta">
                         <b>${calendarIcon()} ${stats.days}d/wk</b>

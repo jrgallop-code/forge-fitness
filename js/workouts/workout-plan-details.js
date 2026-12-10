@@ -1,5 +1,5 @@
 import { openProgramDetails, programCoverMarkup, inferredProgramDetails } from "./program-details-editor.js";
-import { mountProgramReviews } from "./program-reviews.js";
+import { mountProgramReviews, ratedArtwork, hydrateRatings } from "./program-reviews.js";
 import { enhancePlanDetails } from "./workout-plan-target-map.js?v=carousel-performance-1";
 import { programLocked, programTierBadge, allowProgramAction, programAccessMessage, programTier } from "./program-access.js";
 import { applyGlassLock } from "../core/membership-simulator.js";
@@ -300,6 +300,7 @@ function showExerciseGuide(planScreen, exerciseId, options = {}) {
     }
     else {
         page.appendChild(screen);
+    hydrateRatings(screen);
     }
 
     screen.querySelector(".exercise-guide-back")?.addEventListener("click", () => {
@@ -574,7 +575,7 @@ function similarPlans(plan) {
 }
 function renderSimilarPlans(plan) {
     const matches=similarPlans(plan);if(!matches.length)return "";
-    return `<section class="plan-detail-panel"><h3>Similar Programs</h3><div class="plan-similar-carousel">${matches.map(({plan:p,score,reasons})=>`<button type="button" data-similar-plan="${escapeHtml(p.id)}">${programTierBadge(p)}<img src="${escapeHtml(getPlanArtwork(p).src)}" loading="lazy" alt=""><strong>${escapeHtml(p.name)}</strong><small>${p.daysPerWeek||p.days.length} days / week</small><small class="plan-similarity-score" style="color:var(--accent-text,var(--accent));font-weight:800">${score}% match</small>${reasons.length?`<small>${escapeHtml(reasons.join(" · "))}</small>`:""}</button>`).join("")}</div></section>`;
+    return `<section class="plan-detail-panel"><h3>Similar Programs</h3><div class="plan-similar-carousel">${matches.map(({plan:p,score,reasons})=>`<button type="button" data-similar-plan="${escapeHtml(p.id)}">${programTierBadge(p)}${ratedArtwork(p,`<img src="${escapeHtml(getPlanArtwork(p).src)}" loading="lazy" alt="">`)}<strong>${escapeHtml(p.name)}</strong><small>${p.daysPerWeek||p.days.length} days / week</small><small class="plan-similarity-score" style="color:var(--accent-text,var(--accent));font-weight:800">${score}% match</small>${reasons.length?`<small>${escapeHtml(reasons.join(" · "))}</small>`:""}</button>`).join("")}</div></section>`;
 }
 
 export function renderCommunityProgramPreview(host,plan){return showPlanDetails({plan,type:"community",card:null,previewHost:host});}
@@ -610,7 +611,7 @@ function showPlanDetails({ plan, type, card, previewHost }) {
                     <button type="button" data-share-workout>Share Workout</button>
                 </div>
             </div>
-            <div class="plan-illustrated-header">${type === "template" || plan.sourceTemplateId ? programTierBadge(plan) : ""}${programCoverMarkup(plan) || `<img src="${escapeHtml(artwork.src)}" alt="" loading="lazy">`}<div><span class="eyebrow">${(String(plan?.sourceTemplateId || plan?.id || "").startsWith("reddit-") || String(plan?.sourceTemplateId || plan?.id || "") === "metallicadpa-ppl-adapted") ? "REDDIT COMMUNITY SERIES" : String(plan?.sourceTemplateId || plan?.id || "").startsWith("signature-") ? "PREMIUM · SIGNATURE SERIES" : type === "community" ? "COMMUNITY PROGRAM" : type === "template" ? "LEVEL UP TEMPLATE" : "WORKOUT PLAN"}</span><h2>${escapeHtml(plan?.name || "Workout Plan")}</h2><p>${escapeHtml((String(plan.sourceTemplateId || plan.id || "").startsWith("reddit-") || String(plan.sourceTemplateId || plan.id || "") === "metallicadpa-ppl-adapted") ? (plan.sourceLabel && !/level up/i.test(plan.sourceLabel) ? plan.sourceLabel : plan.sourceName || "Reddit community contributors") : plan.subtitle || (type === "template" || plan.sourceTemplateId ? "By Level Up" : "Your routine"))}</p></div></div>
+            <div class="plan-illustrated-header">${type === "template" || plan.sourceTemplateId ? programTierBadge(plan) : ""}${ratedArtwork(plan,programCoverMarkup(plan) || `<img src="${escapeHtml(artwork.src)}" alt="" loading="lazy">`)}<div><span class="eyebrow">${(String(plan?.sourceTemplateId || plan?.id || "").startsWith("reddit-") || String(plan?.sourceTemplateId || plan?.id || "") === "metallicadpa-ppl-adapted") ? "REDDIT COMMUNITY SERIES" : String(plan?.sourceTemplateId || plan?.id || "").startsWith("signature-") ? "PREMIUM · SIGNATURE SERIES" : type === "community" ? "COMMUNITY PROGRAM" : type === "template" ? "LEVEL UP TEMPLATE" : "WORKOUT PLAN"}</span><h2>${escapeHtml(plan?.name || "Workout Plan")}</h2><p>${escapeHtml((String(plan.sourceTemplateId || plan.id || "").startsWith("reddit-") || String(plan.sourceTemplateId || plan.id || "") === "metallicadpa-ppl-adapted") ? (plan.sourceLabel && !/level up/i.test(plan.sourceLabel) ? plan.sourceLabel : plan.sourceName || "Reddit community contributors") : plan.subtitle || (type === "template" || plan.sourceTemplateId ? "By Level Up" : "Your routine"))}</p></div></div>
             ${renderRoutineSourcePreview(plan)}
             ${type === "template" && plan?.sourceUrl ? `<a class="plan-source-link" href="${escapeHtml(plan.sourceUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(plan.sourceName || "View documented training source")} ↗</a>` : ""}
         </div>
@@ -662,7 +663,7 @@ function showPlanDetails({ plan, type, card, previewHost }) {
         const observer = new IntersectionObserver(entries => {
             if (!entries.some(entry=>entry.isIntersecting)) return;
             observer.disconnect();
-            setTimeout(() => { if (similarHost.isConnected) similarHost.innerHTML = renderSimilarPlans(plan); }, 0);
+            setTimeout(() => { if (similarHost.isConnected) {similarHost.innerHTML = renderSimilarPlans(plan);hydrateRatings(similarHost);} }, 0);
         }, {rootMargin:"200px"});
         similarHost.style.minHeight = "1px";
         observer.observe(similarHost);

@@ -79,8 +79,8 @@
 .workout-live-plan-list{display:grid;gap:8px}
 .workout-live-plan-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:stretch;gap:8px;min-height:96px;padding:7px;border:1px solid var(--card-border);border-radius:16px;background:var(--card);box-shadow:0 8px 24px rgba(0,0,0,.1)}
 .workout-live-row-main{display:grid;grid-template-columns:82px minmax(0,1fr);gap:11px;align-items:stretch;min-width:0;padding:0;border:0;background:transparent;color:inherit;text-align:left}
-.workout-live-row-main>img{width:82px;height:82px;object-fit:cover;border:1px solid var(--line);border-radius:12px;background:var(--surface-raised)}
-.workout-live-plan-row[data-art-family="bodybuilderMale"] .workout-live-row-main>img,.workout-live-plan-row[data-art-family="classicPhysique"] .workout-live-row-main>img{object-position:center 25%}
+.workout-live-row-main :is(img,.lu-rated-artwork>img){width:82px;height:82px;object-fit:cover;border:1px solid var(--line);border-radius:12px;background:var(--surface-raised)}
+.workout-live-plan-row[data-art-family="bodybuilderMale"] .workout-live-row-main :is(img,.lu-rated-artwork>img),.workout-live-plan-row[data-art-family="classicPhysique"] .workout-live-row-main :is(img,.lu-rated-artwork>img){object-position:center 25%}
 .workout-live-row-copy{display:grid;align-content:center;min-width:0}
 .workout-live-row-copy>small{margin-bottom:2px;color:var(--accent-text);font-size:7.5px;font-weight:850;letter-spacing:.08em}
 .workout-live-row-copy>strong{overflow:hidden;color:var(--heading);font-size:15px;line-height:1.18;text-overflow:ellipsis;white-space:nowrap}
@@ -132,7 +132,7 @@
     .workout-live-program-card{flex-basis:238px;height:339px}
     .workout-live-plan-row{grid-template-columns:minmax(0,1fr) 56px}
     .workout-live-row-main{grid-template-columns:74px minmax(0,1fr)}
-    .workout-live-row-main>img{width:74px;height:80px}
+    .workout-live-row-main :is(img,.lu-rated-artwork>img){width:74px;height:80px}
     .workout-live-row-action{min-width:54px;padding:0 7px}
     .workout-live-row-meta{gap:6px}
     .workout-live-row-meta b:last-child{display:none}
