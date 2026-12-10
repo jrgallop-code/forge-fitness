@@ -30,7 +30,7 @@ export function validatePublicWorkout(input){
   }
   days.push({name,exercises});
  }
- const m=p.programDetails||{},cover=typeof m.coverImage==="string"&&(/^assets\/program-covers\/custom\/custom-(0[1-9]|10)\.webp$/.test(m.coverImage)||(m.coverImage.length<=45000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(m.coverImage)))?m.coverImage:"";
+ const m=p.programDetails||{},cover=typeof m.coverImage==="string"&&((/^assets\/program-covers\/custom\/custom-(0[1-9]|10)\.webp$/.test(m.coverImage)||/^assets\/program-covers\/covers\/[a-z0-9-]+\.webp(?:\?v=[a-zA-Z0-9-]+)?$/.test(m.coverImage))||(m.coverImage.length<=45000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(m.coverImage)))?m.coverImage:"";
  return {workout:{kind:"levelup-workout",version:1,plan:{name:text(p.name,120),description:text(p.description,2000),days,programDetails:{focus:text(m.focus,60),difficulty:text(m.difficulty,60),equipment:text(m.equipment,60),coverImage:cover}},customExercises:[...used.values()]}};
 }
 export function publicWorkout(input){return validatePublicWorkout(input).workout||null;}
