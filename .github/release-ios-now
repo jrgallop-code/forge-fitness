@@ -112,3 +112,4 @@ Release: replace two Reddit illustrations with matching photographic covers and 
 2026-12-09: hide add training day until first day has confirmed exercises; hide during picker.
 2026-12-09: fix repeat day model duplication and select duplicated day; remove legacy picker simulation.
 2026-12-09: route saved routines to My Routines and connect active coach engines to shared details.
+2026-12-09: recover signing capacity from cancelled pre-upload release 654, retain certificate identity and pending-build checks.

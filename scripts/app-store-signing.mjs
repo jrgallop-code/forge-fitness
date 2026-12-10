@@ -144,7 +144,7 @@ async function createSigningAssets() {
         if (run.conclusion === 'success' && String(run.id) !== process.env.GITHUB_RUN_ID) verifiedRuns.push(`${run.id}-${run.run_attempt || 1}`);
       }
     }
-    if (priorRun && !verifiedRuns.includes(priorRun)) verifiedRuns.push(priorRun);
+    if (priorRun && !verifiedRuns.includes(priorRun)) verifiedRuns.unshift(priorRun);
     // Build 578 was independently confirmed VALID and IN_BETA_TESTING by
     // verify-testflight (run 47393312605, attempt 1). The workflow list omitted
     // this successful run, so include its exact provisioning profile explicitly.
