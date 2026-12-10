@@ -35,10 +35,9 @@ export async function openAppReviews() {
     window.location.href = REVIEW_URL;
 }
 // Existing users can receive an early version-specific request after the home UI is ready.
-// New users first experience a meaningful success, rather than reviewing onboarding itself.
+// First-time users become eligible once onboarding is handled.
 export function earlyReviewEligibility(prefs, history) {
-    return Boolean(prefs?.onboardingComplete || prefs?.onboardingSkipped) &&
-        (history.completedWorkouts >= 1);
+    return Boolean(prefs?.onboardingComplete || prefs?.onboardingSkipped);
 }
 function readPrefs() {
     try { return JSON.parse(localStorage.getItem(PREF_KEY) || 'null') || {}; } catch { return {}; }
