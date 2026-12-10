@@ -67,13 +67,17 @@ export function openProgramDetails(plan,{onSave,defaultDescription=''}={}){
    q('[data-fields]').hidden=true;q('[data-preview]').hidden=false;q('h2').textContent='Program preview';q('[data-step]').textContent='3 / 3';back.textContent='Edit details';next.textContent='Save program';
    const {renderDraftProgramPreview}=await import('./workout-plan-details.js?v=carousel-performance-1');
    q('[data-preview]').replaceChildren();renderDraftProgramPreview(q('[data-preview]'),draft);
-   q('[data-preview]').insertAdjacentHTML('beforeend','<section class="lu-share-controls"><strong>Save & share</strong><label><select data-visibility aria-label="Sharing option"><option value="private">Keep private</option><option value="link">Save and share a link</option></select></label><p>Only share routines you have permission to distribute. Anyone with the link can import a copy.</p><p data-status role="status"></p></section>');
+   q('[data-preview]').insertAdjacentHTML('beforeend','<section class="lu-share-controls"><strong>Save & share</strong><label><select data-visibility aria-label="Sharing option"><option value="private">Keep private</option><option value="link">Save and share a link</option><option value="community">Submit to Community</option></select></label><p>Only share routines you have permission to distribute. Anyone with the link can import a copy.</p><p data-status role="status"></p></section>');
    q('.lu-details-scroll').scrollTop=0;return;
   }
   next.disabled=true;back.disabled=true;
   const share=q('[data-visibility]').value==='link';
+  const community=q('[data-visibility]').value==='community';
+  let creatorName='';
+  if(community){creatorName=String(window.prompt('Public creator name (not your email address):')||'').trim();if(!creatorName||creatorName.length>40||!window.confirm('Submit this program publicly under your creator name? Confirm you have permission to distribute the routine. Do not include personal information in its name or description.')){next.disabled=false;back.disabled=false;return;}}
   try{
    await onSave(draft);saved=true;
+   if(community){try{const {submitCommunityProgram}=await import('./community-programs.js');await submitCommunityProgram(draft,creatorName);q('[data-status]').textContent='Saved and submitted for moderation. Track it in Community Programs → My publications.';}catch(e){q('[data-status]').textContent='Saved privately. Community submission failed: '+e.message;}back.textContent='Close';back.disabled=false;next.textContent='Saved';return;}
    if(share){
     try{const result=await shareWorkoutPlan(draft);if(result.method==='unsupported'||result.method==='cancelled'){q('[data-status]').textContent='Saved. Copy the link below.';const field=document.createElement('textarea');field.readOnly=true;field.value=result.link;q('[data-preview]').appendChild(field);next.textContent='Saved';back.textContent='Close';back.disabled=false;return;}}
     catch(e){q('[data-status]').textContent='Saved privately. Sharing failed; try Share Workout from My Plans.';back.textContent='Close';back.disabled=false;next.textContent='Saved';return;}
