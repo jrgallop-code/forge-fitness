@@ -1,3 +1,4 @@
+import { communityRoute } from "./community-programs.js";
 import {extraUsdaNutrition,extraUsdaLabelNutrition,extraOpenFoodFactsNutrition,extraOpenFoodFactsSetNutrition} from "./food-extra-nutrients.js";
 import { SWISS_CHALET_FOODS } from "./data/swiss-chalet-foods.js";
 import { PUR_SIMPLE_FOODS } from "./data/pur-simple-foods.js";
@@ -53,6 +54,10 @@ async function handleRequest(request, env, ctx) {
     if (request.method === "OPTIONS") return preflight(request, env);
     if (origin && !allowedOrigins(env).has(origin)) return json({ error: "Origin not allowed." }, 403, request, env);
     if (url.pathname === "/health" && request.method === "GET") return json({ ok: true }, 200, request, env);
+    if (url.pathname === "/v1/community-programs" || url.pathname.startsWith("/v1/community-programs/")) {
+        const user = request.headers.get("Authorization") ? await requireUser(request, env) : null;
+        return communityRoute({request,env,url,user,json,readJson,isAdmin:!!user && isAdminUser(user,env)});
+    }
 
     if (url.pathname === "/v1/session/google" && request.method === "POST") {
         const body = await readJson(request, 64 * 1024);
