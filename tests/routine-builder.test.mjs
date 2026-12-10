@@ -55,3 +55,10 @@ test('rest settings use the same intervals, respect per-routine Off, and fall ba
  assert.deepEqual(model.REST_INTERVALS,[60,90,120,180]);assert.equal((restOptions(90).match(/selected/g)||[]).length,1);
  assert.deepEqual(model.normalizeRest({enabled:true,seconds:999}),{enabled:true,seconds:120});
 });
+
+test('repeat day copies full targets independently and gives each repeat a unique name',()=>{
+ const plan={days:[{name:'Upper',exercises:[{id:'curl',sets:3,reps:'8-12',setTargets:[{weight:30,dropSets:[{weight:20}]}],restSetting:{seconds:90},notes:'cue',supersetGroup:'A'}]}]};
+ assert.equal(model.duplicateRoutineDay(plan,0),1);assert.equal(plan.days[1].name,'Upper (Repeat)');assert.deepEqual(plan.days[1].exercises,plan.days[0].exercises);
+ plan.days[1].exercises[0].setTargets[0].weight=50;assert.equal(plan.days[0].exercises[0].setTargets[0].weight,30);
+ assert.equal(model.duplicateRoutineDay(plan,1),2);assert.equal(plan.days[2].name,'Upper (Repeat 2)');assert.equal(model.duplicateRoutineDay(plan,9),-1);
+});

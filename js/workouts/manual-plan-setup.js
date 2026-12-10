@@ -37,7 +37,6 @@ export function initializeRoutineEditor(next) {
  const day=next.plan.days[selectedDay];toolbar.innerHTML=`<small>${day?.exercises?.length||0} exercises</small><button type="button" data-routine-reorder>Reorder</button>`;
  toolbar.querySelector('button').onclick=()=>openReorder(selectedDay);
  if (!builder.dataset.routineBound) {
-  builder.addEventListener('click',e=>{const repeat=e.target.closest('[data-repeat-workout-day]');if(repeat){e.preventDefault();e.stopImmediatePropagation();context.duplicate(Number(repeat.dataset.dayIndex));}},true);
   builder.dataset.routineBound='1';
   builder.addEventListener('input',e=>{if(e.target.id==='plan-name')context.plan.name=e.target.value;});
  }
@@ -151,3 +150,6 @@ function openDrops(p) {
 }
 document.addEventListener('levelup:plan-builder-opened',()=>{selectedDay=0;if(context)initializeRoutineEditor(context);});
 document.addEventListener('levelup:routine-day-selected',e=>{selectedDay=Number(e.detail.dayIndex)||0;if(context)initializeRoutineEditor(context);});
+
+// Single model-backed repeat action; do not simulate Add Day or open the picker.
+document.addEventListener('click',e=>{const button=e.target.closest?.('[data-repeat-workout-day]');if(!button||!button.closest('#plan-builder')||!context)return;e.preventDefault();e.stopImmediatePropagation();context.duplicate(Number(button.dataset.dayIndex));},true);

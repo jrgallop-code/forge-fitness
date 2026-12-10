@@ -69,3 +69,14 @@ export function sessionTargetState(planned, index) {
  return {targetReps:target?.reps,targetWeight:target?.weight,targetRir:target?.rir,
   dropSets:(target?.dropSets||[]).map(t=>({weight:null,reps:null,completed:false,draftWeight:t.weight??null,draftReps:Number.parseInt(t.reps)||null}))};
 }
+
+// Copy the complete planned day without sharing mutable target objects.
+export function duplicateRoutineDay(plan,index){
+ const days=plan?.days,original=days?.[index];
+ if(!original?.exercises?.length||original.exercises.some(e=>!e.id||e.id==='__add_custom__'))return -1;
+ const copied=JSON.parse(JSON.stringify(original));
+ const base=String(original.name||'Day '+(index+1)).replace(/\s+\(Repeat(?:\s+\d+)?\)$/i,'');
+ const names=new Set(days.map(d=>d.name));let name=base+' (Repeat)',n=2;
+ while(names.has(name))name=base+' (Repeat '+n+++')';
+ copied.name=name;days.push(copied);return days.length-1;
+}

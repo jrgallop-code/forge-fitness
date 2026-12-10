@@ -1,7 +1,7 @@
 import { openProgramDetails } from "./program-details-editor.js";
 import { allowProgramAction, programTier, programTierBadge } from "./program-access.js";
 import { initializeRoutineEditor } from './manual-plan-setup.js';
-import { replaceRoutineExercise } from './routine-builder-model.js';
+import { replaceRoutineExercise, duplicateRoutineDay } from './routine-builder-model.js';
 import { isStaticHold, holdTarget } from "./static-holds.js";
 import { initializeManualSupersetBuilder, beginSupersetEditing, decorateBuilder, applySupersetsToPlan, removePairingSlot } from "./manual-superset-builder.js?v=manual-superset-builder-2";
 
@@ -853,7 +853,7 @@ function renderWorkoutDays() {
 
     attachBuilderListeners();
     decorateBuilder(container);
-    initializeRoutineEditor({plan: workingPlan, render: renderWorkoutDays, remove: removeExercise, duplicate: di => {const original=workingPlan.days[di];if(!original)return;const copied=structuredClone(original);copied.name=original.name+' (Repeat)';workingPlan.days.push(copied);beginSupersetEditing(workingPlan);renderWorkoutDays();}, changed: () => beginSupersetEditing(workingPlan)});
+    initializeRoutineEditor({plan: workingPlan, render: renderWorkoutDays, remove: removeExercise, duplicate: di => {const index=duplicateRoutineDay(workingPlan,di);if(index<0)return;beginSupersetEditing(workingPlan);renderWorkoutDays();document.dispatchEvent(new CustomEvent('levelup:routine-day-selected',{detail:{dayIndex:index}}));}, changed: () => beginSupersetEditing(workingPlan)});
     document.dispatchEvent(new CustomEvent("levelup:plan-builder-rendered"));
 
 }

@@ -1,6 +1,5 @@
 const STYLE_ID = "level-up-repeat-workout-day-styles";
 let patchQueued = false;
-let repeatBusy = false;
 
 function ensureStyles() {
   if (document.getElementById(STYLE_ID)) return;
@@ -90,120 +89,6 @@ function queuePatch() {
   patchQueued = true;
   requestAnimationFrame(patch);
 }
-
-function waitFor(test, timeout = 2200) {
-  return new Promise((resolve, reject) => {
-    const started = performance.now();
-    function check() {
-      let value = null;
-      try { value = test(); } catch {}
-      if (value) return resolve(value);
-      if (performance.now() - started >= timeout) return reject(new Error("repeat-timeout"));
-      requestAnimationFrame(check);
-    }
-    check();
-  });
-}
-
-function dispatchChange(input) {
-  input?.dispatchEvent(new Event("change", { bubbles: true }));
-}
-
-async function addBlankExercise(targetIndex, expectedCount) {
-  const button = dayCard(targetIndex)?.querySelector(".add-exercise-btn");
-  if (!button) throw new Error("missing-add-exercise");
-  button.click();
-  await waitFor(() => exerciseRows(dayCard(targetIndex)).length >= expectedCount);
-}
-
-async function applyExercise(targetIndex, exerciseIndex, snapshot) {
-  let row = exerciseRows(dayCard(targetIndex))[exerciseIndex];
-  let select = row?.querySelector(".exercise-select");
-  if (!select) throw new Error("missing-exercise-select");
-
-  select.value = snapshot.id;
-  dispatchChange(select);
-
-  await waitFor(() => {
-    const current = exerciseRows(dayCard(targetIndex))[exerciseIndex]?.querySelector(".exercise-select");
-    return current && String(current.value) === snapshot.id ? current : null;
-  });
-
-  row = exerciseRows(dayCard(targetIndex))[exerciseIndex];
-  const sets = row?.querySelector(".exercise-sets");
-  const reps = row?.querySelector(".exercise-reps");
-  const notes = row?.querySelector(".exercise-notes");
-
-  if (sets && snapshot.sets !== null) {
-    sets.value = snapshot.sets;
-    dispatchChange(sets);
-  }
-  if (reps && snapshot.reps !== null) {
-    reps.value = snapshot.reps;
-    dispatchChange(reps);
-  }
-  if (notes && snapshot.notes !== null) {
-    notes.value = snapshot.notes;
-    dispatchChange(notes);
-  }
-}
-
-async function repeatDay(sourceIndex, trigger) {
-  if (repeatBusy) return;
-  const sourceCard = dayCard(sourceIndex);
-  const snapshot = snapshotDay(sourceCard, sourceIndex);
-  if (!snapshot) return;
-
-  const addDay = document.getElementById("add-day-btn");
-  if (!addDay) return;
-
-  repeatBusy = true;
-  trigger.disabled = true;
-  const originalLabel = trigger.textContent;
-  trigger.textContent = "Repeating…";
-
-  try {
-    const before = dayCards().length;
-    const existingNames = new Set(dayCards().map(card => String(card.querySelector(".day-name-input")?.value || "").trim()).filter(Boolean));
-    addDay.click();
-    await waitFor(() => dayCards().length === before + 1);
-    const targetIndex = before;
-
-    for (let index = 0; index < snapshot.exercises.length; index += 1) {
-      await addBlankExercise(targetIndex, index + 1);
-      await applyExercise(targetIndex, index, snapshot.exercises[index]);
-    }
-
-    const target = dayCard(targetIndex);
-    const nameInput = target?.querySelector(".day-name-input");
-    if (nameInput) {
-      nameInput.value = repeatName(snapshot.name, existingNames);
-      dispatchChange(nameInput);
-    }
-
-    queuePatch();
-    requestAnimationFrame(() => {
-      dayCard(targetIndex)?.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
-  } catch (error) {
-    console.warn("Level Up could not repeat the workout day.", error);
-  } finally {
-    repeatBusy = false;
-    if (trigger.isConnected) {
-      trigger.disabled = false;
-      trigger.textContent = originalLabel;
-    }
-    queuePatch();
-  }
-}
-
-document.addEventListener("click", event => {
-  const button = event.target.closest?.("[data-repeat-workout-day]");
-  if (!button) return;
-  const index = Number(button.dataset.dayIndex);
-  if (!Number.isFinite(index)) return;
-  repeatDay(index, button);
-});
 
 const observer = new MutationObserver(queuePatch);
 observer.observe(document.documentElement, { childList: true, subtree: true });
