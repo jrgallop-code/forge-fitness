@@ -11,20 +11,28 @@ export async function submitCommunityProgram(plan,creatorName){
  if(!token())throw Error('Sign in to publish a program.');
  return api('','POST',{workout:createSharedWorkoutPackage(plan),creatorName,permissionConfirmed:true});
 }
-export function openCommunityPrograms(){
+export function openCommunityPrograms(initialOwn=false){
  if(document.querySelector('[data-community-dialog]'))return;
  const d=document.createElement('dialog');d.dataset.communityDialog='';d.style.cssText='width:min(92vw,640px);max-height:85dvh;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:18px;padding:16px;overflow:auto';
  const h=document.createElement('h2');h.textContent='Community Programs';
  const close=document.createElement('button');close.textContent='Close';close.className='secondary-btn';close.onclick=()=>d.close();
  const tabs=document.createElement('div'),body=document.createElement('div');tabs.style.cssText='display:flex;gap:8px;margin:12px 0';
  const browse=document.createElement('button'),mine=document.createElement('button');browse.textContent='Newest';mine.textContent='My publications';browse.className=mine.className='secondary-btn';tabs.append(browse,mine);d.append(h,close,tabs,body);document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});
+ const load=mountCommunityPrograms(body);
+ browse.onclick=()=>load();mine.onclick=()=>load(true);d.showModal();load(initialOwn);
+}
+
+export function mountCommunityPrograms(body,getQuery=()=>"",initialOwn=false){
  let generation=0;
  async function load(own=false,offset=0){
   const current=++generation;body.textContent='Loading…';
   try{
-   const v=await api(own?'/mine':'?offset='+offset);if(current!==generation||!d.isConnected)return;body.replaceChildren();
+   const v=await api(own?'/mine':'?offset='+offset);if(current!==generation||!body.isConnected)return;body.replaceChildren();
    if(!v.programs.length)body.textContent=own?'No submissions yet.':'No approved community programs yet.';
-   for(const p of v.programs){
+   const query=String(getQuery()).trim().toLowerCase();
+   const visible=v.programs.filter(p=>own||!query||[p.workout.plan.name,p.creatorName,p.workout.plan.description].join(" ").toLowerCase().includes(query));
+   if(v.programs.length&&!visible.length)body.textContent="No matches on this page.";
+   for(const p of visible){
     const card=document.createElement('section');card.style.cssText='border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0';
     const title=document.createElement('strong');title.textContent=p.workout.plan.name;
     const meta=document.createElement('p');meta.textContent='By '+p.creatorName+' · '+p.workout.plan.days.length+' days'+(own?' · '+p.status:'');
@@ -39,5 +47,6 @@ export function openCommunityPrograms(){
    if(!own&&v.hasMore){const next=document.createElement('button');next.textContent='Next page';next.onclick=()=>load(false,offset+20);body.append(next);}
   }catch(e){if(current===generation)body.textContent=e.message;}
  }
- browse.onclick=()=>load();mine.onclick=()=>load(true);d.showModal();load();
+
+ return load;
 }
