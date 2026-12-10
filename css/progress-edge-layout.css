@@ -167,7 +167,7 @@ html.levelup-native-ios #app:has(#content > .progress-page):not(:has(#content > 
 }
 html.levelup-native-ios #content > .progress-page {
     background: var(--card, var(--surface, #1c1c22)) !important;
-    border-radius: 0 !important;
+    border-radius: 20px !important;
     overflow: visible;
     box-shadow: none !important;
 }

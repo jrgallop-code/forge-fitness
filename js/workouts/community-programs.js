@@ -98,7 +98,7 @@ export async function openMyCreatorProfile(){
  const v=await api('/mine');showCreatorPage(p,(v.programs||[]).filter(x=>x.status==='public'),true);
 }
 function showCreatorPage(profile,programs,own=false){
- creatorEditorStyles();const d=document.createElement('dialog');d.className='lu-creator-editor';d.dataset.creatorPage='';
+ creatorEditorStyles();const d=document.createElement('dialog');d.className='lu-creator-editor workout-live-page';d.dataset.creatorPage='';
  const top=document.createElement('header');top.className='lu-creator-top';top.style.paddingTop='calc(max(env(safe-area-inset-top),48px) + 10px)';
  const back=document.createElement('button');back.type='button';back.setAttribute('aria-label','Back');back.append(creatorIcon(['m15 18-6-6 6-6']));back.onclick=()=>d.close();const title=document.createElement('h2');title.textContent=own?'My Profile':'Creator Profile';top.append(back,title);
  const scroll=document.createElement('main');scroll.className='lu-creator-scroll';const content=document.createElement('div');content.className='lu-creator-content';scroll.append(content);d.append(top,scroll);
@@ -113,7 +113,7 @@ function showCreatorPage(profile,programs,own=false){
   if(social.children.length)hero.append(social);
   if(own){const edit=document.createElement('button');edit.type='button';edit.className='secondary-btn';edit.textContent='Edit profile';edit.style.cssText='min-height:44px;min-width:160px';edit.onclick=async()=>{try{profile=await editCreatorProfile(profile);render();}catch(e){if(e.message!=='Profile setup cancelled.')alert(e.message);}};hero.append(edit);}
   content.append(hero);
-  const header=document.createElement('div');header.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:8px;margin:24px 0 12px';const h=document.createElement('h3');h.textContent='Published programs';h.style.margin='0';const count=document.createElement('span');count.textContent=programs.length+' programs';count.style.color='var(--muted)';header.append(h,count);content.append(header);
+  const header=document.createElement('div');header.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:8px;margin:24px 0 12px';const h=document.createElement('h3');h.textContent='Published programs';h.style.margin='0';const count=document.createElement('span');count.textContent=programs.length+(programs.length===1?' program':' programs');count.style.color='var(--muted)';header.append(h,count);content.append(header);
   if(!programs.length){const p=document.createElement('p');p.textContent='No published programs yet.';p.style.color='var(--muted)';content.append(p);}
   if(programs.length){const cards=document.createElement('div');content.append(cards);communityCards(cards,programs).catch(e=>{cards.textContent=e.message;});}
   if(own){const hint=document.createElement('p');hint.textContent='Only approved programs appear here. Pending submissions stay private in My Publications.';hint.style.cssText='color:var(--muted);font-size:12px;line-height:1.5';content.append(hint);}
@@ -124,7 +124,7 @@ function communityPlan(program){return {...program.workout.plan,id:program.id,co
 async function communityCards(host,programs){
  const [{renderPlanRow},{hydrateRatings}]=await Promise.all([import('./workout-landing-live.js'),import('./program-reviews.js')]);
  if(!host.isConnected)return;
- host.classList.add('workout-live-plan-list');host.innerHTML=programs.map((p,i)=>renderPlanRow(communityPlan(p),i)).join('');
+ host.classList.add('workout-live-plan-list','lu-community-program-cards');host.innerHTML=programs.map((p,i)=>renderPlanRow(communityPlan(p),i)).join('');
  const byId=new Map(programs.map(p=>[p.id,p]));host.onclick=e=>{const b=e.target.closest('[data-community-program]');if(b&&byId.has(b.dataset.communityProgram))openCommunityDetail(byId.get(b.dataset.communityProgram)).catch(err=>alert(err.message));};hydrateRatings(host);
 }
 async function openCommunityDetail(program){

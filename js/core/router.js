@@ -366,12 +366,15 @@ function mountNormalScreenPro(content,page){
 .lu-pro-route-toolbar>.workout-live-library-switcher{flex:1 1 0;min-width:0!important;width:0;margin:0!important;align-self:stretch}
 .lu-pro-route-head{position:relative;padding-right:90px!important}
 .lu-pro-route-head>#lu-normal-screen-pro{position:absolute;right:0;top:0;z-index:9}
+.lu-progress-pro-heading{display:flex!important;align-items:center;gap:8px;flex-wrap:nowrap}.lu-progress-pro-heading>#lu-normal-screen-pro{margin-left:auto;position:static;flex:none;min-height:34px;padding-inline:8px}
 #lu-normal-screen-pro:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 `;document.head.append(style);
  }
  const button=document.createElement("button");button.id="lu-normal-screen-pro";button.type="button";button.setAttribute("aria-label","Try Level Up Pro");button.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 6 4.5 5L12 4l4.5 7L21 6l-2 12H5Z"/><path d="M5 21h14"/></svg><span>Try Pro</span>';button.onclick=()=>openProPreview();
  const tabs=content.querySelector(".workout-live-library-switcher");
  if(tabs){const toolbar=document.createElement("div");toolbar.className="lu-pro-route-toolbar";tabs.before(toolbar);toolbar.append(tabs,button);return;}
+ const progressTitle=page==="progress"?content.querySelector(":scope > .progress-page > h2"):null;
+ if(progressTitle){progressTitle.classList.add("lu-progress-pro-heading");progressTitle.append(button);return;}
  const heading=content.querySelector(".dashboard-welcome,.more-compact-header,.food-log-header,.progress-page-header");
  if(heading){heading.classList.add("lu-pro-route-head");heading.append(button);return;}
  const toolbar=document.createElement("div");toolbar.className="lu-pro-route-toolbar";toolbar.append(button);content.prepend(toolbar);
