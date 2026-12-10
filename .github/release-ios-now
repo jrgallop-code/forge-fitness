@@ -129,3 +129,4 @@ Release: replace two Reddit illustrations with matching photographic covers and 
 2026-12-10: shared artwork rating badge across catalogue, similar programs, details and circuit cards.
 2026-12-10: restore compact Try Pro in persistent workout tab toolbar for free and expired simulations.
 2026-12-10: restore inline ratings below titles, route-level Try Pro on normal screens.
+2026-12-10: retry signed release after preserving route cleanup invariant and isolated Try Pro initialization.

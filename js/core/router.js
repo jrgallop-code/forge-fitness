@@ -235,8 +235,8 @@ export function navigate(page, { tab = null } = {}) {
         content.innerHTML = `<section class="section-card"><h2>Page could not load</h2><p class="section-description">The page hit an initialization error. Navigation is still available below.</p></section>`;
     }
     finally {
-        mountNormalScreenPro(content,page);
         finishRouteChange(routeDestination);
+        safeInitialize("Normal screen Pro", () => mountNormalScreenPro(content,page));
         const duration = Math.round(performance.now() - navigationStartedAt);
         const timings = window.__levelUpNavigationTimings ||= [];
         timings.push({ page, duration, at: Date.now() });
