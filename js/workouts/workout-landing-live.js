@@ -685,6 +685,12 @@ function installLiveDiscovery({landing,state,content}) {
     const controls=document.createElement("div");
     controls.className="workout-live-discovery";
     controls.innerHTML=`<style>
+    .lu-discovery-library-tabs{display:flex;gap:16px;margin:12px 0 10px;border-bottom:1px solid var(--line)}
+    .lu-discovery-library-tabs button{flex:1;min-height:44px;padding:4px 0 9px;background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:750;white-space:nowrap}
+    .lu-discovery-library-tabs button[aria-selected=true]{color:var(--heading,var(--text));border-bottom-color:var(--accent,var(--text))}
+    .workout-live-discovery [hidden],.lu-community-inline[hidden]{display:none!important}
+    .lu-community-selected .workout-live-library-explore>.workout-live-section,.lu-community-selected .workout-live-library-explore>.workout-live-filter-strip{display:none!important}
+    .workout-live-discovery [data-open-series]{min-height:36px!important;width:auto!important;display:inline-flex!important;padding:5px 10px!important;margin:6px 0!important;gap:7px!important}.workout-live-discovery [data-open-series] small{display:none!important}
     .workout-live-discovery{margin:10px 0}.discovery-search-row{display:flex;align-items:center;gap:8px}
     .workout-live-discovery label{flex:1;min-width:0;display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:0 11px;background:var(--card,var(--surface));color:var(--muted)}
     .workout-live-discovery input{flex:1;width:0;min-width:0;background:transparent;border:0;color:var(--text);font-size:16px;min-height:46px;padding:0;outline:none}
@@ -709,7 +715,26 @@ function installLiveDiscovery({landing,state,content}) {
     .discovery-filter-footer{flex:none;padding:12px 0 max(16px,env(safe-area-inset-bottom));border-top:1px solid var(--line)}
     .discovery-filter-footer button{width:100%;min-height:48px}
     </style><div class="discovery-search-row"><label><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input type="search" placeholder="Search programs or exercises" aria-label="Search programs or exercises"></label><button class="discovery-filter-button" type="button" aria-label="Program filters" aria-haspopup="dialog"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M6 12h12M10 18h4"/><circle cx="8" cy="6" r="2" fill="var(--card,var(--surface))"/><circle cx="15" cy="12" r="2" fill="var(--card,var(--surface))"/></svg><b hidden></b></button></div><div class="discovery-tier-tabs" role="group" aria-label="Program membership tier"><button type="button" data-tier="all" aria-pressed="true">All Programs</button><button type="button" data-tier="free" aria-pressed="false">Free</button><button type="button" data-tier="pro" aria-pressed="false">Pro</button></div><button class="lu-series-entry" type="button" data-open-series><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="5" height="15" rx="1"/><rect x="9" y="3" width="5" height="17" rx="1"/><path d="m16 6 4-1 3 14-4 1Z"/></svg><span><strong>Browse Series</strong><small>Explore program collections</small></span><span aria-hidden="true">›</span></button><div class="discovery-active-chips"></div>`;
-    const community=document.createElement("button");community.className="lu-series-entry";community.type="button";community.textContent="Community Programs ›";community.onclick=async()=>{const {openCommunityPrograms}=await import("./community-programs.js");openCommunityPrograms();};controls.append(community);
+    const libraryTabs=document.createElement("div");libraryTabs.className="lu-discovery-library-tabs";libraryTabs.setAttribute("role","tablist");libraryTabs.innerHTML='<button type="button" role="tab" data-source="official" aria-selected="true">Level Up Programs</button><button type="button" role="tab" data-source="community" aria-selected="false">Community Programs</button>';controls.querySelector(".discovery-search-row").after(libraryTabs);
+    const communityPanel=document.createElement("section");communityPanel.className="lu-community-inline";communityPanel.hidden=true;
+    const communityBody=document.createElement("div");communityPanel.append(communityBody);
+    controls.append(communityPanel);
+    let loadCommunity=null,communityTimer;
+    const officialControls=[controls.querySelector(".discovery-tier-tabs"),controls.querySelector("[data-open-series]"),controls.querySelector(".discovery-active-chips"),controls.querySelector(".discovery-filter-button")];
+    async function showCommunity(){
+        communityBody.textContent="Loading community programs…";
+        try{const mod=await import("./community-programs.js");if(!communityPanel.isConnected||communityPanel.hidden)return;loadCommunity ||= mod.mountCommunityPrograms(communityBody,()=>input.value);await loadCommunity();}catch(e){communityBody.textContent="Could not load community programs. Select Community to retry.";}
+    }
+    function selectSource(source){
+        const community=source==="community";state.discoverySource=source;
+        landing.classList.toggle("lu-community-selected",community);
+        libraryTabs.querySelectorAll("button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.source===source)));
+        officialControls.forEach(el=>{if(el)el.hidden=community;});
+        communityPanel.hidden=!community;
+        input.placeholder=community?"Search community programs or creators":"Search programs or exercises";
+        if(community){input.value=state.communityQuery||"";showCommunity();}else{clearTimeout(communityTimer);input.value=state.discoveryQuery||"";update();}
+    }
+    libraryTabs.addEventListener("click",event=>{const b=event.target.closest("[data-source]");if(b)selectSource(b.dataset.source);});
     strip.insertAdjacentElement("beforebegin",controls);
     const results=document.createElement("section");
     results.className="workout-live-search-results workout-live-section";
@@ -784,7 +809,7 @@ function installLiveDiscovery({landing,state,content}) {
         results.innerHTML='<div class="workout-live-section-heading"><div><h2>'+ (input.value.trim()?"Search results":"Matching programs")+'</h2><p aria-live="polite">'+found.length+' program'+(found.length===1?'':'s')+'</p></div></div><div class="workout-live-plan-list">'+(found.map(({plan},i)=>renderPlanRow(plan,i)).join("")||'<div class="workout-live-empty"><strong>No matching programs</strong><span>Try clearing a filter or changing your search.</span></div>')+'</div>';
     };
     controls.querySelector(".discovery-tier-tabs").addEventListener("click",event=>{const b=event.target.closest("[data-tier]");if(!b||b.dataset.tier===state.discoveryTier)return;state.discoveryTier=b.dataset.tier;update();});
-    input.addEventListener("input",update);
+    input.addEventListener("input",()=>{if(state.discoverySource==="community"){state.communityQuery=input.value;clearTimeout(communityTimer);communityTimer=setTimeout(()=>{if(!communityPanel.hidden&&communityPanel.isConnected)showCommunity();},350);}else update();});
     chips.addEventListener("click",event=>{const button=event.target.closest("[data-filter-key]");if(!button)return;const key=button.dataset.filterKey;if(key==="sort")state.discoveryFilters.sort="Recommended";else state.discoveryFilters[key]=state.discoveryFilters[key].filter(v=>v!==button.dataset.filterValue);update();});
     filterButton.addEventListener("click",()=>{
         input.blur();
@@ -805,5 +830,5 @@ function installLiveDiscovery({landing,state,content}) {
         }});
     });
     results.addEventListener("click",event=>{const button=event.target.closest("[data-workout-live-catalogue-plan]");if(button)openCataloguePlan({content,landing,planId:button.dataset.workoutLiveCataloguePlan});});
-    update();
+    selectSource(state.discoverySource==="community"?"community":"official");
 }
