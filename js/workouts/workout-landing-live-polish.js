@@ -147,8 +147,8 @@ function removeLegacyRowIcons(landing) {
 
 function renameCustomPlanAction(landing) {
     const button = landing.querySelector("[data-workout-live-new-plan]");
-    if (button && button.textContent?.trim() !== "+ Custom Plan") {
-        button.textContent = "+ Custom Plan";
+    if (button && button.textContent?.trim() !== "+ Create Program") {
+        button.textContent = "+ Create Program";
         button.setAttribute("aria-label", "Create a custom workout plan");
     }
 }
