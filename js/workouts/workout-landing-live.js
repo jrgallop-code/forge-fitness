@@ -690,7 +690,7 @@ function installLiveDiscovery({landing,state,content}) {
     .lu-discovery-library-tabs button[aria-selected=true]{color:var(--heading,var(--text));border-bottom-color:var(--accent,var(--text))}
     .workout-live-discovery [hidden],.lu-community-inline[hidden]{display:none!important}
     .lu-community-selected .workout-live-library-explore>.workout-live-section,.lu-community-selected .workout-live-library-explore>.workout-live-filter-strip{display:none!important}
-    .workout-live-discovery [data-open-series]{min-height:36px!important;width:auto!important;display:inline-flex!important;padding:5px 10px!important;margin:6px 0!important;gap:7px!important}.workout-live-discovery [data-open-series] small{display:none!important}
+    .workout-live-discovery [data-open-series]:not([hidden]){min-height:36px!important;width:auto!important;display:inline-flex!important;padding:5px 10px!important;margin:6px 0!important;gap:7px!important}.workout-live-discovery [data-open-series] small{display:none!important}
     .workout-live-discovery{margin:10px 0}.discovery-search-row{display:flex;align-items:center;gap:8px}
     .workout-live-discovery label{flex:1;min-width:0;display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:0 11px;background:var(--card,var(--surface));color:var(--muted)}
     .workout-live-discovery input{flex:1;width:0;min-width:0;background:transparent;border:0;color:var(--text);font-size:16px;min-height:46px;padding:0;outline:none}
