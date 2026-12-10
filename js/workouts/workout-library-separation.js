@@ -73,7 +73,9 @@ export function initializeWorkoutLibrarySeparation(landing) {
 
     const rowKey = savedRows.map(row=>rowPlanId(row)).join("|")+"::"+scheduledPlanId;
     if (routinesPanel.dataset.rowKey !== rowKey || !routinesPanel.querySelector("[data-workout-live-your-training-list]")) {
+        const retained=[...routinesPanel.children].filter(el=>el.matches("[data-workout-live-schedule], [data-workout-live-new-plan], .lu-routines-tools"));
         routinesPanel.innerHTML = renderRoutinesHeader(savedPlans.length);
+        retained.reverse().forEach(el=>routinesPanel.prepend(el));
         routinesPanel.dataset.rowKey = rowKey;
     }
     const routinesList = routinesPanel.querySelector("[data-workout-live-your-training-list]");
@@ -174,6 +176,13 @@ export function initializeWorkoutLibrarySeparation(landing) {
     switcher.querySelector("[data-workout-library-open-exercises]")?.addEventListener("click",()=>openExerciseLibrary({page:landing.closest(".workout-page"),landing}));
     routinesPanel.querySelector("[data-workout-library-go-explore]")?.addEventListener("click", () => applyView("explore"));
 
+    const schedule=landing.querySelector("[data-workout-live-schedule]");
+    const create=hero.querySelector("[data-workout-live-new-plan]")||routinesPanel.querySelector("[data-workout-live-new-plan]");
+    if(create){create.textContent="+ Create Program";create.classList.add("lu-routines-create");if(create.parentElement!==routinesPanel)routinesPanel.prepend(create);}
+    if(schedule&&schedule.parentElement!==routinesPanel)routinesPanel.insertBefore(schedule,routinesPanel.querySelector(".workout-live-library-heading"));
+    let tools=routinesPanel.querySelector(".lu-routines-tools");
+    if(!tools){tools=document.createElement("div");tools.className="lu-routines-tools";tools.innerHTML='<button type="button" data-routine-create-shortcut="smart">Smart Build</button><button type="button" data-routine-create-shortcut="import">Import</button><button type="button" data-routine-create-shortcut="schedule">Schedule</button><button type="button" data-routine-publications>My Publications</button>';routinesPanel.insertBefore(tools,schedule||routinesPanel.querySelector(".workout-live-library-heading"));tools.addEventListener("click",async event=>{const b=event.target.closest("button");if(!b)return;if(b.hasAttribute("data-routine-publications")){const m=await import("./community-programs.js");m.openCommunityPrograms(true);return;}const action=b.dataset.routineCreateShortcut;if(action==="schedule"){const edit=routinesPanel.querySelector("[data-workout-live-schedule-edit], [data-schedule-edit]");edit?.click();schedule?.scrollIntoView({block:"nearest"});return;}routinesPanel.querySelector("[data-workout-live-new-plan]")?.click();document.querySelector('[data-workout-live-create-action="'+action+'"]')?.click();});}
+    hero.hidden=true;
     bindSwipeNavigation({ panels, landing, applyView });
     applyView(requestedView);
     return true;
@@ -320,6 +329,16 @@ function ensureStyles() {
     const style = document.createElement("style");
     style.id = STYLE_ID;
     style.textContent = `
+.workout-live-page .workout-live-hero[hidden]{display:none!important}
+.workout-live-page .workout-live-library-switcher,.workout-live-page .workout-live-library-switcher.has-videos{border:0!important;border-radius:0!important;background:transparent!important;padding:0!important;gap:12px!important;border-bottom:1px solid var(--line)!important;margin-bottom:12px!important}
+.workout-live-page .workout-live-library-switcher button{border-radius:0!important;border-bottom:3px solid transparent!important;box-shadow:none!important;background:transparent!important}
+.workout-live-page .workout-live-library-switcher button[data-workout-library-tab="explore"],.workout-live-page .workout-live-library-switcher button[data-workout-library-tab="routines"]{font-size:19px!important;padding:0 5px!important}
+.workout-live-page .workout-live-library-switcher button.active{border-bottom-color:var(--accent)!important;color:var(--heading)!important}
+.lu-routines-create{width:100%!important;min-height:48px!important;margin:0 0 10px!important}
+.lu-routines-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.lu-routines-tools button{min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--card,var(--surface));color:var(--text);font:inherit;font-size:12px;font-weight:700}
+.lu-routines-tools [data-routine-publications]{grid-column:1/-1}
+
 .workout-live-page .workout-live-library-switcher.has-videos{grid-template-columns:none}
 .workout-live-page .workout-live-library-switcher,.workout-live-page .workout-live-library-switcher.has-videos{display:flex!important;max-width:100%;min-width:0;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;box-sizing:border-box}
 .workout-live-page .workout-live-library-switcher button{flex:0 0 auto;min-width:max-content!important;min-height:44px!important;padding:0 12px!important;font-size:13px!important;scroll-snap-align:start}
