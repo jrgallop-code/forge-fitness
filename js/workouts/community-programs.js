@@ -130,7 +130,7 @@ async function openCommunityDetail(program){
  footer.append(add);d.append(top,scroll,footer);document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();
  const screen=renderCommunityProgramPreview(scroll,communityPlan(program));
  const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;margin:12px 0';
- if(program.creatorId){const creator=document.createElement('button');creator.type='button';creator.className='secondary-btn';creator.textContent='View creator';creator.onclick=()=>openPublicCreator(program.creatorId).catch(e=>alert(e.message));actions.append(creator);}
+ if(program.creatorId){const byline=screen?.querySelector('.plan-illustrated-header p');if(byline){const creator=document.createElement('a');creator.href='#creator-'+encodeURIComponent(program.creatorId);creator.textContent=program.creatorName||'Creator';creator.style.cssText='color:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer';creator.setAttribute('aria-label','View creator profile: '+creator.textContent);creator.onclick=e=>{e.preventDefault();openPublicCreator(program.creatorId).catch(err=>alert(err.message));};byline.replaceChildren(document.createTextNode('By '),creator);}}
  const report=document.createElement('button');report.type='button';report.className='secondary-btn';report.textContent='Report';report.onclick=async()=>{if(!confirm('Report this program for moderation?'))return;try{await api('/'+encodeURIComponent(program.id)+'/report','POST');report.textContent='Reported';report.disabled=true;}catch(e){report.textContent=e.message;}};actions.append(report);screen?.querySelector('.plan-detail-header')?.append(actions);
 }
 
