@@ -59,7 +59,7 @@ final class LevelUpAppIconPlugin: CAPPlugin, CAPBridgedPlugin {
             let first = (call.getDouble("firstWorkoutAt") ?? now.timeIntervalSince1970 * 1000) / 1000
             let isEarlyVersion = call.getString("reason") == "earlyVersion"
             let completed = call.getInt("completedWorkouts") ?? 0
-            guard isEarlyVersion ? completed >= 1 : (completed >= 5 && now.timeIntervalSince1970 - first >= 7 * 86400) else {
+            guard isEarlyVersion || (completed >= 5 && now.timeIntervalSince1970 - first >= 7 * 86400) else {
                 call.resolve(["requested": false, "reason": "notEligible"]); return
             }
             // TestFlight cannot display StoreKit review prompts; don't consume the cooldown.
@@ -69,7 +69,7 @@ final class LevelUpAppIconPlugin: CAPPlugin, CAPBridgedPlugin {
             let last = defaults.double(forKey: "levelUpReviewLastAttempt")
             // Permit the first eligible request after installing this updated review flow.
             // Subsequent releases cannot bypass the 120-day cooldown.
-            let earlyFlowSeen = defaults.bool(forKey: "levelUpEarlyReviewFlowSeenV1")
+            let earlyFlowSeen = defaults.bool(forKey: "levelUpEarlyReviewFlowSeenV2")
             let firstEarlyFlow = isEarlyVersion && !earlyFlowSeen
             guard firstEarlyFlow || ((last == 0 || now.timeIntervalSince1970 - last >= 120 * 86400) &&
                   defaults.string(forKey: "levelUpReviewVersion") != version) else {
@@ -79,7 +79,7 @@ final class LevelUpAppIconPlugin: CAPPlugin, CAPBridgedPlugin {
                   scene.activationState == .foregroundActive else {
                 call.resolve(["requested": false, "reason": "inactive"]); return
             }
-            defaults.set(true, forKey: "levelUpEarlyReviewFlowSeenV1")
+            if isEarlyVersion { defaults.set(true, forKey: "levelUpEarlyReviewFlowSeenV2") }
             defaults.set(now.timeIntervalSince1970, forKey: "levelUpReviewLastAttempt")
             defaults.set(version, forKey: "levelUpReviewVersion")
             if #available(iOS 16.0, *) {
