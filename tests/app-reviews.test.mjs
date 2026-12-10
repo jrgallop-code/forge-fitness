@@ -53,15 +53,15 @@ test('automatic requests wait for recap dismissal and skip Undo finish',async()=
  assert.equal(timers.length,1);
 });
 
-test('early review requires onboarding handled and a real completed workout',()=>{
+test('early review requires onboarding handled but no completed workouts',()=>{
  assert.equal(earlyReviewEligibility({onboardingComplete:true},{completedWorkouts:1}),true);
- assert.equal(earlyReviewEligibility({onboardingComplete:true},{completedWorkouts:0}),false);
+ assert.equal(earlyReviewEligibility({onboardingComplete:true},{completedWorkouts:0}),true);
  assert.equal(earlyReviewEligibility({onboardingComplete:false},{completedWorkouts:4}),false);
 });
 test('iOS internal survey is disabled and initial native request is limited',async()=>{
  const native=await readFile('ios/App/App/LevelUpAppIconPlugin.swift','utf8');
- assert.match(native,/levelUpEarlyReviewFlowSeenV1/);
- assert.match(native,/completed >= 1/);
+ assert.match(native,/levelUpEarlyReviewFlowSeenV2/);
+ assert.match(native,/guard isEarlyVersion \|\| \(completed >= 5/);
  const survey=await readFile('js/feedback/satisfaction-survey.js','utf8');
  assert.match(survey,/getPlatform\?\.\(\) === 'ios'\) return/);
 });
