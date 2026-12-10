@@ -104,14 +104,22 @@ export async function communityRoute({request,env,url,user,json,readJson,isAdmin
   await db.prepare("INSERT OR IGNORE INTO community_program_reports(program_id,reporter_id,created_at) VALUES(?,?,?)").bind(id,user.id,new Date().toISOString()).run();
   return reply({ok:true});
  }
+ if(action==="moderate"&&!isAdmin)return reply({error:"Administrator access required. Sign in with your authorized owner account."},403);
  if(id==="queue"&&action==="moderate"&&method==="GET"&&isAdmin){
-  const rows=await db.prepare("SELECT "+cols+",status FROM community_programs WHERE status='pending' OR (status='public' AND EXISTS(SELECT 1 FROM community_program_reports WHERE program_id=community_programs.id)) ORDER BY updated_at DESC LIMIT 100").all();
-  return reply({programs:(rows.results||[]).map(r=>({...project(r),status:r.status}))});
+  const filter=url.searchParams.get("status")||"review";
+  const clauses={review:"(status='pending' OR (status='public' AND EXISTS(SELECT 1 FROM community_program_reports WHERE program_id=community_programs.id)))",pending:"status='pending'",public:"status='public'",hidden:"status='hidden'",withdrawn:"status='withdrawn'",reported:"status='public' AND EXISTS(SELECT 1 FROM community_program_reports WHERE program_id=community_programs.id)",all:"1=1"};
+  if(!Object.prototype.hasOwnProperty.call(clauses,filter))return reply({error:"Invalid status filter"},400);
+  const offset=integer(url.searchParams.get("offset"),0,100000);
+  const counts=await db.prepare("SELECT status,COUNT(*) AS n FROM community_programs GROUP BY status").all();
+  const reported=await db.prepare("SELECT COUNT(*) AS n FROM community_programs WHERE status='public' AND EXISTS(SELECT 1 FROM community_program_reports WHERE program_id=community_programs.id)").first();
+  const rows=await db.prepare("SELECT "+cols+",status,(SELECT COUNT(*) FROM community_program_reports WHERE program_id=community_programs.id) AS reports FROM community_programs WHERE "+clauses[filter]+" ORDER BY updated_at DESC,id LIMIT 101 OFFSET ?").bind(offset).all();
+  return reply({programs:(rows.results||[]).slice(0,100).map(r=>({...project(r),status:r.status,reports:Number(r.reports)||0})),counts:{...Object.fromEntries((counts.results||[]).map(r=>[r.status,Number(r.n)])),reported:Number(reported?.n)||0},hasMore:(rows.results||[]).length>100});
  }
  if(id&&action==="moderate"&&method==="PUT"&&isAdmin){
   const b=await readJson(request,1024);
   if(!["public","hidden"].includes(b?.status))return reply({error:"Invalid status"},400);
-  await db.prepare("UPDATE community_programs SET status=?,updated_at=? WHERE id=? AND status IN ('pending','public','hidden')").bind(b.status,new Date().toISOString(),id).run();
+  const result=await db.prepare("UPDATE community_programs SET status=?,updated_at=? WHERE id=? AND status IN ('pending','public','hidden')").bind(b.status,new Date().toISOString(),id).run();
+  if(!result.meta?.changes)return reply({error:"Publication not found or already withdrawn."},409);
   return reply({ok:true});
  }
  return reply({error:"Not found"},404);

@@ -1,3 +1,4 @@
+import { renderCommunityAdmin } from "./community-admin.js?v=1";
 import { renderInstagram, initializeInstagram } from './instagram.js?v=drafts-20261028';
 import { renderFeatureRequests, initializeFeatureRequests } from "./feature-requests.js?v=owner-feature-review-1";
 import { renderAdminAnalytics, initializeAdminAnalytics } from "./admin-analytics-account-update.js?v=3";
@@ -121,10 +122,12 @@ function showDashboard(user) {
     </section>
     <nav class="owner-console-nav" aria-label="Owner console sections">
       <button type="button" data-owner-section="analytics" aria-pressed="true">Analytics</button>
+      <button type="button" data-owner-section="community" aria-pressed="false">Community Programs</button>
       <button type="button" data-owner-section="features" aria-pressed="false">Feature Requests</button>
       <button type="button" data-owner-section="instagram" aria-pressed="false">Instagram</button>
     </nav>
     <div id="owner-analytics-root"></div>
+    <div id="owner-community-root" hidden></div>
     <div id="owner-features-root" hidden></div>
     <div id="owner-instagram-root" hidden></div>`;
   signOutButton?.toggleAttribute("hidden", false);
@@ -141,7 +144,11 @@ function showDashboard(user) {
   root.querySelectorAll("[data-owner-section]").forEach(button => button.addEventListener("click", () => {
     const showFeatures = button.dataset.ownerSection === "features";
     const showInstagram = button.dataset.ownerSection === 'instagram';
-    target.hidden = showFeatures || showInstagram;
+    const community=document.getElementById("owner-community-root");
+    const showCommunity=button.dataset.ownerSection==="community";
+    community.hidden=!showCommunity;
+    if(showCommunity)renderCommunityAdmin(community,api);
+    target.hidden = showFeatures || showInstagram || showCommunity;
     instagram.hidden = !showInstagram;
     if (showInstagram && !instagramInitialized) {
       instagramInitialized = true;
@@ -156,6 +163,7 @@ function showDashboard(user) {
       initializeFeatureRequests(features, api);
     }
   }));
+  if (new URLSearchParams(location.search).has('community')) root.querySelector('[data-owner-section="community"]')?.click();
   if (new URLSearchParams(location.search).has('instagram')) root.querySelector('[data-owner-section="instagram"]')?.click();
 }
 
