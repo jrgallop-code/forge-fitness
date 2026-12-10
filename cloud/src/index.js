@@ -1,3 +1,4 @@
+import { communityRoute } from "./community-programs.js";
 import { programReviewRoute } from "./program-reviews.js";
 import { readMembership, membershipOverview } from "./membership-foundation.js";
 import { instagramAdmin, instagramWebhook, instagramCallback } from './instagram/automation.js';
@@ -85,6 +86,10 @@ async function handleRequest(request, env, ctx) {
     if (request.method === "OPTIONS") return preflight(request, env);
     if (origin && !allowedOrigins(env).has(origin)) return json({ error: "Origin not allowed." }, 403, request, env);
     if (url.pathname === "/health" && request.method === "GET") return json({ ok: true }, 200, request, env);
+    if (url.pathname === "/v1/community-programs" || url.pathname.startsWith("/v1/community-programs/")) {
+        const user = request.headers.get("Authorization") ? await requireUser(request, env) : null;
+        return communityRoute({request,env,url,user,json,readJson,isAdmin:!!user && isAdminUser(user,env)});
+    }
     if (url.pathname === "/v1/website-traffic" && request.method === "POST") return recordWebsiteTraffic(request, env);
     if (url.pathname === "/v1/program-reviews" || url.pathname.startsWith("/v1/program-reviews/")) {
         const user = await requireUser(request, env);
