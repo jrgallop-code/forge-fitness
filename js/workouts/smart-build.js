@@ -1,3 +1,4 @@
+import { returnToMyRoutines } from "./program-save-navigation.js";
 import { openProgramDetails } from "./program-details-editor.js";
 import { MAX_WORKING_SETS, clampWorkingSets, normalizeGeneratedDayNames } from "./smart-build-constraints.js?v=builder-four-sets-1";
 import { getAllExercises } from "./exercise-library.js?v=exercise-library-catalogue-2";
@@ -358,7 +359,7 @@ export function createComplimentaryOnboardingPlan(){
   return plan.id;
 }
 function saveGeneratedPlan(root){if(!state.generated)return;openProgramDetails(makeGeneratedPlan(),{defaultDescription:state.generated.summary,onSave:plan=>persistGeneratedPlan(root,plan)});}
-function persistGeneratedPlan(root,plan){const plans=readPlans();plans.push(plan);localStorage.setItem(PLAN_STORAGE_KEY,JSON.stringify(plans));const button=root.querySelector("[data-smart-save]");if(button){button.disabled=true;button.textContent="Saved ✓";}window.setTimeout(()=>document.querySelector('.nav-btn[data-page="workout"]')?.click(),150);}
+function persistGeneratedPlan(root,plan){const plans=readPlans();plans.push(plan);localStorage.setItem(PLAN_STORAGE_KEY,JSON.stringify(plans));const button=root.querySelector("[data-smart-save]");if(button){button.disabled=true;button.textContent="Saved ✓";}returnToMyRoutines(plan.id,{navigate:true});}
 function readPlans(){try{const v=JSON.parse(localStorage.getItem(PLAN_STORAGE_KEY)||"[]");return Array.isArray(v)?v:[];}catch{return[];}}
 function exerciseMap(){return new Map(getAllExercises().map(e=>[e.id,e]));}
 function deterministicNoise(text,seed){let h=2166136261^Number(seed||0);for(const ch of String(text||"")){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return Math.abs(h%17);}

@@ -1,4 +1,4 @@
-import { openProgramDetails, programCoverMarkup } from "./program-details-editor.js";
+import { openProgramDetails, programCoverMarkup, inferredProgramDetails } from "./program-details-editor.js";
 import { mountProgramReviews } from "./program-reviews.js";
 import { enhancePlanDetails } from "./workout-plan-target-map.js?v=carousel-performance-1";
 import { programLocked, programTierBadge, allowProgramAction, programAccessMessage, programTier } from "./program-access.js";
@@ -442,8 +442,9 @@ function planInfoIcon(kind) {
  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[kind]+'</svg>';
 }
 function renderPlanInfo(plan,stats) {
- const equipment=(plan.programDetails?.equipment!=="Not specified" && plan.programDetails?.equipment) || plan.equipment || [...new Set((plan.days||[]).flatMap(d=>(d.exercises||[]).map(e=>getExerciseById(e.id)?.equipment)).filter(Boolean))].join(", ");
- const values=[["days",stats.days,"Days / week"],["time",plan.durationWeeks ? plan.durationWeeks+" weeks" : "","Program length"],["exercises",stats.exercises,"Exercises"],["sets",stats.workingSets,"Working sets"],["level",(plan.programDetails?.difficulty!=="Not specified" && plan.programDetails?.difficulty)||plan.level,"Experience"],["time",plan.estimatedMinutes ? String(plan.estimatedMinutes)+" min" : plan.durationMinutes ? String(plan.durationMinutes)+" min" : "","Session estimate"],["equipment",Array.isArray(equipment)?equipment.join(", "):equipment,"Equipment"]];
+ const metadata=inferredProgramDetails(plan);
+ const equipment=(metadata.equipment!=="Not specified" && metadata.equipment) || plan.equipment || [...new Set((plan.days||[]).flatMap(d=>(d.exercises||[]).map(e=>getExerciseById(e.id)?.equipment)).filter(Boolean))].join(", ");
+ const values=[["days",stats.days,"Days / week"],["time",plan.durationWeeks ? plan.durationWeeks+" weeks" : "","Program length"],["exercises",stats.exercises,"Exercises"],["sets",stats.workingSets,"Working sets"],["level",plan.programDetails?.focus||(plan.smartBuild?metadata.focus:plan.trainingType),"Training focus"],["level",(metadata.difficulty!=="Not specified" && metadata.difficulty)||plan.level,"Experience"],["time",plan.estimatedMinutes ? String(plan.estimatedMinutes)+" min" : plan.durationMinutes ? String(plan.durationMinutes)+" min" : plan.smartBuild?.duration ? String(plan.smartBuild.duration)+" min" : "","Session estimate"],["equipment",Array.isArray(equipment)?equipment.join(", "):equipment,"Equipment"]];
  return values.filter(x=>x[1]!==""&&x[1]!=null).map(([icon,value,label])=>`<div>${planInfoIcon(icon)}<span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join("");
 }
 function renderProgramAbout(plan, type, locked = false) {

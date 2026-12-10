@@ -1,3 +1,4 @@
+import { returnToMyRoutines } from "./program-save-navigation.js";
 import { openProgramDetails } from "./program-details-editor.js";
 import { allowProgramAction, programTier, programTierBadge } from "./program-access.js";
 import { initializeRoutineEditor } from './manual-plan-setup.js';
@@ -565,7 +566,7 @@ export function editSavedWorkoutPlan(planId) {
 
 
 function closeBuilder({
-    revealSavedPlan = false
+    revealSavedPlan = false, skipScroll = false
 } = {}) {
 
     const builder =
@@ -606,7 +607,7 @@ function closeBuilder({
             : workoutHome;
 
 
-    destination?.scrollIntoView({
+    if (!skipScroll) destination?.scrollIntoView({
         behavior: "smooth",
         block: "start"
     });
@@ -1294,9 +1295,8 @@ function savePlanWithDetails(plan) {
     );
 
 
-    closeBuilder({
-        revealSavedPlan: true
-    });
+    closeBuilder({revealSavedPlan:false,skipScroll:true});
+    returnToMyRoutines(workingPlan.id);
 
 }
 

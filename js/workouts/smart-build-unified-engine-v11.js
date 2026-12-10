@@ -1,3 +1,5 @@
+import { openProgramDetails } from "./program-details-editor.js";
+import { returnToMyRoutines } from "./program-save-navigation.js";
 import { setBandStyle } from "../core/muscle-map-colors.js?v=set-spectrum-1";
 import { MAX_WORKING_SETS, clampWorkingSets, normalizeGeneratedDayNames } from "./smart-build-constraints.js?v=builder-four-sets-1";
 import { getAllExercises } from "./exercise-library.js?v=exercise-library-catalogue-2";
@@ -1098,7 +1100,7 @@ function renderReview() {
     return `<details class="smart-review-day" open><summary><strong>${escapeHtml(day.name)}</strong><span>${day.exercises.length} exercises · ${totalDaySets(day)} sets · ~${Math.round(minutes)} min</span></summary><div>${day.exercises.map(item => `<p class="${item.supersetGroup ? "is-superset" : ""}"><strong>${item.supersetGroup ? `<em>${item.supersetGroup}</em> ` : ""}${escapeHtml(map.get(item.id)?.name || item.id)}</strong><span>${item.sets} × ${escapeHtml(item.reps)} · ${escapeHtml(displayMuscle(item.primaryMuscle))}</span></p>`).join("")}</div></details>`;
   }).join("");
 
-  host.innerHTML = `<div class="smart-review"><span class="eyebrow">YOUR PROGRAM</span><h3>${escapeHtml(generated.name)}</h3><div class="smart-review-meta"><span>Coach ${escapeHtml((VIRTUAL_COACHES[state.coachId] || VIRTUAL_COACHES.maya).name)}</span><span>${state.days} days/week</span><span>${escapeHtml(generated.split.label)}</span><span>~${state.duration} min/session</span><span>${capitalize(state.experience)}</span><span>${escapeHtml(GOAL_LABELS[state.goal])}</span></div><h4>Workout days</h4><div class="smart-review-days">${dayRows}</div>${renderMuscleSetBreakdown(generated.effective)}<div class="smart-review-actions"><button class="secondary-btn" type="button" data-smart-edit>Edit Answers</button><button class="secondary-btn" type="button" data-smart-regenerate-exercises>New Exercises</button><button class="secondary-btn" type="button" data-smart-regenerate-program>New Program</button><button class="primary-btn" type="button" data-smart-save ${valid ? "" : "disabled"}>${valid ? "Save Plan" : "Adjust Settings"}</button></div></div>`;
+  host.innerHTML = `<div class="smart-review"><span class="eyebrow">YOUR PROGRAM</span><h3>${escapeHtml(generated.name)}</h3><div class="smart-review-meta"><span>Coach ${escapeHtml((VIRTUAL_COACHES[state.coachId] || VIRTUAL_COACHES.maya).name)}</span><span>${state.days} days/week</span><span>${escapeHtml(generated.split.label)}</span><span>~${state.duration} min/session</span><span>${capitalize(state.experience)}</span><span>${escapeHtml(GOAL_LABELS[state.goal])}</span></div><h4>Workout days</h4><div class="smart-review-days">${dayRows}</div>${renderMuscleSetBreakdown(generated.effective)}<div class="smart-review-actions"><button class="secondary-btn" type="button" data-smart-edit>Edit Answers</button><button class="secondary-btn" type="button" data-smart-regenerate-exercises>New Exercises</button><button class="secondary-btn" type="button" data-smart-regenerate-program>New Program</button><button class="primary-btn" type="button" data-smart-save ${valid ? "" : "disabled"}>${valid ? "Next" : "Adjust Settings"}</button></div></div>`;
 }
 
 function renderMuscleSetBreakdown(effective = {}) {
@@ -1116,7 +1118,6 @@ function savePlan(button) {
   if (generated.days.some(day => day.exercises.some(item => !Number.isInteger(item.sets) || item.sets < 2 || item.sets > MAX_WORKING_SETS))) return;
   saveInProgress = true;
   try {
-    const plans = readPlans();
     const plan = {
       id: `smart-${Date.now()}`,
       name: generated.name,
@@ -1136,11 +1137,12 @@ function savePlan(button) {
       sourceName: generated.baseTemplate?.sourceName || "",
       sourceUrl: generated.baseTemplate?.sourceUrl || ""
     };
-    plans.push(plan);
-    localStorage.setItem(PLAN_STORAGE_KEY, JSON.stringify(plans));
-    button.textContent = "Saved ✓";
-    button.disabled = true;
-    setTimeout(() => document.querySelector('.nav-btn[data-page="workout"]')?.click(), 200);
+    openProgramDetails(plan,{defaultDescription:generated.summary||`${state.days}-day ${GOAL_LABELS[state.goal]} program designed by Level Up Coach.`,onSave:updated=>{
+      const plans=readPlans();updated.savedAt=new Date().toISOString();plans.push(updated);
+      localStorage.setItem(PLAN_STORAGE_KEY,JSON.stringify(plans));
+      button.textContent="Saved ✓";button.disabled=true;
+      returnToMyRoutines(updated.id,{navigate:true});
+    }});
   } finally {
     setTimeout(() => { saveInProgress = false; }, 300);
   }

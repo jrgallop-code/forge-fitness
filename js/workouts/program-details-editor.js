@@ -4,6 +4,15 @@ const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;',
 const FOCUS = ['Hypertrophy','Strength','Strength + muscle','General fitness','Conditioning'];
 const LEVEL = ['Not specified','Beginner','Intermediate','Advanced'];
 const EQUIPMENT = ['Not specified','Full gym','Home gym','Dumbbells only','Bodyweight','Mixed equipment'];
+export function inferredProgramDetails(plan){
+ const coach=plan.smartBuild||{},m=plan.programDetails||{};
+ const goal=String(coach.goal||plan.trainingType||'').toLowerCase();
+ const focus=goal==='hybrid'||goal.includes('strength + muscle')?'Strength + muscle':goal==='strength'?'Strength':goal==='maintain'?'General fitness':goal.includes('cardio')||goal.includes('conditioning')?'Conditioning':'Hypertrophy';
+ const level=String(coach.experience||plan.level||'');const difficulty=LEVEL.find(x=>x.toLowerCase()===level.toLowerCase())||LEVEL[0];
+ const eq=Array.isArray(coach.equipment)?coach.equipment.map(x=>String(x).toLowerCase()):[];
+ const equipment=eq.includes('full gym')?'Full gym':eq.length===1&&eq[0]==='dumbbells'?'Dumbbells only':eq.length===1&&eq[0]==='bodyweight'?'Bodyweight':eq.length?'Mixed equipment':'Not specified';
+ return {focus,difficulty,equipment,...m};
+}
 export function programMetadata(plan, fields) {
     return {...plan,name:String(fields.name||'').trim().slice(0,120),description:String(fields.description||'').trim().slice(0,2000),programDetails:{focus:FOCUS.includes(fields.focus)?fields.focus:FOCUS[0],difficulty:LEVEL.includes(fields.difficulty)?fields.difficulty:LEVEL[0],equipment:EQUIPMENT.includes(fields.equipment)?fields.equipment:EQUIPMENT[0],coverImage:validProgramCover(fields.coverImage)?fields.coverImage:CUSTOM_PROGRAM_COVERS[0]}};
 }
@@ -39,7 +48,7 @@ export function openProgramDetails(plan,{onSave,defaultDescription=''}={}){
  if(document.querySelector('.lu-program-details'))return;
  styles();
  const d=document.createElement('dialog');d.className='lu-program-details';d.setAttribute('aria-labelledby','lu-program-details-title');
- const m=plan.programDetails||{};let cover=validProgramCover(m.coverImage)?m.coverImage:getPlanArtwork(plan).src,draft=null,saved=false;
+ const m=inferredProgramDetails(plan);let cover=validProgramCover(m.coverImage)?m.coverImage:getPlanArtwork(plan).src,draft=null,saved=false;
  if(!validProgramCover(cover))cover=CUSTOM_PROGRAM_COVERS[0];
  const days=plan.days||[];
  d.innerHTML='<div class="lu-details-header"><button type="button" data-close aria-label="Back">‹</button><h2 id="lu-program-details-title">Program details</h2><small data-step>2 / 3</small></div><div class="lu-details-scroll"><div class="lu-details-fields" data-fields><label>Program name<input data-name maxlength="120" required value="'+esc(plan.name)+'"></label><label>About this program<textarea data-description maxlength="2000" placeholder="Describe your program">'+esc(plan.description||defaultDescription)+'</textarea></label><strong>Program thumbnail</strong><div class="lu-cover-current"><img data-current-cover src="'+esc(cover)+'" alt="Selected thumbnail"><button type="button" class="secondary-btn" data-photo>Choose your photo</button><input type="file" accept="image/*" data-file hidden></div><p data-photo-status role="status"></p><p>Or select existing Level Up artwork</p><div class="lu-cover-options">'+CUSTOM_PROGRAM_COVERS.map((x,i)=>'<button type="button" data-cover="'+x+'" aria-label="Artwork '+(i+1)+'" aria-pressed="'+(x===cover)+'"><img src="'+x+'" alt="" loading="lazy"></button>').join('')+'</div><label>Training focus<select data-focus>'+options(FOCUS,m.focus)+'</select></label><label>Experience level<select data-level>'+options(LEVEL,m.difficulty)+'</select></label><label>Equipment<select data-equipment>'+options(EQUIPMENT,m.equipment)+'</select></label><p>'+days.length+' training days · '+days.reduce((n,x)=>n+(x.exercises||[]).length,0)+' exercises</p></div><div data-preview hidden></div></div><div class="lu-details-footer"><button type="button" class="secondary-btn" data-back>Back</button><button type="button" class="primary-btn" data-next>View program</button></div>';

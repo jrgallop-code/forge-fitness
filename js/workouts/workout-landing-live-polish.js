@@ -62,9 +62,7 @@ export function initializeWorkoutLandingLivePolish(content = document) {
         decorateSavedPlanActions({ content, landing });
         initializeWorkoutLibrarySeparation(landing);
         landing.querySelector('[data-workout-library-tab="routines"]')?.click();
-        const savedButton = [...landing.querySelectorAll('[data-workout-live-saved-plan]')]
-            .find(button => button.dataset.workoutLiveSavedPlan === event.detail?.planId);
-        savedButton?.closest('.workout-live-plan-row')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        landing.querySelector('[data-workout-library-panel="routines"]')?.scrollIntoView({behavior:'instant',block:'start'});
     }, { signal: controller.signal });
 
     document.addEventListener("click", event => {

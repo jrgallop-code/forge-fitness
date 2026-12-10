@@ -1,3 +1,5 @@
+import { openProgramDetails } from "./program-details-editor.js";
+import { returnToMyRoutines } from "./program-save-navigation.js";
 import { getAllExercises } from "./exercise-library.js?v=exercise-library-catalogue-2";
 import { getTrainingPreferences } from "../core/training-preferences.js?v=onboarding-1";
 import { renderMusclePriorityChoice } from "./muscle-priority-visual.js?v=female-back-regions-1";
@@ -726,14 +728,13 @@ function renderReview() {
     ? `<div class="smart-volume-grid"><div class="priority"><span>Program validation</span><strong>Passed ✓</strong></div><div><span>Session structure</span><strong>4+ exercises protected</strong></div></div>`
     : `<div class="smart-volume-grid"><div><span>Program validation</span><strong>Needs adjustment</strong></div></div><p class="smart-helper">${escapeHtml(generated.validation.issues.join("; "))}. Try a longer session, broader equipment selection, or fewer avoided exercises.</p>`;
 
-  host.innerHTML = `<div class="smart-review"><span class="eyebrow">YOUR PROGRAM</span><h3>${escapeHtml(generated.name)}</h3><div class="smart-review-meta"><span>${state.days} days/week</span><span>${escapeHtml(generated.split.label)}</span><span>~${state.duration} min/session</span><span>${capitalize(state.experience)}</span><span>${escapeHtml(GOAL_LABELS[state.goal])}</span></div><h4>Program guardrails</h4><p class="smart-helper">Your selected split is respected first. Smart Build then establishes balanced workout structure, allocates weekly effective volume, protects priority muscles, honors equipment and exercise restrictions, and keeps the existing 4-exercise minimum / 8-exercise cap and duration checks. Compound sets contribute 0.5 effective-set credit to commonly involved secondary muscles.</p>${status}<h4>Weekly muscle stimulus</h4><div class="smart-volume-grid effective">${volumeRows}</div><h4>Workout days</h4><div class="smart-review-days">${dayRows}</div><p class="smart-review-note">Volume targets are evidence-informed starting ranges rather than rigid prescriptions. Experience, training frequency, session time, muscle priority and indirect compound work all influence the final allocation. Five- and six-day plans can move toward the higher end of the target ranges when recovery and session time allow; they do not automatically force 20 sets.</p><div class="smart-review-actions"><button class="secondary-btn" type="button" data-smart-edit>Edit Answers</button><button class="secondary-btn" type="button" data-smart-regenerate-exercises>New Exercises</button><button class="secondary-btn" type="button" data-smart-regenerate-program>New Program</button><button class="primary-btn" type="button" data-smart-save ${valid ? "" : "disabled"}>${valid ? "Save Plan" : "Adjust Settings"}</button></div></div>`;
+  host.innerHTML = `<div class="smart-review"><span class="eyebrow">YOUR PROGRAM</span><h3>${escapeHtml(generated.name)}</h3><div class="smart-review-meta"><span>${state.days} days/week</span><span>${escapeHtml(generated.split.label)}</span><span>~${state.duration} min/session</span><span>${capitalize(state.experience)}</span><span>${escapeHtml(GOAL_LABELS[state.goal])}</span></div><h4>Program guardrails</h4><p class="smart-helper">Your selected split is respected first. Smart Build then establishes balanced workout structure, allocates weekly effective volume, protects priority muscles, honors equipment and exercise restrictions, and keeps the existing 4-exercise minimum / 8-exercise cap and duration checks. Compound sets contribute 0.5 effective-set credit to commonly involved secondary muscles.</p>${status}<h4>Weekly muscle stimulus</h4><div class="smart-volume-grid effective">${volumeRows}</div><h4>Workout days</h4><div class="smart-review-days">${dayRows}</div><p class="smart-review-note">Volume targets are evidence-informed starting ranges rather than rigid prescriptions. Experience, training frequency, session time, muscle priority and indirect compound work all influence the final allocation. Five- and six-day plans can move toward the higher end of the target ranges when recovery and session time allow; they do not automatically force 20 sets.</p><div class="smart-review-actions"><button class="secondary-btn" type="button" data-smart-edit>Edit Answers</button><button class="secondary-btn" type="button" data-smart-regenerate-exercises>New Exercises</button><button class="secondary-btn" type="button" data-smart-regenerate-program>New Program</button><button class="primary-btn" type="button" data-smart-save ${valid ? "" : "disabled"}>${valid ? "Next" : "Adjust Settings"}</button></div></div>`;
 }
 
 function savePlan(button) {
   if (!generated?.validation?.passed || saveInProgress) return;
   saveInProgress = true;
   try {
-    const plans = readPlans();
     const plan = {
       id: `smart-${Date.now()}`,
       name: generated.name,
@@ -744,11 +745,12 @@ function savePlan(button) {
       }) })),
       smartBuild: { ...generated.smartBuild }
     };
-    plans.push(plan);
-    localStorage.setItem(PLAN_STORAGE_KEY, JSON.stringify(plans));
-    button.textContent = "Saved ✓";
-    button.disabled = true;
-    setTimeout(() => document.querySelector('.nav-btn[data-page="workout"]')?.click(), 200);
+    openProgramDetails(plan,{defaultDescription:generated.summary||`${state.days}-day ${GOAL_LABELS[state.goal]} program designed by Level Up Coach.`,onSave:updated=>{
+      const plans=readPlans();updated.savedAt=new Date().toISOString();plans.push(updated);
+      localStorage.setItem(PLAN_STORAGE_KEY,JSON.stringify(plans));
+      button.textContent="Saved ✓";button.disabled=true;
+      returnToMyRoutines(updated.id,{navigate:true});
+    }});
   } finally {
     setTimeout(() => { saveInProgress = false; }, 300);
   }
