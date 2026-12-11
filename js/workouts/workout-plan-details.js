@@ -734,9 +734,9 @@ function showPlanDetails({ plan, type, card, previewHost }) {
 
     screen.querySelector("#start-workout-plan")?.addEventListener("click", () => {
         if (!allowProgramAction(plan)) return;
-        closePlanDetails();
         const dayScroller = screen.querySelector(".plan-detail-days");
-        const selectedDay = plan.collection === "Hybrid Athlete Series" && dayScroller ? Math.round(dayScroller.scrollLeft / Math.max(1,dayScroller.clientWidth)) : 0;
+        const selectedDay = plan.collection === "Hybrid Athlete Series" && dayScroller ? Math.max(0, Math.min(days.length-1, Math.round(dayScroller.scrollLeft / Math.max(1,dayScroller.clientWidth)))) : 0;
+        closePlanDetails();
         requestAnimationFrame(() => openWorkoutLogger(plan, selectedDay));
     });
 
