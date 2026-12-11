@@ -1,3 +1,4 @@
+import { hybridAthletePlans } from './hybrid-athlete-plans.js';
 import { bodyweightWorkoutPlans } from './bodyweight-workout-plans.js';
 export const presetPlans = [
 
@@ -2458,7 +2459,7 @@ export const presetPlans = [
 ];
 
 
-presetPlans.push(...bodyweightWorkoutPlans);
+presetPlans.push(...bodyweightWorkoutPlans, ...hybridAthletePlans);
 
 export function getPresetPlan(id) {
 
