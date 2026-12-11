@@ -99,7 +99,7 @@ export async function reconcileRecentProgramUsage(force = false) {
 
     const fingerprint = JSON.stringify([
         token.slice(-12),
-        sessions.map(session => [session.id, session.planId, session.planName, workoutOccurredAt(session)])
+        sessions.map(session => [session.id, session.planId, session.planName, session.planSnapshot?.sourceTemplateId || "", workoutOccurredAt(session)])
     ]);
     if (!force && localStorage.getItem(PROGRAM_RECONCILE_KEY) === fingerprint) return true;
 
@@ -136,6 +136,7 @@ async function sendProgramSession(session, token) {
                 metadata: {
                     ...await analyticsRuntimeContext(),
                     planId: programId || null,
+                    sourceTemplateId: cleanText(session?.planSnapshot?.sourceTemplateId, 128) || null,
                     planName: programName || null,
                     workoutSource: cleanText(session.workoutSource, 64) || null,
                     workingSets: countWorkingSets(session),
