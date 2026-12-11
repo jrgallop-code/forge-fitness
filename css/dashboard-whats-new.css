@@ -58,3 +58,11 @@
 .muscle-strength-summary svg{width:20px;height:20px;flex:0 0 20px;fill:none;stroke:var(--accent-text);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .muscle-strength-summary>div:first-child svg{stroke:var(--success-text,var(--success))}
 @media(max-width:355px){.muscle-overview-toggle button{gap:4px}.muscle-overview-tab-icon{width:17px;height:17px;flex-basis:17px}.muscle-strength-summary{gap:6px}.muscle-strength-summary>div{gap:4px;font-size:11px}}
+
+.whats-new-ios .whats-new-release-date{padding:15px 24px 0;color:var(--text-secondary);font-size:12px}
+.whats-new-ios .whats-new-history{margin:24px 16px 0;padding-top:18px;border-top:1px solid var(--line)}
+.whats-new-ios .whats-new-history>h3{font-size:17px;margin:0 0 12px;color:var(--heading)}
+.whats-new-ios .whats-new-history details{border:1px solid var(--line);background:var(--card);border-radius:15px;overflow:hidden}
+.whats-new-ios .whats-new-history summary{padding:16px;font-size:15px;font-weight:750;cursor:pointer;color:var(--heading)}
+.whats-new-ios .whats-new-history summary small{display:block;margin:5px 0 0 18px;color:var(--text-secondary);font-weight:500}
+.whats-new-ios .whats-new-history .whats-new-grid{padding:0 10px 12px}
