@@ -146,3 +146,5 @@ Retry Hybrid Athlete artwork release: include verified successful release 679 in
 2026-12-11: Replace eight Hybrid Athlete covers with optimized 750x1050 portrait images, exact program mappings and artwork cache refresh.
 
 2026-12-11: Repair Work Capacity timed rower per-round state, advance to unfinished exercise/next round, guard incomplete mixed circuits.
+
+2026-12-11: Stop mixed-circuit flashing by preventing standalone cardio normalization from rewriting timed circuit sets.
