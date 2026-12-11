@@ -1,5 +1,6 @@
-const RELEASE_VERSION = "1.0.7";
-const VIEW_KEY = "level_up_whats_new_seen_ios_" + RELEASE_VERSION + "_muscle_strength";
+const RELEASE_VERSION = "1.0.8";
+const RELEASE_DATE = "December 11, 2026";
+const VIEW_KEY = "level_up_whats_new_seen_ios_" + RELEASE_VERSION + "_community";
 const TRAINING_PREFERENCES_KEY = "level_up_training_preferences";
 const MAX_VIEWS = 1;
 const isIOS = () => window.Capacitor?.getPlatform?.() === "ios" && window.Capacitor?.isNativePlatform?.() === true;
@@ -13,7 +14,7 @@ const ICONS = {
   calculator: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8v3H8zM8 13h2m4 0h2m-8 4h2"/></svg>',
   polish: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 2.3 7.7L22 12l-7.7 2.3L12 22l-2.3-7.7L2 12l7.7-2.3L12 2Z"/><path d="m19 2 .8 2.2L22 5l-2.2.8L19 8l-.8-2.2L16 5l2.2-.8L19 2Z"/></svg>'
 };
-const CHANGES = [
+const PREVIOUS_CHANGES = [
   ["strength", "New: Muscle Strength", "Track estimated strength progression by muscle group using comparable exercises over time."],
   ["polish", "Performance improvements", "Smoother Progress scrolling, fewer repeated calculations and a more responsive experience."],
   ["health", "Apple Health integration", "View your steps and sleep from Apple Health in Level Up."],
@@ -22,6 +23,25 @@ const CHANGES = [
   ["workout", "Better active workouts", "Remove an exercise from your current session without changing your saved routine."],
   ["polish", "Refined navigation", "Clearer Arctic icons and smaller interface improvements across the app."]
 ];
+
+const CHANGES = [
+  ["library", "A bigger workout library", "Discover an expanded collection of programs for different goals, experience levels and lifestyles."],
+  ["community", "Introducing Level Up Community", "Explore workouts shared by fellow lifters and find new ways to train."],
+  ["publish", "Publish your own workouts", "Build your own programs, publish them to the community and share your training ideas with other lifters."],
+  ["profile", "Create your creator profile", "Choose a username, personalize your public profile and showcase your published workout programs."],
+  ["series", "Discover workout series", "Explore curated collections including Hybrid Athlete, busy-parent workouts, Reddit community routines and more."],
+  ["review", "Rate and review programs", "Share your experience and help other members discover their next workout."],
+  ["workout", "More ways to train", "Combine resistance training, cardio and circuit workouts in your training routine."],
+  ["polish", "A refined workout experience", "Explore improved program discovery, navigation and workout presentation."]
+];
+Object.assign(ICONS, {
+ library:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="18" rx="1"/><rect x="14" y="3" width="7" height="18" rx="1"/><path d="M6 7h1m10 0h1"/></svg>',
+ community:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="3"/><path d="M2 21v-3a7 7 0 0 1 14 0v3M17 4a3 3 0 0 1 0 6m1 4a5 5 0 0 1 4 5v2"/></svg>',
+ publish:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 16v5h16v-5"/></svg>',
+ profile:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>',
+ series:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 10 5-10 5L2 8l10-5Zm-10 9 10 5 10-5M2 16l10 5 10-5"/></svg>',
+ review:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg>'
+});
 
 function alreadySeen() {
   try { return localStorage.getItem(VIEW_KEY) === "1"; }
@@ -91,9 +111,11 @@ export function openWhatsNew({ force = false } = {}) {
     '<div class="whats-new-eyebrow">NEW IN LEVEL UP</div>' +
     '<h2 id="whats-new-title">What\'s New</h2>' +
     '<span class="whats-new-version">Version ' + RELEASE_VERSION + '</span>' +
-    '<p>Explore Muscle Strength and a smoother way to track your training and nutrition.</p>' +
+    '<p><strong>One community. Endless ways to train.</strong><br>Discover, create, share and train. Welcome to the next evolution of Level Up.</p>' +
     '</header>' +
+    '<div class="whats-new-release-date">' + RELEASE_DATE + '</div>' +
     '<div class="whats-new-grid">' + CHANGES.map(renderCard).join("") + '</div>' +
+    '<section class="whats-new-history"><h3>Previous updates</h3><details><summary>Version 1.0.7 <small>Previous release</small></summary><div class="whats-new-grid">' + PREVIOUS_CHANGES.map(renderCard).join("") + '</div></details></section>' +
     '<div class="whats-new-free-note">Level Up is free for everyone.</div>' +
     '<footer class="whats-new-footer"><button class="whats-new-done" type="button" data-whats-new-close>Continue to Level Up</button></footer>' +
     '</div>';
@@ -101,6 +123,7 @@ export function openWhatsNew({ force = false } = {}) {
   const previousOverflow = document.body.style.overflow;
   document.body.style.overflow = "hidden";
   document.body.appendChild(overlay);
+  markSeen();
   const previouslyFocused = document.activeElement;
   const close = () => {
     if (!overlay.isConnected) return;
