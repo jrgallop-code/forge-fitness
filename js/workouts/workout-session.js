@@ -466,6 +466,14 @@ function renderWorkoutLogger({
             ?.addEventListener(
                 "click",
                 () => {
+                    const selectedIndex = Number(logger.querySelector("#session-day-select")?.value || 0);
+                    const selectedDay = plan.days[selectedIndex];
+                    if (!isCircuit(plan) && selectedDay?.trainingContext === "circuit") {
+                        const circuitPlan = {...plan, trainingContext:"circuit", circuitId:plan.id + ":day:" + selectedIndex, rounds:selectedDay.rounds, circuitRestSeconds:selectedDay.circuitRestSeconds};
+                        const created = createActiveSession(circuitPlan, logger);
+                        renderWorkoutLogger({plan:circuitPlan,session:created,editingSessionId:null});
+                        return;
+                    }
                     const created =
                         createActiveSession(
                             plan,
@@ -577,7 +585,7 @@ function createExerciseState(day) {
                     plannedExercise.id
                 );
 
-            if (exercise?.trackingType === "notes") {
+            if (exercise?.trackingType === "notes" && plannedExercise.trackingType !== "duration") {
                 return {
                     exerciseId: plannedExercise.id,
                     ...exerciseStateMetadata(exercise, plannedExercise),
