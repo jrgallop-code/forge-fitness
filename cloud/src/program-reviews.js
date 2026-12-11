@@ -9,6 +9,28 @@ export async function programReviewRoute({request,env,url,user,json,readJson,isA
  const [,program,action]=match;
  const method=request.method;
  const db=env.DB;
+ if(program==="usage" && !action && method==="POST"){
+   if(!user)return reply({error:"Sign in to view program participation."},401);
+   const body=await readJson(request,24000);
+   if(!Array.isArray(body?.programs)||body.programs.length>100)return reply({error:"Invalid programs."},400);
+   const programs=body.programs.filter(p=>p&&validId(String(p.id||""))&&typeof p.name==="string"&&p.name.length<=160).map(p=>({id:p.id,name:p.name.trim().toLowerCase()}));
+   if(!programs.length)return reply({usage:[]});
+   const rows=await db.prepare(`WITH requested AS (
+     SELECT json_extract(value,'$.id') AS id,json_extract(value,'$.name') AS name FROM json_each(?)
+   ), events AS (
+     SELECT user_id,json_extract(metadata_json,'$.sourceTemplateId') AS template_id,
+       json_extract(metadata_json,'$.planId') AS plan_id,
+       lower(trim(json_extract(metadata_json,'$.planName'))) AS plan_name,
+       json_extract(metadata_json,'$.workoutSource') AS source
+     FROM product_events WHERE event_name='workout_completed' AND occurred_at>=? AND json_valid(metadata_json)
+   )
+   SELECT r.id AS program_id,COUNT(DISTINCT e.user_id) AS users
+   FROM requested r JOIN events e ON
+     (e.template_id=r.id OR (coalesce(e.template_id,'')='' AND (e.plan_id=r.id OR (e.source='template_library' AND r.name<>'' AND e.plan_name=r.name))))
+   WHERE coalesce(e.source,'') NOT IN ('one_off','manual_builder','coach_builder','imported_routine')
+   GROUP BY r.id`).bind(JSON.stringify(programs),new Date(Date.now()-30*86400000).toISOString()).all();
+   return reply({usage:rows.results||[]});
+ }
  if(!program && method==="GET"){
    const r=await db.prepare("SELECT program_id,COUNT(*) AS count,AVG(stars) AS average FROM program_reviews WHERE status='visible' GROUP BY program_id").all();
    return reply({summaries:r.results||[]});
