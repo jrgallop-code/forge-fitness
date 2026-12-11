@@ -151,7 +151,7 @@ export function getWorkoutSessions() {
 }
 
 
-export function openWorkoutLogger(plan) {
+export function openWorkoutLogger(plan, preferredDayIndex = 0) {
     if (!allowProgramAction(plan)) return;
 
     const active =
@@ -176,7 +176,8 @@ export function openWorkoutLogger(plan) {
     renderWorkoutLogger({
         plan,
         session: null,
-        editingSessionId: null
+        editingSessionId: null,
+        preferredDayIndex
     });
 
 }
@@ -329,7 +330,8 @@ export function discardActiveWorkout() {
 function renderWorkoutLogger({
     plan,
     session,
-    editingSessionId
+    editingSessionId,
+    preferredDayIndex = 0
 }) {
 
     if (isCircuit(plan)) ensureCircuitStyles();
@@ -366,7 +368,7 @@ function renderWorkoutLogger({
 
 
     const initialDayIndex =
-        Number(session?.trainingDayIndex) || 0;
+        Number(session?.trainingDayIndex ?? preferredDayIndex) || 0;
 
 
     logger.innerHTML = `
@@ -398,7 +400,7 @@ function renderWorkoutLogger({
                 <select id="session-day-select" ${session ? "disabled" : ""}>
                     ${days.map((day, index) => `
                         <option value="${index}" ${index === initialDayIndex ? "selected" : ""}>
-                            ${escapeHtml(day.name || `Day ${index + 1}`)}
+                            ${escapeHtml((day.name || `Day ${index + 1}`) + (day.trainingContext === "circuit" ? ` · Circuit (${day.rounds} rounds)` : ""))}
                         </option>
                     `).join("")}
                 </select>
@@ -585,7 +587,7 @@ function createExerciseState(day) {
                     plannedExercise.id
                 );
 
-            if (exercise?.trackingType === "notes" && plannedExercise.trackingType !== "duration") {
+            if ((exercise?.trackingType === "notes" || plannedExercise.cardioTarget?.durationMinutes) && plannedExercise.trackingType !== "duration") {
                 return {
                     exerciseId: plannedExercise.id,
                     ...exerciseStateMetadata(exercise, plannedExercise),
