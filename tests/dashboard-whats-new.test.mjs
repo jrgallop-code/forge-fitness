@@ -10,7 +10,7 @@ const menu = read('js/more/more-ui-v2.js');
 const index = read('index.html');
 
 test("iOS release notes are versioned, once per version, and native-only", () => {
-  assert.match(feature, /RELEASE_VERSION = "1\.0\.7"/);
+  assert.match(feature, /RELEASE_VERSION = "1\.0\.8"/);
   assert.match(feature, /level_up_whats_new_seen_ios_/);
   assert.match(feature, /const MAX_VIEWS = 1/);
   assert.match(feature, /window\.Capacitor\?\.getPlatform\?\.\(\) === "ios"/);
