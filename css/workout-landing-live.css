@@ -203,3 +203,9 @@
 .workout-live-row-copy .workout-live-row-meta.lu-scroll-meta{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;min-width:0;max-width:100%;gap:5px!important;white-space:nowrap!important;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;padding-bottom:2px;margin-top:5px}
 .workout-live-row-copy .lu-scroll-meta::-webkit-scrollbar{display:none}
 .workout-live-row-copy .workout-live-row-meta.lu-scroll-meta>b{display:inline-flex!important;flex:0 0 auto;min-width:max-content;white-space:nowrap!important;font-size:10px!important;font-weight:650;padding:3px 6px;border-radius:5px;background:var(--surface-raised,var(--card));border:1px solid var(--line);color:var(--text-secondary,var(--muted))}
+
+/* Keep the metadata track inside the available copy column, not the intrinsic chip width. */
+.workout-live-row-main.lu-program-row-main{cursor:pointer;min-width:0;max-width:100%;touch-action:auto;user-select:none;-webkit-user-select:none}
+.workout-live-row-main.lu-program-row-main .workout-live-row-copy{grid-template-columns:minmax(0,1fr)!important;width:100%;min-width:0;max-width:100%;touch-action:auto}
+.workout-live-row-main.lu-program-row-main .lu-scroll-meta{width:100%;max-width:100%;min-width:0;box-sizing:border-box;touch-action:auto!important;overflow-x:scroll!important;overscroll-behavior-x:auto;-webkit-overflow-scrolling:touch;justify-content:flex-start;pointer-events:auto}
+.workout-live-row-main.lu-program-row-main .lu-scroll-meta>b{flex-shrink:0!important;max-width:none!important;overflow:visible!important;text-overflow:clip!important;white-space:nowrap!important}
