@@ -250,7 +250,11 @@ html[data-theme] .workout-live-page #plan-builder .remove-exercise-btn{
 .lu-series .lu-series-copy strong{font-size:18px;line-height:1.15;color:var(--heading,var(--text))}
 .lu-series .lu-series-copy small{font-size:11px;color:var(--muted)}
 .lu-series .lu-series-copy>span{font-size:12px;line-height:1.45;color:var(--text-secondary,var(--text))}
-.lu-series .lu-series-card[data-series-id="reddit"]{border-color:var(--accent,var(--line))}
+.lu-series .lu-series-card[data-series-id="reddit"]{border-color:var(--card-border,var(--line))}
 .lu-series .lu-series-card:active{background:var(--surface-raised,var(--card))}
 .lu-series>.lu-series-collage{background:var(--card,var(--surface));border:1px solid var(--card-border,var(--line))}
 @media(min-width:700px){.lu-series .lu-series-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Keep program metadata visible and card borders neutral across appearances. */
+.workout-live-page .workout-live-row-meta.lu-fixed-meta>b,.workout-live-page .workout-live-row-meta.lu-fixed-tags>b{display:inline-flex!important}
+.workout-live-page .workout-live-plan-row,.workout-live-page .workout-live-plan-row.is-saved,.lu-series .workout-live-plan-row,.lu-series .lu-series-card{border-color:var(--card-border,var(--line))!important;box-shadow:none!important}
