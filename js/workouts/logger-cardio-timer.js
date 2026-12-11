@@ -112,14 +112,17 @@ function normalizeActiveCardioState(cardioIds) {
     const active = getActiveWorkout();
     if (!active || !Array.isArray(active.exercises)) return false;
 
+    // Circuit cardio is stored as timed sets per round, not standalone cardio notes.
+    // Converting it back to notes destroys round state and creates a render loop.
     const dayIndex = Number(active.trainingDayIndex) || 0;
+    if (active.trainingContext === "circuit" || active.circuitId || active.planSnapshot?.trainingContext === "circuit" || active.planSnapshot?.days?.[dayIndex]?.trainingContext === "circuit") return false;
     const planned = active.planSnapshot?.days?.[dayIndex]?.exercises || [];
     let changed = false;
 
     active.exercises = active.exercises.map((state, index) => {
         const exerciseId = String(state?.exerciseId || planned[index]?.id || "");
         const isCardio = cardioIds.has(exerciseId) || looksLikeCardioId(exerciseId);
-        if (!isCardio || state?.trackingType === "notes") return state;
+        if (!isCardio || state?.trackingType === "notes" || state?.circuitCardio) return state;
 
         changed = true;
         if (planned[index]) planned[index].sets = 1;
