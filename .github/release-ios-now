@@ -164,3 +164,5 @@ Retry Hybrid Athlete artwork release: include verified successful release 679 in
 2026-12-11: Restore calendar, level, focus and duration SVG icons on swipeable workout metadata.
 
 Release compact workout cards and corrected 1.0.8 regression test.
+
+Release: restore visible difficulty SVG and neutral saved program and series borders.
