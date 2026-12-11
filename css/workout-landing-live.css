@@ -198,3 +198,8 @@
 .lu-community-program-cards .workout-live-row-meta{display:flex!important;flex-wrap:wrap!important;gap:4px 8px!important;min-width:0!important;white-space:normal!important}.lu-community-program-cards .workout-live-row-meta>b{white-space:nowrap!important;font-size:10px!important}
 .lu-community-program-cards .workout-live-row-action{align-self:center!important;min-width:50px!important;padding:0 8px!important;margin:0!important}
 @media(max-width:350px){.lu-community-program-cards .workout-live-row-main{grid-template-columns:66px minmax(0,1fr)!important}.lu-community-program-cards .workout-live-row-main>.lu-rated-artwork,.lu-community-program-cards .workout-live-row-main>.lu-rated-artwork>img,.lu-community-program-cards .workout-live-row-main>img{width:66px!important;height:88px!important}}
+
+/* Program metadata is horizontally scrollable at every screen width. */
+.workout-live-row-copy .workout-live-row-meta.lu-scroll-meta{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;min-width:0;max-width:100%;gap:5px!important;white-space:nowrap!important;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;padding-bottom:2px;margin-top:5px}
+.workout-live-row-copy .lu-scroll-meta::-webkit-scrollbar{display:none}
+.workout-live-row-copy .workout-live-row-meta.lu-scroll-meta>b{display:inline-flex!important;flex:0 0 auto;min-width:max-content;white-space:nowrap!important;font-size:10px!important;font-weight:650;padding:3px 6px;border-radius:5px;background:var(--surface-raised,var(--card));border:1px solid var(--line);color:var(--text-secondary,var(--muted))}
