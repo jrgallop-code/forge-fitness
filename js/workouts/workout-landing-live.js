@@ -1,5 +1,5 @@
 import { openSeriesBrowser, seriesForPlan } from "./workout-series-browser.js";
-import { ratingSlot, ratedArtwork, hydrateRatings } from "./program-reviews.js";
+import { ratingSlot, usageSlot, ratedArtwork, hydrateRatings } from "./program-reviews.js";
 import { programTierBadge, programTier } from "./program-access.js";
 import {installExerciseLibraryStyles} from "./exercise-library-page.js";
 import { renderRoutineSourceLabel, routineVideoThumbnail } from "./routine-video-links.js";
@@ -18,7 +18,7 @@ import { openSavedPlanDetails } from "./workout-plan-details.js?v=saved-plan-edi
 
 const PLAN_KEY = "forge_workout_plans";
 const STYLE_ID = "workout-landing-live-styles";
-const STYLE_HREF = "/css/workout-landing-live.css?v=try-pro-schedule-2";
+const STYLE_HREF = "/css/workout-landing-live.css?v=program-metadata-3";
 
 const allCataloguePlans = [
     ...circuitTemplates,
@@ -265,7 +265,7 @@ function renderRecommendedCard(plan, index) {
             ${badge ? `<span class="workout-live-program-badge">${badge}</span>` : ""}
             ${programTierBadge(plan)}
             <div class="workout-live-program-copy">
-                <h3>${escapeHtml(plan.name)}</h3>${ratingSlot(plan)}
+                <h3>${escapeHtml(plan.name)}</h3><span class="lu-program-social">${ratingSlot(plan)}${usageSlot(plan)}</span>
                 <p>${signature ? escapeHtml(String(plan.durationWeeks)+"-week signature program") : escapeHtml(shortDescription(plan.description))}</p>
                 <div class="workout-live-program-meta">
                     <span>${calendarIcon()} ${stats.days} days/week</span>
@@ -276,6 +276,14 @@ function renderRecommendedCard(plan, index) {
     `;
 }
 
+function programMetaChips(plan) {
+ const details=plan.programDetails||{};
+ const days=Number(plan.daysPerWeek)||Number(details.daysPerWeek)||plan.days?.length||0;
+ const weeks=Number(plan.durationWeeks||details.durationWeeks||details.weeks);
+ const level=plan.level||details.difficulty||details.experience;
+ const chips=[level?shortLevel(level):"",days>0?days+" days/week":"",Number.isFinite(weeks)&&weeks>0?weeks+" weeks":"",plan.equipment||details.equipment||"",details.focus||plan.trainingType||""].filter(x=>typeof x==="string"&&x.trim());
+ return [...new Set(chips)].map(x=>'<b>'+escapeHtml(x)+'</b>').join("");
+}
 export function renderPlanRow(plan, index=0) {
     if (!plan.communityProgram && plan.trainingContext === "circuit") return renderCircuitLibraryRow(plan);
     const stats = planStats(plan);
@@ -291,13 +299,14 @@ export function renderPlanRow(plan, index=0) {
                 ${ratedArtwork(plan,`<img src="${escapeHtml(artwork.src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='assets/program-covers/custom/custom-01.webp'">`)}
                 <span class="workout-live-row-copy">
                     <small>${isSaved ? "YOUR PLAN" : escapeHtml(plan.sourceLabel || "LEVEL UP")}</small>
-                    <strong>${escapeHtml(plan.name || "Workout Plan")}</strong>${renderRoutineSourceLabel(plan)}${ratingSlot(plan)}
+                    <strong>${escapeHtml(plan.name || "Workout Plan")}</strong>${renderRoutineSourceLabel(plan)}
                     <em>${escapeHtml(shortDescription(plan.description || "Your saved workout plan."))}</em>
-                    <span class="workout-live-row-meta">
-                        <b>${calendarIcon()} ${stats.days}d/wk</b>
-                        <b>${dumbbellIcon()} ${stats.exercises} exercises</b>
-                        <b>${documentIcon()} ${escapeHtml(plan.communityProgram ? (plan.programDetails?.difficulty || plan.programDetails?.focus || "Community") : "Next: "+next)}</b>
+                    <span class="workout-live-row-meta lu-scroll-meta">
+                        ${programMetaChips(plan)}
+                        ${stats.exercises>0?'<b>'+stats.exercises+' exercises</b>':""}
+                        ${isSaved?'<b>Next: '+escapeHtml(next)+'</b>':""}
                     </span>
+                    <span class="lu-program-social">${ratingSlot(plan)}${usageSlot(plan)}</span>
                 </span>
             </button>
             <button class="workout-live-row-action" type="button" ${attr}="${escapeHtml(plan.id)}">${isSaved ? "Open" : "View"}</button>
