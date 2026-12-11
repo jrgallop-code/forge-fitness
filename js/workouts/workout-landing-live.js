@@ -18,7 +18,7 @@ import { openSavedPlanDetails } from "./workout-plan-details.js?v=saved-plan-edi
 
 const PLAN_KEY = "forge_workout_plans";
 const STYLE_ID = "workout-landing-live-styles";
-const STYLE_HREF = "/css/workout-landing-live.css?v=program-metadata-4";
+const STYLE_HREF = "/css/workout-landing-live.css?v=program-metadata-5";
 
 const allCataloguePlans = [
     ...circuitTemplates,
@@ -286,13 +286,27 @@ function renderRecommendedCard(plan, index) {
     `;
 }
 
+function programMetaChip(icon, value) {
+ return '<b>'+icon+'<span>'+escapeHtml(value)+'</span></b>';
+}
 function programMetaChips(plan) {
  const details=plan.programDetails||{};
  const days=Number(plan.daysPerWeek)||Number(details.daysPerWeek)||plan.days?.length||0;
  const weeks=Number(plan.durationWeeks||details.durationWeeks||details.weeks);
  const level=plan.level||details.difficulty||details.experience;
- const chips=[level?shortLevel(level):"",days>0?days+" days/week":"",Number.isFinite(weeks)&&weeks>0?weeks+" weeks":"",plan.equipment||details.equipment||"",details.focus||plan.trainingType||""].filter(x=>typeof x==="string"&&x.trim());
- return [...new Set(chips)].map(x=>'<b>'+escapeHtml(x)+'</b>').join("");
+ const minutes=plan.estimatedMinutes||details.estimatedMinutes;
+ const equipment=plan.equipment||details.equipment;
+ const clock=svg('<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>');
+ const chips=[
+  [calendarIcon(),days>0?days+" days/week":""],
+  [barsIcon(),level?shortLevel(level):""],
+  [calendarIcon(),Number.isFinite(weeks)&&weeks>0?weeks+" weeks":""],
+  [targetIcon(),details.focus||plan.trainingType||""],
+  [clock,minutes?String(minutes).replace(/\\s*(?:min(?:utes)?)$/i,"")+" min":""],
+  [dumbbellIcon(),Array.isArray(equipment)?equipment.join(", "):equipment||""]
+ ];
+ const seen=new Set();
+ return chips.filter(([,label])=>typeof label==="string"&&label.trim()&&!seen.has(label)&&seen.add(label)).map(([icon,label])=>programMetaChip(icon,label)).join("");
 }
 export function renderPlanRow(plan, index=0) {
     if (!plan.communityProgram && plan.trainingContext === "circuit") return renderCircuitLibraryRow(plan);
@@ -313,8 +327,8 @@ export function renderPlanRow(plan, index=0) {
                     <em>${escapeHtml(shortDescription(plan.description || "Your saved workout plan."))}</em>
                     <span class="workout-live-row-meta lu-scroll-meta" role="group" aria-label="Program information, scroll horizontally" tabindex="0">
                         ${programMetaChips(plan)}
-                        ${stats.exercises>0?'<b>'+stats.exercises+' exercises</b>':""}
-                        ${isSaved?'<b>Next: '+escapeHtml(next)+'</b>':""}
+                        ${stats.exercises>0?programMetaChip(dumbbellIcon(),stats.exercises+' exercises'):""}
+                        ${isSaved?programMetaChip(documentIcon(),'Next: '+next):""}
                     </span>
                     <span class="lu-program-social">${ratingSlot(plan)}${usageSlot(plan)}</span>
                 </span>
