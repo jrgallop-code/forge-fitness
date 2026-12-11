@@ -66,3 +66,28 @@
 .whats-new-ios .whats-new-history summary{padding:16px;font-size:15px;font-weight:750;cursor:pointer;color:var(--heading)}
 .whats-new-ios .whats-new-history summary small{display:block;margin:5px 0 0 18px;color:var(--text-secondary);font-weight:500}
 .whats-new-ios .whats-new-history .whats-new-grid{padding:0 10px 12px}
+
+/* 1.0.8: original app screenshots, theme-aware swipeable feature showcase. */
+.whats-new-ios .whats-new-hero{padding-bottom:20px}
+.whats-new-ios .whats-new-logo{width:84px;height:84px;object-fit:contain}
+.whats-new-ios .whats-new-eyebrow{margin-top:12px}
+.whats-new-ios .wn-carousel{padding:14px 16px 0}
+.whats-new-ios .wn-track{position:relative;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;gap:12px;overscroll-behavior-x:contain}
+.whats-new-ios .wn-track::-webkit-scrollbar{display:none}
+.whats-new-ios .wn-slide{box-sizing:border-box;flex:0 0 100%;min-width:0;scroll-snap-align:start;overflow:hidden;border:1px solid var(--card-border);border-radius:24px;background:radial-gradient(ellipse at 80% 80%,var(--accent-soft),transparent 60%),var(--card);padding:20px 18px 0;display:flex;flex-direction:column}
+.whats-new-ios .wn-slide h3{color:var(--heading);font-size:clamp(24px,6.8vw,34px);line-height:1.12;letter-spacing:-.035em;margin:15px 0 8px}
+.whats-new-ios .wn-slide p{color:var(--text-secondary);font-size:14px;line-height:1.5;margin:0 0 18px}
+.whats-new-ios .wn-visual{display:flex;justify-content:center;align-items:flex-start;flex:1;min-height:0;margin-top:auto;padding:5px 0 0;overflow:hidden;max-height:370px}
+.whats-new-ios .wn-phone{background:#090a0b;border:2px solid #777;border-radius:23px;padding:5px;box-shadow:0 12px 30px #0006;width:min(85%,240px);flex:none;overflow:hidden;transform:translateY(5px)}
+.whats-new-ios .wn-phone img{display:block;width:100%;height:auto;border-radius:17px}
+.whats-new-ios .wn-pair .wn-phone{width:53%;max-width:200px;transform:translate(8px,15px) rotate(-5deg)}
+.whats-new-ios .wn-pair .wn-phone+ .wn-phone{transform:translate(-8px,20px) rotate(5deg)}
+.whats-new-ios .wn-controls{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:14px 0 0}
+.whats-new-ios .wn-skip,.whats-new-ios .wn-next{border:0;border-radius:12px;font:inherit;font-weight:750;min-height:44px;cursor:pointer}
+.whats-new-ios .wn-skip{background:none;color:var(--text-secondary);padding:0 8px}
+.whats-new-ios .wn-next{background:var(--accent);color:var(--accent-contrast);padding:0 14px;font-size:13px}
+.whats-new-ios .wn-dots{display:flex;align-items:center;gap:6px}
+.whats-new-ios .wn-dots button{width:9px;height:9px;min-width:0;min-height:0;padding:0;border:0;border-radius:9px;background:var(--muted);opacity:.5}
+.whats-new-ios .wn-dots button[aria-current="true"]{background:var(--accent);width:17px;opacity:1}
+.whats-new-ios .wn-hint{text-align:center;color:var(--text-secondary);font-size:11px;margin:6px 0 10px}
+@media(max-height:720px){.whats-new-ios .wn-visual{max-height:280px}}

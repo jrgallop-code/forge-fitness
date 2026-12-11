@@ -94,6 +94,22 @@ function renderCard([key, heading, description]) {
     (key === "strength" ? strengthPreview() : key === "quick" ? quickLogPreview() : '') + '</article>';
 }
 
+const SLIDES = [
+ ["library","A bigger workout library","Explore more programs, more training styles and more ways to train. Find a routine that fits your goals and lifestyle.",["library"]],
+ ["series","Discover workout series","Explore curated collections, from Hybrid Athlete to Parenthood Strength and community-inspired Reddit routines.",["series"]],
+ ["workout","Know your program before you start","Explore workout details, weekly set distribution and muscle target maps. Find the right training plan for you.",["details","map"]],
+ ["review","Ratings & reviews","Discover feedback from fellow lifters, rate public routines and find similar programs to keep your training fresh.",["reviews"]],
+ ["profile","Create your creator profile","Choose a username, build your profile, publish your own workouts and share your training programs with the Level Up community.",["profile"]],
+ ["community","Ready to explore?","Discover community programs, build a routine or publish your own. One community. Endless ways to train.",["library","series"]]
+];
+function renderSlide([icon,title,copy,shots],i){
+ const visual=shots.map(name=>'<div class="wn-phone"><img src="assets/release-108/'+name+'.webp" alt="'+({library:'Workout library',series:'Program series',details:'Program details',map:'Muscle target map',reviews:'Ratings and reviews',profile:'Creator profile'}[name])+'" decoding="async"></div>').join("");
+ return '<article class="wn-slide" data-wn-slide="'+i+'" aria-label="Feature '+(i+1)+' of '+SLIDES.length+'"><span class="whats-new-card-icon">'+featureIcon(icon)+'</span><h3>'+title+'</h3><p>'+copy+'</p><div class="wn-visual '+(shots.length>1?'wn-pair':'')+'">'+visual+'</div></article>';
+}
+function renderCarousel(){
+ return '<div class="wn-carousel"><div class="wn-track" tabindex="0" aria-label="Swipe to explore new features">'+SLIDES.map(renderSlide).join("")+'</div><div class="wn-controls"><button type="button" data-whats-new-close class="wn-skip">Skip</button><div class="wn-dots" aria-label="Feature pages">'+SLIDES.map((_,i)=>'<button type="button" data-wn-dot="'+i+'" aria-label="Feature '+(i+1)+'"></button>').join("")+'</div><button type="button" class="wn-next" data-wn-next>Next →</button></div><p class="wn-hint">Swipe to explore · <span data-wn-count>1 of '+SLIDES.length+'</span></p></div>';
+}
+
 export function openWhatsNew({ force = false } = {}) {
   if (!isIOS()) return false;
   if (document.querySelector(".whats-new-overlay")) return true;
@@ -106,7 +122,7 @@ export function openWhatsNew({ force = false } = {}) {
   overlay.setAttribute("aria-labelledby", "whats-new-title");
   overlay.innerHTML = '<div class="whats-new-shell">' +
     '<header class="whats-new-hero">' +
-    '<span class="whats-new-brand"><img class="whats-new-logo" src="assets/level-up-logo.svg" alt=""> LEVEL UP</span>' +
+    '<span class="whats-new-brand"><img class="whats-new-logo" src="assets/level-up-logo.svg" alt="Level Up"></span>' +
     '<button type="button" class="whats-new-close" data-whats-new-close aria-label="Close What\'s New">×</button>' +
     '<div class="whats-new-eyebrow">NEW IN LEVEL UP</div>' +
     '<h2 id="whats-new-title">What\'s New</h2>' +
@@ -114,7 +130,7 @@ export function openWhatsNew({ force = false } = {}) {
     '<p><strong>One community. Endless ways to train.</strong><br>Discover, create, share and train. Welcome to the next evolution of Level Up.</p>' +
     '</header>' +
     '<div class="whats-new-release-date">' + RELEASE_DATE + '</div>' +
-    '<div class="whats-new-grid">' + CHANGES.map(renderCard).join("") + '</div>' +
+    renderCarousel() +
     '<section class="whats-new-history"><h3>Previous updates</h3><details><summary>Version 1.0.7 <small>Previous release</small></summary><div class="whats-new-grid">' + PREVIOUS_CHANGES.map(renderCard).join("") + '</div></details></section>' +
     '<div class="whats-new-free-note">Level Up is free for everyone.</div>' +
     '<footer class="whats-new-footer"><button class="whats-new-done" type="button" data-whats-new-close>Continue to Level Up</button></footer>' +
@@ -137,7 +153,24 @@ export function openWhatsNew({ force = false } = {}) {
   const onKeydown = event => { if (event.key === "Escape") close(); };
   document.addEventListener("keydown", onKeydown);
   overlay.querySelectorAll("[data-whats-new-close]").forEach(button => button.addEventListener("click", close));
-  requestAnimationFrame(() => overlay.querySelector(".whats-new-close")?.focus());
+  const track = overlay.querySelector(".wn-track");
+  const slides = [...track.querySelectorAll(".wn-slide")];
+  const dots = [...overlay.querySelectorAll("[data-wn-dot]")];
+  const next = overlay.querySelector("[data-wn-next]");
+  let active = 0;
+  const sync = index => {
+    active = Math.max(0,Math.min(slides.length-1,index));
+    dots.forEach((dot,i)=>dot.setAttribute("aria-current",i===active?"true":"false"));
+    next.textContent = active===slides.length-1?"Explore Programs →":"Next →";
+    overlay.querySelector("[data-wn-count]").textContent=(active+1)+" of "+slides.length;
+  };
+  const go = i => {sync(i);track.scrollTo({left:slides[active].offsetLeft-track.offsetLeft,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});};
+  track.addEventListener("scroll",()=>{const center=track.scrollLeft+track.clientWidth/2;let best=0;slides.forEach((slide,i)=>{if(Math.abs(slide.offsetLeft-track.offsetLeft+slide.offsetWidth/2-center)<Math.abs(slides[best].offsetLeft-track.offsetLeft+slides[best].offsetWidth/2-center))best=i;});sync(best);},{passive:true});
+  dots.forEach((dot,i)=>dot.addEventListener("click",()=>go(i)));
+  next.addEventListener("click",()=>{if(active<slides.length-1){go(active+1);return;}close();document.querySelector('.nav-btn[data-page="workout"]')?.click();});
+  track.addEventListener("keydown",event=>{if(event.key==="ArrowRight"||event.key==="ArrowLeft"){event.preventDefault();go(active+(event.key==="ArrowRight"?1:-1));}});
+  sync(0);
+  requestAnimationFrame(() => overlay.querySelector(".whats-new-close")?.focus({preventScroll:true}));
   return true;
 }
 export function showWhatsNewIfEligible() { return openWhatsNew(); }
