@@ -570,6 +570,7 @@ function createActiveSession(plan, logger) {
     };
 
 
+    ensureTimedCircuitExercises(plan, session);
     tagCircuitSession(session, plan);
     saveActiveWorkout(session);
     resumeRuntimeTimers();
@@ -577,6 +578,25 @@ function createActiveSession(plan, logger) {
 
 }
 
+
+// Circuit cardio uses one duration record per round, never the standalone cardio form.
+function ensureTimedCircuitExercises(plan, session) {
+    const day = plan.days?.[Number(session.trainingDayIndex) || 0];
+    if (!day || day.trainingContext !== "circuit") return;
+    const rounds = Math.max(1, Number(day.rounds || plan.rounds) || 1);
+    for (const [index, planned] of (day.exercises || []).entries()) {
+        const definition = getExerciseById(planned.id);
+        if (!(definition?.type === "cardio" || definition?.trackingType === "notes" || planned.circuitCardio)) continue;
+        const state = session.exercises.find(e => e.exerciseId === planned.id);
+        const target = Number(planned.circuitDurationSeconds) || parseInt(planned.reps, 10) || 120;
+        const existing = state || {exerciseId: planned.id, ...exerciseStateMetadata(definition, planned)};
+        existing.trackingType = "duration";
+        existing.circuitCardio = true;
+        existing.sets = Array.from({length: rounds}, (_, r) => ({weight:null,reps:null,durationSeconds:null,completed:false,...existing.sets?.[r],targetReps:target + " sec"}));
+        if (!state) session.exercises.splice(index,0,existing);
+    }
+    tagCircuitSession(session,plan);
+}
 
 function createExerciseState(day) {
 
@@ -587,7 +607,7 @@ function createExerciseState(day) {
                     plannedExercise.id
                 );
 
-            if ((exercise?.trackingType === "notes" || plannedExercise.cardioTarget?.durationMinutes) && plannedExercise.trackingType !== "duration") {
+            if ((exercise?.trackingType === "notes" || plannedExercise.cardioTarget?.durationMinutes) && plannedExercise.trackingType !== "duration" && !(day.trainingContext === "circuit" && (exercise?.type === "cardio" || plannedExercise.circuitCardio))) {
                 return {
                     exerciseId: plannedExercise.id,
                     ...exerciseStateMetadata(exercise, plannedExercise),
@@ -610,7 +630,7 @@ function createExerciseState(day) {
             return {
                 exerciseId: plannedExercise.id,
                 ...exerciseStateMetadata(exercise, plannedExercise),
-                trackingType: holdTrackingType(plannedExercise),
+                trackingType: day.trainingContext === "circuit" && (exercise?.type === "cardio" || plannedExercise.circuitCardio) ? "duration" : holdTrackingType(plannedExercise),
                 notes: "",
                 ...getInitialEquipmentProfile(exercise),
                 ...plannedSessionFields(plannedExercise),
@@ -692,6 +712,11 @@ function renderSessionExercises({
 
     if (!container) {
         return;
+    }
+
+    if (isCircuit(plan) && day.trainingContext === "circuit") {
+        ensureTimedCircuitExercises(plan, session);
+        if (!editingSessionId) saveActiveWorkout(session);
     }
 
     // Runtime controls use this in-memory session for both an active workout and
