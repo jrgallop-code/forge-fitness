@@ -150,6 +150,9 @@ async function createSigningAssets() {
     // this successful run, so include its exact provisioning profile explicitly.
     // The active certificate, bundle, protected IDs and pending-build checks below remain mandatory.
     // Release 679 completed both upload and TestFlight verification. Include its exact profile when the Actions list is stale.
+    // Release 684 independently passed upload and verify-testflight. The workflow listing omitted it.
+    const verifiedRelease684 = '48777067276-1';
+    if (!verifiedRuns.includes(verifiedRelease684)) verifiedRuns.unshift(verifiedRelease684);
     const verifiedRelease679 = '48705539262-1';
     if (!verifiedRuns.includes(verifiedRelease679)) verifiedRuns.unshift(verifiedRelease679);
     const verifiedRelease578 = '47393312605-1';
