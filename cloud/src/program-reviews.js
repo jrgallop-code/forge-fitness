@@ -22,13 +22,13 @@ export async function programReviewRoute({request,env,url,user,json,readJson,isA
        json_extract(metadata_json,'$.planId') AS plan_id,
        lower(trim(json_extract(metadata_json,'$.planName'))) AS plan_name,
        json_extract(metadata_json,'$.workoutSource') AS source
-     FROM product_events WHERE event_name='workout_completed' AND occurred_at>=? AND json_valid(metadata_json)
+     FROM product_events WHERE event_name='workout_completed' AND json_valid(metadata_json)
    )
    SELECT r.id AS program_id,COUNT(DISTINCT e.user_id) AS users
    FROM requested r JOIN events e ON
-     (e.template_id=r.id OR (coalesce(e.template_id,'')='' AND (e.plan_id=r.id OR (e.source='template_library' AND r.name<>'' AND e.plan_name=r.name))))
+     (e.template_id=r.id OR (coalesce(e.template_id,'')='' AND (e.plan_id=r.id OR (coalesce(e.source,'') IN ('','legacy_unknown','template_library') AND r.name<>'' AND e.plan_name=r.name))))
    WHERE coalesce(e.source,'') NOT IN ('one_off','manual_builder','coach_builder','imported_routine')
-   GROUP BY r.id`).bind(JSON.stringify(programs),new Date(Date.now()-30*86400000).toISOString()).all();
+   GROUP BY r.id`).bind(JSON.stringify(programs)).all();
    return reply({usage:rows.results||[]});
  }
  if(!program && method==="GET"){
