@@ -144,6 +144,7 @@ async function mergeProgramMetadata(request, body, env) {
         const merged = {
             ...current,
             ...(limitedText(incoming.planId, 128) ? { planId: limitedText(incoming.planId, 128) } : {}),
+            ...(limitedText(incoming.sourceTemplateId, 128) ? { sourceTemplateId: limitedText(incoming.sourceTemplateId, 128) } : {}),
             ...(limitedText(incoming.planName, 160) ? { planName: limitedText(incoming.planName, 160) } : {}),
             ...(limitedText(incoming.workoutSource, 64) ? { workoutSource: limitedText(incoming.workoutSource, 64) } : {}),
             ...(Number.isFinite(Number(incoming.workingSets)) ? { workingSets: Number(incoming.workingSets) } : {}),
