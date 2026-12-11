@@ -18,7 +18,7 @@ import { openSavedPlanDetails } from "./workout-plan-details.js?v=saved-plan-edi
 
 const PLAN_KEY = "forge_workout_plans";
 const STYLE_ID = "workout-landing-live-styles";
-const STYLE_HREF = "/css/workout-landing-live.css?v=program-metadata-3";
+const STYLE_HREF = "/css/workout-landing-live.css?v=program-metadata-4";
 
 const allCataloguePlans = [
     ...circuitTemplates,
@@ -28,6 +28,16 @@ const allCataloguePlans = [
     ...celebrityExpansionPlans
 ].filter((plan, index, plans) => plans.findIndex(candidate => String(candidate?.id) === String(plan?.id)) === index);
 
+// A delegated capture guard keeps a metadata swipe from opening its parent card.
+document.addEventListener("click", event => {
+    if (event.target.closest?.(".lu-scroll-meta")) event.stopPropagation();
+}, true);
+document.addEventListener("keydown", event => {
+    const row=event.target.closest?.(".lu-program-row-main");
+    if (!row || event.target !== row || !["Enter"," "].includes(event.key)) return;
+    event.preventDefault();
+    row.click();
+});
 const exerciseMap = new Map(getAllExercises().map(exercise => [exercise.id, exercise]));
 let discoverySearchIndex;
 
@@ -295,20 +305,20 @@ export function renderPlanRow(plan, index=0) {
     return `
         <article class="workout-live-plan-row${isSaved ? " is-saved" : ""}" data-art-family="${escapeHtml(artwork.family)}">
             ${plan.communityProgram || (isSaved && !plan.sourceTemplateId) ? "" : programTierBadge(plan)}
-            <button class="workout-live-row-main" type="button" ${attr}="${escapeHtml(plan.id)}">
+            <div class="workout-live-row-main lu-program-row-main" role="button" tabindex="0" ${attr}="${escapeHtml(plan.id)}" aria-label="Open ${escapeHtml(plan.name || "Workout Plan")}">
                 ${ratedArtwork(plan,`<img src="${escapeHtml(artwork.src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='assets/program-covers/custom/custom-01.webp'">`)}
                 <span class="workout-live-row-copy">
                     <small>${isSaved ? "YOUR PLAN" : escapeHtml(plan.sourceLabel || "LEVEL UP")}</small>
                     <strong>${escapeHtml(plan.name || "Workout Plan")}</strong>${renderRoutineSourceLabel(plan)}
                     <em>${escapeHtml(shortDescription(plan.description || "Your saved workout plan."))}</em>
-                    <span class="workout-live-row-meta lu-scroll-meta">
+                    <span class="workout-live-row-meta lu-scroll-meta" role="group" aria-label="Program information, scroll horizontally" tabindex="0">
                         ${programMetaChips(plan)}
                         ${stats.exercises>0?'<b>'+stats.exercises+' exercises</b>':""}
                         ${isSaved?'<b>Next: '+escapeHtml(next)+'</b>':""}
                     </span>
                     <span class="lu-program-social">${ratingSlot(plan)}${usageSlot(plan)}</span>
                 </span>
-            </button>
+            </div>
             <button class="workout-live-row-action" type="button" ${attr}="${escapeHtml(plan.id)}">${isSaved ? "Open" : "View"}</button>
         </article>
     `;
