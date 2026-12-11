@@ -162,3 +162,5 @@ Retry Hybrid Athlete artwork release: include verified successful release 679 in
 2026-12-11: Lifetime program participants and native swipeable workout information chips.
 
 2026-12-11: Restore calendar, level, focus and duration SVG icons on swipeable workout metadata.
+
+Release compact workout cards and corrected 1.0.8 regression test.
