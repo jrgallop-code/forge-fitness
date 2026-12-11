@@ -198,6 +198,14 @@ function inferFamily(plan) {
 }
 
 const ILLUSTRATED_IDS = new Set([
+  "hybrid-foundations",
+  "lift-and-run",
+  "hybrid-hypertrophy",
+  "strength-for-runners",
+  "the-hybrid-engine",
+  "tactical-hybrid",
+  "hybrid-30",
+  "hybrid-performance",
   "reddit-dumbbell-ppl",
   "reddit-basic-beginner",
   "parenthood-newborn-parent",
