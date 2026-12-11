@@ -144,3 +144,5 @@ Release: replace two Reddit illustrations with matching photographic covers and 
 Retry Hybrid Athlete artwork release: include verified successful release 679 in signing recovery; preserve protected certificates and pending-build checks.
 
 2026-12-11: Replace eight Hybrid Athlete covers with optimized 750x1050 portrait images, exact program mappings and artwork cache refresh.
+
+2026-12-11: Repair Work Capacity timed rower per-round state, advance to unfinished exercise/next round, guard incomplete mixed circuits.
