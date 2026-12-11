@@ -460,6 +460,14 @@ function renderWorkoutLogger({
             ?.addEventListener(
                 "click",
                 () => {
+                    const selectedIndex = Number(logger.querySelector("#session-day-select")?.value || 0);
+                    const selectedDay = plan.days[selectedIndex];
+                    if (!isCircuit(plan) && selectedDay?.trainingContext === "circuit") {
+                        const circuitPlan = {...plan, trainingContext:"circuit", circuitId:plan.id + ":day:" + selectedIndex, rounds:selectedDay.rounds, circuitRestSeconds:selectedDay.circuitRestSeconds};
+                        const created = createActiveSession(circuitPlan, logger);
+                        renderWorkoutLogger({plan:circuitPlan,session:created,editingSessionId:null});
+                        return;
+                    }
                     const created =
                         createActiveSession(
                             plan,
@@ -571,7 +579,7 @@ function createExerciseState(day) {
                     plannedExercise.id
                 );
 
-            if (exercise?.trackingType === "notes") {
+            if (exercise?.trackingType === "notes" && plannedExercise.trackingType !== "duration") {
                 return {
                     exerciseId: plannedExercise.id,
                     ...exerciseStateMetadata(exercise, plannedExercise),
@@ -707,7 +715,7 @@ function renderSessionExercises({
                 return `
                     <article class="session-exercise-card cardio-session-card" data-exercise-index="${exerciseIndex}" data-exercise-id="${escapeHtml(plannedExercise.id || "")}" data-tracking-type="notes">
                         <h4>${escapeHtml(exercise?.name || "Cardio")}</h4>
-                        <p class="session-target">Record your cardio time, with optional distance, effort and notes.</p>
+                        <p class="session-target">${plannedExercise.durationMinutes ? escapeHtml("Target: " + plannedExercise.durationMinutes + " min. " + (plannedExercise.notes || "")) : "Record your cardio time, with optional distance, effort and notes."}</p>
                         <div class="previous-performance"><strong>Previous workout</strong><span>${escapeHtml(formatCardioPrevious(previous))}</span></div>
                         <div class="cardio-metrics-grid cardio-metrics-grid-with-rpe">
                             <label>Time (minutes)
