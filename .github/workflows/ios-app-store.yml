@@ -218,7 +218,7 @@ jobs:
           # signing script verifies exact profile, identity and processing state.
           GITHUB_TOKEN: ${{ github.token }}
           # Release 650 created signing assets but was cancelled before archive/upload. Resolve its exact profile, retaining all identity and pending-build checks.
-          LEVEL_UP_VERIFIED_PRIOR_RUN: "48438755355-1"
+          LEVEL_UP_VERIFIED_PRIOR_RUN: "48875250181-1"
         run: |
           echo "SIGNING_DIR=$SIGNING_DIR" >> "$GITHUB_ENV"
           echo "SIGNING_STATE_PATH=$SIGNING_DIR/state.json" >> "$GITHUB_ENV"
