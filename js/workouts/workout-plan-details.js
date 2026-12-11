@@ -375,10 +375,10 @@ function renderDay(day, index) {
         <section class="plan-detail-day" data-plan-day-index="${index}">
             <div class="plan-detail-day-heading">
                 <div>
-                    <span>DAY ${index + 1}</span>
+                    <span>DAY ${index + 1}${day.trainingContext === "circuit" ? " · CIRCUIT" : ""}</span>
                     <h3>${escapeHtml(day?.name || `Day ${index + 1}`)}</h3>
                 </div>
-                <strong>${exercises.length} ${exercises.length === 1 ? "exercise" : "exercises"}</strong>
+                <strong>${day.trainingContext === "circuit" ? `${day.rounds} rounds · ${day.circuitRestSeconds}s rest` : `${exercises.length} ${exercises.length === 1 ? "exercise" : "exercises"}`}</strong>
             </div>
 
             <div class="plan-detail-exercise-list">
@@ -395,8 +395,7 @@ function renderDay(day, index) {
                             <span class="plan-detail-exercise-name">${escapeHtml(exerciseName(exercise?.id))}${hasGuide ? '<span class="exercise-guide-label">Form guide</span>' : ""}</span>
                             ${superset ? `<span class="plan-overview-superset-label">Superset ${superset.label} · ${superset.label}${superset.position}</span>` : ""}
                             <span class="plan-detail-exercise-target">
-                                ${Number(exercise?.sets) || 0} sets
-                                ${exercise?.reps ? ` × ${escapeHtml(isStaticHold(exercise) ? holdTarget(exercise.reps) : `${exercise.reps} reps`)}` : ""}
+                                ${exercise.cardioTarget?.durationMinutes ? `Cardio · ${escapeHtml(exercise.cardioTarget.durationMinutes)} min` : day.trainingContext === "circuit" ? escapeHtml(isStaticHold(exercise) ? holdTarget(exercise.reps) : `${exercise.reps} reps per round`) : `${Number(exercise?.sets) || 0} sets${exercise?.reps ? ` × ${escapeHtml(isStaticHold(exercise) ? holdTarget(exercise.reps) : `${exercise.reps} reps`)}` : ""}`}
                             </span>
                         </span>
                     </${tag}>
@@ -736,7 +735,9 @@ function showPlanDetails({ plan, type, card, previewHost }) {
     screen.querySelector("#start-workout-plan")?.addEventListener("click", () => {
         if (!allowProgramAction(plan)) return;
         closePlanDetails();
-        requestAnimationFrame(() => openWorkoutLogger(plan));
+        const dayScroller = screen.querySelector(".plan-detail-days");
+        const selectedDay = plan.collection === "Hybrid Athlete Series" && dayScroller ? Math.round(dayScroller.scrollLeft / Math.max(1,dayScroller.clientWidth)) : 0;
+        requestAnimationFrame(() => openWorkoutLogger(plan, selectedDay));
     });
 
     screen.querySelector("#modify-workout-plan")?.addEventListener("click", () => {
