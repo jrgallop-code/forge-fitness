@@ -763,7 +763,8 @@ function installLiveDiscovery({landing,state,content}) {
     function categoryMatch(row,value){
         const {plan,title}=row;
         switch(value){
-            case "Circuits":return plan.trainingContext==="circuit";
+            case "Circuits":return plan.trainingContext==="circuit" || plan.days?.some(day=>day.trainingContext==="circuit");
+            case "Cardio":return plan.days?.some(day=>day.exercises?.some(ex=>ex.cardioTarget?.durationMinutes || exerciseMap.get(ex.id)?.muscleGroup==="Cardio")) || /cardio/.test(title);
             case "Glutes":return /glute|booty/.test(title);
             case "Strength":return /strength|powerlifting|powerbuild|5x5/.test(title);
             case "Bodyweight":return isBodyweightPlan(plan,id=>exerciseMap.get(id));
