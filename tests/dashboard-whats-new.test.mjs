@@ -51,3 +51,5 @@ test("all What's New feature surfaces inherit the active appearance", () => {
   assert.match(styles, /whats-new-version.*background:var\(--accent\)/);
   assert.doesNotMatch(feature, /new red \+ button/);
 });
+
+test("community release preserves previous notes",()=>{assert.match(feature,/Version 1\.0\.7/);assert.match(feature,/PREVIOUS_CHANGES.map\(renderCard\)/);assert.match(feature,/Publish your own workouts/);assert.match(feature,/Create your creator profile/);});
