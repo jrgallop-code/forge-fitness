@@ -292,11 +292,11 @@ function programMetaChip(icon, value) {
 function programMetaChips(plan) {
  const details=plan.programDetails||{};
  const days=Number(plan.daysPerWeek)||Number(details.daysPerWeek)||plan.days?.length||0;
- const level=plan.level||details.difficulty||details.experience;
+ const level=plan.level||plan.difficulty||plan.experience||details.level||details.difficulty||details.experience;
  const minutes=plan.estimatedMinutes||details.estimatedMinutes;
  const clock=svg('<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>');
  const cardio=plan.days?.some(day=>day.exercises?.some(ex=>ex.cardioTarget?.durationMinutes || exerciseMap.get(ex.id)?.muscleGroup==="Cardio")) || /cardio|hybrid/i.test(String(plan.trainingType||"")+" "+String(details.focus||""));
- const chips=[[calendarIcon(),days>0?days+" days/wk":""],[clock,minutes?String(minutes).replace(/\s*(?:min(?:utes)?)$/i,"")+" min":""],[barsIcon(),level?shortLevel(level):""],[targetIcon(),cardio?"Cardio":""]];
+ const chips=[[calendarIcon(),days>0?days+" days/wk":""],[clock,minutes?String(minutes).replace(/\s*(?:min(?:utes)?)$/i,"")+" min":""],[barsIcon(),shortLevel(level)],[targetIcon(),cardio?"Cardio":""]];
  return chips.filter(([,label])=>label).map(([icon,label])=>programMetaChip(icon,label)).join("");
 }
 function programStyleTags(plan) {
