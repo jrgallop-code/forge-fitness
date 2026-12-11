@@ -150,3 +150,5 @@ Retry Hybrid Athlete artwork release: include verified successful release 679 in
 2026-12-11: Stop mixed-circuit flashing by preventing standalone cardio normalization from rewriting timed circuit sets.
 
 2026-12-11: Version 1.0.8 community What's New and archived 1.0.7 notes.
+
+2026-12-11: Retry 1.0.8 with verified release 684 certificate recovery.
