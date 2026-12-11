@@ -861,6 +861,14 @@ function renderSessionExercises({
     let completionRequested = false;
     const completeWorkout = async () => {
         if (completionRequested) return;
+        if (!editingSessionId && isCircuit(plan) && plan.days?.[Number(session.trainingDayIndex)||0]?.trainingContext === "circuit") {
+            const unfinished = session.exercises.some(e => !e.sets?.length || e.sets.some(s => !s.completed));
+            if (unfinished) {
+                const message = logger.querySelector("#session-message");
+                if (message) message.textContent = "Finish all exercises in every round before saving this circuit.";
+                return;
+            }
+        }
         completionRequested = true;
         await finishSongCaptures();
         if (!editingSessionId && getActiveWorkout()?.id !== session.id) return;
@@ -1545,7 +1553,20 @@ function saveCompletedSession({
     }
 
     renderActiveWorkoutBanner();
-    if (!editingSessionId && isCircuit(completed)) showCircuitCompletion(completed);
+    if (!editingSessionId && isCircuit(completed)) {
+        try { showCircuitCompletion(completed); }
+        catch (error) {
+            console.error("Circuit saved, but recap could not open", error);
+            if (message) message.textContent = "Circuit saved. Return to workouts to continue.";
+        }
+        if (plan.days?.[Number(session.trainingDayIndex)||0]?.trainingContext === "circuit") {
+            const button = logger.querySelector("#save-session-btn");
+            if (button) {
+                button.textContent = "Circuit saved";
+                button.disabled = true;
+            }
+        }
+    }
     else if (!editingSessionId) {
         const showSummary = () => {
             try {
