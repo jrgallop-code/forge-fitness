@@ -1,3 +1,4 @@
+import {editPhoto} from './photo-editor.js?v=community-photo-editor-1';
 import { shareWorkoutPlan } from './workout-sharing.js?v=ios-share-workout-2';
 import { CUSTOM_PROGRAM_COVERS, validProgramCover, getPlanArtwork } from './workout-art-manifest.js?v=illustrated-covers-1';
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -38,11 +39,8 @@ function styles(){
  .lu-program-details .workout-plan-detail-screen{margin:0;padding-bottom:12px;min-width:0}.lu-share-controls{display:grid;gap:10px;margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:14px}
  `;document.head.appendChild(s);
 }
-async function imageThumbnail(file){
- if(!file||!file.type.startsWith('image/'))throw Error('Choose an image');
- const url=URL.createObjectURL(file);
- try{const image=new Image();image.src=url;await image.decode();const canvas=document.createElement('canvas');canvas.width=360;canvas.height=270;const ctx=canvas.getContext('2d');const scale=Math.max(360/image.width,270/image.height);ctx.fillStyle='#fff';ctx.fillRect(0,0,360,270);ctx.drawImage(image,(360-image.width*scale)/2,(270-image.height*scale)/2,image.width*scale,image.height*scale);for(const quality of [.8,.65,.5,.35,.2]){const data=canvas.toDataURL('image/jpeg',quality);if(validProgramCover(data))return data;}throw Error('Image is too large');}finally{URL.revokeObjectURL(url);}
-}
+async function imageThumbnail(file){return editPhoto(file,{accept:validProgramCover});}
+
 const options=(list,value)=>list.map(x=>'<option'+(x===value?' selected':'')+'>'+esc(x)+'</option>').join('');
 export function openProgramDetails(plan,{onSave,defaultDescription=''}={}){
  if(document.querySelector('.lu-program-details'))return;
@@ -57,7 +55,7 @@ export function openProgramDetails(plan,{onSave,defaultDescription=''}={}){
  d.addEventListener('close',()=>d.remove(),{once:true});q('[data-close]').onclick=()=>d.close();
  const choose=value=>{cover=value;q('[data-current-cover]').src=value;d.querySelectorAll('[data-cover]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.cover===value)));};
  d.querySelectorAll('[data-cover]').forEach(b=>b.onclick=()=>choose(b.dataset.cover));
- q('[data-photo]').onclick=()=>q('[data-file]').click();q('[data-file]').onchange=async()=>{next.disabled=true;try{choose(await imageThumbnail(q('[data-file]').files[0]));q('[data-photo-status]').textContent='Photo selected';}catch(e){q('[data-photo-status]').textContent='Could not load photo. Choose another image.';}finally{next.disabled=false;}};
+ q('[data-photo]').onclick=()=>q('[data-file]').click();q('[data-file]').onchange=async()=>{next.disabled=true;try{const file=q('[data-file]').files[0];if(!file)return;const edited=await imageThumbnail(file);if(edited){choose(edited);q('[data-photo-status]').textContent='Photo selected';}}catch(e){q('[data-photo-status]').textContent='Could not load photo. Choose another image.';}finally{q('[data-file]').value='';next.disabled=false;}};
  back.onclick=()=>{if(saved||!draft){d.close();return;}draft=null;q('[data-fields]').hidden=false;q('[data-preview]').hidden=true;next.textContent='View program';back.textContent='Back';q('h2').textContent='Program details';q('[data-step]').textContent='2 / 3';q('.lu-details-scroll').scrollTop=0;};
  next.onclick=async()=>{
   if(saved)return;
