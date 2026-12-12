@@ -198,6 +198,14 @@ function inferFamily(plan) {
 }
 
 const ILLUSTRATED_IDS = new Set([
+  "abs-ab-attack-20",
+  "abs-anti-rotation-core",
+  "abs-core-control",
+  "abs-core-finisher",
+  "abs-core-foundations",
+  "abs-home-core",
+  "abs-total-core",
+  "abs-weighted-abs",
   "hybrid-foundations",
   "lift-and-run",
   "hybrid-hypertrophy",
