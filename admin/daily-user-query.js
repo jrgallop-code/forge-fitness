@@ -2,7 +2,6 @@ const API_URL = "https://api.leveluphypertrophy.com";
 const SESSION_KEY = "level_up_owner_session";
 const PANEL_ID = "admin-daily-user-query";
 let selectedDate = localToday();
-let observer = null;
 let selectedFilter = "all";
 let requestSequence = 0;
 let todayPayload = null;
@@ -10,22 +9,18 @@ let todayPayload = null;
 export function initializeDailyUserQuery() {
   ensureStyles();
   attachPanel();
-  if (!observer) {
-    observer = new MutationObserver(attachPanel);
-    const content = document.getElementById("admin-analytics-content");
-    if (content) observer.observe(content, { childList: true, subtree: true });
-  }
+  // Keep the lookup outside the dashboard content replaced by range refreshes.
   void loadSelectedDay();
 }
 
 function attachPanel() {
-  const grid = document.querySelector("#admin-analytics-content .admin-analytics-grid");
+  const grid = document.querySelector(".admin-analytics-page");
   if (!grid || document.getElementById(PANEL_ID)) return;
   const panel = document.createElement("section");
   panel.id = PANEL_ID;
   panel.className = "admin-analytics-card admin-analytics-wide admin-daily-user-query";
   panel.innerHTML = panelShell("Choose a date to see its users.");
-  grid.prepend(panel);
+  grid.querySelector("#admin-analytics-content")?.before(panel);
   bindPanel(panel);
   queueMicrotask(() => void loadSelectedDay());
 }
@@ -33,7 +28,7 @@ function attachPanel() {
 function panelShell(status) {
   return `<div class="admin-analytics-card-head"><div><span class="eyebrow">DAILY USER LOOKUP</span><h3>Who was active on a specific day?</h3><p>See recorded account activity, new accounts and confirmed workout or food logging for any date. Missing records do not prove inactivity.</p></div></div>
     <section class="admin-daily-new-today" aria-live="polite"><h4>New users today</h4><div data-new-today>Loading new accounts…</div></section>
-    <form class="admin-daily-user-form"><label for="admin-user-date">Date</label><div><input id="admin-user-date" type="date" max="${localToday()}" required value="${escapeHtml(selectedDate)}"><button type="submit">View users</button></div></form>
+    <form class="admin-daily-user-form"><label for="admin-user-date">Date</label><div><input id="admin-user-date" type="date" max="${localToday()}" required value="${escapeHtml(selectedDate)}"><button type="submit">View users</button></div><div><button type="button" data-day-offset="-1">Previous day</button><button type="button" data-today>Today</button></div></form>
     <div class="admin-daily-user-results" aria-live="polite"><p class="admin-daily-user-status">${escapeHtml(status)}</p></div>`;
 }
 
@@ -46,6 +41,9 @@ function bindPanel(panel) {
     void loadSelectedDay();
   };
   input?.addEventListener("change", refresh);
+  input?.addEventListener("input", refresh);
+  panel.querySelector("[data-day-offset]")?.addEventListener("click",()=>{const d=new Date((input.value||localToday())+"T12:00:00Z");d.setUTCDate(d.getUTCDate()-1);input.value=d.toISOString().slice(0,10);refresh();});
+  panel.querySelector("[data-today]")?.addEventListener("click",()=>{input.value=localToday();refresh();});
   panel.querySelector("form")?.addEventListener("submit", event => {
     event.preventDefault();
     refresh();
@@ -53,8 +51,7 @@ function bindPanel(panel) {
 }
 
 async function fetchDay(date, token) {
-  const range = Number(document.getElementById("admin-analytics-range")?.value || 30);
-  const response = await fetch(API_URL + "/v1/admin/analytics?days=" + range + "&date=" + encodeURIComponent(date), {
+  const response = await fetch(API_URL + "/v1/admin/daily-activity?date=" + encodeURIComponent(date), {
     headers: { Authorization: "Bearer " + token }, cache: "no-store"
   });
   const payload = await response.json();

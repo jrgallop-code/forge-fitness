@@ -224,6 +224,41 @@ async function handleRequest(request, env, ctx) {
         if (!isAdminUser(user, env)) return json({error:"Admin access required."},403,request,env);
         return websiteTrafficSummary(url,request,env);
     }
+    if (url.pathname === "/v1/admin/daily-activity" && request.method === "GET") {
+        if (!isAdminUser(user, env)) return json({error:"Admin access required."},403,request,env);
+        const date = url.searchParams.get("date") || "";
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(date+"T12:00:00Z")) || new Date(date+"T12:00:00Z").toISOString().slice(0,10)!==date) return json({error:"Invalid date."},400,request,env);
+        const timeZone = analyticsTimeZone(env);
+        const selectedDay = localDayBounds(date+"T12:00:00Z", timeZone);
+        const result = await env.DB.prepare(`WITH bounds AS (SELECT ? AS start, ? AS end),
+            usage AS (
+                SELECT user_id, MAX(occurred_at) AS latest,
+                    SUM(CASE WHEN event_name = 'food_logged' THEN 1 ELSE 0 END) AS food_logs
+                FROM usage_events, bounds
+                WHERE event_name IN ('app_active','food_logged') AND occurred_at >= start AND occurred_at < end
+                GROUP BY user_id
+            ), workouts AS (
+                SELECT user_id, MAX(occurred_at) AS latest, COUNT(*) AS workout_logs
+                FROM product_events, bounds
+                WHERE event_name = 'workout_completed' AND occurred_at >= start AND occurred_at < end
+                GROUP BY user_id
+            )
+            SELECT u.id AS user_id, u.display_name, u.email, u.created_at,
+                u.signup_platform, u.signup_app_version, u.signup_app_build,
+                CASE WHEN u.created_at >= bounds.start AND u.created_at < bounds.end THEN 1 ELSE 0 END AS is_new,
+                CASE WHEN usage.user_id IS NOT NULL OR workouts.user_id IS NOT NULL
+                    OR (u.last_active_at >= bounds.start AND u.last_active_at < bounds.end) THEN 1 ELSE 0 END AS is_active,
+                COALESCE(usage.food_logs,0) AS food_logs, COALESCE(workouts.workout_logs,0) AS workout_logs
+            FROM users u CROSS JOIN bounds
+            LEFT JOIN usage ON usage.user_id = u.id LEFT JOIN workouts ON workouts.user_id = u.id
+            WHERE usage.user_id IS NOT NULL OR workouts.user_id IS NOT NULL
+                OR (u.last_active_at >= bounds.start AND u.last_active_at < bounds.end)
+                OR (u.created_at >= bounds.start AND u.created_at < bounds.end)
+            ORDER BY is_active DESC, workout_logs DESC, food_logs DESC, u.created_at DESC
+            `).bind(selectedDay.start, selectedDay.end).all();
+        const users = result.results || [];
+        return json({selectedDay:{date:selectedDay.date,activeUsers:users.filter(row=>Number(row.is_active)===1).length,newUsers:users.filter(row=>Number(row.is_new)===1).length,workoutUsers:users.filter(row=>Number(row.workout_logs)>0).length,foodUsers:users.filter(row=>Number(row.food_logs)>0).length,users}},200,request,env);
+    }
     if (url.pathname === "/v1/admin/analytics" && request.method === "GET") {
         return getAdminAnalytics(user, url, request, env);
     }
