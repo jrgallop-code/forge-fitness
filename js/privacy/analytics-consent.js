@@ -1,3 +1,4 @@
+import "./basic-engagement.js";
 const CONSENT_KEY = "level_up_analytics_consent";
 const SESSION_KEY = "level_up_cloud_session";
 const GUEST_MODE_KEY = "level_up_guest_mode";

@@ -1,3 +1,4 @@
+import {loadBasicChoice,setBasicChoice} from "../privacy/basic-engagement.js";
 import { founderBadgeMarkup } from "../core/membership-simulator.js";
 import {
     clearLocalAppData,
@@ -46,6 +47,7 @@ export function renderAccountCloud() {
     <section class="section-card account-cloud-privacy">
         <span class="eyebrow">PRIVACY</span><h3>Optional analytics</h3>
         <p>Choose whether Level Up may send account-linked app activity such as active days, completed-workout details, food-logging events, appearance and program use. Entered foods, weight values, measurements and photos are not sent as analytics.</p>
+        <div class="account-analytics-choice"><label><input id="account-basic-engagement" type="checkbox" disabled><span>Share basic engagement<small id="account-basic-status">Optional: app-open and workout-completion days only.</small></span></label></div>
         <div class="account-analytics-choice">
             <label><input id="account-analytics-consent" type="checkbox"><span>Share optional analytics<small id="account-analytics-status">Off while using Level Up without an account.</small></span></label>
         </div>
@@ -92,6 +94,7 @@ export function initializeAccountCloud({ onBack } = {}) {
     document.getElementById("account-cloud-transfer-create")?.addEventListener("click", createTransferCode);
     document.getElementById("account-cloud-transfer-copy")?.addEventListener("click", copyTransferCode);
     document.getElementById("account-cloud-open-login")?.addEventListener("click", openAccountLogin);
+    document.getElementById("account-basic-engagement")?.addEventListener("change", async event=>{const box=event.target;box.disabled=true;try{await setBasicChoice(box.checked);setText("account-basic-status",box.checked?"On · daily indicators only.":"Off.");}catch{box.checked=false;setText("account-basic-status","Could not save. Try again.");}finally{box.disabled=false;}});
     document.getElementById("account-analytics-consent")?.addEventListener("change", updateAnalyticsChoice);
     document.getElementById("account-sqlite-check")?.addEventListener("click", inspectOnDeviceHistory);
     renderSession();
@@ -299,6 +302,7 @@ function renderSession() {
     const badges = { "newer-cloud-backup": "NEWER COPY", "safety-blocked": "BACKUP PAUSED", "auth-required": "SIGN IN NEEDED", "retry-pending": "RETRY PENDING", synced: "AUTO BACKUP" };
     setText("account-cloud-badge", signedIn ? badges[autoState?.status] || "AUTO BACKUP" : "LOCAL ONLY");
     renderAnalyticsChoice(signedIn);
+    const basic=document.getElementById("account-basic-engagement");if(basic){basic.disabled=true;basic.checked=false;if(signedIn)void loadBasicChoice().then(value=>{if(basic.isConnected){basic.checked=value===true;basic.disabled=false;}});}
 }
 
 function renderAnalyticsChoice(signedIn) {
