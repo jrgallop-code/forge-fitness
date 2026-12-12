@@ -1,9 +1,9 @@
 import { renderCommunityAdmin } from "./community-admin.js?v=1";
 import { renderInstagram, initializeInstagram } from './instagram.js?v=drafts-20261028';
 import { renderFeatureRequests, initializeFeatureRequests } from "./feature-requests.js?v=owner-feature-review-1";
-import { renderAdminAnalytics, initializeAdminAnalytics } from "./admin-analytics-account-update.js?v=3";
+import { renderAdminAnalytics, initializeAdminAnalytics } from "./admin-analytics-account-update.js?v=4";
 import { initializeOwnerProductInsights } from "./product-insights.js?v=user-demographics-2";
-import { initializeDailyUserQuery } from "./daily-user-query-v5.js";
+import { initializeDailyUserQuery } from "./daily-user-query-v6.js";
 
 const API_URL = "https://api.leveluphypertrophy.com";
 const GOOGLE_CLIENT_ID = "969450620287-gh455asc7c3lh67j7llq6f55rdpla0j3.apps.googleusercontent.com";

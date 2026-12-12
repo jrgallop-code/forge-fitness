@@ -224,6 +224,23 @@ async function handleRequest(request, env, ctx) {
         if (!isAdminUser(user, env)) return json({error:"Admin access required."},403,request,env);
         return websiteTrafficSummary(url,request,env);
     }
+    if (url.pathname === "/v1/engagement/consent" && request.method === "PUT") {
+        const body = await readJson(request, 1024);
+        if (typeof body?.allowed !== "boolean") return json({error:"Explicit choice required."},400,request,env);
+        await env.DB.prepare("INSERT INTO engagement_preferences(user_id,allowed,updated_at) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET allowed=excluded.allowed,updated_at=excluded.updated_at").bind(user.id,Number(body.allowed),new Date().toISOString()).run();
+        return json({ok:true},200,request,env);
+    }
+    if (url.pathname === "/v1/engagement" && request.method === "POST") {
+        const preference = await env.DB.prepare("SELECT allowed FROM engagement_preferences WHERE user_id=?").bind(user.id).first();
+        if (Number(preference?.allowed)!==1) return json({error:"Engagement permission required."},403,request,env);
+        const body = await readJson(request,1024);
+        const kind = body?.kind;
+        if (!["active","workout","food"].includes(kind)) return json({error:"Invalid engagement kind."},400,request,env);
+        const now = new Date().toISOString();
+        const day = localDateKey(now,analyticsTimeZone(env));
+        await env.DB.prepare("INSERT INTO daily_engagement(user_id,day,kind) VALUES(?,?,?) ON CONFLICT(user_id,day,kind) DO NOTHING").bind(user.id,day,kind).run();
+        return json({ok:true},200,request,env);
+    }
     if (url.pathname === "/v1/admin/daily-activity" && request.method === "GET") {
         if (!isAdminUser(user, env)) return json({error:"Admin access required."},403,request,env);
         const date = url.searchParams.get("date") || "";
@@ -242,6 +259,10 @@ async function handleRequest(request, env, ctx) {
                 FROM product_events, bounds
                 WHERE event_name = 'workout_completed' AND occurred_at >= start AND occurred_at < end
                 GROUP BY user_id
+            ), basic AS (
+                SELECT user_id, MAX(CASE WHEN kind='workout' THEN 1 ELSE 0 END) AS workout_flag,
+                MAX(CASE WHEN kind='food' THEN 1 ELSE 0 END) AS food_flag
+                FROM daily_engagement WHERE day=? GROUP BY user_id
             ), signins AS (
                 SELECT user_id, MAX(created_at) AS latest
                 FROM sessions, bounds
@@ -251,22 +272,23 @@ async function handleRequest(request, env, ctx) {
             SELECT u.id AS user_id, u.display_name, u.email, u.created_at,
                 u.signup_platform, u.signup_app_version, u.signup_app_build,
                 CASE WHEN u.created_at >= bounds.start AND u.created_at < bounds.end THEN 1 ELSE 0 END AS is_new,
-                CASE WHEN usage.user_id IS NOT NULL OR workouts.user_id IS NOT NULL OR signins.user_id IS NOT NULL
+                CASE WHEN usage.user_id IS NOT NULL OR workouts.user_id IS NOT NULL OR signins.user_id IS NOT NULL OR basic.user_id IS NOT NULL
                     OR (u.last_active_at >= bounds.start AND u.last_active_at < bounds.end) THEN 1 ELSE 0 END AS is_active,
                 CASE WHEN signins.user_id IS NOT NULL THEN 1 ELSE 0 END AS signed_in,
                 CASE WHEN u.last_active_at >= bounds.start AND u.last_active_at < bounds.end THEN 1 ELSE 0 END AS account_activity,
                 CASE WHEN usage.user_id IS NOT NULL OR workouts.user_id IS NOT NULL THEN 1 ELSE 0 END AS analytics_activity,
-                COALESCE(usage.food_logs,0) AS food_logs, COALESCE(workouts.workout_logs,0) AS workout_logs
+                MAX(COALESCE(usage.food_logs,0),COALESCE(basic.food_flag,0)) AS food_logs, MAX(COALESCE(workouts.workout_logs,0),COALESCE(basic.workout_flag,0)) AS workout_logs, CASE WHEN basic.user_id IS NOT NULL THEN 1 ELSE 0 END AS basic_activity
             FROM users u CROSS JOIN bounds
             LEFT JOIN usage ON usage.user_id = u.id LEFT JOIN workouts ON workouts.user_id = u.id
-            LEFT JOIN signins ON signins.user_id = u.id
-            WHERE usage.user_id IS NOT NULL OR workouts.user_id IS NOT NULL OR signins.user_id IS NOT NULL
+            LEFT JOIN signins ON signins.user_id = u.id LEFT JOIN basic ON basic.user_id=u.id
+            WHERE usage.user_id IS NOT NULL OR workouts.user_id IS NOT NULL OR signins.user_id IS NOT NULL OR basic.user_id IS NOT NULL
                 OR (u.last_active_at >= bounds.start AND u.last_active_at < bounds.end)
                 OR (u.created_at >= bounds.start AND u.created_at < bounds.end)
             ORDER BY is_active DESC, workout_logs DESC, food_logs DESC, u.created_at DESC
-            `).bind(selectedDay.start, selectedDay.end).all();
+            `).bind(selectedDay.start, selectedDay.end,selectedDay.date).all();
         const users = result.results || [];
-        return json({selectedDay:{date:selectedDay.date,activeUsers:users.filter(row=>Number(row.is_active)===1).length,newUsers:users.filter(row=>Number(row.is_new)===1).length,workoutUsers:users.filter(row=>Number(row.workout_logs)>0).length,foodUsers:users.filter(row=>Number(row.food_logs)>0).length,users}},200,request,env);
+        const coverage = await env.DB.prepare('SELECT COUNT(*) AS total, SUM(CASE WHEN p.allowed=1 THEN 1 ELSE 0 END) AS basic_enabled FROM users u LEFT JOIN engagement_preferences p ON p.user_id=u.id').first();
+        return json({selectedDay:{date:selectedDay.date,coverage,activeUsers:users.filter(row=>Number(row.is_active)===1).length,newUsers:users.filter(row=>Number(row.is_new)===1).length,workoutUsers:users.filter(row=>Number(row.workout_logs)>0).length,foodUsers:users.filter(row=>Number(row.food_logs)>0).length,users}},200,request,env);
     }
     if (url.pathname === "/v1/admin/analytics" && request.method === "GET") {
         return getAdminAnalytics(user, url, request, env);
