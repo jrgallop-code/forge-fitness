@@ -339,7 +339,9 @@ export function enhancePlanDetails(screen) {
     `;
     screen.appendChild(style);
     const stats = screen.querySelector(".plan-detail-stats");
-    if(stats) stats.insertAdjacentElement("beforebegin",summary);
+    const about = screen.querySelector(".plan-about");
+    if(about) about.insertAdjacentElement("afterend",summary);
+    else if(stats) stats.insertAdjacentElement("afterend",summary);
     else scroller.insertAdjacentElement("beforebegin",summary);
     screen.querySelector(".plan-about")?.removeAttribute("open");
     guide?.remove();
