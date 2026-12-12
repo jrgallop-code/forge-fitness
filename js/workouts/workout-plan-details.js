@@ -310,7 +310,7 @@ function showExerciseGuide(planScreen, exerciseId, options = {}) {
         requestAnimationFrame(() => {
             window.scrollTo({
                 top: options.restoreScroll ? previousScrollY : 0,
-                behavior: options.preserveViewport ? "auto" : "smooth"
+                behavior: "instant"
             });
         });
     });
@@ -318,7 +318,7 @@ function showExerciseGuide(planScreen, exerciseId, options = {}) {
     if (options.focusGuideStart) {
         requestAnimationFrame(() => {
             screen.scrollIntoView({
-                behavior: "auto",
+                behavior: "instant",
                 block: "start"
             });
         });
@@ -677,7 +677,7 @@ function showPlanDetails({ plan, type, card, previewHost }) {
         const similar=event.target.closest("[data-similar-plan]");
         if(similar){const target=Array.from(page.querySelectorAll(".catalogue-plan-card[data-plan-id],.preset-plan-card[data-plan-id]")).find(el=>el.dataset.planId===similar.dataset.similarPlan);const next=getPresetPlan(similar.dataset.similarPlan);if(next&&target)showPlanDetails({plan:next,type:"template",card:target});return;}
         const trigger = event.target.closest("[data-exercise-guide]");
-        if (trigger) showExerciseGuide(screen, trigger.dataset.exerciseGuide);
+        if (trigger) showExerciseGuide(screen, trigger.dataset.exerciseGuide, { restoreScroll: true, focusGuideStart: true, preserveViewport: true });
     });
 
     screen.querySelector(".plan-detail-back")?.addEventListener("click", () => closePlanDetails(true));
