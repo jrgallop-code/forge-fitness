@@ -1,6 +1,6 @@
 import { openProgramDetails, programCoverMarkup, inferredProgramDetails } from "./program-details-editor.js";
 import { mountProgramReviews, ratedArtwork, ratingSlot, hydrateRatings } from "./program-reviews.js";
-import { enhancePlanDetails } from "./workout-plan-target-map.js?v=carousel-performance-1";
+import { enhancePlanDetails } from "./workout-plan-target-map.js?v=vertical-graph-layout-20261212-2";
 import { programLocked, programTierBadge, allowProgramAction, programAccessMessage, programTier } from "./program-access.js";
 import { applyGlassLock } from "../core/membership-simulator.js";
 import { renderRoutineSourcePreview } from "./routine-video-links.js";
