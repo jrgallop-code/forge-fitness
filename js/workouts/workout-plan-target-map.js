@@ -277,9 +277,9 @@ export function enhancePlanDetails(screen) {
     style.textContent = `
     #workout-plan-detail-screen .plan-detail-days:not([hidden]){display:flex!important;flex-direction:column;overflow:visible!important;scroll-snap-type:none!important;gap:12px}
     #workout-plan-detail-screen .plan-detail-days>.plan-detail-day{width:100%!important;min-width:0!important;max-width:none!important;flex:none!important;contain:none}
-    #workout-plan-detail-screen .plan-vertical-muscle-summary{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:12px 0;align-items:start}
-    #workout-plan-detail-screen .plan-vertical-muscle-summary>.plan-detail-day{width:auto!important;min-width:0!important;max-width:none!important;padding:10px;box-sizing:border-box}
-    #workout-plan-detail-screen .plan-vertical-figures{display:flex;align-items:center;justify-content:center;gap:2px}
+    #workout-plan-detail-screen .plan-vertical-muscle-summary{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;margin:12px 0;align-items:start;border:1px solid var(--line,var(--card-border));border-radius:16px;background:var(--card,var(--surface));overflow:hidden}
+    #workout-plan-detail-screen .plan-vertical-muscle-summary>.plan-detail-day{width:auto!important;min-width:0!important;max-width:none!important;padding:10px;box-sizing:border-box;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+    #workout-plan-detail-screen .plan-vertical-muscle-summary>.plan-muscle-breakdown-slide{border-left:1px solid var(--line,var(--card-border))!important}\n    #workout-plan-detail-screen .plan-vertical-figures{display:flex;align-items:center;justify-content:center;gap:2px}
     #workout-plan-detail-screen .plan-vertical-figures svg{width:49%!important;height:auto!important;max-height:190px}
     #workout-plan-detail-screen .plan-vertical-muscle-summary h3{font-size:14px}
     #workout-plan-detail-screen .plan-vertical-muscle-summary .plan-muscle-breakdown-row{font-size:11px}
@@ -287,8 +287,9 @@ export function enhancePlanDetails(screen) {
     `;
     screen.appendChild(style);
     const stats = screen.querySelector(".plan-detail-stats");
-    if(stats) stats.insertAdjacentElement("afterend",summary);
+    if(stats) stats.insertAdjacentElement("beforebegin",summary);
     else scroller.insertAdjacentElement("beforebegin",summary);
+    screen.querySelector(".plan-about")?.removeAttribute("open");
     guide?.remove();
     screen.dataset.planTargetMapReady = "true";
     return true;
