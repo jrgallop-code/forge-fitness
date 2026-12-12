@@ -179,3 +179,29 @@ body.levelup-onboarding-open .bottom-nav{opacity:0!important;visibility:hidden!i
 .onboarding-apple-health-screen .onboarding-screen-intro{text-align:center}
 .onboarding-apple-health-screen .onboarding-screen-intro p{max-width:360px;margin-left:auto;margin-right:auto}
 .onboarding-apple-health-connect{text-align:center}
+
+/* Product-led onboarding: real screenshots, lightweight compositor animations. */
+.levelup-onboarding-v2 .levelup-onboarding-shell{grid-template-rows:auto auto minmax(0,1fr) auto}
+.levelup-onboarding-v2 .levelup-onboarding-body{touch-action:pan-y}
+.levelup-onboarding-v2 .ob-slide-forward>.onboarding-screen{animation:ob-forward .28s cubic-bezier(.2,.75,.25,1) both}
+.levelup-onboarding-v2 .ob-slide-back>.onboarding-screen{animation:ob-back .28s cubic-bezier(.2,.75,.25,1) both}
+.levelup-onboarding-v2 .ob-no-slide>.onboarding-screen{animation:none}
+@keyframes ob-forward{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:translateX(0)}}
+@keyframes ob-back{from{opacity:0;transform:translateX(-24px)}to{opacity:1;transform:translateX(0)}}
+.ob-product-phones{position:relative;height:clamp(210px,36vh,320px);isolation:isolate;overflow:hidden;border-radius:24px;background:radial-gradient(ellipse at 50% 70%,var(--accent-soft),transparent 72%),var(--surface-raised,var(--card));border:1px solid var(--line)}
+.ob-product-phone{position:absolute;margin:0;top:12%;left:50%;width:48%;max-width:182px;padding:5px;border:1.5px solid #86868b;border-radius:22px;background:#0b0c0e;box-shadow:0 15px 30px #0005;overflow:hidden;transform:translateX(-50%);z-index:3;animation:ob-phone-center .65s ease both}
+.ob-product-phone img{display:block;width:100%;height:auto;border-radius:16px}
+.ob-product-phone.ob-phone-1{left:21%;top:23%;z-index:1;transform:translateX(-35%) rotate(-11deg);animation:ob-phone-left .75s ease both}
+.ob-product-phone.ob-phone-2{left:78%;top:24%;z-index:2;transform:translateX(-65%) rotate(11deg);animation:ob-phone-right .85s ease both}
+.ob-product-phones:has(.ob-phone-1):not(:has(.ob-phone-2)) .ob-phone-0{left:64%;transform:translateX(-50%) rotate(5deg)}
+.ob-product-phones:has(.ob-phone-1):not(:has(.ob-phone-2)) .ob-phone-1{left:30%}
+@keyframes ob-phone-center{from{opacity:0;translate:0 26px}to{opacity:1;translate:0 0}}
+@keyframes ob-phone-left{from{opacity:0;translate:35px 25px}to{opacity:1;translate:0 0}}
+@keyframes ob-phone-right{from{opacity:0;translate:-35px 25px}to{opacity:1;translate:0 0}}
+.ob-benefit{display:grid;gap:5px;padding:15px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.ob-benefit strong{font-size:1rem;color:var(--heading)}
+.ob-benefit span{font-size:.83rem;line-height:1.5;color:var(--muted)}
+.levelup-onboarding-v2 .onboarding-screen h2{font-size:clamp(1.75rem,7.6vw,2.2rem);line-height:1.08}
+.levelup-onboarding-v2 .onboarding-chip:active,.levelup-onboarding-v2 .onboarding-goal-card:active,.levelup-onboarding-v2 .onboarding-experience-card:active{transform:scale(.98)}
+.levelup-onboarding-v2 .onboarding-brand-lockup img{width:58px;height:52px}
+@media(prefers-reduced-motion:reduce){.levelup-onboarding-v2 .onboarding-screen,.levelup-onboarding-v2 .ob-product-phone,.levelup-onboarding-v2 .preview-line,.levelup-onboarding-v2 .preview-trend{animation:none!important;transition:none!important;stroke-dashoffset:0}}
