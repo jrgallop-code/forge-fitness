@@ -268,20 +268,29 @@ export function enhancePlanDetails(screen) {
     if (!originalScroller || originalScroller.hidden) return false;
 
     const scroller = originalScroller;
-    scroller.setAttribute("aria-label", "Plan target maps and workout days");
+    scroller.setAttribute("aria-label", "Workout days");
     const volume = getWeeklyPlanVolume(plan);
-    scroller.insertAdjacentHTML("afterbegin", `${renderTargetMapSlide("front",volume)}${renderTargetMapSlide("back",volume)}${renderMuscleBreakdownSlide(volume)}`);
-
-    if (!guide) {
-        const newGuide = document.createElement("div");
-        newGuide.className = "plan-day-swipe-guide";
-        scroller.insertAdjacentElement("afterend", newGuide);
-    }
-
+    const summary = document.createElement("div");
+    summary.className = "plan-vertical-muscle-summary";
+    summary.innerHTML = `<section class="plan-detail-day plan-vertical-anatomy"><h3>Muscle Focus</h3><div class="plan-vertical-figures">${anatomyMarkup("front",volume)}${anatomyMarkup("back",volume)}</div>${renderSetRangeLegend()}</section>${renderMuscleBreakdownSlide(volume)}`;
+    const style = document.createElement("style");
+    style.textContent = `
+    #workout-plan-detail-screen .plan-detail-days:not([hidden]){display:flex!important;flex-direction:column;overflow:visible!important;scroll-snap-type:none!important;gap:12px}
+    #workout-plan-detail-screen .plan-detail-days>.plan-detail-day{width:100%!important;min-width:0!important;max-width:none!important;flex:none!important;contain:none}
+    #workout-plan-detail-screen .plan-vertical-muscle-summary{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:12px 0;align-items:start}
+    #workout-plan-detail-screen .plan-vertical-muscle-summary>.plan-detail-day{width:auto!important;min-width:0!important;max-width:none!important;padding:10px;box-sizing:border-box}
+    #workout-plan-detail-screen .plan-vertical-figures{display:flex;align-items:center;justify-content:center;gap:2px}
+    #workout-plan-detail-screen .plan-vertical-figures svg{width:49%!important;height:auto!important;max-height:190px}
+    #workout-plan-detail-screen .plan-vertical-muscle-summary h3{font-size:14px}
+    #workout-plan-detail-screen .plan-vertical-muscle-summary .plan-muscle-breakdown-row{font-size:11px}
+    #workout-plan-detail-screen .plan-vertical-muscle-summary .plan-muscle-breakdown-heading p,#workout-plan-detail-screen .plan-vertical-muscle-summary .plan-muscle-breakdown-note{font-size:10px}
+    `;
+    screen.appendChild(style);
+    const stats = screen.querySelector(".plan-detail-stats");
+    if(stats) stats.insertAdjacentElement("afterend",summary);
+    else scroller.insertAdjacentElement("beforebegin",summary);
+    guide?.remove();
     screen.dataset.planTargetMapReady = "true";
-    const days = Array.isArray(plan?.days) ? plan.days : [];
-    initializePlanTargetCarousel(screen, days.length);
-    scroller.scrollLeft = 0;
     return true;
 }
 
