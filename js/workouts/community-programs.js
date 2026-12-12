@@ -43,17 +43,17 @@ export async function submitCommunityProgram(plan,creatorName){
  if(!token())throw Error('Sign in to publish a program.');
  await ensureCreatorProfile();const snapshot={...plan,programDetails:{...plan.programDetails,coverImage:getPlanArtwork(plan).src}};return api('','POST',{workout:createSharedWorkoutPackage(snapshot),permissionConfirmed:true});
 }
-export function openCommunityPrograms(initialOwn=false){
+export function openCommunityPrograms(initialOwn=false, workoutsOnly=false){
  if(document.querySelector('[data-community-dialog]'))return;
  const d=document.createElement('dialog');d.dataset.communityDialog='';d.classList.add('workout-live-page');
  d.style.cssText='position:fixed;inset:0;margin:0;width:100%;max-width:none;height:100dvh;max-height:none;box-sizing:border-box;background:var(--surface);color:var(--text);border:0;padding:calc(max(env(safe-area-inset-top), 48px) + 12px) 18px calc(env(safe-area-inset-bottom) + 18px);overflow:auto';
- const h=document.createElement('h2');h.textContent=initialOwn?'My Publications':'Community Programs';
+ const h=document.createElement('h2');h.textContent=initialOwn?'My Publications':workoutsOnly?'Community Workouts':'Community Programs';
  const close=document.createElement('button');close.textContent='‹ Back';close.className='secondary-btn';close.onclick=()=>d.close();
  const intro=document.createElement('p');intro.textContent='Share your training routines. Every submission is reviewed by Level Up before it appears publicly.';
  const publish=document.createElement('button');publish.className='primary-btn';publish.textContent='Publish an existing routine';publish.style.cssText='width:100%;margin:12px 0;min-height:46px';
  const body=document.createElement('div');
  const profileButton=document.createElement('button');profileButton.type='button';profileButton.className='secondary-btn';publicationProfileHeader(profileButton,null);profileButton.onclick=()=>openMyCreatorProfile().catch(e=>{if(e.message!=='Profile setup cancelled.')alert(e.message)});if(initialOwn&&token())getCreatorProfile().then(p=>{if(p&&d.isConnected)publicationProfileHeader(profileButton,p)}).catch(()=>{});d.append(close,h,intro,profileButton,publish,body);document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});
- const load=mountCommunityPrograms(body);
+ const load=mountCommunityPrograms(body,()=>'',false,workoutsOnly);
  publish.onclick=()=>{
   let plans=[];try{plans=JSON.parse(localStorage.getItem('forge_workout_plans')||'[]')}catch{}
   body.replaceChildren();const title=document.createElement('h3');title.textContent='Choose a routine';body.append(title);
@@ -142,7 +142,7 @@ async function openCommunityDetail(program){
 
 }
 
-export function mountCommunityPrograms(body,getQuery=()=>"",initialOwn=false){
+export function mountCommunityPrograms(body,getQuery=()=>"",initialOwn=false,workoutsOnly=false){
  let generation=0;
  async function load(own=false,offset=0){
   const current=++generation;body.textContent='Loading…';
@@ -150,7 +150,7 @@ export function mountCommunityPrograms(body,getQuery=()=>"",initialOwn=false){
    const v=await api(own?'/mine':'?offset='+offset);if(current!==generation||!body.isConnected)return;body.replaceChildren();
    if(!v.programs.length)body.textContent=own?'No submissions yet.':'No approved community programs yet.';
    const query=String(getQuery()).trim().toLowerCase();
-   const visible=v.programs.filter(p=>own||!query||[p.workout.plan.name,p.creatorName,p.workout.plan.description].join(" ").toLowerCase().includes(query));
+   const visible=v.programs.filter(p=>(!workoutsOnly||p.workout?.plan?.standaloneWorkout===true||p.workout?.plan?.days?.length===1)&&(own||!query||[p.workout.plan.name,p.creatorName,p.workout.plan.description].join(" ").toLowerCase().includes(query)));
    if(v.programs.length&&!visible.length)body.textContent="No matches on this page.";
    if(!own&&visible.length){const cards=document.createElement('div');body.append(cards);await communityCards(cards,visible);}
    if(own)for(const p of visible){const card=document.createElement('section');card.style.cssText='margin:12px 0;display:grid;gap:8px';const cards=document.createElement('div');card.append(cards);body.append(card);await communityCards(cards,[p]);if(p.status!=='public'){cards.onclick=null;cards.querySelectorAll('button').forEach(b=>b.disabled=true);}const controls=document.createElement('div');controls.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px';const meta=document.createElement('small');meta.textContent=({public:'Published',pending:'Pending review',hidden:'Hidden / rejected',withdrawn:'Withdrawn'})[p.status]||p.status;const button=document.createElement('button');button.className='secondary-btn';button.textContent='Withdraw';button.disabled=p.status==='withdrawn';button.onclick=async()=>{if(!confirm('Withdraw this listing?'))return;try{await api('/'+encodeURIComponent(p.id),'DELETE');load(true);}catch(e){button.textContent=e.message;}};controls.append(meta,button);card.append(controls);}
