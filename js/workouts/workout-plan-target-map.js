@@ -291,19 +291,31 @@ export function enhancePlanDetails(screen) {
         list.replaceChildren(track);
         const dots = document.createElement("div");
         dots.className = "plan-graph-dots";
-        const buttons = Array.from(track.children).map((slide,i) => {
+        const slides = Array.from(track.children);
+        let active = 0;
+        const showPage = index => {
+            active = Math.max(0, Math.min(slides.length - 1, index));
+            slides.forEach((slide,i) => { slide.hidden = i !== active; });
+            buttons.forEach((button,i) => button.setAttribute("aria-current",String(i===active)));
+        };
+        const buttons = slides.map((slide,i) => {
             const button = document.createElement("button");
             button.type = "button";
             button.setAttribute("aria-label", "Show muscle groups page " + (i+1));
-            button.setAttribute("aria-current", String(i===0));
-            button.addEventListener("click", () => track.scrollTo({left:i*track.clientWidth,behavior:"smooth"}));
+            button.addEventListener("click", () => showPage(i));
             dots.appendChild(button);
             return button;
         });
-        track.addEventListener("scroll", () => {
-            const index = Math.round(track.scrollLeft / Math.max(1,track.clientWidth));
-            buttons.forEach((button,i) => button.setAttribute("aria-current",String(i===index)));
+        let startX = 0, startY = 0;
+        track.addEventListener("touchstart", e => { startX=e.touches[0].clientX; startY=e.touches[0].clientY; }, {passive:true});
+        track.addEventListener("touchend", e => {
+            const dx=e.changedTouches[0].clientX-startX, dy=e.changedTouches[0].clientY-startY;
+            if(Math.abs(dx)>30 && Math.abs(dx)>Math.abs(dy)*1.3) showPage(active+(dx<0?1:-1));
         }, {passive:true});
+        track.addEventListener("keydown", e => {
+            if(e.key==="ArrowLeft" || e.key==="ArrowRight"){e.preventDefault();showPage(active+(e.key==="ArrowRight"?1:-1));}
+        });
+        showPage(0);
         graph.appendChild(dots);
     }
     const style = document.createElement("style");
@@ -336,6 +348,19 @@ export function enhancePlanDetails(screen) {
     #workout-plan-detail-screen .plan-graph-dots button{width:22px;height:22px;padding:0;border:0;background:transparent;display:grid;place-items:center}
     #workout-plan-detail-screen .plan-graph-dots button:after{content:"";width:6px;height:6px;border-radius:50%;background:var(--muted,#888)}
     #workout-plan-detail-screen .plan-graph-dots button[aria-current="true"]:after{background:var(--accent,#ed4655)}
+    `;
+    style.textContent += `
+    #workout-plan-detail-screen .plan-graph-track{display:block!important;overflow:visible!important;touch-action:pan-y}
+    #workout-plan-detail-screen .plan-graph-page{display:grid!important;width:100%!important;max-width:100%!important;overflow:visible!important;grid-template-columns:minmax(0,1fr);gap:5px}
+    #workout-plan-detail-screen .plan-graph-page[hidden]{display:none!important}
+    #workout-plan-detail-screen .plan-muscle-breakdown-row{width:100%!important;min-width:0!important;box-sizing:border-box;overflow:visible!important}
+    #workout-plan-detail-screen .plan-muscle-breakdown-row>div{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:start}
+    #workout-plan-detail-screen .plan-muscle-breakdown-row strong{white-space:normal!important;overflow-wrap:anywhere;min-width:0;font-size:11px}
+    #workout-plan-detail-screen .plan-muscle-breakdown-row span{white-space:nowrap!important;font-size:10px}
+    #workout-plan-detail-screen .plan-vertical-muscle-summary>.plan-detail-day{height:auto!important;min-height:230px!important;overflow:visible!important}
+    #workout-plan-detail-screen .plan-vertical-muscle-summary .plan-muscle-breakdown-list{overflow:visible!important}
+    #workout-plan-detail-screen .plan-about p{font-size:15px!important;line-height:1.5}
+    #workout-plan-detail-screen .plan-about h4{font-size:15px!important;margin-top:14px}
     `;
     screen.appendChild(style);
     const stats = screen.querySelector(".plan-detail-stats");
