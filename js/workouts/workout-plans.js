@@ -1,3 +1,4 @@
+import { absCoreSeries } from "./abs-core-series.js";
 import { hybridAthletePlans } from './hybrid-athlete-plans.js';
 import { parenthoodSeries } from './parenthood-series.js';
 import { heroSeries } from './hero-series.js';
@@ -4194,7 +4195,7 @@ presetPlans.push(...[
 presetPlans.push(...newBeginningPrograms);
 presetPlans.push(...heroSeries);
 presetPlans.push(...parenthoodSeries, ...hybridAthletePlans);
-presetPlans.push(...strengthSeries);
+presetPlans.push(...strengthSeries, ...absCoreSeries);
 presetPlans.push(...signaturePrograms);
 presetPlans.push(...proOriginalPrograms);
 

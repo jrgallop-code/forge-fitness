@@ -71,7 +71,6 @@ export function initializeWorkoutLibrarySeparation(landing) {
         if (element.parentElement !== explorePanel) explorePanel.appendChild(element);
     });
 
-    void import("./standalone-workouts.js").then(module => { if (explorePanel.isConnected) module.mountStandaloneWorkouts(explorePanel); }).catch(error => console.warn("Standalone workout library unavailable",error));
 
     const rowKey = savedRows.map(row=>rowPlanId(row)).join("|")+"::"+scheduledPlanId;
     if (routinesPanel.dataset.rowKey !== rowKey || !routinesPanel.querySelector("[data-workout-live-your-training-list]")) {
