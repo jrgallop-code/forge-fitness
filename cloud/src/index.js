@@ -3157,7 +3157,7 @@ async function getAdminAnalytics(user, url, request, env) {
         ? requestedDate
         : today.date;
     const selectedDay = localDayBounds(`${selectedDate}T12:00:00.000Z`, timeZone);
-    const [totals, usageSummary, platformAnalytics, acquisition, people, feedbackSummary, feedback, workoutSources, selectedDayUsers, selectedDayActive, iosLaunchSend, iosLaunchProvider] = await Promise.all([
+    const [totals, usageSummary, platformAnalytics, acquisition, people, feedbackSummary, feedback, workoutSources, selectedDayUsers, iosLaunchSend, iosLaunchProvider] = await Promise.all([
         env.DB.prepare(`SELECT
             (SELECT COUNT(*) FROM users) AS total_users,
             (SELECT COUNT(*) FROM users WHERE email IS NOT NULL AND trim(email) <> '') AS registered_email_users,
@@ -3251,31 +3251,32 @@ async function getAdminAnalytics(user, url, request, env) {
             )
             GROUP BY workout_source
             ORDER BY workouts DESC`).bind(since).all(),
-        env.DB.prepare(`SELECT
-                u.id AS user_id,
-                u.display_name,
-                u.email,
-                u.created_at,
-                u.signup_platform,
-                u.signup_app_version,
-                u.signup_app_build,
-                (SELECT COUNT(*) FROM usage_events ue
-                    WHERE ue.user_id = u.id AND ue.event_name = 'food_logged'
-                    AND ue.occurred_at >= ? AND ue.occurred_at < ?) AS food_logs,
-                (SELECT COUNT(*) FROM product_events pe
-                    WHERE pe.user_id = u.id AND pe.event_name = 'workout_completed'
-                    AND pe.occurred_at >= ? AND pe.occurred_at < ?) AS workout_logs
-            FROM users u
-            WHERE u.created_at >= ? AND u.created_at < ?
-            ORDER BY u.created_at ASC`).bind(
-                selectedDay.start, selectedDay.end,
-                selectedDay.start, selectedDay.end,
-                selectedDay.start, selectedDay.end
-            ).all(),
-        env.DB.prepare(`SELECT COUNT(DISTINCT user_id) AS users
-            FROM usage_events
-            WHERE event_name = 'app_active' AND occurred_at >= ? AND occurred_at < ?`)
-            .bind(selectedDay.start, selectedDay.end).first(),
+        env.DB.prepare(`WITH bounds AS (SELECT ? AS start, ? AS end),
+            usage AS (
+                SELECT user_id, MAX(occurred_at) AS latest,
+                    SUM(CASE WHEN event_name = 'food_logged' THEN 1 ELSE 0 END) AS food_logs
+                FROM usage_events, bounds
+                WHERE event_name IN ('app_active','food_logged') AND occurred_at >= start AND occurred_at < end
+                GROUP BY user_id
+            ), workouts AS (
+                SELECT user_id, MAX(occurred_at) AS latest, COUNT(*) AS workout_logs
+                FROM product_events, bounds
+                WHERE event_name = 'workout_completed' AND occurred_at >= start AND occurred_at < end
+                GROUP BY user_id
+            )
+            SELECT u.id AS user_id, u.display_name, u.email, u.created_at,
+                u.signup_platform, u.signup_app_version, u.signup_app_build,
+                CASE WHEN u.created_at >= bounds.start AND u.created_at < bounds.end THEN 1 ELSE 0 END AS is_new,
+                CASE WHEN usage.user_id IS NOT NULL OR workouts.user_id IS NOT NULL
+                    OR (u.last_active_at >= bounds.start AND u.last_active_at < bounds.end) THEN 1 ELSE 0 END AS is_active,
+                COALESCE(usage.food_logs,0) AS food_logs, COALESCE(workouts.workout_logs,0) AS workout_logs
+            FROM users u CROSS JOIN bounds
+            LEFT JOIN usage ON usage.user_id = u.id LEFT JOIN workouts ON workouts.user_id = u.id
+            WHERE usage.user_id IS NOT NULL OR workouts.user_id IS NOT NULL
+                OR (u.last_active_at >= bounds.start AND u.last_active_at < bounds.end)
+                OR (u.created_at >= bounds.start AND u.created_at < bounds.end)
+            ORDER BY is_active DESC, workout_logs DESC, food_logs DESC, u.created_at DESC
+            `).bind(selectedDay.start, selectedDay.end).all(),
         env.DB.prepare(`SELECT status, recipient_count, sent_at, updated_at, error_message
             FROM email_campaign_sends WHERE campaign_key = ?`)
             .bind(IOS_LAUNCH_CAMPAIGN_KEY).first(),
@@ -3311,9 +3312,11 @@ async function getAdminAnalytics(user, url, request, env) {
         },
         selectedDay: {
             date: selectedDay.date,
-            activeUsers: Number(selectedDayActive?.users || 0),
-            newUsers: selectedDayUsers?.results?.length || 0,
-            newUsersByPlatform: signupPlatformCounts(selectedDayUsers?.results || []),
+            activeUsers: (selectedDayUsers?.results || []).filter(row => row.is_active).length,
+            newUsers: (selectedDayUsers?.results || []).filter(row => row.is_new).length,
+            workoutUsers: (selectedDayUsers?.results || []).filter(row => row.workout_logs > 0).length,
+            foodUsers: (selectedDayUsers?.results || []).filter(row => row.food_logs > 0).length,
+            newUsersByPlatform: signupPlatformCounts((selectedDayUsers?.results || []).filter(row => row.is_new)),
             users: selectedDayUsers?.results || []
         }
     }, 200, request, env);
