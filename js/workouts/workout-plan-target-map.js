@@ -272,7 +272,7 @@ export function enhancePlanDetails(screen) {
     const volume = getWeeklyPlanVolume(plan);
     const summary = document.createElement("div");
     summary.className = "plan-vertical-muscle-summary";
-    summary.innerHTML = `<section class="plan-detail-day plan-vertical-anatomy"><h3>Muscle Focus</h3><div class="plan-vertical-figures">${anatomyMarkup("front",volume)}${anatomyMarkup("back",volume)}</div>${renderSetRangeLegend()}</section>${renderMuscleBreakdownSlide(volume)}`;
+    summary.innerHTML = `<section class="plan-detail-day plan-vertical-anatomy"><h3>Muscle Focus</h3><div class="plan-vertical-figures">${anatomyMarkup("front",volume)}${anatomyMarkup("back",volume)}</div></section>${renderMuscleBreakdownSlide(volume)}<div class="plan-compact-legend">${renderSetRangeLegend()}</div>`;
     const style = document.createElement("style");
     style.textContent = `
     #workout-plan-detail-screen .plan-detail-days:not([hidden]){display:flex!important;flex-direction:column;overflow:visible!important;scroll-snap-type:none!important;gap:12px}
@@ -284,6 +284,14 @@ export function enhancePlanDetails(screen) {
     #workout-plan-detail-screen .plan-vertical-muscle-summary h3{font-size:14px}
     #workout-plan-detail-screen .plan-vertical-muscle-summary .plan-muscle-breakdown-row{font-size:11px}
     #workout-plan-detail-screen .plan-vertical-muscle-summary .plan-muscle-breakdown-heading p,#workout-plan-detail-screen .plan-vertical-muscle-summary .plan-muscle-breakdown-note{font-size:10px}
+    #workout-plan-detail-screen .plan-compact-legend{grid-column:1/-1;min-width:0;padding:8px 10px;border-top:1px solid var(--line,var(--card-border));font-size:10px}
+    #workout-plan-detail-screen .plan-compact-legend *{max-width:100%;white-space:normal;flex-wrap:wrap}
+    #workout-plan-detail-screen .plan-vertical-muscle-summary .plan-muscle-breakdown-heading .eyebrow,#workout-plan-detail-screen .plan-vertical-muscle-summary .plan-muscle-breakdown-note{display:none}
+    #workout-plan-detail-screen .plan-vertical-muscle-summary .plan-muscle-breakdown-list{display:grid;gap:4px;margin:6px 0 0}
+    #workout-plan-detail-screen .plan-vertical-muscle-summary .plan-muscle-breakdown-row{padding:0;margin:0;line-height:1.2}
+    #workout-plan-detail-screen .plan-vertical-muscle-summary .plan-muscle-breakdown-row>div{display:flex;justify-content:space-between;gap:4px;margin:0 0 2px}
+    #workout-plan-detail-screen .plan-vertical-muscle-summary .plan-muscle-breakdown-row i{display:block;height:4px;min-height:0}
+    #workout-plan-detail-screen .plan-vertical-muscle-summary .plan-muscle-breakdown-row i b{display:block;height:4px;min-height:0}
     `;
     screen.appendChild(style);
     const stats = screen.querySelector(".plan-detail-stats");
