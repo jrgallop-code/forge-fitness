@@ -46,7 +46,7 @@ export function renderAccountCloud() {
     </section>
     <section class="section-card account-cloud-privacy">
         <span class="eyebrow">PRIVACY</span><h3>App activity and privacy</h3>
-        <p>Basic app activity records only dates of signed-in app use, to understand engagement and retention. Detailed workout and feature analytics are a separate optional choice. Neither option changes your access to core features.</p>
+        <p>Level Up retains account sign-in records. App-use dates help measure engagement when enabled. Detailed workout and feature analytics are optional. Your choices do not change access to core features.</p>
         <div class="account-analytics-choice"><label><input id="account-basic-engagement" type="checkbox" disabled><span>Share app-use dates<small id="account-basic-status">Optional: signed-in app-use dates only; no workout or nutrition details.</small></span></label></div>
         <div class="account-analytics-choice">
             <label><input id="account-analytics-consent" type="checkbox"><span>Share detailed analytics<small id="account-analytics-status">Off while using Level Up without an account.</small></span></label>

@@ -80,12 +80,12 @@ function consentMarkup() {
     return `<div class="analytics-consent-overlay" id="level-up-analytics-consent" role="dialog" aria-modal="true" aria-labelledby="analytics-consent-title">
         <section class="analytics-consent-card">
             <span class="eyebrow">YOUR PRIVACY</span>
-            <h2 id="analytics-consent-title">Share detailed analytics?</h2>
-            <p>Optional detailed analytics can link workout completion details, food-logging events, appearance, program use and acquisition source to your Level Up account. Basic app-use dates have a separate privacy choice.</p>
-            <p>Your entered foods, weight values, measurements and photos are not sent as analytics. Cloud backup is controlled separately.</p>
+            <h2 id="analytics-consent-title">Your privacy</h2>
+            <p>Level Up retains account sign-in records. App-use dates can help us understand engagement and are controlled in Account &amp; Cloud.</p>
+            <p>Choose whether to share detailed analytics, including workout completion details, program use, food-logging events, appearance and acquisition source. Entered foods, weight values, measurements and photos are not sent as analytics.</p>
             <div class="analytics-consent-actions">
-                <button class="primary-btn" id="level-up-analytics-allow" type="button">Share Detailed Analytics</button>
-                <button class="secondary-btn" id="level-up-analytics-decline" type="button">Do Not Share Detailed Analytics</button>
+                <button class="primary-btn" id="level-up-analytics-allow" type="button">Share detailed analytics</button>
+                <button class="secondary-btn" id="level-up-analytics-decline" type="button">No thanks</button>
             </div>
             <a href="privacy.html">Read the Privacy Policy</a>
         </section>
