@@ -1,0 +1,161 @@
+const API_URL = "https://api.leveluphypertrophy.com";
+const SESSION_KEY = "level_up_owner_session";
+const PANEL_ID = "admin-daily-user-query";
+let selectedDate = localToday();
+let selectedFilter = "all";
+let requestSequence = 0;
+let todayPayload = null;
+
+export function initializeDailyUserQuery() {
+  ensureStyles();
+  attachPanel();
+  // Keep the lookup outside the dashboard content replaced by range refreshes.
+  void loadSelectedDay();
+}
+
+function attachPanel() {
+  const grid = document.querySelector(".admin-analytics-page");
+  if (!grid || document.getElementById(PANEL_ID)) return;
+  const panel = document.createElement("section");
+  panel.id = PANEL_ID;
+  panel.className = "admin-analytics-card admin-analytics-wide admin-daily-user-query";
+  panel.innerHTML = panelShell("Choose a date to see its users.");
+  grid.querySelector("#admin-analytics-content")?.before(panel);
+  bindPanel(panel);
+
+}
+
+function panelShell(status) {
+  return `<div class="admin-analytics-card-head"><div><span class="eyebrow">DAILY USER LOOKUP · V5</span><h3>Who was active on a specific day?</h3><p>See recorded account activity, new accounts and confirmed workout or food logging for any date. Missing records do not prove inactivity.</p></div></div>
+    <section class="admin-daily-new-today" aria-live="polite"><h4>New users today</h4><div data-new-today>Loading new accounts…</div></section>
+    <form class="admin-daily-user-form"><label for="admin-user-date">Date</label><div><input id="admin-user-date" type="date" max="${localToday()}" required value="${escapeHtml(selectedDate)}"><button type="submit">View users</button></div><div><button type="button" data-day-offset="-1">Previous day</button><button type="button" data-today>Today</button></div></form>
+    <div class="admin-daily-user-results" aria-live="polite"><p class="admin-daily-user-status">${escapeHtml(status)}</p></div>`;
+}
+
+function bindPanel(panel) {
+  const input = panel.querySelector("#admin-user-date");
+  const refresh = () => {
+    if (!input?.value || !input.validity.valid) return;
+    selectedDate = input.value;
+    selectedFilter = "all";
+    void loadSelectedDay();
+  };
+  input?.addEventListener("change", refresh);
+
+  panel.querySelector("[data-day-offset]")?.addEventListener("click",()=>{const d=new Date((input.value||localToday())+"T12:00:00Z");d.setUTCDate(d.getUTCDate()-1);input.value=d.toISOString().slice(0,10);refresh();});
+  panel.querySelector("[data-today]")?.addEventListener("click",()=>{input.value=localToday();refresh();});
+  panel.querySelector("form")?.addEventListener("submit", event => {
+    event.preventDefault();
+    refresh();
+  });
+}
+
+async function fetchDay(date, token) {
+  const response = await fetch(API_URL + "/v1/admin/daily-activity?date=" + encodeURIComponent(date), {
+    headers: { Authorization: "Bearer " + token }, cache: "no-store"
+  });
+  const payload = await response.json();
+  if (!response.ok) throw new Error(payload.error || "Daily users could not be loaded.");
+  const day = payload.selectedDay;
+  if (!day || day.date !== date || !("workoutUsers" in day)) throw new Error("Activity service did not return the requested date.");
+  return day;
+}
+
+function renderNewToday(panel, day) {
+  const target = panel.querySelector("[data-new-today]");
+  if (!target) return;
+  const users = (day.users || []).filter(user => Number(user.is_new) === 1);
+  target.innerHTML = '<p class="admin-daily-user-status">' + number(users.length) + ' new accounts · ' + escapeHtml(day.date) + ' (Atlantic time)</p><div class="admin-daily-user-list">' +
+    (users.map(user => '<div class="admin-daily-user-row"><div><strong>' + escapeHtml(personName(user)) + ' ' + platformBadge(user.signup_platform) + '</strong><small>' + escapeHtml(user.email || "") + '</small><em>Joined ' + escapeHtml(formatTime(user.created_at)) + '</em></div></div>').join("") || '<p class="admin-daily-user-status">No new accounts today.</p>') + '</div>';
+}
+
+async function loadSelectedDay() {
+  const panel = document.getElementById(PANEL_ID);
+  const target = panel?.querySelector(".admin-daily-user-results");
+  const token = sessionToken();
+  if (!panel || !target || !token) return;
+  const sequence = ++requestSequence;
+  const date = selectedDate;
+  const today = localToday();
+  target.innerHTML = '<p class="admin-daily-user-status">Loading activity for ' + escapeHtml(date) + '…</p>';
+  try {
+    const day = await fetchDay(date, token);
+    if (sequence !== requestSequence || !target.isConnected) return;
+    renderResults(target, day);
+    if (date === today) {
+      todayPayload = day;
+      renderNewToday(panel, day);
+    } else if (todayPayload?.date === today) {
+      renderNewToday(panel, todayPayload);
+    } else {
+      try {
+        const current = await fetchDay(today, token);
+        if (!panel.isConnected) return;
+        todayPayload = current;
+        renderNewToday(panel, current);
+      } catch (error) {
+        if (panel.isConnected) panel.querySelector("[data-new-today]").textContent = "Today's accounts could not be loaded: " + error.message;
+      }
+    }
+  } catch (error) {
+    if (sequence !== requestSequence || !target.isConnected) return;
+    target.textContent = "Could not load " + date + ": " + error.message;
+    if (todayPayload?.date === today) renderNewToday(panel, todayPayload);
+  }
+}
+
+function renderResults(target, data) {
+  const users = Array.isArray(data.users) ? data.users : [];
+  const rows = users.filter(user => selectedFilter === "all" || (selectedFilter === "active" && user.is_active) || (selectedFilter === "workout" && Number(user.workout_logs)>0) || (selectedFilter === "food" && Number(user.food_logs)>0) || (selectedFilter === "new" && user.is_new)).map(user => {
+    const foods = Number(user.food_logs || 0);
+    const workouts = Number(user.workout_logs || 0);
+    const activity = [];
+    if (user.analytics_activity) activity.push(`<span class="is-active">Recorded app activity</span>`);
+    if (user.signed_in) activity.push(`<span class="is-active">Signed in</span>`);
+    if (user.account_activity && !user.analytics_activity) activity.push(`<span class="is-active">Account activity</span>`);
+    if (user.is_active && !user.analytics_activity && !user.signed_in && !user.account_activity) activity.push(`<span class="is-active">Activity confirmed</span>`);
+    if (user.is_new) activity.push(`<span class="is-none">New account</span>`);
+    if (foods) activity.push(`<span class="is-food">${foods} food entr${foods === 1 ? "y" : "ies"}</span>`);
+    if (workouts) activity.push(`<span class="is-workout">${workouts} workout${workouts === 1 ? "" : "s"}</span>`);
+    if (!foods && !workouts) activity.push(`<span class="is-none">Logging not confirmed</span>`);
+    return `<div class="admin-daily-user-row"><div><strong>${escapeHtml(personName(user))} ${platformBadge(user.signup_platform)}</strong><small>${escapeHtml(user.email || "")}</small><em>Joined ${escapeHtml(String(user.created_at||"").slice(0,10))} · ${escapeHtml(formatTime(user.created_at))}${user.signup_app_version ? ` · v${escapeHtml(user.signup_app_version)}${user.signup_app_build ? ` (${escapeHtml(user.signup_app_build)})` : ""}` : ""}</em></div><div>${activity.join("")}</div></div>`;
+  }).join("");
+  target.innerHTML = `<div class="admin-daily-user-summary"><div><span>Active users</span><strong>${number(data.activeUsers)}</strong></div><div><span>Trained</span><strong>${number(data.workoutUsers)}</strong></div><div><span>Logged food</span><strong>${number(data.foodUsers)}</strong></div><div><span>New accounts</span><strong>${number(data.newUsers)}</strong></div></div>
+    <label class="admin-daily-user-filter">Show <select aria-label="Filter daily users">${[["all","All recorded users"],["active","Active"],["workout","Completed workouts"],["food","Logged food"],["new","New accounts"]].map(([v,label])=>`<option value="${v}"${selectedFilter===v?" selected":""}>${label}</option>`).join("")}</select></label>
+    <p class="admin-daily-user-status">Includes existing sign-in records, account activity timestamps and consented logging records. Sign-ins may be unavailable after session deletion. Historical account activity may be incomplete; unreported workouts are unknown. Date: ${escapeHtml(data.date)} (Atlantic time).</p>
+    <div class="admin-daily-user-list">${rows || `<p class="admin-daily-user-status">No recorded users match this filter.</p>`}</div>`;
+  target.querySelector("select")?.addEventListener("change",event=>{selectedFilter=event.target.value;renderResults(target,data);});
+
+}
+
+function sessionToken() {
+  try { return JSON.parse(localStorage.getItem(SESSION_KEY) || "null")?.token || ""; }
+  catch { return ""; }
+}
+
+function localToday() {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Halifax", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+  const value = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  return `${value.year}-${value.month}-${value.day}`;
+}
+
+function formatTime(value) {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return "—";
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Halifax", hour: "numeric", minute: "2-digit" }).format(date);
+}
+
+function personName(user) { return user.display_name || String(user.email || "User").split("@")[0] || "User"; }
+function platformBadge(platform) { const value = platform === "ios" ? "ios" : platform === "pwa" ? "pwa" : "unknown"; const label = value === "ios" ? "iOS" : value === "pwa" ? "PWA" : "Unknown"; return `<span class="admin-daily-platform is-${value}">${label}</span>`; }
+function number(value) { return Number(value || 0).toLocaleString(); }
+function escapeHtml(value) { return String(value ?? "").replace(/[&<>\"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '\"': "&quot;", "'": "&#39;" }[character])); }
+
+function ensureStyles() {
+  if (document.getElementById("admin-daily-user-query-styles")) return;
+  const style = document.createElement("style");
+  style.id = "admin-daily-user-query-styles";
+  style.textContent = `
+    .admin-daily-user-query{grid-column:1/-1}.admin-daily-new-today{margin:14px 0 20px;padding:12px;border:1px solid var(--line);border-radius:12px}.admin-daily-new-today h4{margin:0 0 8px}.admin-daily-new-today .admin-daily-user-list{margin-top:8px}.admin-daily-user-form{display:grid;gap:7px;margin-top:14px}.admin-daily-user-form label{font-size:11px;font-weight:850}.admin-daily-user-form>div{display:grid;grid-template-columns:minmax(0,260px) auto;gap:8px;justify-content:start}.admin-daily-user-form input,.admin-daily-user-form button{min-height:44px;border:1px solid var(--line);border-radius:11px;font:inherit}.admin-daily-user-form input{padding:0 12px;background:var(--surface);color:var(--text);color-scheme:dark}.admin-daily-user-form button{padding:0 17px;background:var(--accent);color:var(--accent-contrast);font-weight:850}.admin-daily-user-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:15px 0}.admin-daily-user-summary>div{display:grid;gap:4px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-raised)}.admin-daily-user-summary span{color:var(--muted);font-size:10px}.admin-daily-user-summary strong{font-size:24px}.admin-daily-user-list{display:grid;gap:7px}.admin-daily-user-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-raised)}.admin-daily-user-row>div:first-child{display:grid;gap:2px;min-width:0}.admin-daily-user-row strong{display:flex;align-items:center;gap:6px;font-size:13px}.admin-daily-platform{display:inline-flex;padding:2px 6px;border-radius:999px;font-size:8px;font-style:normal;letter-spacing:.04em}.admin-daily-platform.is-ios{background:rgba(59,130,246,.15);color:#8dc8ff}.admin-daily-platform.is-pwa{background:rgba(16,185,129,.15);color:#80e2bd}.admin-daily-platform.is-unknown{background:rgba(148,163,184,.12);color:#aaaab3}.admin-daily-user-row small,.admin-daily-user-row em{overflow:hidden;color:var(--muted);font-size:9px;font-style:normal;text-overflow:ellipsis}.admin-daily-user-row>div:last-child{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:5px}.admin-daily-user-row>div:last-child span{padding:5px 8px;border-radius:999px;font-size:9px;font-weight:800}.admin-daily-user-filter{display:flex;align-items:center;gap:8px;margin:10px 0}.admin-daily-user-filter select{background:var(--surface);color:var(--text);padding:8px;border:1px solid var(--line);border-radius:8px}.admin-daily-user-row .is-active{background:rgba(16,185,129,.15);color:#80e2bd}.admin-daily-user-row .is-food{background:rgba(59,130,246,.14);color:#75aaff}.admin-daily-user-row .is-workout{background:rgba(239,68,68,.14);color:#ff7676}.admin-daily-user-row .is-none{background:rgba(148,163,184,.12);color:var(--muted)}.admin-daily-user-status{margin:14px 0 0;color:var(--muted);font-size:11px}.admin-daily-user-status.is-error{color:#ff7676}@media(max-width:640px){.admin-daily-user-form>div{grid-template-columns:1fr}.admin-daily-user-summary{grid-template-columns:1fr 1fr}.admin-daily-user-row{align-items:flex-start;display:grid}.admin-daily-user-row>div:last-child{justify-content:flex-start}.admin-daily-user-form input{font-size:16px}}
+  `;
+  document.head.appendChild(style);
+}

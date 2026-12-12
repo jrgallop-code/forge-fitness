@@ -242,16 +242,25 @@ async function handleRequest(request, env, ctx) {
                 FROM product_events, bounds
                 WHERE event_name = 'workout_completed' AND occurred_at >= start AND occurred_at < end
                 GROUP BY user_id
+            ), signins AS (
+                SELECT user_id, MAX(created_at) AS latest
+                FROM sessions, bounds
+                WHERE created_at >= start AND created_at < end
+                GROUP BY user_id
             )
             SELECT u.id AS user_id, u.display_name, u.email, u.created_at,
                 u.signup_platform, u.signup_app_version, u.signup_app_build,
                 CASE WHEN u.created_at >= bounds.start AND u.created_at < bounds.end THEN 1 ELSE 0 END AS is_new,
-                CASE WHEN usage.user_id IS NOT NULL OR workouts.user_id IS NOT NULL
+                CASE WHEN usage.user_id IS NOT NULL OR workouts.user_id IS NOT NULL OR signins.user_id IS NOT NULL
                     OR (u.last_active_at >= bounds.start AND u.last_active_at < bounds.end) THEN 1 ELSE 0 END AS is_active,
+                CASE WHEN signins.user_id IS NOT NULL THEN 1 ELSE 0 END AS signed_in,
+                CASE WHEN u.last_active_at >= bounds.start AND u.last_active_at < bounds.end THEN 1 ELSE 0 END AS account_activity,
+                CASE WHEN usage.user_id IS NOT NULL OR workouts.user_id IS NOT NULL THEN 1 ELSE 0 END AS analytics_activity,
                 COALESCE(usage.food_logs,0) AS food_logs, COALESCE(workouts.workout_logs,0) AS workout_logs
             FROM users u CROSS JOIN bounds
             LEFT JOIN usage ON usage.user_id = u.id LEFT JOIN workouts ON workouts.user_id = u.id
-            WHERE usage.user_id IS NOT NULL OR workouts.user_id IS NOT NULL
+            LEFT JOIN signins ON signins.user_id = u.id
+            WHERE usage.user_id IS NOT NULL OR workouts.user_id IS NOT NULL OR signins.user_id IS NOT NULL
                 OR (u.last_active_at >= bounds.start AND u.last_active_at < bounds.end)
                 OR (u.created_at >= bounds.start AND u.created_at < bounds.end)
             ORDER BY is_active DESC, workout_logs DESC, food_logs DESC, u.created_at DESC
