@@ -604,10 +604,10 @@ function showPlanDetails({ plan, type, card, previewHost }) {
 
         <div class="plan-detail-header has-share-menu">
             <div class="plan-detail-overflow" ${locked ? "hidden" : ""}>
-                <button class="plan-detail-overflow-button" type="button" data-plan-overflow aria-label="More workout actions" aria-expanded="false">⋯</button>
+                ${type === "custom" ? `<button class="plan-detail-overflow-button" type="button" data-plan-overflow aria-label="More workout actions" aria-expanded="false">⋯</button>` : `<button class="plan-detail-overflow-button" type="button" data-share-workout aria-label="Share workout"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-4 4 4-4 4 4M8 9H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V10a1 1 0 0 0-1-1h-3"/></svg></button>`}
                 <div class="plan-detail-overflow-menu" data-plan-overflow-menu hidden>
                     ${type === "custom" ? `<button type="button" data-edit-program-details>Edit Program Details</button>` : ""}
-                    <button type="button" data-share-workout>Share Workout</button>
+                    ${type === "custom" ? `<button type="button" data-share-workout>Share Workout</button>` : ""}
                 </div>
             </div>
             <div class="plan-illustrated-header">${type === "template" || plan.sourceTemplateId ? programTierBadge(plan) : ""}${ratedArtwork(plan,programCoverMarkup(plan) || `<img src="${escapeHtml(artwork.src)}" alt="" loading="lazy">`)}<div><span class="eyebrow">${(String(plan?.sourceTemplateId || plan?.id || "").startsWith("reddit-") || String(plan?.sourceTemplateId || plan?.id || "") === "metallicadpa-ppl-adapted") ? "REDDIT COMMUNITY SERIES" : String(plan?.sourceTemplateId || plan?.id || "").startsWith("signature-") ? "PREMIUM · SIGNATURE SERIES" : type === "community" ? "COMMUNITY PROGRAM" : type === "template" ? "LEVEL UP TEMPLATE" : "WORKOUT PLAN"}</span><h2>${escapeHtml(plan?.name || "Workout Plan")}</h2>${ratingSlot(plan)}<p>${escapeHtml((String(plan.sourceTemplateId || plan.id || "").startsWith("reddit-") || String(plan.sourceTemplateId || plan.id || "") === "metallicadpa-ppl-adapted") ? (plan.sourceLabel && !/level up/i.test(plan.sourceLabel) ? plan.sourceLabel : plan.sourceName || "Reddit community contributors") : plan.subtitle || (type === "template" || plan.sourceTemplateId ? "By Level Up" : "Your routine"))}</p></div></div>
