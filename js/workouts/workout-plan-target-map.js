@@ -276,7 +276,7 @@ export function enhancePlanDetails(screen) {
     const graph = summary.querySelector(".plan-muscle-breakdown-slide");
     const list = graph.querySelector(".plan-muscle-breakdown-list");
     const rows = Array.from(list.children);
-    const pageSize = 5;
+    const pageSize = 4;
     if (rows.length > pageSize) {
         const track = document.createElement("div");
         track.className = "plan-graph-track";
@@ -296,7 +296,7 @@ export function enhancePlanDetails(screen) {
             button.type = "button";
             button.setAttribute("aria-label", "Show muscle groups page " + (i+1));
             button.setAttribute("aria-current", String(i===0));
-            button.addEventListener("click", () => track.scrollTo({left:slide.offsetLeft-track.firstElementChild.offsetLeft,behavior:"smooth"}));
+            button.addEventListener("click", () => track.scrollTo({left:i*track.clientWidth,behavior:"smooth"}));
             dots.appendChild(button);
             return button;
         });
@@ -320,19 +320,19 @@ export function enhancePlanDetails(screen) {
     #workout-plan-detail-screen .plan-compact-legend{grid-column:1/-1;min-width:0;padding:8px 10px;border-top:1px solid var(--line,var(--card-border));font-size:10px}
     #workout-plan-detail-screen .plan-compact-legend *{max-width:100%;white-space:normal;flex-wrap:wrap}
     #workout-plan-detail-screen .plan-vertical-muscle-summary .plan-muscle-breakdown-heading .eyebrow,#workout-plan-detail-screen .plan-vertical-muscle-summary .plan-muscle-breakdown-note{display:none}
-    #workout-plan-detail-screen .plan-vertical-muscle-summary .plan-muscle-breakdown-list{display:grid;gap:4px;margin:6px 0 0}
+    #workout-plan-detail-screen .plan-vertical-muscle-summary .plan-muscle-breakdown-list{display:block!important;width:100%;min-width:0;overflow:hidden;flex:1 1 auto;margin:6px 0 0}
     #workout-plan-detail-screen .plan-vertical-muscle-summary .plan-muscle-breakdown-row{padding:0;margin:0;line-height:1.2}
     #workout-plan-detail-screen .plan-vertical-muscle-summary .plan-muscle-breakdown-row>div{display:flex;justify-content:space-between;gap:4px;margin:0 0 2px}
     #workout-plan-detail-screen .plan-vertical-muscle-summary .plan-muscle-breakdown-row i{display:block;height:4px;min-height:0}
     #workout-plan-detail-screen .plan-vertical-muscle-summary .plan-muscle-breakdown-row i b{display:block;height:4px;min-height:0}
     #workout-plan-detail-screen .plan-vertical-muscle-summary{align-items:stretch}
-    #workout-plan-detail-screen .plan-vertical-muscle-summary>.plan-detail-day{height:218px!important;min-height:0!important;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-start}
+    #workout-plan-detail-screen .plan-vertical-muscle-summary>.plan-detail-day{height:230px!important;min-height:0!important;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-start}
     #workout-plan-detail-screen .plan-vertical-figures{flex:1;min-height:0}
     #workout-plan-detail-screen .plan-vertical-figures svg{max-height:174px}
-    #workout-plan-detail-screen .plan-graph-track{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;min-width:0;touch-action:pan-x pan-y}
+    #workout-plan-detail-screen .plan-graph-track{display:flex!important;width:100%;max-width:100%;gap:0!important;padding:0!important;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;min-width:0;touch-action:pan-x pan-y}
     #workout-plan-detail-screen .plan-graph-track::-webkit-scrollbar{display:none}
-    #workout-plan-detail-screen .plan-graph-page{flex:0 0 100%;min-width:0;box-sizing:border-box;scroll-snap-align:start;display:grid;align-content:start;gap:5px}
-    #workout-plan-detail-screen .plan-graph-dots{display:flex;justify-content:center;gap:2px;margin-top:auto}
+    #workout-plan-detail-screen .plan-graph-page{flex:0 0 100%;width:100%;max-width:100%;min-width:0;overflow:hidden;box-sizing:border-box;scroll-snap-align:start;scroll-snap-stop:always;display:grid;align-content:start;gap:5px}
+    #workout-plan-detail-screen .plan-graph-dots{display:flex;justify-content:center;gap:2px;margin-top:auto;flex:0 0 22px}
     #workout-plan-detail-screen .plan-graph-dots button{width:22px;height:22px;padding:0;border:0;background:transparent;display:grid;place-items:center}
     #workout-plan-detail-screen .plan-graph-dots button:after{content:"";width:6px;height:6px;border-radius:50%;background:var(--muted,#888)}
     #workout-plan-detail-screen .plan-graph-dots button[aria-current="true"]:after{background:var(--accent,#ed4655)}
@@ -340,7 +340,9 @@ export function enhancePlanDetails(screen) {
     screen.appendChild(style);
     const stats = screen.querySelector(".plan-detail-stats");
     const about = screen.querySelector(".plan-about");
-    if(about) about.insertAdjacentElement("afterend",summary);
+    const heading = screen.querySelector(".plan-workouts-title");
+    if(heading) heading.insertAdjacentElement("beforebegin",summary);
+    else if(about) about.insertAdjacentElement("afterend",summary);
     else if(stats) stats.insertAdjacentElement("afterend",summary);
     else scroller.insertAdjacentElement("beforebegin",summary);
     screen.querySelector(".plan-about")?.removeAttribute("open");
