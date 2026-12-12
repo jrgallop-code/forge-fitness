@@ -224,6 +224,10 @@ async function handleRequest(request, env, ctx) {
         if (!isAdminUser(user, env)) return json({error:"Admin access required."},403,request,env);
         return websiteTrafficSummary(url,request,env);
     }
+    if (url.pathname === "/v1/engagement/consent" && request.method === "GET") {
+        const preference = await env.DB.prepare("SELECT allowed FROM engagement_preferences WHERE user_id=?").bind(user.id).first();
+        return json({allowed:preference ? Number(preference.allowed)===1 : null},200,request,env);
+    }
     if (url.pathname === "/v1/engagement/consent" && request.method === "PUT") {
         const body = await readJson(request, 1024);
         if (typeof body?.allowed !== "boolean") return json({error:"Explicit choice required."},400,request,env);
