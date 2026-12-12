@@ -101,7 +101,7 @@ function renderScheduleActions(context, location) {
 }
 
 function bindDashboardActions(root) {
-    root.querySelectorAll?.("[data-schedule-open]").forEach(button => button.addEventListener("click", openWorkoutTab));
+    root.querySelectorAll?.(".schedule-dashboard-card [data-schedule-open]").forEach(button => button.addEventListener("click", openMyRoutinesSchedule));
     root.querySelectorAll?.("[data-schedule-start]").forEach(button => button.addEventListener("click", () => {
         sessionStorage.setItem(START_FLAG, button.dataset.planId || "");
         openWorkoutTab();
@@ -191,6 +191,19 @@ function getScheduledItem(date, schedule, plan) {
     return { dayIndex: day ? Number(dayIndex) : null, title: day?.name || "Recovery Day", subtitle: day ? `${day.exercises?.length || 0} exercises · ${plan.name || "Workout Plan"}` : "No workout scheduled", status: exception?.status || "scheduled" };
 }
 
+function openMyRoutinesSchedule() {
+    // The library consumes this intent when the Workout landing is mounted.
+    // Set it before navigation so the calendar's parent panel is visible.
+    try { sessionStorage.setItem("level_up_open_my_routines_v1", "1"); } catch {}
+    openWorkoutTab();
+    // Also handle an already-mounted landing without changing the normal
+    // Start Workout route or the schedule editor's local controls.
+    requestAnimationFrame(() => {
+        const landing = document.querySelector("[data-workout-live-landing], .workout-live-landing");
+        const tab = landing?.querySelector('[data-workout-library-tab="routines"]');
+        if (tab && tab.getAttribute("aria-selected") !== "true") tab.click();
+    });
+}
 function openWorkoutTab() { document.querySelector('.nav-btn[data-page="workout"]')?.click(); }
 function getWeekDates() {
     const today = new Date(localDate() + "T12:00:00");
