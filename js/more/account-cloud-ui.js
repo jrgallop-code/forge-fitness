@@ -45,11 +45,11 @@ export function renderAccountCloud() {
         </div>
     </section>
     <section class="section-card account-cloud-privacy">
-        <span class="eyebrow">PRIVACY</span><h3>Optional analytics</h3>
-        <p>Choose whether Level Up may send account-linked app activity such as active days, completed-workout details, food-logging events, appearance and program use. Entered foods, weight values, measurements and photos are not sent as analytics.</p>
-        <div class="account-analytics-choice"><label><input id="account-basic-engagement" type="checkbox" disabled><span>Share basic engagement<small id="account-basic-status">Optional: app-open and workout-completion days only.</small></span></label></div>
+        <span class="eyebrow">PRIVACY</span><h3>App activity and privacy</h3>
+        <p>Basic app activity records only dates of signed-in app use, to understand engagement and retention. Detailed workout and feature analytics are a separate optional choice. Neither option changes your access to core features.</p>
+        <div class="account-analytics-choice"><label><input id="account-basic-engagement" type="checkbox" disabled><span>Share app-use dates<small id="account-basic-status">Optional: signed-in app-use dates only; no workout or nutrition details.</small></span></label></div>
         <div class="account-analytics-choice">
-            <label><input id="account-analytics-consent" type="checkbox"><span>Share optional analytics<small id="account-analytics-status">Off while using Level Up without an account.</small></span></label>
+            <label><input id="account-analytics-consent" type="checkbox"><span>Share detailed analytics<small id="account-analytics-status">Off while using Level Up without an account.</small></span></label>
         </div>
     </section>
     <section class="section-card account-cloud-transfer" id="account-cloud-transfer-section" hidden>

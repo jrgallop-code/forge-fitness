@@ -83,7 +83,7 @@ function renderGate() {
                 <button class="level-up-email-submit" id="level-up-transfer-submit" type="submit">Connect Existing Account</button>
             </form>` : ""}
             <p class="level-up-login-message" id="level-up-login-message" aria-live="polite"></p>
-            <p class="level-up-login-legal">Level Up is for adults 18+. Read our <a href="https://leveluphypertrophy.com/privacy.html" target="_blank" rel="noopener">Privacy Policy</a> or contact <a href="mailto:support@leveluphypertrophy.com">Support</a>.</p>
+            <p class="level-up-login-legal">Level Up is for adults 18+. Basic app-use dates and detailed analytics have separate privacy choices. Read our <a href="https://leveluphypertrophy.com/privacy.html" target="_blank" rel="noopener">Privacy Policy</a> or contact <a href="mailto:support@leveluphypertrophy.com">Support</a>.</p>
         </main>
     </div>`;
 }
