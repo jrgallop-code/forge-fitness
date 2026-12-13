@@ -444,3 +444,13 @@ html[data-theme="arctic"] .exercise-guide-screen :where(small,.exercise-guide-st
 .appearance-home-icon.is-selected{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
 .appearance-home-icon.is-selected>span{display:grid}
 @media(max-width:390px){.appearance-home-icon-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Obsidian: isolated monochrome appearance */
+html[data-theme="obsidian"]{--accent:#eeeeef;--accent-dark:#b9b9bd;--accent-text:#ffffff;--accent-soft:#353537;--accent-glow:transparent;--accent-contrast:#111113;--bg:#000;--surface:#121214;--surface-raised:#252527;--card:#19191b;--text:#f5f5f6;--heading:#fff;--text-secondary:#d0d0d2;--muted:#a5a5aa;--line:#303033;--card-border:transparent;--input-bg:#222224;--nav-bg:#1b1b1d;--nav-border:#303033;--body-background:#000;--shadow:none;--activity-workout:#eee;--red:var(--accent);--red-dark:var(--accent-dark);--red-glow:transparent}
+html[data-theme="obsidian"] .bottom-nav{border-radius:999px!important;background:#1b1b1d!important;padding:6px 8px!important;bottom:max(8px,env(safe-area-inset-bottom))!important;box-shadow:0 8px 24px #0008!important}
+html[data-theme="obsidian"] .bottom-nav .nav-btn{border-radius:999px!important;min-width:0!important;flex:1;}
+html[data-theme="obsidian"] .bottom-nav .nav-btn.active{background:#353537!important;color:#fff!important}
+html[data-theme="obsidian"] .bottom-nav .nav-btn .nav-icon{color:#eee!important}
+html[data-theme="obsidian"] :where(.section-card,.metric-card,.analytics-card,.session-exercise-card,.dashboard-habit-card,.weight-chart-card,.catalogue-plan-card){border-radius:20px!important;box-shadow:none!important}
+.theme-preview-obsidian .appearance-theme-preview{background:#000!important;color:#fff!important;--preview-bg:#000;--preview-card:#19191b;--preview-accent:#eee}
+.theme-preview-obsidian .appearance-preview-card,.theme-preview-obsidian .appearance-preview-nav{background:#252527!important;border-radius:12px!important}
