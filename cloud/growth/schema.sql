@@ -37,3 +37,12 @@ CREATE TABLE IF NOT EXISTS growth_commissions (
  status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','paid','void')),
  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+CREATE TABLE IF NOT EXISTS growth_qualifications (
+ referred_user_id TEXT PRIMARY KEY REFERENCES growth_attributions(referred_user_id), owner_id TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS growth_qualifications_owner ON growth_qualifications(owner_id);
+CREATE TABLE IF NOT EXISTS growth_milestone_rewards (
+ owner_id TEXT NOT NULL, milestone INTEGER NOT NULL CHECK(milestone IN (3,10,25)), days INTEGER,
+ status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','granted','void')),
+ PRIMARY KEY(owner_id,milestone), CHECK((milestone=25 AND days IS NULL) OR (milestone=3 AND days=90) OR (milestone=10 AND days=365))
+);
