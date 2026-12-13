@@ -23,9 +23,13 @@ export function initializeInviteFriends({onBack}={}){
  async function referralApi(path,body){
  const session=JSON.parse(localStorage.getItem("level_up_cloud_session")||"null");
  if(!session?.token)throw Error("Sign in to use referrals.");
- const response=await fetch("https://api.leveluphypertrophy.com/v1/growth/"+path,{method:body?"POST":"GET",headers:{"Authorization":"Bearer "+session.token,"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined,cache:"no-store",redirect:"error"});
- const data=await response.json().catch(()=>({}));
- if(!response.ok)throw Error(response.status===409?"Code unavailable or account ineligible.":"Referral service not available yet.");
+ const url="https://api.leveluphypertrophy.com/v1/growth/"+path;
+ const headers={"Authorization":"Bearer "+session.token,"Content-Type":"application/json"};
+ let status,data;
+ if(window.Capacitor?.isNativePlatform?.() && window.Capacitor?.Plugins?.CapacitorHttp){
+ const response=await window.Capacitor.Plugins.CapacitorHttp.request({url,method:body?"POST":"GET",headers,data:body,connectTimeout:8000,readTimeout:8000});status=response.status;data=typeof response.data==="string"?JSON.parse(response.data):response.data;
+ }else{const response=await fetch(url,{method:body?"POST":"GET",headers,body:body?JSON.stringify(body):undefined,cache:"no-store",redirect:"error"});status=response.status;data=await response.json().catch(()=>({}));}
+ if(status<200||status>=300)throw Error(status===409?"Code unavailable or account ineligible.":status===401?"Sign in again to use referrals.":"Referral service unavailable (HTTP "+status+").");
  return data;
  }
  async function loadLive(){
@@ -36,7 +40,7 @@ export function initializeInviteFriends({onBack}={}){
  personalCode=data.code;live.textContent="Your referral code: "+personalCode;share.disabled=false;share.style.opacity="1";redeem.disabled=false;
  }catch(e){if(root.isConnected)live.textContent=e.message;}
  }
- share?.addEventListener("click",async()=>{if(!personalCode)return;const text="Join Level Up and enter my referral code: "+personalCode+" — https://leveluphypertrophy.com";try{if(navigator.share)await navigator.share({text});else await navigator.clipboard.writeText(text);}catch{live.textContent="Your referral code: "+personalCode;}});
+ share?.addEventListener("click",async()=>{if(!personalCode)return;const text="Join me on Level Up: https://leveluphypertrophy.com/invite.html?code="+encodeURIComponent(personalCode);try{if(navigator.share)await navigator.share({text});else await navigator.clipboard.writeText(text);}catch{live.textContent="Your referral code: "+personalCode;}});
  form?.addEventListener("submit",async e=>{e.preventDefault();redeem.disabled=true;try{const data=await referralApi("referral/redeem",{code:form.elements.code.value.trim()});redeemStatus.textContent=data.accepted?"Code accepted. Pro activation pending.":"Code not accepted.";}catch(e){redeemStatus.textContent=e.message;}finally{redeem.disabled=false;}});
  if(root)loadLive();
  let requestId=0;
