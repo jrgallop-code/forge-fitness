@@ -1,3 +1,4 @@
+import { renderInviteFriends, initializeInviteFriends } from "./invite-friends.js?v=1";
 import { simulatorAvailable, membershipMode, openMembershipSimulator, openMembershipOffer, renderFounderCard, openFounderWelcome, founderBadgeMarkup } from "../core/membership-simulator.js";
 import { renderProgressiveOverloadSettings, initializeProgressiveOverloadSettings } from "./progressive-overload-settings.js?v=progressive-overload-toggle-1";
 import { openWhatsNew } from "../dashboard/whats-new.js?v=theme-sync-20261120";
@@ -51,6 +52,7 @@ export function renderMore() {
     <button class="more-menu-card" type="button" data-more-page="explore"><span class="more-menu-icon">${ICONS.research}</span><span><strong>Explore Research</strong><small>New muscle-growth and nutrition science, summarized with context and direct study links.</small></span></button>
     </div>
     <div class="more-menu-group" data-more-group="account"><h3>Account &amp; app</h3>
+    <button class="more-menu-card" type="button" data-more-page="invite-friends"><span class="more-menu-icon"><svg class="app-silhouette-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18v4H3zM5 14h14v8H5zM11 9h2v13h-2zM12 8C3 8 5 0 9 3l3 5Zm0 0c9 0 7-8 3-5l-3 5Z"/></svg></span><span><strong>Invite Friends</strong><small>Preview upcoming Pro referral rewards.</small></span></button>
     <button class="more-menu-card" type="button" data-more-page="account-cloud"><span class="more-menu-icon">${ICONS.account}</span><span><strong>Account & Cloud</strong>${founderBadgeMarkup()}<small>Sign in for private cloud backup and device transfer.</small></span></button>
     <button class="more-menu-card" type="button" data-more-page="appearance"><span class="more-menu-icon">${ICONS.appearance}</span><span><strong>Appearance</strong><small>Choose from light, dark and system-aware Level Up themes.</small></span></button>
     ${simulatorAvailable() ? `<button class="more-menu-card" type="button" data-more-page="membership-simulator"><span class="more-menu-icon">${ICONS.account}</span><span><strong>Membership Simulator</strong><small>Test only · ${membershipMode()}</small></span></button><button class="more-menu-card" type="button" data-more-page="membership-onboarding-preview"><span class="more-menu-icon">${ICONS.account}</span><span><strong>Preview Membership Onboarding</strong><small>Compare Free and Pro · Test only</small></span></button>` : ""}
@@ -94,6 +96,13 @@ export function initializeMore() {
         if (page === "learn") {
             openLessonLibrary();
             return;
+        }
+        if (page === "invite-friends") {
+            const content = document.getElementById("content");
+            if (!content) return;
+            content.innerHTML = renderInviteFriends();
+            initializeInviteFriends({onBack:()=>{content.innerHTML=renderMore();initializeMore();window.scrollTo(0,0);}});
+            window.scrollTo(0,0);return;
         }
         if (page === "appearance") {
             const content = document.getElementById("content");
