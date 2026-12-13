@@ -22,6 +22,7 @@
     ]
   },
   "vars": {
+    "GROWTH_REFERRALS_ENABLED": "true",
     "GOOGLE_CLIENT_ID": "969450620287-gh455asc7c3lh67j7llq6f55rdpla0j3.apps.googleusercontent.com",
     "APPLE_CLIENT_ID": "com.leveluphypertrophy.app",
     "APPLE_WEB_CLIENT_ID": "com.leveluphypertrophy.web",
