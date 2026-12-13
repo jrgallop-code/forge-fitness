@@ -5,6 +5,7 @@ export const APPEARANCE_STORAGE_KEY = "level_up_appearance_settings";
 export const APPEARANCE_THEMES = [
     { id: "system", name: "System", description: "Arctic 7 a.m.–7 p.m. · Level Up overnight", mode: "system" },
     { id: "level-up", name: "Level Up", description: "Obsidian · Crimson", mode: "dark" },
+    { id: "obsidian", name: "Obsidian", description: "OLED black · Monochrome", mode: "dark" },
     { id: "arctic", name: "Arctic", description: "White · Performance blue", mode: "light" },
     { id: "pure", name: "Pure", description: "Warm white · Monochrome", mode: "light" },
     { id: "ocean", name: "Ocean", description: "Pale blue · Cyan", mode: "light" },
@@ -16,6 +17,7 @@ export const APPEARANCE_THEMES = [
 const THEME_IDS = new Set(APPEARANCE_THEMES.map(theme => theme.id));
 const THEME_COLORS = {
     "level-up": "#09090b",
+    obsidian: "#000000",
     arctic: "#f3f7fc",
     pure: "#f4f4f2",
     ocean: "#edf8ff",
