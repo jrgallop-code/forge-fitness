@@ -15,6 +15,8 @@ jobs:
         working-directory: cloud
         run: |
           node --input-type=module -e 'import w from "./src/mcp-pilot.js"; import assert from "node:assert/strict"; for(const [method,params] of [["initialize",{}],["tools/list",{}],["tools/call",{name:"sample_training_summary"}]]) {const r=await w.fetch(new Request("https://test.invalid/mcp",{method:"POST",body:JSON.stringify({jsonrpc:"2.0",id:1,method,params})})); assert.equal(r.status,200); assert.ok((await r.json()).result);}'
+      - name: Regression tests
+        run: node --test cloud/tests/mcp-pilot.test.mjs
       - uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -22,3 +24,7 @@ jobs:
           workingDirectory: cloud
           wranglerVersion: "4.127.0"
           command: deploy --config wrangler.mcp-pilot.jsonc
+
+      - name: Verify live endpoint
+        run: |
+          curl --fail --retry 5 --retry-all-errors --retry-delay 3 -sS https://level-up-mcp-pilot.jrgallop.workers.dev/mcp -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | node -e 'let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>{const t=JSON.parse(s).result.tools;if(t.length!==1||t[0].name!=="sample_training_summary")process.exit(1)})'
