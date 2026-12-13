@@ -1,0 +1,24 @@
+name: Deploy MCP synthetic pilot
+on:
+  push:
+    branches: [feature/chatgpt-mcp-pilot]
+    paths: ['cloud/src/mcp-pilot.js','cloud/wrangler.mcp-pilot.jsonc','.github/workflows/deploy-mcp-pilot.yml']
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Smoke test
+        working-directory: cloud
+        run: |
+          node --input-type=module -e 'import w from "./src/mcp-pilot.js"; import assert from "node:assert/strict"; for(const [method,params] of [["initialize",{}],["tools/list",{}],["tools/call",{name:"sample_training_summary"}]]) {const r=await w.fetch(new Request("https://test.invalid/mcp",{method:"POST",body:JSON.stringify({jsonrpc:"2.0",id:1,method,params})})); assert.equal(r.status,200); assert.ok((await r.json()).result);}'
+      - uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: cloud
+          wranglerVersion: "4.127.0"
+          command: deploy --config wrangler.mcp-pilot.jsonc
