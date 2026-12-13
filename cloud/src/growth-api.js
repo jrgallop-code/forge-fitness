@@ -1,0 +1,19 @@
+import {referralStatus,claimCode,normalizeCode} from "./growth-program.js";
+export async function growthApi(request,env,userId){
+ const path=new URL(request.url).pathname;
+ const json=(body,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"no-store"}});
+ if(env.GROWTH_REFERRALS_ENABLED!=="true")return json({error:"Referrals not enabled"},503);
+ if(!userId)return json({error:"Authentication required"},401);
+ try{
+ if(path==="/v1/growth/referral"&&request.method==="GET")return json(await referralStatus(env.DB,userId));
+ if(path==="/v1/growth/referral/redeem"&&request.method==="POST"){
+ const raw=await request.text();
+ if(raw.length>1024)return json({error:"Invalid request"},400);
+ let code;try{code=normalizeCode(JSON.parse(raw).code)}catch{return json({error:"Invalid referral code"},400)}
+ const result=await claimCode(env.DB,userId,code);
+ if(result.meta?.changes!==1)return json({error:"Code unavailable or account ineligible"},409);
+ return json({accepted:true,proGranted:false,rewardStatus:"pending"});
+ }
+ return json({error:"Not found"},404);
+ }catch{return json({error:"Referral service unavailable"},503)}
+}
