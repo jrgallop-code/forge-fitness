@@ -1,0 +1,6 @@
+{
+  "name": "level-up-mcp-pilot",
+  "main": "src/mcp-pilot.js",
+  "compatibility_date": "2026-08-21",
+  "workers_dev": true
+}
