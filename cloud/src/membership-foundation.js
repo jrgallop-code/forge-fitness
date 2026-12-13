@@ -7,9 +7,13 @@ export async function readMembership(user, env) {
         await env.DB.prepare("INSERT OR IGNORE INTO membership_entitlements (user_id,tier,granted_at,source,cutoff_utc) SELECT id,'founder',strftime('%Y-%m-%dT%H:%M:%fZ','now'),'founding_cutoff',? FROM users WHERE id = ? AND julianday(created_at) <= julianday(?)").bind(cutoff,user.id,cutoff).run();
     }
     const grant = await env.DB.prepare("SELECT tier, granted_at, source FROM membership_entitlements WHERE user_id = ?").bind(user.id).first();
+    const referral = await env.DB.prepare("SELECT expires_at,lifetime FROM growth_pro_access WHERE user_id=?").bind(user.id).first();
+    const referralActive=Boolean(referral?.lifetime || (referral?.expires_at && Date.parse(referral.expires_at.replace(" ","T")+"Z")>Date.now()));
     return {
+        referralPro: referralActive,
+        referralExpiresAt: referral?.expires_at ? referral.expires_at.replace(" ","T")+"Z" : null,
         tier: grant?.tier ?? "unassigned",
-        permanentPro: grant?.tier === "founder" || grant?.tier === "complimentary",
+        permanentPro: grant?.tier === "founder" || grant?.tier === "complimentary" || Boolean(referral?.lifetime),
         grantedAt: grant?.granted_at ?? null,
         foundingCutoffUtc: cutoff,
         launchConfigured: cutoff !== null,
