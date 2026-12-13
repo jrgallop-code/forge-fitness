@@ -75,3 +75,14 @@ export async function queueVerifiedCommission(db,{transactionId,referredUserId,c
  const result=await db.prepare("INSERT OR IGNORE INTO growth_commissions(id,transaction_id,partner_id,referred_user_id,currency,net_cents,commission_cents) VALUES(?,?,?,?,?,?,?)").bind(crypto.randomUUID(),transactionId,row.owner_id,referredUserId,currency,netCents,amount).run();
  return result.meta?.changes===1;
 }
+
+export async function grantReferralAccess(db,userId){
+ const row=await db.prepare("SELECT owner_id FROM growth_qualifications WHERE referred_user_id=?").bind(userId).first();
+ if(!row)return false;
+ await db.batch([
+ db.prepare("INSERT OR IGNORE INTO growth_pro_grants(grant_key,user_id,days) VALUES(?,?,30)").bind("invite:"+userId,userId),
+ db.prepare("INSERT OR IGNORE INTO growth_pro_grants(grant_key,user_id,days) SELECT 'milestone:'||owner_id||':'||milestone,owner_id,CASE WHEN milestone=3 THEN 30 ELSE days END FROM growth_milestone_rewards WHERE owner_id=? AND status<>'void'").bind(row.owner_id),
+ db.prepare("UPDATE growth_milestone_rewards SET status='granted' WHERE owner_id=? AND status='pending'").bind(row.owner_id)
+ ]);
+ return true;
+}
