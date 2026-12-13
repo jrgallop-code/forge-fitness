@@ -9,7 +9,7 @@ return `<section class="invite-friends-page" style="max-width:560px;margin:auto;
 <p role="status" style="font-size:13px;color:var(--muted)">Coming soon · Invitations and rewards are not active yet.</p>
 <section style="background:var(--card);border-radius:20px;padding:22px 12px;margin-top:32px">
 <h3 style="margin:0 0 20px">Qualified referrals</h3><p style="color:var(--muted)">Tracking not yet available</p>
-<div style="display:flex;justify-content:space-around;background:var(--surface);border-radius:999px;padding:12px;color:#d5aa55"><span>◯</span><span>🔒</span><span>🔒</span></div>
+<div style="display:flex;justify-content:space-around;background:var(--surface);border-radius:999px;padding:12px;color:#d5aa55"><span data-milestone-lock="3" aria-label="Locked">🔒</span><span data-milestone-lock="10" aria-label="Locked">🔒</span><span data-milestone-lock="25" aria-label="Locked">🔒</span></div>
 <div style="display:flex;justify-content:space-around;color:var(--muted);padding:8px 0 18px"><span>3</span><span>10</span><span>25</span></div>
 <div aria-label="Reward milestones" style="display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 12px">${rewards.map(([n,label],i)=>`<article style="box-sizing:border-box;flex:0 0 88%;scroll-snap-align:center;border:2px solid ${i===0?"#d5aa55":"var(--line)"};border-radius:18px;padding:28px 10px"><p style="color:#c59b42">${i===0?"First reward":"Future reward"}</p><h3>${label}</h3><p style="color:var(--muted)">After ${n} qualified referrals</p></article>`).join("")}</div></section>
 <button type="button" disabled class="secondary-btn" style="margin-top:18px">Redeem invitation code · Coming soon</button>
@@ -36,6 +36,7 @@ export function initializeInviteFriends({onBack}={}){
  if(id!==requestId||!root.isConnected)return;
  if(data.simulation!==true||data.realRewardsGranted!==false||data.qualifiedReferrals!==count||!Array.isArray(data.earned))throw Error("Invalid staging response");
  const earned=data.earned.map(m=>m.count);
+ root.querySelectorAll("[data-milestone-lock]").forEach(icon=>{const unlocked=earned.includes(Number(icon.dataset.milestoneLock));icon.textContent=unlocked?"🔓":"🔒";icon.setAttribute("aria-label",unlocked?"Unlocked (test)":"Locked");icon.style.opacity=unlocked?"1":".65";});
  result.textContent="Staging verified: "+(earned.includes(25)?"Lifetime Pro":earned.includes(10)?"1 year of Pro":earned.includes(3)?"3 months of Pro":"No reward yet")+". No real rewards granted.";
  root.querySelector("section h3").textContent=count+" simulated qualified referrals";
  root.querySelectorAll("[aria-label='Reward milestones'] article").forEach((card,i)=>{const unlocked=earned.includes(rewards[i][0]);card.querySelector("p").textContent=unlocked?"Unlocked (test)":data.next===rewards[i][0]?"Next reward":"Future reward";card.style.borderColor=unlocked||data.next===rewards[i][0]?"#d5aa55":"var(--line)";});
