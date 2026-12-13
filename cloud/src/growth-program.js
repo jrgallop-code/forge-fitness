@@ -27,11 +27,32 @@ export async function recordVerifiedWorkout(db,userId,workoutId) {
  if(!userId||!workoutId) throw new Error("Missing verified event identifiers");
  return db.prepare("INSERT OR IGNORE INTO growth_workout_events(user_id,workout_id) SELECT ?,? WHERE EXISTS(SELECT 1 FROM growth_settings WHERE id=1 AND enabled=1)").bind(userId,workoutId).run();
 }
+export const MILESTONES = Object.freeze([{count:3,days:90},{count:10,days:365},{count:25,days:null}].map(Object.freeze));
+export function earnedMilestones(count) {
+ if(!Number.isSafeInteger(count)||count<0) throw new Error("Invalid count");
+ return MILESTONES.filter(m=>count>=m.count);
+}
+export async function getOrCreateReferralCode(db,userId) {
+ if(!userId) throw new Error("Authentication required");
+ for(let i=0;i<5;i++){
+ const code="LU-"+Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,"0")).join("").toUpperCase();
+ await db.prepare("INSERT OR IGNORE INTO growth_codes(code,owner_id,kind,active) SELECT ?,?,'referral',1 WHERE EXISTS(SELECT 1 FROM growth_settings WHERE id=1 AND enabled=1)").bind(code,userId).run();
+ const row=await db.prepare("SELECT code FROM growth_codes WHERE owner_id=? AND kind='referral' AND active=1").bind(userId).first();
+ if(row)return row.code;
+ }
+ return null;
+}
 export async function queueReferralRewards(db,userId) {
- return db.prepare(`INSERT OR IGNORE INTO growth_rewards(id,referred_user_id,beneficiary_id,days)
- SELECT a.referred_user_id||':'||b.beneficiary,a.referred_user_id,b.beneficiary,s.referral_days
- FROM growth_attributions a JOIN growth_settings s ON s.id=1
- JOIN (SELECT referred_user_id AS beneficiary,referred_user_id AS ref FROM growth_attributions UNION ALL SELECT owner_id,referred_user_id FROM growth_attributions) b ON b.ref=a.referred_user_id
+ // Qualification and pending ledger only; no membership mutation.
+ await db.prepare(`INSERT OR IGNORE INTO growth_qualifications(referred_user_id,owner_id)
+ SELECT a.referred_user_id,a.owner_id FROM growth_attributions a JOIN growth_settings s ON s.id=1
  WHERE a.referred_user_id=? AND a.kind='referral' AND s.enabled=1
  AND (SELECT COUNT(*) FROM growth_workout_events w WHERE w.user_id=a.referred_user_id AND w.created_at>=a.created_at)>=s.qualifying_workouts`).bind(userId).run();
+ const row=await db.prepare("SELECT owner_id FROM growth_qualifications WHERE referred_user_id=?").bind(userId).first();
+ if(!row)return;
+ for(const m of MILESTONES){
+ await db.prepare(`INSERT OR IGNORE INTO growth_milestone_rewards(owner_id,milestone,days)
+ SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM growth_settings WHERE id=1 AND enabled=1)
+ AND (SELECT COUNT(*) FROM growth_qualifications WHERE owner_id=?)>=?`).bind(row.owner_id,m.count,m.days,row.owner_id,m.count).run();
+ }
 }
