@@ -1,3 +1,4 @@
+import {growthApi} from "./growth-api.js";
 import { instagramScheduled } from './instagram/automation.js';
 import fatSecretWorker from "./fatsecret-enabled-worker.js";
 
@@ -14,6 +15,7 @@ export default {
     async fetch(request, env, ctx) {
         const url = new URL(request.url);
         const authorizedEnv = withOwnerAdminAuthorization(env);
+        if (url.pathname.startsWith('/v1/growth/')) return growthApi(request, env, await sessionUserId(request, env));
         const body = shouldInspectBody(request, url)
             ? await request.clone().json().catch(() => null)
             : null;
