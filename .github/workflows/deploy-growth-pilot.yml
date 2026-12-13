@@ -1,0 +1,25 @@
+name: Deploy growth simulation
+on:
+  push:
+    branches: [feature/growth-program]
+    paths: ['cloud/src/growth-pilot.js','cloud/src/growth-program.js','cloud/wrangler.growth-pilot.jsonc','.github/workflows/deploy-growth-pilot.yml']
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python3 cloud/growth/test_growth.py -v
+      - run: |
+          node --input-type=module -e 'import w from "./cloud/src/growth-pilot.js"; import assert from "node:assert/strict"; for(const [n,k] of [[0,0],[2,0],[3,1],[9,1],[10,2],[24,2],[25,3]]){const r=await w.fetch(new Request("https://test.invalid/simulate?count="+n));const j=await r.json();assert.equal(j.earned.length,k);assert.equal(j.realRewardsGranted,false)}'
+      - uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: cloud
+          wranglerVersion: "4.127.0"
+          command: deploy --config wrangler.growth-pilot.jsonc
+      - run: |
+          curl --fail --retry 5 --retry-all-errors --retry-delay 3 -sS 'https://level-up-growth-pilot.jrgallop.workers.dev/simulate?count=25' | node -e 'let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>{const j=JSON.parse(s);if(j.earned.length!==3||j.realRewardsGranted!==false)process.exit(1)})'
