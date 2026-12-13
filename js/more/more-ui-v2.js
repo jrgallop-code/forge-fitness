@@ -52,7 +52,8 @@ export function renderMore() {
     <button class="more-menu-card" type="button" data-more-page="explore"><span class="more-menu-icon">${ICONS.research}</span><span><strong>Explore Research</strong><small>New muscle-growth and nutrition science, summarized with context and direct study links.</small></span></button>
     </div>
     <div class="more-menu-group" data-more-group="account"><h3>Account &amp; app</h3>
-    <button class="more-menu-card" type="button" data-more-page="invite-friends"><span class="more-menu-icon"><svg class="app-silhouette-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18v4H3zM5 14h14v8H5zM11 9h2v13h-2zM12 8C3 8 5 0 9 3l3 5Zm0 0c9 0 7-8 3-5l-3 5Z"/></svg></span><span><strong>Invite Friends</strong><small>Preview upcoming Pro referral rewards.</small></span></button>
+    <button class="more-menu-card" type="button" data-more-page="invite-friends"><span class="more-menu-icon" style="background:linear-gradient(135deg,#ffe2a0,#bd8834)!important;color:#30210c!important;border:0!important;border-radius:50%"><svg class="app-silhouette-icon" viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:#30210c;stroke-width:1.7;stroke-linejoin:round"><path d="M3 9h18v4H3zM5 13v8h14v-8M12 9v12M12 9C4 9 5 2 9 4l3 5Zm0 0c8 0 7-7 3-5l-3 5Z"/></svg></span><span><strong>Give friends 30 days of Pro</strong><small>Unlock Lifetime Pro · Coming soon</small></span></button>
+    <button class="more-menu-card" type="button" data-more-page="referral-code"><span class="more-menu-icon"><svg class="app-silhouette-icon" viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.8"><path d="M3 3h8l10 10-8 8L3 11Z"/><circle cx="7.5" cy="7.5" r="1"/></svg></span><span><strong>Referral code</strong><small>Coming soon</small></span></button>
     <button class="more-menu-card" type="button" data-more-page="account-cloud"><span class="more-menu-icon">${ICONS.account}</span><span><strong>Account & Cloud</strong>${founderBadgeMarkup()}<small>Sign in for private cloud backup and device transfer.</small></span></button>
     <button class="more-menu-card" type="button" data-more-page="appearance"><span class="more-menu-icon">${ICONS.appearance}</span><span><strong>Appearance</strong><small>Choose from light, dark and system-aware Level Up themes.</small></span></button>
     ${simulatorAvailable() ? `<button class="more-menu-card" type="button" data-more-page="membership-simulator"><span class="more-menu-icon">${ICONS.account}</span><span><strong>Membership Simulator</strong><small>Test only · ${membershipMode()}</small></span></button><button class="more-menu-card" type="button" data-more-page="membership-onboarding-preview"><span class="more-menu-icon">${ICONS.account}</span><span><strong>Preview Membership Onboarding</strong><small>Compare Free and Pro · Test only</small></span></button>` : ""}
@@ -97,12 +98,14 @@ export function initializeMore() {
             openLessonLibrary();
             return;
         }
-        if (page === "invite-friends") {
+        if (page === "invite-friends" || page === "referral-code") {
             const content = document.getElementById("content");
             if (!content) return;
             content.innerHTML = renderInviteFriends();
             initializeInviteFriends({onBack:()=>{content.innerHTML=renderMore();initializeMore();window.scrollTo(0,0);}});
-            window.scrollTo(0,0);return;
+            window.scrollTo(0,0);
+            if(page === "referral-code") content.querySelector("[data-invite-terms]")?.scrollIntoView({block:"nearest"});
+            return;
         }
         if (page === "appearance") {
             const content = document.getElementById("content");
