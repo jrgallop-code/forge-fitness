@@ -1,4 +1,4 @@
-const rewards=[[3,"3 months of Pro"],[10,"1 year of Pro"],[25,"Lifetime Pro"]];
+const rewards=[[3,"30 days of Pro"],[10,"1 year of Pro"],[25,"Lifetime Pro"]];
 export function renderInviteFriends(){
 return `<section class="invite-friends-page" style="max-width:560px;margin:auto;color:var(--text);text-align:center;padding:12px 0 28px">
 <header style="display:flex;justify-content:space-between"><button class="secondary-btn" data-invite-back type="button" aria-label="Back" style="border-radius:50%;width:46px;height:46px">‹</button><button class="secondary-btn" data-invite-info type="button" aria-label="Referral information" style="border-radius:50%;width:46px;height:46px">ⓘ</button></header>
@@ -6,7 +6,7 @@ return `<section class="invite-friends-page" style="max-width:560px;margin:auto;
 <h2 style="font-size:clamp(24px,6vw,34px);line-height:1.2;margin:16px 0">Give one month of Pro for free</h2>
 <p style="color:var(--muted);line-height:1.6;margin:16px 8px 24px">Friends you invite will be eligible for 30 days of Level Up Pro when rewards launch. Keep inviting to work toward Lifetime Pro.</p>
 <button type="button" data-invite-share disabled style="width:100%;border:0;border-radius:999px;padding:16px;background:var(--text);color:var(--bg);font-size:18px;font-weight:700;opacity:.65">↗ Share invite</button>
-<p data-invite-live-status role="status" style="font-size:13px;color:var(--muted)">Checking referral availability…</p>
+<button type="button" data-invite-copy disabled class="secondary-btn" style="margin-top:10px">Copy my referral code</button><p data-invite-live-status role="status" style="font-size:13px;color:var(--muted)">Checking referral availability…</p>
 <section style="background:var(--card);border-radius:20px;padding:22px 12px;margin-top:32px">
 <h3 style="margin:0 0 20px">Qualified referrals</h3><p style="color:var(--muted)">Tracking not yet available</p>
 <div style="display:flex;justify-content:space-around;background:var(--surface);border-radius:999px;padding:12px;color:#d5aa55"><span data-milestone-lock="3" aria-label="Locked">🔒</span><span data-milestone-lock="10" aria-label="Locked">🔒</span><span data-milestone-lock="25" aria-label="Locked">🔒</span></div>
@@ -43,11 +43,12 @@ export function initializeInviteFriends({onBack}={}){
  root.querySelector("section h3 + p").textContent="Complete "+Math.max(0,25-count)+" more qualified referrals for Lifetime Pro.";
  root.querySelectorAll("[data-milestone-lock]").forEach(icon=>{const unlocked=count>=Number(icon.dataset.milestoneLock);icon.textContent=unlocked?"🔓":"🔒";icon.setAttribute("aria-label",unlocked?"Milestone reached; reward pending":"Locked");});
  }
- personalCode=data.code;live.textContent="Your referral code: "+personalCode;share.disabled=false;share.style.opacity="1";redeem.disabled=false;
+ personalCode=data.code;root.querySelector("[data-invite-copy]").disabled=false;live.textContent="Your referral code: "+personalCode;share.disabled=false;share.style.opacity="1";redeem.disabled=false;
  }catch(e){if(root.isConnected)live.textContent=e.message;}
  }
+ root?.querySelector("[data-invite-copy]")?.addEventListener("click",async()=>{if(!personalCode)return;try{await navigator.clipboard.writeText(personalCode);live.textContent="Code copied: "+personalCode;}catch{live.textContent="Your referral code: "+personalCode;}});
  share?.addEventListener("click",async()=>{if(!personalCode)return;const text="Join me on Level Up: https://leveluphypertrophy.com/invite.html?code="+encodeURIComponent(personalCode);try{if(navigator.share)await navigator.share({text});else await navigator.clipboard.writeText(text);}catch{live.textContent="Your referral code: "+personalCode;}});
- form?.addEventListener("submit",async e=>{e.preventDefault();redeem.disabled=true;try{const data=await referralApi("referral/redeem",{code:form.elements.code.value.trim()});redeemStatus.textContent=data.accepted?"Code accepted. Pro activation pending.":"Code not accepted.";}catch(e){redeemStatus.textContent=e.message;}finally{redeem.disabled=false;}});
+ form?.addEventListener("submit",async e=>{e.preventDefault();redeem.disabled=true;try{const data=await referralApi("referral/redeem",{code:form.elements.code.value.trim()});redeemStatus.textContent=data.accepted?(data.proGranted?"Code accepted. 30 days of Pro granted.":"Code accepted. Pro activation pending."):"Code not accepted.";}catch(e){redeemStatus.textContent=e.message;}finally{redeem.disabled=false;}});
  if(root)loadLive();
  let requestId=0;
  async function simulate(){
