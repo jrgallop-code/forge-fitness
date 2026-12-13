@@ -1,0 +1,12 @@
+name: Growth backend tests
+on:
+  push:
+    branches: [feature/growth-program]
+  workflow_dispatch:
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 cloud/growth/test_growth.py -v
+      - run: node --input-type=module --check < cloud/src/growth-program.js
