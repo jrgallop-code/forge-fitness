@@ -69,11 +69,28 @@ jobs:
            if(!(await list('/subscriptions/'+s.id+'/subscriptionLocalizations')).some(x=>x.attributes.locale===locale))
            await create('subscriptionLocalizations',{locale,name:'Level Up Pro '+period,description:'Smart Build, routine imports and advanced analytics.'},{subscription:rel('subscriptions',s.id)});
           }
-          const path='/subscriptions/'+monthly.id;
-          const prices=await get(path+'/pricePoints?filter[territory]=CAN&limit=8000');
-          out('prices',prices.meta,prices.data.find(x=>x.attributes.customerPrice==='7.99')?.attributes);
-          const ts=await get('/subscriptions/'+annual.id+'/prices?include=territory&limit=200');
-          out('territories',ts.included?.length,ts.data[0].relationships?.territory);
-          const at=await get('/apps/'+app+'/appAvailabilityV2');out('app',at.data.attributes);
-          const markets=await get('/appAvailabilities/'+at.data.id+'/territoryAvailabilities?include=territory&limit=200');out('markets',markets.meta,markets.data.filter(x=>x.attributes.available).length);
+          const base=s=>'/subscriptions/'+s.id;
+          const points=await list(base(monthly)+'/pricePoints?filter[territory]=CAN&limit=8000');
+          const cad=points.find(x=>Number(x.attributes.customerPrice)===7.99);
+          if(!cad)throw Error('Canadian price unavailable');
+          const equiv=await list('/subscriptionPricePoints/'+cad.id+'/equalizations?include=territory&limit=200');
+          const prices=new Map(equiv.map(x=>[x.relationships.territory.data.id,x.id]));
+          prices.set('CAN',cad.id);
+          const regions=async s=>(await list(base(s)+'/prices?include=territory&limit=200')).map(x=>x.relationships.territory.data.id);
+          const annualRegions=await regions(annual);
+          const existing=await regions(monthly);
+          out('price counts',annualRegions.length,existing.length,prices.size);
+          const available=annualRegions.filter(x=>prices.has(x));
+          if(!available.includes('CAN'))throw Error('Missing Canada');
+          const price=async id=>create('subscriptionPrices',{}, {subscription:rel('subscriptions',monthly.id),subscriptionPricePoint:rel('subscriptionPricePoints',prices.get(id))});
+          if(!existing.includes('CAN'))await price('CAN');
+          const offers=async s=>await list(base(s)+'/introductoryOffers?include=territory&limit=200');
+          const offer=(s,id)=>create('subscriptionIntroductoryOffers',{duration:'TWO_WEEKS',offerMode:'FREE_TRIAL',numberOfPeriods:1,startDate:new Date().toISOString().slice(0,10)},{subscription:rel('subscriptions',s.id),territory:rel('territories',id)});
+          for(const s of [annual,monthly]){
+           if(!(await offers(s)).some(x=>x.relationships.territory.data.id==='CAN'))await offer(s,'CAN');
+          }
+          const at=await get('/apps/'+app+'/appAvailabilityV2');
+          const markets=await get('/../v2/appAvailabilities/'+at.data.id+'/territoryAvailabilities?include=territory&limit=200');
+          const live=markets.data.filter(x=>x.attributes.available).map(x=>x.relationships.territory.data.id);
+          out('markets',markets.meta,live.length,live.includes('CAN'));
           NODE
