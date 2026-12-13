@@ -1,3 +1,4 @@
+import {refreshVerifiedMembership,pendingReferralCode,savePendingReferral} from "../core/referral-membership.js";
 const rewards=[[3,"30 days of Pro"],[10,"1 year of Pro"],[25,"Lifetime Pro"]];
 export function renderInviteFriends(){
 return `<section class="invite-friends-page" style="max-width:560px;margin:auto;color:var(--text);text-align:center;padding:12px 0 28px">
@@ -13,7 +14,7 @@ return `<section class="invite-friends-page" style="max-width:560px;margin:auto;
 <div style="display:flex;justify-content:space-around;color:var(--muted);padding:8px 0 18px"><span>3</span><span>10</span><span>25</span></div>
 <div aria-label="Reward milestones" style="display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 12px">${rewards.map(([n,label],i)=>`<article style="box-sizing:border-box;flex:0 0 88%;scroll-snap-align:center;border:2px solid ${i===0?"#d5aa55":"var(--line)"};border-radius:18px;padding:28px 10px"><p style="color:#c59b42">${i===0?"First reward":"Future reward"}</p><h3>${label}</h3><p style="color:var(--muted)">After ${n} qualified referrals</p></article>`).join("")}</div></section>
 <form data-invite-redeem style="margin-top:18px"><label>Referral code <input name="code" maxlength="32" required autocomplete="off" autocapitalize="characters" style="width:100%"></label><button type="submit" disabled class="secondary-btn">Redeem invitation code</button></form><p data-invite-redeem-status role="status"></p>
-<details data-invite-terms style="text-align:left;margin:20px 8px;color:var(--muted)"><summary>Referral information</summary><p>Planned eligibility: new accounts only, one referrer per account, no self-referrals, and successful referral redemption; no workouts required. Rewards and subscription handling are subject to final launch terms. No rewards are currently granted.</p></details></section>`;
+<details data-invite-terms style="text-align:left;margin:20px 8px;color:var(--muted)"><summary>Referral information</summary><p>New accounts only, one referrer per account, no self-referrals. No workouts required. Redeem within 24 hours of account creation.</p></details></section>`;
 }
 export function initializeInviteFriends({onBack}={}){
  const root=document.querySelector(".invite-friends-page");
@@ -47,7 +48,8 @@ export function initializeInviteFriends({onBack}={}){
  }catch(e){if(root.isConnected)live.textContent=e.message;}
  }
  share?.addEventListener("click",async()=>{if(!personalCode)return;const url="https://app.leveluphypertrophy.com/invite.html?code="+encodeURIComponent(personalCode);try{if(navigator.share)await navigator.share({title:"Level Up",text:"Join me on Level Up!",url});else{await navigator.clipboard.writeText(url);live.textContent="Invitation link copied.";}}catch(e){if(e.name!=="AbortError")live.textContent="Could not share invitation. Please try again.";}});
- form?.addEventListener("submit",async e=>{e.preventDefault();redeem.disabled=true;try{const data=await referralApi("referral/redeem",{code:form.elements.code.value.trim()});redeemStatus.textContent=data.accepted?(data.proGranted?"Code accepted. 30 days of Pro granted.":"Code accepted. Pro activation pending."):"Code not accepted.";}catch(e){redeemStatus.textContent=e.message;}finally{redeem.disabled=false;}});
+ if(form&&pendingReferralCode())form.elements.code.value=pendingReferralCode();
+  form?.addEventListener("submit",async e=>{e.preventDefault();redeem.disabled=true;try{const data=await referralApi("referral/redeem",{code:form.elements.code.value.trim()});if(data.accepted){savePendingReferral("");await refreshVerifiedMembership();}redeemStatus.textContent=data.accepted?(data.proGranted?"Code accepted. 30 days of Pro granted.":"Code accepted. Pro activation pending."):"Code not accepted.";}catch(e){redeemStatus.textContent=e.message;}finally{redeem.disabled=false;}});
  if(root)loadLive();
  let requestId=0;
  async function simulate(){
