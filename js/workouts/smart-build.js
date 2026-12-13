@@ -1,3 +1,4 @@
+import { showRoutineLock } from "../core/membership-simulator.js";
 import { returnToMyRoutines } from "./program-save-navigation.js";
 import { openProgramDetails } from "./program-details-editor.js";
 import { MAX_WORKING_SETS, clampWorkingSets, normalizeGeneratedDayNames } from "./smart-build-constraints.js?v=builder-four-sets-1";
@@ -36,6 +37,7 @@ export function initializeSmartBuild(root=document){
   }
 }
 export function openSmartBuild(root=document){
+  if(showRoutineLock("smart"))return false;
   const home=root.querySelector?.("[data-workout-home]");
   if(!home)return false;
   if(!root.querySelector?.("[data-smart-build-wizard]"))initializeSmartBuild(root);
@@ -62,6 +64,7 @@ function handleClick(root,event){
   if(button.matches("[data-manual-build]")){root.querySelector("#new-plan-btn")?.click();return;}
   if(button.matches("[data-template-build]")){const d=root.querySelector(".workout-catalogue-details");if(d){d.open=true;d.scrollIntoView({behavior:"smooth",block:"start"});}return;}
   if(button.matches("[data-smart-build]")){
+    if(showRoutineLock("smart"))return;
     if(!root.matches?.(".smart-build-dedicated-page")){document.dispatchEvent(new CustomEvent("levelup:navigate",{detail:{page:"program-builder"}}));return;}
     resetState();openWizard(root);return;
   }

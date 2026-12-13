@@ -1,3 +1,4 @@
+import { routineLockLabel, showRoutineLock } from "../core/membership-simulator.js";
 import { openSeriesBrowser, seriesForPlan } from "./workout-series-browser.js";
 import { ratingSlot, usageSlot, ratedArtwork, hydrateRatings } from "./program-reviews.js";
 import { programTierBadge, programTier } from "./program-access.js";
@@ -411,13 +412,14 @@ function actionRow(action, title, copy, icon) {
     return `
         <button type="button" class="workout-live-action-row" data-workout-live-create-action="${action}">
             <span class="workout-live-action-icon">${icon}</span>
-            <span><strong>${title}</strong><small>${copy}</small></span>
+            <span><strong>${title}${routineLockLabel(action)}</strong><small>${copy}</small></span>
             <i>›</i>
         </button>
     `;
 }
 
 function launchExistingFlow({ content, landing, action }) {
+    if (showRoutineLock(action)) return;
     if (action === "smart") {
         landing.hidden = true;
         document.dispatchEvent(new CustomEvent("levelup:navigate", { detail: { page: "program-builder" } }));

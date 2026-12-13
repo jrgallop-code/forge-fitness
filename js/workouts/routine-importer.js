@@ -1,3 +1,4 @@
+import { showRoutineLock } from "../core/membership-simulator.js";
 import { openProgramDetails } from "./program-details-editor.js";
 import { isStaticHold } from "./static-holds.js";
 import { applyImportExerciseDefaults } from "./routine-import-defaults.js";
@@ -22,6 +23,7 @@ let importState = null;
 let sourceVideo = null;
 
 export function openRoutineFromVideo(video) {
+  if (showRoutineLock("import")) return;
   const page = document.querySelector(".workout-page");
   if (!page) return;
   initializeRoutineImporter();
@@ -78,7 +80,7 @@ function handleClick(event, page) {
     return;
   }
   if (button.matches("[data-routine-fill-defaults]")) { importState.useDefaults = true; fillImportDefaults(); renderReview(page); return; }
-  if (button.matches("[data-routine-import-open]")) return openImporter(page);
+  if (button.matches("[data-routine-import-open]")) return showRoutineLock("import") || openImporter(page);
   if (button.matches("[data-routine-import-close]")) return closeImporter(page);
   if (button.matches("[data-routine-example]")) return setPasteText(page, EXAMPLE);
   if (button.matches("[data-routine-clear]")) return setPasteText(page, "");

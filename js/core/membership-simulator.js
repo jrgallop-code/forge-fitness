@@ -55,7 +55,7 @@ const glassCSS = `
 
 `;
 function ensureGlassStyle(){if(document.getElementById("sim-glass-style"))return;const style=document.createElement("style");style.id="sim-glass-style";style.textContent=glassCSS;document.head.append(style);}
-const comparison=[["Workout logging",true],["Free workout programs",true],["Keep your saved personal routines",true],["Premium & Signature Series programs",false],["Progressive overload logic",true],["Calorie & macro tracking",true],["Weight & progress tracking",true],["Automatic cloud backup",true],["Goal projections",false],["Advanced muscle set analytics",false],["Muscle strength analytics",false],["Muscle recovery & simulator",false],["Calculated expenditure",false],["Adaptive calorie adjustments",false],["Weekly check-ins",false],["Unlimited Personalized Program Builder",false],["PDF reports",false]];
+const comparison=[["Workout logging",true],["Free workout programs",true],["Keep your saved personal routines",true],["Premium & Signature Series programs",false],["Progressive overload logic",true],["Calorie & macro tracking",true],["Weight & progress tracking",true],["Automatic cloud backup",true],["Goal projections",false],["Advanced muscle set analytics",false],["Muscle strength analytics",false],["Muscle recovery & simulator",false],["Calculated expenditure",false],["Adaptive calorie adjustments",false],["Weekly check-ins",false],["Import routines",false],["Unlimited Personalized Program Builder",false],["PDF reports",false]];
 function glassCard(){return '<div class="sim-glass-card"><button type="button" class="sim-upgrade-pill" data-sim-preview>'+lockIcon+'<span>Upgrade to</span><b>PRO</b><span aria-hidden="true">›</span></button></div>';}
 function demoPreview(feature){return '<div class="sim-glass-preview" inert aria-hidden="true"><div class="section-card"><h3>'+feature+'</h3><p>Illustrative preview</p>'+[72,48,85,64,39].map((n,i)=>'<div style="margin:20px 0"><strong>'+["Overview","Training","Progress","Analysis","History"][i]+'</strong><div style="height:12px;border-radius:8px;background:var(--accent);width:'+n+'%;margin:8px 0"></div></div>').join("")+'</div></div>';}
 export function applyGlassLock(root,feature,previewMarkup){
@@ -123,3 +123,35 @@ export function openMembershipOffer({onboarding=false,complimentaryPlanReady=fal
 }
 export function compactProLock(feature){ensureGlassStyle();const button=document.createElement("button");button.type="button";button.className="sim-upgrade-pill sim-compact-pro";button.innerHTML=lockIcon+"<span>Upgrade to</span><b>PRO</b>";button.style.cssText="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;margin:8px 0";button.onclick=()=>openProPreview(feature);return button;}
 export function renderLockedFeature(feature){ensureGlassStyle();return '<section class="sim-glass-wrap">'+demoPreview(feature)+glassCard(feature)+'</section>';}
+
+function lockedRoutineTitle(action) {
+  if (!isSimulatedLocked()) return "";
+  if (action === "smart") return "Smart Build";
+  if (action === "import") return "Import Routine";
+  return "";
+}
+
+export function routineLockLabel(action) {
+  if (!lockedRoutineTitle(action)) return "";
+  return ' <b style="font-size:10px;white-space:nowrap">' +
+    lockIcon.replace("<svg ", '<svg style="width:12px;height:12px;vertical-align:middle" ') +
+    ' PRO</b>';
+}
+
+export function showRoutineLock(action) {
+  const title = lockedRoutineTitle(action);
+  if (!title) return false;
+  const copy = action === "smart"
+    ? "Build a personalized program around your goals and equipment."
+    : "Turn a pasted routine or saved video into an editable workout plan.";
+  showDialog(title, '<section class="sim-dialog-settings"><h2>'+title+'</h2><p>'+copy+
+    '</p><div class="sim-glass-wrap"><div class="sim-glass-preview" aria-hidden="true" inert>'+
+    '<h3>Day 1 · Upper body</h3><p>Bench press · 3 × 8</p><p>Dumbbell row · 3 × 10</p>'+
+    '</div>'+glassCard()+'</div></section>', dialog => {
+      dialog.querySelector("[data-sim-preview]").onclick = () => {
+        dialog.close();
+        openProPreview();
+      };
+    });
+  return true;
+}

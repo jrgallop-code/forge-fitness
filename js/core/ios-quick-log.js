@@ -1,3 +1,4 @@
+import { routineLockLabel, showRoutineLock } from "../core/membership-simulator.js";
 import { openGymTools } from "./ios-gym-tools.js?v=stopwatch-blank-20261120";
 import { canonicalMass, displayMass, massUnit } from "./unit-system.js?v=granular-units-1";
 import { isNutritionEnabled } from "./app-feature-preferences.js?v=nutrition-feature-choice-1";
@@ -239,13 +240,13 @@ function openQuickWorkout() {
         </button>` : ""}
         ${!active ? `
         <button class="ios-ql-workout-option" type="button" data-ql-workout="smart">
-          ${icon("smart")}<span><strong>Smart Build</strong><small>Build a personalized program for your goals and equipment</small></span><b aria-hidden="true">›</b>
+          ${icon("smart")}<span><strong>Smart Build${routineLockLabel("smart")}</strong><small>Build a personalized program for your goals and equipment</small></span><b aria-hidden="true">›</b>
         </button>
         <button class="ios-ql-workout-option" type="button" data-ql-workout="manual">
           ${icon("manual")}<span><strong>Create Manually</strong><small>Choose days, exercises, sets and rep targets</small></span><b aria-hidden="true">›</b>
         </button>
         <button class="ios-ql-workout-option" type="button" data-ql-workout="import">
-          ${icon("import")}<span><strong>Import Routine</strong><small>Paste a routine from Notes, Reddit or ChatGPT</small></span><b aria-hidden="true">›</b>
+          ${icon("import")}<span><strong>Import Routine${routineLockLabel("import")}</strong><small>Paste a routine from Notes, Reddit or ChatGPT</small></span><b aria-hidden="true">›</b>
         </button>` : ""}
         ${routines.length && !active ? `<div class="ios-ql-workout-routines">
           <h3>My Routines</h3>
@@ -297,6 +298,7 @@ function handleQuickWorkout(action, source) {
     }
     if (["smart", "manual", "import"].includes(action)) {
         closeSheet();
+        if (showRoutineLock(action)) return;
         // Use the full app's existing navigation and New Plan entry actions.
         // These invoke the established builder and importer, preserving editing,
         // validation and saved routine functionality.
