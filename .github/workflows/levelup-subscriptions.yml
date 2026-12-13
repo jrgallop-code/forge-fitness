@@ -1,0 +1,50 @@
+name: Level Up subscription configuration
+on:
+  push:
+    branches: [ios/capacitor-app-store]
+    paths: [.github/workflows/levelup-subscriptions.yml, scripts/levelup-subscriptions.mjs]
+permissions:
+  contents: read
+concurrency: levelup-apple-subscriptions
+jobs:
+  configure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    environment: app-store
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Inspect Level Up subscriptions
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+        run: |
+          umask 077
+          export AUTH_KEY_PATH="$(mktemp)"
+          trap 'rm -f "$AUTH_KEY_PATH"' EXIT
+          printf '%s' "$APP_STORE_CONNECT_PRIVATE_KEY" > "$AUTH_KEY_PATH"
+          unset APP_STORE_CONNECT_PRIVATE_KEY
+          node --input-type=module <<'NODE'
+          import { createPrivateKey, sign } from 'node:crypto';
+          import { readFileSync } from 'node:fs';
+          const root = 'https://api.appstoreconnect.apple.com/v1';
+          const key = createPrivateKey(readFileSync(process.env.AUTH_KEY_PATH));
+          function token() {
+            const now = Math.floor(Date.now() / 1000);
+            const encode = value => Buffer.from(JSON.stringify(value)).toString('base64url');
+            const unsigned = encode({ alg:'ES256', kid:process.env.APP_STORE_CONNECT_KEY_ID, typ:'JWT' }) + '.' + encode({ iss:process.env.APP_STORE_CONNECT_ISSUER_ID, iat:now, exp:now + 600, aud:'appstoreconnect-v1' });
+            return unsigned + '.' + sign('sha256', Buffer.from(unsigned), { key, dsaEncoding:'ieee-p1363' }).toString('base64url');
+          }
+          async function get(endpoint) {
+            const response = await fetch(root + endpoint, { headers:{ Authorization:`Bearer ${token()}` } });
+            if (!response.ok) throw new Error(`App Store Connect verification HTTP ${response.status}`);
+            return response.json();
+          }
+          const apps = await get('/apps?filter[bundleId]=com.leveluphypertrophy.app');
+          if (apps.data.length !== 1) throw new Error('Could not identify Level Up uniquely');
+          const groups=await get('/apps/'+apps.data[0].id+'/subscriptionGroups?include=subscriptions');
+          console.log('Groups',groups.data.map(x=>x.attributes.referenceName));
+          console.log('Plans',groups.included?.map(x=>[x.attributes.productId,x.attributes.state]));
+          NODE
