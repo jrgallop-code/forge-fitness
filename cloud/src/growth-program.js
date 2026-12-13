@@ -20,8 +20,9 @@ export async function claimCode(db,userId,value) {
  return db.prepare(`INSERT INTO growth_attributions(referred_user_id,code,owner_id,kind)
  SELECT ?,c.code,c.owner_id,c.kind FROM growth_codes c JOIN growth_settings s ON s.id=1
  WHERE c.code=? AND c.active=1 AND s.enabled=1 AND c.owner_id<>?
+ AND EXISTS(SELECT 1 FROM users u WHERE u.id=? AND datetime(u.created_at)>=datetime('now','-24 hours') AND datetime(u.created_at)<=datetime('now'))
  AND (c.kind='referral' OR EXISTS(SELECT 1 FROM growth_partners p WHERE p.user_id=c.owner_id AND p.kind=c.kind AND p.status='approved'))
- ON CONFLICT(referred_user_id) DO NOTHING`).bind(userId,code,userId).run();
+ ON CONFLICT(referred_user_id) DO NOTHING`).bind(userId,code,userId,userId).run();
 }
 export async function recordVerifiedWorkout(db,userId,workoutId) {
  if(!userId||!workoutId) throw new Error("Missing verified event identifiers");
