@@ -67,7 +67,7 @@ jobs:
            await create('subscriptionGroupLocalizations',{locale,name:'Level Up Pro'},{subscriptionGroup:rel('subscriptionGroups',group.id)});
           for(const [s,period] of [[annual,'Annual'],[monthly,'Monthly']]){
            if(!(await list('/subscriptions/'+s.id+'/subscriptionLocalizations')).some(x=>x.attributes.locale===locale))
-           await create('subscriptionLocalizations',{locale,name:'Level Up Pro '+period,description:'Unlock Smart Build, routine imports and advanced analytics.'},{subscription:rel('subscriptions',s.id)});
+           await create('subscriptionLocalizations',{locale,name:'Level Up Pro '+period,description:'Smart Build, routine imports and advanced analytics.'},{subscription:rel('subscriptions',s.id)});
           }
           const path='/subscriptions/'+monthly.id;
           const prices=await get(path+'/pricePoints?filter[territory]=CAN&limit=8000');
