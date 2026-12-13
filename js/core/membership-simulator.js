@@ -1,3 +1,4 @@
+import {hasVerifiedPro} from "./referral-membership.js";
 // Local, opt-in iOS UI simulation only. Never use for real subscription authorization.
 const modes = { off:"Off — normal access", free:"Free", trial:"Pro trial — 14 days", pro:"Pro", founder:"Pro — Founding Member", expired:"Expired Pro" };
 let mode="off";
@@ -5,7 +6,7 @@ let founderAcknowledged=false;
 export const simulatorAvailable=()=>window.Capacitor?.getPlatform?.()==="ios" || (window.Capacitor?.isNativePlatform?.()===true && /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent));
 export const membershipMode=()=>mode;
 export function selectOnboardingFreePreview(){if(simulatorAvailable()&&mode==="off")mode="free";}
-export const isSimulatedLocked=()=>simulatorAvailable()&&["free","expired"].includes(mode);
+export const isSimulatedLocked=()=>simulatorAvailable()&&!hasVerifiedPro()&&["free","expired"].includes(mode);
 const lockIcon='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>';
 const features={"Goal projections":"See your projected goal date and compare your actual trend with your target trajectory.","Calculated expenditure":"Unlock Level Up’s personalized expenditure estimate based on logged intake and weight trends.","Weekly check-ins":"Review your progress and receive personalized calorie guidance.","Sets per week":"Explore weekly completed sets by muscle group and compare training volume.","Muscle recovery":"View estimated recovery by muscle group to inform your training schedule.","Program Builder":"Generate a personalized training program based on your goals, schedule, equipment and priority muscles.","Muscle strength details":"Explore individual muscle trends and exercise contributions.","PDF reports":"Export your detailed monthly performance report."};
 const glassCSS = `
