@@ -56,7 +56,7 @@ jobs:
            const res=await fetch(root+'/'+type,{method:'POST',headers:{Authorization:'Bearer '+token(),'Content-Type':'application/json'},body:JSON.stringify({data:{type,attributes,relationships}})});
            const result=await res.json();
            if(!res.ok)throw Error(type+' '+res.status+' '+result.errors?.map(e=>e.code+' '+e.detail+' '+e.source?.pointer).join(' ').slice(0,400));
-           out('created',type,attributes);
+           if(!['subscriptionPrices','subscriptionIntroductoryOffers'].includes(type))out('created',type);
            return result.data;
           }
           const annual=subs.find(x=>x.attributes.productId==='levelup.pro.annual');
@@ -99,5 +99,28 @@ jobs:
           const offer=(s,id)=>create('subscriptionIntroductoryOffers',{duration:'TWO_WEEKS',offerMode:'FREE_TRIAL',numberOfPeriods:1,startDate:new Date().toISOString().slice(0,10)},{subscription:rel('subscriptions',s.id),territory:rel('territories',id)});
           for(const s of [annual,monthly]){
            if(!(await offers(s)).some(x=>x.relationships.territory.data.id==='CAN'))await offer(s,'CAN');
+          }
+          async function fill(ids,fn){
+           for(let i=0;i<ids.length;i+=4){
+            await Promise.all(ids.slice(i,i+4).map(fn));
+            await new Promise(resolve=>setTimeout(resolve,500));
+           }
+          }
+          await fill(targets.filter(id=>id!=='CAN'&&!existing.includes(id)),price);
+          for(const s of [monthly,annual]){
+           const old=(await offers(s)).map(x=>x.relationships.territory.data.id);
+           await fill(targets.filter(id=>id!=='CAN'&&!old.includes(id)),id=>offer(s,id));
+          }
+          for(const s of [monthly,annual]){
+           const name=s.attributes.productId;
+           const plan=await get(base(s));
+           const av=await get(base(s)+'/subscriptionAvailability');
+           const ts=await list('/subscriptionAvailabilities/'+av.data.id+'/availableTerritories?limit=200');
+           const pp=await regions(s);
+           const tr=(await offers(s)).filter(x=>x.attributes.duration==='TWO_WEEKS'&&x.attributes.offerMode==='FREE_TRIAL'&&x.attributes.numberOfPeriods===1&&!x.attributes.endDate).map(x=>x.relationships.territory.data.id);
+           const ca=(await get(base(s)+'/prices?filter[territory]=CAN&include=subscriptionPricePoint')).included[0].attributes.customerPrice;
+           const names=await list(base(s)+'/subscriptionLocalizations');
+           out(name,plan.data.attributes.state,plan.data.attributes.groupLevel,plan.data.attributes.subscriptionPeriod,ca,ts.length,pp.length,tr.length,names.map(x=>x.attributes.name));
+           if(!targets.every(id=>ts.some(t=>t.id===id)&&pp.includes(id)&&tr.includes(id))||Number(ca)!==(s===monthly?7.99:49.99))throw Error('Incomplete price or trial coverage');
           }
           NODE
