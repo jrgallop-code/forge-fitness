@@ -1,0 +1,15 @@
+name: Referral integration test
+on:
+  push:
+    branches: [main]
+    paths: ['cloud/growth/**','cloud/src/growth-*.js','cloud/migrations/*referral*','.github/workflows/referral-integration.yml']
+  workflow_dispatch:
+jobs:
+  referral:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node cloud/growth/test-referral-live.mjs
