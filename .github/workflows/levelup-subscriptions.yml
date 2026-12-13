@@ -83,14 +83,21 @@ jobs:
           const available=annualRegions.filter(x=>prices.has(x));
           if(!available.includes('CAN'))throw Error('Missing Canada');
           const price=async id=>create('subscriptionPrices',{}, {subscription:rel('subscriptions',monthly.id),subscriptionPricePoint:rel('subscriptionPricePoints',prices.get(id))});
+          const at=await get('/apps/'+app+'/appAvailabilityV2');
+          const markets=await get('/../v2/appAvailabilities/'+at.data.id+'/territoryAvailabilities?include=territory&limit=200');
+          const live=markets.data.filter(x=>x.attributes.available).map(x=>x.relationships.territory.data.id);
+          out('markets',markets.meta,live.length,live.includes('CAN'));
+          const targets=available.filter(id=>live.includes(id));
+          if(!targets.includes('CAN')||targets.length!==live.length)throw Error('Check territory scope');
+          for(const s of [monthly,annual]){
+           let av;
+           try{av=await get(base(s)+'/subscriptionAvailability')}catch(e){if(!e.message.endsWith('404'))throw e}
+           if(!av?.data)await create('subscriptionAvailabilities',{availableInNewTerritories:false},{subscription:rel('subscriptions',s.id),availableTerritories:{data:targets.map(id=>({type:'territories',id}))}});
+          }
           if(!existing.includes('CAN'))await price('CAN');
           const offers=async s=>await list(base(s)+'/introductoryOffers?include=territory&limit=200');
           const offer=(s,id)=>create('subscriptionIntroductoryOffers',{duration:'TWO_WEEKS',offerMode:'FREE_TRIAL',numberOfPeriods:1,startDate:new Date().toISOString().slice(0,10)},{subscription:rel('subscriptions',s.id),territory:rel('territories',id)});
           for(const s of [annual,monthly]){
            if(!(await offers(s)).some(x=>x.relationships.territory.data.id==='CAN'))await offer(s,'CAN');
           }
-          const at=await get('/apps/'+app+'/appAvailabilityV2');
-          const markets=await get('/../v2/appAvailabilities/'+at.data.id+'/territoryAvailabilities?include=territory&limit=200');
-          const live=markets.data.filter(x=>x.attributes.available).map(x=>x.relationships.territory.data.id);
-          out('markets',markets.meta,live.length,live.includes('CAN'));
           NODE
