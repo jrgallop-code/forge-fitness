@@ -1,4 +1,4 @@
-import {referralStatus,claimCode,normalizeCode,queueReferralRewards} from "./growth-program.js";
+import {referralStatus,claimCode,normalizeCode,queueReferralRewards,grantReferralAccess} from "./growth-program.js";
 export async function growthApi(request,env,userId){
  const path=new URL(request.url).pathname;
  const origin=request.headers.get("Origin")||"";
@@ -21,7 +21,8 @@ export async function growthApi(request,env,userId){
  if(existing?.code!==code)return json({error:"Code unavailable or account ineligible"},409);
  }
  await queueReferralRewards(env.DB,userId);
- return json({accepted:true,proGranted:false,rewardStatus:"pending"});
+ const granted=await grantReferralAccess(env.DB,userId);
+ return json({accepted:true,proGranted:granted,rewardStatus:granted?"granted":"pending"});
  }
  return json({error:"Not found"},404);
  }catch{return json({error:"Referral service unavailable"},503)}
