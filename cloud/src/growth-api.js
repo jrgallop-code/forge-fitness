@@ -1,4 +1,4 @@
-import {referralStatus,claimCode,normalizeCode} from "./growth-program.js";
+import {referralStatus,claimCode,normalizeCode,queueReferralRewards} from "./growth-program.js";
 export async function growthApi(request,env,userId){
  const path=new URL(request.url).pathname;
  const origin=request.headers.get("Origin")||"";
@@ -16,7 +16,11 @@ export async function growthApi(request,env,userId){
  if(raw.length>1024)return json({error:"Invalid request"},400);
  let code;try{code=normalizeCode(JSON.parse(raw).code)}catch{return json({error:"Invalid referral code"},400)}
  const result=await claimCode(env.DB,userId,code);
- if(result.meta?.changes!==1)return json({error:"Code unavailable or account ineligible"},409);
+ if(result.meta?.changes!==1){
+ const existing=await env.DB.prepare("SELECT code FROM growth_attributions WHERE referred_user_id=?").bind(userId).first();
+ if(existing?.code!==code)return json({error:"Code unavailable or account ineligible"},409);
+ }
+ await queueReferralRewards(env.DB,userId);
  return json({accepted:true,proGranted:false,rewardStatus:"pending"});
  }
  return json({error:"Not found"},404);
