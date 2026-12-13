@@ -56,3 +56,21 @@ export async function queueReferralRewards(db,userId) {
  AND (SELECT COUNT(*) FROM growth_qualifications WHERE owner_id=?)>=?`).bind(row.owner_id,m.count,m.days,row.owner_id,m.count).run();
  }
 }
+
+export async function referralStatus(db,userId){
+ if(!userId)throw Error("Authentication required");
+ const code=await getOrCreateReferralCode(db,userId);
+ const row=await db.prepare("SELECT COUNT(*) AS count FROM growth_qualifications WHERE owner_id=?").bind(userId).first();
+ const count=Number(row?.count||0);
+ return {code,qualifiedReferrals:count,earned:earnedMilestones(count),next:MILESTONES.find(m=>m.count>count)?.count??null};
+}
+// Only invoke from a trusted, verified subscription transaction handler.
+export async function queueVerifiedCommission(db,{transactionId,referredUserId,currency,netCents}){
+ if(!transactionId||!referredUserId||!/^[A-Z]{3}$/.test(currency)||!Number.isSafeInteger(netCents)||netCents<=0)throw Error("Invalid verified transaction");
+ const row=await db.prepare(`SELECT a.owner_id,s.commission_bps FROM growth_attributions a JOIN growth_partners p ON p.user_id=a.owner_id AND p.kind=a.kind JOIN growth_settings s ON s.id=1 WHERE a.referred_user_id=? AND a.kind IN ('affiliate','coach') AND p.status='approved' AND s.enabled=1 AND datetime('now')<datetime(a.created_at,'+'||s.commission_months||' months')`).bind(referredUserId).first();
+ if(!row)return false;
+ const amount=commissionCents(netCents,row.commission_bps);
+ if(!amount)return false;
+ const result=await db.prepare("INSERT OR IGNORE INTO growth_commissions(id,transaction_id,partner_id,referred_user_id,currency,net_cents,commission_cents) VALUES(?,?,?,?,?,?,?)").bind(crypto.randomUUID(),transactionId,row.owner_id,referredUserId,currency,netCents,amount).run();
+ return result.meta?.changes===1;
+}
