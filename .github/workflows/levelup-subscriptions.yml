@@ -44,7 +44,23 @@ jobs:
           }
           const apps = await get('/apps?filter[bundleId]=com.leveluphypertrophy.app');
           if (apps.data.length !== 1) throw new Error('Could not identify Level Up uniquely');
-          const groups=await get('/apps/'+apps.data[0].id+'/subscriptionGroups?include=subscriptions');
-          console.log('Groups',groups.data.map(x=>x.attributes.referenceName));
-          console.log('Plans',groups.included?.map(x=>[x.attributes.productId,x.attributes.state]));
+          const app=apps.data[0].id;
+          const groups=(await get('/apps/'+app+'/subscriptionGroups?limit=200')).data;
+          const group=groups.find(x=>x.attributes.referenceName==='Level Up Pro');
+          if(!group||groups.length!==1)throw Error("Unexpected group");
+          const list=async path=>(await get(path)).data;
+          const subs=await list('/subscriptionGroups/'+group.id+'/subscriptions?limit=200');
+          const out=(...args)=>console.log('RESULT',...args.map(x=>JSON.stringify(x)));
+          async function inspect(path){
+           try{const r=await get(path);const a=Array.isArray(r.data)?r.data:[r.data];out(path.split('/').pop(),r.meta?.paging?.total,a.slice(0,3).map(x=>x?.attributes||x?.id));}
+           catch(e){out(path.split('/').pop(),e.message)}
+          }
+          await inspect('/subscriptionGroups/'+group.id+'/subscriptionGroupLocalizations');
+          for(const s of subs){
+           out(s.attributes);
+           for(const path of ['subscriptionLocalizations','prices?filter[territory]=CAN&include=subscriptionPricePoint','prices?limit=1','introductoryOffers?limit=2','subscriptionAvailability','appStoreReviewScreenshot']){
+           await inspect('/subscriptions/'+s.id+'/'+path);
+           }
+           try{let r=await get('/subscriptions/'+s.id+'/prices?filter[territory]=CAN&include=subscriptionPricePoint');out('CAD',r.included?.map(p=>p.attributes.customerPrice));const av=await get('/subscriptions/'+s.id+'/subscriptionAvailability');await inspect('/subscriptionAvailabilities/'+av.data.id+'/availableTerritories?limit=2')}catch{}
+          }
           NODE
