@@ -1,4 +1,4 @@
-const STYLE_ID = "workout-theme-guardrail-5";
+const STYLE_ID = "workout-theme-guardrail-6";
 const OBSERVER_FLAG = "__levelUpWorkoutThemeGuardrailObserver";
 
 function ensureStyles() {
@@ -129,8 +129,13 @@ function ensureStyles() {
             stroke: currentColor !important;
         }
 
-        html[data-theme] #workout-session-logger .session-set-row.live-pr-set {
-            outline-color: color-mix(in srgb, var(--accent) 58%, transparent) !important;
+        /* PR feedback stays on the exercise badge, not a completed row outline. */
+        html[data-theme] #workout-session-logger .session-set-row.completed,
+        html[data-theme] #workout-session-logger .session-set-row.live-pr-set.completed {
+            outline: none !important;
+            box-shadow: none !important;
+            border-color: transparent !important;
+            border-bottom-color: var(--line) !important;
         }
 
         html[data-theme] .live-pr-toast {
