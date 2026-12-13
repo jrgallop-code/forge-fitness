@@ -144,6 +144,30 @@ async function createSigningAssets() {
         if (run.conclusion === 'success' && String(run.id) !== process.env.GITHUB_RUN_ID) verifiedRuns.push(`${run.id}-${run.run_attempt || 1}`);
       }
     }
+    // Recover a CI certificate stranded by a failed or cancelled release only
+    // when its exact profile exists and the upload step never ran.
+    if (process.env.GITHUB_TOKEN && process.env.GITHUB_REPOSITORY) {
+      const base = `https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/actions`;
+      const headers = { Authorization: `Bearer ${process.env.GITHUB_TOKEN}`, Accept: 'application/vnd.github+json' };
+      const response = await fetch(`${base}/workflows/ios-app-store.yml/runs?branch=ios%2Fcapacitor-app-store&status=completed&per_page=50`, {headers});
+      if (response.ok) {
+        const runs = (await response.json()).workflow_runs || [];
+        for (const run of runs.filter(r => ['failure','cancelled'].includes(r.conclusion) && String(r.id)!==process.env.GITHUB_RUN_ID)) {
+          const jobsResponse = await fetch(`${base}/runs/${run.id}/attempts/${run.run_attempt || 1}/jobs?per_page=100`, {headers});
+          if (!jobsResponse.ok) continue;
+          const jobs = (await jobsResponse.json()).jobs || [];
+          const job = jobs.find(j => j.name === 'Sign and upload to App Store Connect');
+          const steps = job?.steps || [];
+          const signing = steps.find(s => s.name === 'Create temporary App Store signing assets');
+          const uploads = steps.filter(s => /upload.*app store|upload.*testflight|upload.*transporter/i.test(s.name) && !/error|log|artifact/i.test(s.name));
+          if (signing?.conclusion === 'success' && uploads.length && uploads.every(s => s.conclusion === 'skipped')) {
+            const label = `${run.id}-${run.run_attempt || 1}`;
+            if (!verifiedRuns.includes(label)) verifiedRuns.unshift(label);
+            console.log('Verified abandoned signing run with no upload:', label);
+          }
+        }
+      }
+    }
     if (priorRun && !verifiedRuns.includes(priorRun)) verifiedRuns.unshift(priorRun);
     // Build 578 was independently confirmed VALID and IN_BETA_TESTING by
     // verify-testflight (run 47393312605, attempt 1). The workflow list omitted
