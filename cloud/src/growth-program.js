@@ -48,7 +48,7 @@ export async function queueReferralRewards(db,userId) {
  await db.prepare(`INSERT OR IGNORE INTO growth_qualifications(referred_user_id,owner_id)
  SELECT a.referred_user_id,a.owner_id FROM growth_attributions a JOIN growth_settings s ON s.id=1
  WHERE a.referred_user_id=? AND a.kind='referral' AND s.enabled=1
- AND (SELECT COUNT(*) FROM growth_workout_events w WHERE w.user_id=a.referred_user_id AND w.created_at>=a.created_at)>=s.qualifying_workouts`).bind(userId).run();
+ AND s.qualifying_workouts=0`).bind(userId).run();
  const row=await db.prepare("SELECT owner_id FROM growth_qualifications WHERE referred_user_id=?").bind(userId).first();
  if(!row)return;
  for(const m of MILESTONES){
