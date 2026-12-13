@@ -46,7 +46,7 @@ export function initializeInviteFriends({onBack}={}){
  personalCode=data.code;live.textContent="";share.disabled=false;share.style.opacity="1";redeem.disabled=false;
  }catch(e){if(root.isConnected)live.textContent=e.message;}
  }
- share?.addEventListener("click",async()=>{if(!personalCode)return;const url="https://leveluphypertrophy.com/invite.html?code="+encodeURIComponent(personalCode);try{if(navigator.share)await navigator.share({title:"Level Up",text:"Join me on Level Up!",url});else{await navigator.clipboard.writeText(url);live.textContent="Invitation link copied.";}}catch(e){if(e.name!=="AbortError")live.textContent="Could not share invitation. Please try again.";}});
+ share?.addEventListener("click",async()=>{if(!personalCode)return;const url="https://app.leveluphypertrophy.com/invite.html?code="+encodeURIComponent(personalCode);try{if(navigator.share)await navigator.share({title:"Level Up",text:"Join me on Level Up!",url});else{await navigator.clipboard.writeText(url);live.textContent="Invitation link copied.";}}catch(e){if(e.name!=="AbortError")live.textContent="Could not share invitation. Please try again.";}});
  form?.addEventListener("submit",async e=>{e.preventDefault();redeem.disabled=true;try{const data=await referralApi("referral/redeem",{code:form.elements.code.value.trim()});redeemStatus.textContent=data.accepted?(data.proGranted?"Code accepted. 30 days of Pro granted.":"Code accepted. Pro activation pending."):"Code not accepted.";}catch(e){redeemStatus.textContent=e.message;}finally{redeem.disabled=false;}});
  if(root)loadLive();
  let requestId=0;
