@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import worker from '../src/mcp-pilot.js';
+const call=async(method,params={},id=1)=>worker.fetch(new Request('https://test.invalid/mcp',{method:'POST',body:JSON.stringify({jsonrpc:'2.0',id,method,params})}),{get DB(){throw Error('Database must not be accessed')}});
+test('initialize negotiates protocol',async()=>{const r=await call('initialize',{protocolVersion:'2025-06-18'});assert.equal((await r.json()).result.protocolVersion,'2025-06-18')});
+test('only synthetic read-only tool exposed',async()=>{const r=await call('tools/list');const t=(await r.json()).result.tools;assert.equal(t.length,1);assert.equal(t[0].annotations.readOnlyHint,true)});
+test('sample contains no real account data',async()=>{const r=await call('tools/call',{name:'sample_training_summary',arguments:{userId:'another-user'}});assert.equal(JSON.parse((await r.json()).result.content[0].text).synthetic,true)});
+test('unknown tool denied',async()=>{const r=await call('tools/call',{name:'get_user_backup'});assert.equal((await r.json()).error.code,-32602)});
+test('unsupported method denied',async()=>{const r=await call('delete_account');assert.equal((await r.json()).error.code,-32601)});
+test('malformed JSON rejected',async()=>{const r=await worker.fetch(new Request('https://test.invalid/mcp',{method:'POST',body:'{'}));assert.equal(r.status,400)});
