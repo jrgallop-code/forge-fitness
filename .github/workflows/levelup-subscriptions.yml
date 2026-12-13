@@ -51,16 +51,29 @@ jobs:
           const list=async path=>(await get(path)).data;
           const subs=await list('/subscriptionGroups/'+group.id+'/subscriptions?limit=200');
           const out=(...args)=>console.log('RESULT',...args.map(x=>JSON.stringify(x)));
-          async function inspect(path){
-           try{const r=await get(path);const a=Array.isArray(r.data)?r.data:[r.data];out(path.split('/').pop(),r.meta?.paging?.total,a.slice(0,3).map(x=>x?.attributes||x?.id));}
-           catch(e){out(path.split('/').pop(),e.message)}
+          const rel=(type,id)=>({data:{type,id}});
+          async function create(type,attributes,relationships){
+           const res=await fetch(root+'/'+type,{method:'POST',headers:{Authorization:'Bearer '+token(),'Content-Type':'application/json'},body:JSON.stringify({data:{type,attributes,relationships}})});
+           const result=await res.json();
+           if(!res.ok)throw Error(type+' '+res.status+' '+result.errors?.map(e=>e.code+' '+e.detail+' '+e.source?.pointer).join(' ').slice(0,400));
+           out('created',type,attributes);
+           return result.data;
           }
-          await inspect('/subscriptionGroups/'+group.id+'/subscriptionGroupLocalizations');
-          for(const s of subs){
-           out(s.attributes);
-           for(const path of ['subscriptionLocalizations','prices?filter[territory]=CAN&include=subscriptionPricePoint','prices?limit=1','introductoryOffers?limit=2','subscriptionAvailability','appStoreReviewScreenshot']){
-           await inspect('/subscriptions/'+s.id+'/'+path);
-           }
-           try{let r=await get('/subscriptions/'+s.id+'/prices?filter[territory]=CAN&include=subscriptionPricePoint');out('CAD',r.included?.map(p=>p.attributes.customerPrice));const av=await get('/subscriptions/'+s.id+'/subscriptionAvailability');await inspect('/subscriptionAvailabilities/'+av.data.id+'/availableTerritories?limit=2')}catch{}
+          const annual=subs.find(x=>x.attributes.productId==='levelup.pro.annual');
+          if(!annual||annual.attributes.subscriptionPeriod!=='ONE_YEAR')throw Error('Unexpected annual product');
+          const monthly=subs.find(x=>x.attributes.productId==='levelup.pro.monthly')||await create('subscriptions',{name:'Level Up Pro Monthly',productId:'levelup.pro.monthly',subscriptionPeriod:'ONE_MONTH',groupLevel:1,familySharable:false},{group:rel('subscriptionGroups',group.id)});
+          const locale='en-US';
+          if(!(await list('/subscriptionGroups/'+group.id+'/subscriptionGroupLocalizations')).some(x=>x.attributes.locale===locale))
+           await create('subscriptionGroupLocalizations',{locale,name:'Level Up Pro'},{subscriptionGroup:rel('subscriptionGroups',group.id)});
+          for(const [s,period] of [[annual,'Annual'],[monthly,'Monthly']]){
+           if(!(await list('/subscriptions/'+s.id+'/subscriptionLocalizations')).some(x=>x.attributes.locale===locale))
+           await create('subscriptionLocalizations',{locale,name:'Level Up Pro '+period,description:'Unlock Smart Build, routine imports and advanced analytics.'},{subscription:rel('subscriptions',s.id)});
           }
+          const path='/subscriptions/'+monthly.id;
+          const prices=await get(path+'/pricePoints?filter[territory]=CAN&limit=8000');
+          out('prices',prices.meta,prices.data.find(x=>x.attributes.customerPrice==='7.99')?.attributes);
+          const ts=await get('/subscriptions/'+annual.id+'/prices?include=territory&limit=200');
+          out('territories',ts.included?.length,ts.data[0].relationships?.territory);
+          const at=await get('/apps/'+app+'/appAvailabilityV2');out('app',at.data.attributes);
+          const markets=await get('/appAvailabilities/'+at.data.id+'/territoryAvailabilities?include=territory&limit=200');out('markets',markets.meta,markets.data.filter(x=>x.attributes.available).length);
           NODE
