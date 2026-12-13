@@ -37,6 +37,12 @@ export function initializeInviteFriends({onBack}={}){
  const data=await referralApi("referral");
  if(!root.isConnected)return;
  if(!/^[A-Z0-9-]{6,32}$/.test(data.code||""))throw Error("Referral service not available yet.");
+ const count=Number(data.qualifiedReferrals);
+ if(Number.isSafeInteger(count)&&count>=0){
+ root.querySelector("section h3").textContent=count+" qualified referrals";
+ root.querySelector("section h3 + p").textContent="Complete "+Math.max(0,25-count)+" more qualified referrals for Lifetime Pro.";
+ root.querySelectorAll("[data-milestone-lock]").forEach(icon=>{const unlocked=count>=Number(icon.dataset.milestoneLock);icon.textContent=unlocked?"🔓":"🔒";icon.setAttribute("aria-label",unlocked?"Milestone reached; reward pending":"Locked");});
+ }
  personalCode=data.code;live.textContent="Your referral code: "+personalCode;share.disabled=false;share.style.opacity="1";redeem.disabled=false;
  }catch(e){if(root.isConnected)live.textContent=e.message;}
  }
