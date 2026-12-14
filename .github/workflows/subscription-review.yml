@@ -11,49 +11,6 @@ jobs:
     environment: app-store
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Render actual paywall in mobile WebKit with Canadian plan fixtures
-        run: |
-          pip install playwright==1.56.0
-          python -m playwright install --with-deps webkit
-          python - <<'PY'
-          from playwright.sync_api import sync_playwright
-          import pathlib,re
-          with sync_playwright() as w:
-           b=w.webkit.launch(headless=True)
-           p=b.new_page(viewport={'width':390,'height':844},device_scale_factor=3,is_mobile=True,has_touch=True)
-           p.on("pageerror",lambda e: print(e))
-           def route(r):
-            name=r.request.url.split('test.local/')[-1].split('?')[0]
-            if not name:
-             styles=''.join(re.findall('<link [^>]*href="css/[^>]+>',open('index.html').read()))
-             return r.fulfill(content_type='text/html',body='<html data-theme="level-up"><meta name="viewport" content="width=device-width,initial-scale=1">'+styles+'<body><main id="content"></main></body></html>')
-            if name.startswith(('js/','assets/','css/')) and pathlib.Path(name).is_file():return r.fulfill(path=name)
-            r.abort()
-           p.route('**/*',route)
-           p.goto("https://test.local/")
-           p.evaluate("""async()=>{window.Capacitor={getPlatform:()=>"ios",Plugins:{LevelUpStoreKit:{products:async()=>({products:['annual','monthly'].map((x,i)=>({id:'levelup.pro.'+x,displayPrice:i?'$7.99':'$49.99',introTrialEligible:true,purchaseEnabled:true}))}),entitlements:async()=>({transactions:[]})}}};
-           const m=await import('/js/core/membership-simulator.js');m.openMembershipOffer()}""")
-           for name in ('annual','monthly'):
-            p.locator('input[value="levelup.pro.'+name+'"]').click(timeout=20000)
-            p.wait_for_timeout(250)
-            print(p.locator('[data-sim-terms]').inner_text())
-            p.screenshot(path='/tmp/'+name+'.png')
-            p.screenshot(path="/tmp/"+name+"-small.jpg",type="jpeg",quality=65,scale="css")
-          PY
-          split -b 4000 <(base64 -w0 /tmp/monthly-small.jpg) /tmp/thumb-
-          for f in /tmp/thumb-*; do echo "PREVIEW $(cat "$f")"; done
-      - uses: actions/upload-artifact@v4
-        with:
-          name: subscription-review
-          path: |
-            /tmp/annual.png
-            /tmp/monthly.png
       - name: Check Apple subscription metadata
         env:
           APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
@@ -73,11 +30,12 @@ jobs:
           function token() {
             const now = Math.floor(Date.now() / 1000);
             const encode = value => Buffer.from(JSON.stringify(value)).toString('base64url');
-            const unsigned = encode({ alg:'ES256', kid:process.env.APP_STORE_CONNECT_KEY_ID, typ:'JWT' }) + '.' + encode({ iss:process.env.APP_STORE_CONNECT_ISSUER_ID, iat:now, exp:now + 600, aud:'appstoreconnect-v1' });
+            const unsigned = encode({ alg:'ES256', kid:process.env.APP_STORE_CONNECT_KEY_ID, typ:'JWT' }) + '.' + encode({ iss:process.env.APP_STORE_CONNECT_ISSUER_ID, iat:now-60, exp:now + 600, aud:'appstoreconnect-v1' });
             return unsigned + '.' + sign('sha256', Buffer.from(unsigned), { key, dsaEncoding:'ieee-p1363' }).toString('base64url');
           }
-          async function get(endpoint) {
+          async function get(endpoint,tries=3) {
             const response = await fetch(root + endpoint, { headers:{ Authorization:`Bearer ${token()}` } });
+            if (response.status===401&&tries>0){await new Promise(r=>setTimeout(r,2000));return get(endpoint,tries-1)}
             if (!response.ok) throw new Error(`App Store Connect verification HTTP ${response.status}: ${await response.text()}`);
             return response.json();
           }
@@ -96,26 +54,7 @@ jobs:
            return data.data;
           }
           const snap=async p=>(await get('/subscriptions/'+p.id+'/appStoreReviewScreenshot')).data;
-          for(const p of plans){
-           const product=p.attributes.productId;
-           if(!['levelup.pro.annual','levelup.pro.monthly'].includes(product))continue;
-           const fileName=product.split('.').pop()+'.png';
-           if(!(await snap(p))){
-            const file=readFileSync('/tmp/'+fileName);
-            const shot=await write('subscriptionAppStoreReviewScreenshots',undefined,{fileName,fileSize:file.length},{subscription:{data:{type:'subscriptions',id:p.id}}});
-            for(const op of shot.attributes.uploadOperations){
-             const r=await fetch(op.url,{method:op.method,headers:Object.fromEntries(op.requestHeaders.map(x=>[x.name,x.value])),body:file.subarray(op.offset,op.offset+op.length)});
-             if(!r.ok)throw Error("Upload failed "+r.status);
-            }
-            await write('subscriptionAppStoreReviewScreenshots',shot.id,{sourceFileChecksum:createHash('md5').update(file).digest('hex'),uploaded:true});
-           }
-           for(let i=0;i<12;i++){
-            const shot=await snap(p);
-            if(shot?.attributes.assetDeliveryState?.state==='COMPLETE')break;
-            await new Promise(r=>setTimeout(r,2500));
-           }
-           console.log('RESULT',product,(await snap(p))?.attributes.assetDeliveryState?.state,(await get('/subscriptions/'+p.id)).data.attributes.state);
-          }
+          for(const p of plans)console.log('RESULT screenshot',p.attributes.productId,(await snap(p))?.attributes.assetDeliveryState?.state);
           const url="https://api.leveluphypertrophy.com/v1/apple/notifications";
           const probe=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({signedPayload:"e30.e30.e30"})});
           console.log('RESULT notification validation',probe.status);
