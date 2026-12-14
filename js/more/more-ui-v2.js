@@ -1,6 +1,6 @@
 import {canTestPurchases,testingPurchases,setPurchaseTest,hasVerifiedPro} from "../core/referral-membership.js";
 import { renderInviteFriends, initializeInviteFriends } from "./invite-friends.js?v=1";
-import { simulatorAvailable, membershipMode, openMembershipOffer, openSubscriptionSettings, renderFounderCard, openFounderWelcome } from "../core/membership-simulator.js";
+import { simulatorAvailable, membershipMode, openMembershipOffer, openSubscriptionSettings } from "../core/membership-simulator.js";
 import { renderProgressiveOverloadSettings, initializeProgressiveOverloadSettings } from "./progressive-overload-settings.js?v=progressive-overload-toggle-1";
 import { openWhatsNew } from "../dashboard/whats-new.js?v=theme-sync-20261120";
 import { supportCardMarkup, initializeSupportControls } from "./contact-support.js?v=help-navigation-2";
@@ -48,7 +48,6 @@ export function renderMore() {
     const gameCard = isNativeIOS() ? `<button class="more-menu-card" type="button" data-more-page="rest-game"><span class="more-menu-icon">${ICONS.game}</span><span><strong>Rest Timer Games</strong><small>Show or hide Protein Run and Gym Chopper.</small></span></button>` : "";
     return `<section class="more-compact-header"><span class="eyebrow">SETTINGS & TOOLS</span><h2>More</h2></section>
     ${purchaseTestCard()}
-    ${renderFounderCard()}
     <section class="more-menu-grid" aria-label="More tools">
     <div class="more-menu-group" data-more-group="explore"><h3>Science &amp; learning</h3>
     <button class="more-menu-card" type="button" data-more-page="explore"><span class="more-menu-icon">${ICONS.research}</span><span><strong>Explore Research</strong><small>New muscle-growth and nutrition science, summarized with context and direct study links.</small></span></button>
@@ -124,7 +123,6 @@ export function initializeMore() {
     initializeSupportControls();
     document.querySelectorAll("[data-more-page]").forEach(button => button.addEventListener("click", () => {
         const page = button.dataset.morePage;
-        if (page === "founder-membership") { openFounderWelcome(); return; }
         if (page === "membership") { openSubscriptionSettings(); return; }
         if (page === "whats-new-release") { openWhatsNew({ force: true }); return; }
         if (page === "explore") {

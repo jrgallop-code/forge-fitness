@@ -7,10 +7,10 @@ test("founder display uses verified membership",()=>{
  assert.ok(source.includes('membershipMode()==="founder"'));
  assert.ok(!source.includes("Membership Simulator"));
 });
-test("founder card and account badge are connected to More",()=>{
+test("full founder card stays inside Account and Cloud",()=>{
  const more=read("js/more/more-ui-v2.js");
- assert.ok(more.includes('${renderFounderCard()}'));
- assert.ok(more.includes('page === "founder-membership"'));
+ assert.ok(!more.includes('${renderFounderCard()}'));
+ assert.ok(!more.includes('page === "founder-membership"'));
  assert.ok(read("js/more/account-cloud-ui.js").includes('account-membership'));
 });
 test("membership card states and dates",()=>{
