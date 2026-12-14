@@ -1,0 +1,42 @@
+name: Level Up review setup
+on:
+  push:
+    branches: [ios/capacitor-app-store]
+    paths: [.github/workflows/levelup-review.yml]
+permissions: {}
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          K: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          I: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          P: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+        run: |
+          node <<'NODE'
+          const c=require('crypto'),env=process.env,enc=x=>Buffer.from(JSON.stringify(x)).toString('base64url'),now=Math.floor(Date.now()/1000)
+          const h=enc({alg:'ES256',kid:env.K,typ:'JWT'})+'.'+enc({iss:env.I,iat:now-10,exp:now+600,aud:'appstoreconnect-v1'})
+          const jwt=h+'.'+c.sign('sha256',Buffer.from(h),{key:env.P,dsaEncoding:'ieee-p1363'}).toString('base64url')
+          const out=(...a)=>console.log('RESULT',JSON.stringify(a))
+          const app='6810024008', A='apps/'+app+'/', rel=(type,id)=>({data:{type,id}})
+          async function api(path,method='GET',data){
+          const r=await fetch('https://api.appstoreconnect.apple.com/'+(path.startsWith('v2/')?'':'v1/')+path,{method,headers:{Authorization:'Bearer '+jwt,'Content-Type':'application/json'},body:data&&JSON.stringify({data})})
+          if(r.status===204)return true
+          const j=await r.json()
+          if(!r.ok){out(path,r.status,j.errors?.map(x=>[x.code,x.detail,x.source]).slice(0,8));return null}
+          return j.data
+          }
+          const show=async(path,keys)=>{let d=await api(path);if(d)out(path,[d].flat().map(({id,attributes:a})=>[id,keys?keys.split(' ').map(k=>a[k]):a]));return d}
+          ;(async()=>{
+          let vs=await show(A+'appStoreVersions?filter[platform]=IOS&limit=4','versionString appStoreState releaseType copyright')
+          for(let v of vs.slice(0,2)){
+          let V='appStoreVersions/'+v.id+'/'
+          await show(V+'appStoreVersionLocalizations','locale supportUrl marketingUrl')
+          let a=(await api(V+'appStoreReviewDetail'))?.attributes;if(a)out('review',Object.keys(a).filter(k=>!!a[k]),a.demoAccountRequired)
+          }
+          let infos=await show(A+'appInfos','appStoreState');for(let i of infos)await show('appInfos/'+i.id+'/ageRatingDeclaration')
+          await show('builds?filter[app]='+app+'&filter[version]=736','version processingState usesNonExemptEncryption expired')
+          for(let i of await api(A+'subscriptionGroups'))await show('subscriptionGroups/'+i.id+'/subscriptions','productId state')
+          await show(A+'reviewSubmissions?limit=4','state platform')
+          })().catch(e=>{out(e.message);process.exitCode=1})
+          NODE
