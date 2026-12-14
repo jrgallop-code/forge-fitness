@@ -6,6 +6,7 @@ on:
 permissions: {}
 jobs:
   review:
+    environment: app-store
     runs-on: ubuntu-latest
     steps:
       - env:
