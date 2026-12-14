@@ -119,7 +119,13 @@ jobs:
       - name: Install dependencies and sync Capacitor
         run: |
           npm ci
+          if [[ "$(tail -1 .github/release-ios-now)" == "Internal purchase test entry" ]]; then
+            sed -i '' 's/^const showTestEntry = false;/const showTestEntry = true;/' js/more/more-ui-v2.js
+          fi
           npm run cap:sync:ios
+          if [[ "$(tail -1 .github/release-ios-now)" == "Internal purchase test entry" ]]; then
+            grep -Fq 'const showTestEntry = true;' ios/App/App/public/js/more/more-ui-v2.js
+          fi
 
       - name: Configure Spotify app identifier
         env:

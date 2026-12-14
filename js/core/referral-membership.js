@@ -11,17 +11,23 @@ export function testingPurchases(){
  if(testingToken!==sessionToken())testingToken=null;
  return !!testingToken;
 }
-export async function canTestPurchases(){
+async function checkTestAccess(){
  const token=sessionToken(),owner=accountId();
- if(!token||!owner||!store()?.testEnvironment)return false;
- if(!(await store().testEnvironment()).sandbox)return false;
+ if(!token||!owner)throw Error("Sign in with your original Level Up account under Account & Cloud.");
+ if(!store()?.testEnvironment)throw Error("Apple purchase tools are unavailable. Update Level Up through TestFlight and reopen it.");
+ const environment=await store().testEnvironment();
+ if(!environment?.sandbox)throw Error("Apple could not confirm the sandbox. Open this build from TestFlight and retry.");
  const {user}=await request("/v1/me");
- return token===sessionToken()&&user?.id===owner&&user.isAdmin===true;
+ if(token!==sessionToken()||user?.id!==owner)throw Error("Account verification failed. Check Account & Cloud.");
+ if(user.isAdmin!==true)throw Error("Your signed-in Level Up account does not have owner access.");
+}
+export async function canTestPurchases(){
+ try{await checkTestAccess();return true}catch{return false}
 }
 export async function setPurchaseTest(enabled){
  if(!enabled){testingToken=null;publish();return}
  const token=sessionToken();
- if(!(await canTestPurchases()))throw Error("Use TestFlight and your Level Up admin account.");
+ await checkTestAccess();
  await refreshVerifiedMembership({strict:true});
  if(!token||token!==sessionToken())throw Error("Sign in again before testing.");
  testingToken=token;

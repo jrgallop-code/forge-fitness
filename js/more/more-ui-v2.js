@@ -47,6 +47,7 @@ export function renderMore() {
     const widgetCard = isNativeIOS() ? `<button class="more-menu-card" type="button" data-more-page="home-widgets"><span class="more-menu-icon">${ICONS.widgets}</span><span><strong>Home Screen Widgets</strong><small>See daily nutrition and workout stats at a glance.</small></span></button>` : "";
     const gameCard = isNativeIOS() ? `<button class="more-menu-card" type="button" data-more-page="rest-game"><span class="more-menu-icon">${ICONS.game}</span><span><strong>Rest Timer Games</strong><small>Show or hide Protein Run and Gym Chopper.</small></span></button>` : "";
     return `<section class="more-compact-header"><span class="eyebrow">SETTINGS & TOOLS</span><h2>More</h2></section>
+    ${purchaseTestCard()}
     ${renderFounderCard()}
     <section class="more-menu-grid" aria-label="More tools">
     <div class="more-menu-group" data-more-group="explore"><h3>Science &amp; learning</h3>
@@ -83,32 +84,43 @@ export function renderMore() {
     </section>`;
 }
 
-async function installPurchaseTest(){
-    const anchor=document.querySelector('[data-more-page="membership"]');
-    if(!anchor||(!testingPurchases() && !(await canTestPurchases())))return;
-    if(!anchor.isConnected||document.querySelector("[data-purchase-test]"))return;
-    const button=document.createElement("button");
-    button.className="more-menu-card";
-    button.type="button";
-    button.dataset.purchaseTest="true";
+// The dedicated internal build shows the entry immediately, even while offline.
+// This flag controls discoverability only. Native sandbox and admin checks still apply.
+const showTestEntry = false;
+function purchaseTestCard(){
     const active=testingPurchases();
-    button.innerHTML=`<span class="more-menu-icon">${ICONS.account}</span><span><strong>${active?"End Subscription Test":"Test Apple Purchases"}</strong><small>${active?"TestFlight · "+(hasVerifiedPro()?"Sandbox Pro":"Free")+" · Return to normal access":"TestFlight only · Temporarily ignore lifetime and referral access on this iPhone."}</small></span>`;
-    anchor.after(button);
+    const visible=showTestEntry||active;
+    if(!visible&&!simulatorAvailable())return "";
+    return `<section data-test-entry style="margin:12px 0;${visible?"":"display:none"}">
+      <button class="more-menu-card" style="width:100%;border:1px solid var(--accent)" type="button" data-purchase-test>
+        <span class="more-menu-icon">${ICONS.account}</span>
+        <span><strong>${active?"End Subscription Test":"Test Apple Purchases"}</strong>
+        <small aria-live="polite">${active?"TestFlight · "+(hasVerifiedPro()?"Sandbox Pro":"Free")+" · Restore normal access":"TestFlight · Use Apple’s sandbox on this iPhone. No charge."}</small></span>
+      </button></section>`;
+}
+function installPurchaseTest(){
+    const entry=document.querySelector("[data-test-entry]");
+    if(!entry)return;
+    const button=entry.querySelector("[data-purchase-test]");
+    const note=button.querySelector("small");
+    if(entry.style.display==="none")void canTestPurchases().then(ok=>{if(ok)entry.style.display=""});
     button.onclick=async()=>{
+        const active=testingPurchases();
         button.disabled=true;
+        note.textContent=active?"Ending test…":"Checking TestFlight and owner access…";
         try{
             await setPurchaseTest(!active);
             navigate("more");
             if(!active&&!hasVerifiedPro())openMembershipOffer();
         }catch(error){
-            button.querySelector("small").textContent=error.message;
+            note.textContent=error.status===401?"Level Up session expired. Sign in with your original account.":error.message||"Unable to verify your account. Tap to retry.";
             button.disabled=false;
         }
     };
 }
 
 export function initializeMore() {
-    void installPurchaseTest().catch(()=>{});
+    installPurchaseTest();
     initializeSupportControls();
     document.querySelectorAll("[data-more-page]").forEach(button => button.addEventListener("click", () => {
         const page = button.dataset.morePage;

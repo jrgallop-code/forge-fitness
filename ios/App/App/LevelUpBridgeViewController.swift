@@ -608,13 +608,15 @@ final class LevelUpStoreKitPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     private func isSandboxBuild() async -> Bool {
-        if #available(iOS 16.0, *) {
-            do {
-                guard case .verified(let app) = try await AppTransaction.shared else { return false }
-                return app.environment == .sandbox
-            } catch { return false }
+        // TestFlight's sandbox receipt is also available when AppTransaction is offline.
+        let receipt = Bundle.main.appStoreReceiptURL?.lastPathComponent
+        if receipt == "sandboxReceipt" { return true }
+        if #available(iOS 16.0, *),
+           let result = try? await AppTransaction.shared,
+           case .verified(let app) = result {
+            return app.environment == .sandbox
         }
-        return Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt"
+        return false
     }
 
     @objc func testEnvironment(_ call: CAPPluginCall) {

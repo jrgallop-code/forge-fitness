@@ -31,3 +31,14 @@ test("only sandbox admin can temporarily exercise StoreKit over a founder grant"
  assert.equal(testingPurchases(),false);
  assert.equal(membershipMode(),"free");
 });
+test("internal More screen puts the entry first without requiring a working StoreKit bridge",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const source=readFileSync(new URL("../js/more/more-ui-v2.js",import.meta.url),"utf8");
+ assert.ok(source.indexOf('${purchaseTestCard()}')<source.indexOf('${renderFounderCard()}'));
+ const card=source.slice(source.indexOf("function purchaseTestCard"),source.indexOf("function installPurchaseTest"));
+ const render=new Function("showTestEntry","testingPurchases","simulatorAvailable","ICONS",card+";return purchaseTestCard()");
+ assert.match(render(true,()=>false,()=>false,{account:""}),/Test Apple Purchases/);
+ assert.equal(render(false,()=>false,()=>false,{account:""}),"");
+ globalThis.Capacitor={Plugins:{}};
+ await assert.rejects(()=>setPurchaseTest(true),/Apple purchase tools/);
+});
