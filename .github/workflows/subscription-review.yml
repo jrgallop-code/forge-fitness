@@ -46,23 +46,11 @@ jobs:
           const plans=(await get('/subscriptionGroups/'+group.id+'/subscriptions')).data;
           console.log('RESULT',app.id,!!app.attributes.subscriptionStatusUrl,!!app.attributes.subscriptionStatusUrlForSandbox);
           for(const p of plans) console.log('RESULT',p.attributes.productId,p.attributes.state);
-          import {createHash} from "node:crypto";
-          async function write(type,id,attributes,relationships){
-           const r=await fetch(root+'/'+type+(id?'/'+id:''),{method:id?'PATCH':'POST',headers:{Authorization:'Bearer '+token(),'Content-Type':'application/json'},body:JSON.stringify({data:{type,id,attributes,relationships}})});
-           const data=await r.json();
-           if(!r.ok)throw Error(type+' '+r.status+' '+data.errors?.map(e=>e.detail).join(' ').slice(0,280));
-           return data.data;
+          const url='https://api.leveluphypertrophy.com/v1/apple/notifications';
+          for(let i=0;i<5;i++){
+          const a=(await get('/apps/'+app.id+'?fields[apps]=subscriptionStatusUrl,subscriptionStatusUrlVersion,subscriptionStatusUrlForSandbox,subscriptionStatusUrlVersionForSandbox')).data.attributes;
+          console.log('RESULT verification',a.subscriptionStatusUrl===url,a.subscriptionStatusUrlVersion,a.subscriptionStatusUrlForSandbox===url,a.subscriptionStatusUrlVersionForSandbox);
+          if(a.subscriptionStatusUrl===url&&a.subscriptionStatusUrlForSandbox===url)break;
+          await new Promise(r=>setTimeout(r,5000));
           }
-          const snap=async p=>(await get('/subscriptions/'+p.id+'/appStoreReviewScreenshot')).data;
-          for(const p of plans)console.log('RESULT screenshot',p.attributes.productId,(await snap(p))?.attributes.assetDeliveryState?.state);
-          const url="https://api.leveluphypertrophy.com/v1/apple/notifications";
-          const probe=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({signedPayload:"e30.e30.e30"})});
-          console.log('RESULT notification validation',probe.status);
-          if(probe.status!==400||(await probe.json()).accepted!==false)throw Error('Endpoint unconfirmed');
-          for(const k of ['subscriptionStatusUrl','subscriptionStatusUrlForSandbox']){
-           if(app.attributes[k]&&app.attributes[k]!==url)throw Error('Already configured elsewhere');
-          }
-          await write('apps',app.id,{subscriptionStatusUrl:url,subscriptionStatusUrlVersion:"V2",subscriptionStatusUrlForSandbox:url,subscriptionStatusUrlVersionForSandbox:"V2"});
-          const a=(await get('/apps/'+app.id)).data.attributes;
-          console.log('RESULT V2 URLs',a.subscriptionStatusUrl===url,a.subscriptionStatusUrlVersion,a.subscriptionStatusUrlForSandbox===url,a.subscriptionStatusUrlVersionForSandbox);
           NODE
