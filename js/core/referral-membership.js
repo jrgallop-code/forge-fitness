@@ -51,6 +51,7 @@ export function membershipMode(){
 }
 export const hasVerifiedPro=()=>membershipMode()!=="free";
 function publish(){
+ if(typeof document!=="undefined")document.dispatchEvent(new CustomEvent("levelup:membership-details"));
  const mode=membershipMode();
  if(mode!==lastMode){
   lastMode=mode;
@@ -79,7 +80,7 @@ async function applyRows(rows,token,owner){
  const account=await accountUUID(owner);
  if(token!==sessionToken()||owner!==accountId())return;
  const best=rows.filter(x=>(!x.unfinished||x.justPurchased)&&activeRow(x,account)).sort((a,b)=>b.expires-a.expires)[0];
- paid=best?{token,expires:best.expires}:null;
+ paid=best?{token,expires:best.expires,productId:best.productId,trial:freeTrial(best)}:null;
  publish();
  for(const row of rows){
   if(row.account!==account||!row.signedTransaction||pendingAck.has(row.transactionId))continue;
@@ -148,3 +149,20 @@ if(typeof window!=="undefined" && typeof window.addEventListener==="function"){w
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});
  store()?.addListener?.("membershipChanged",sync);
  void refreshVerifiedMembership();}
+
+// Display metadata only. Entitlements always come from membershipMode().
+export function membershipDetails(){
+ const token=sessionToken(), mode=membershipMode();
+ const server=token&&verified?.token===token?verified:null;
+ const local=token&&paid?.token===token&&paid.expires>Date.now()?paid:null;
+ return {mode,testing:testingPurchases(),since:server?.accountCreatedAt,
+  expires:mode==="referral"?Date.parse(server.referralExpiresAt):mode==="pro"?local?.expires??server?.appleExpiresAt:null,
+  product:mode==="pro"?local?.productId:null,trial:mode==="pro"&&!!local?.trial};
+}
+function freeTrial(row){
+ // StoreKit only passes verified transactions. Older receipts can omit the discount type.
+ try{
+  const payload=row.signedTransaction.split(".")[1].replace(/-/g,"+").replace(/_/g,"/");
+  return JSON.parse(atob(payload)).offerDiscountType==="FREE_TRIAL";
+ }catch{return false}
+}

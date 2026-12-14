@@ -30,3 +30,16 @@
 .account-cloud-transfer-message[data-status="error"] { color: #ff6676; }
 @media (min-width: 640px) { .account-cloud-actions { grid-template-columns: 1fr 1fr; } .account-cloud-actions .text-btn { grid-column: 1 / -1; } }
 \n.account-cloud-links { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 14px; }\n.account-cloud-links a { color: #fff; font-size: 13px; font-weight: 800; text-decoration: underline; text-decoration-color: rgba(255,67,87,.8); text-underline-offset: 4px; }\n
+
+.account-cloud-profile>div { min-width:0; overflow-wrap:anywhere }
+.lu-pass { --ink:#d0d5de; display:flex; align-items:center; gap:14px; margin:16px 0 4px; padding:19px 16px; border-radius:16px; border:1px solid var(--ink); color:#fff; background:linear-gradient(115deg,#242528,#101114 75%); position:relative; isolation:isolate; overflow:hidden; font-size:14px; line-height:1.45 }
+.lu-pass.lu-founder { --ink:#f6d47e; background:linear-gradient(115deg,#28251e,#101114 75%) }
+.lu-pass.lu-referral { --ink:#c6a3ff }
+.lu-pass.lu-pro,.lu-pass.lu-lifetime { --ink:#ff737a }
+.lu-pass::after { content:""; position:absolute; inset:0 0 0 auto; width:15%; z-index:-1; opacity:.32; background:repeating-linear-gradient(125deg,transparent 0 8px,var(--ink) 8px 9px); mask-image:linear-gradient(to right,transparent,#000) }
+.lu-pass svg { flex:none; color:var(--ink) }
+.lu-pass>div { border-left:1px solid #ffffff40; padding-left:14px }
+.lu-pass strong { display:block; font-size:18px; color:var(--ink) }
+.lu-pass small { color:#d0d0d4; font-size:12px }
+.lu-links { display:flex; flex-wrap:wrap; justify-content:space-between }
+.lu-links button { color:inherit; background:transparent; border:0; padding:0 4px; min-height:44px; font-size:13px; font-weight:650; text-decoration:underline; text-underline-offset:3px }

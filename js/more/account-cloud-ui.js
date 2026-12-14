@@ -1,5 +1,6 @@
 import {loadBasicChoice,setBasicChoice} from "../privacy/basic-engagement.js";
-import { founderBadgeMarkup } from "../core/membership-simulator.js";
+import { openMembershipOffer, simulatorAvailable } from "../core/membership-simulator.js";
+import { membershipDetails, restoreSubscription, store, refreshVerifiedMembership } from "../core/referral-membership.js";
 import {
     clearLocalAppData,
     createBackupSnapshot,
@@ -29,9 +30,10 @@ export function renderAccountCloud() {
     return `<section class="dashboard-welcome account-cloud-heading"><div><button class="nutrition-planner-back" id="account-cloud-back" type="button">← More</button><span class="eyebrow">ACCOUNT &amp; PRIVACY</span><h2>Account & Cloud</h2><p>Keep a private automatic Level Up backup available across your devices.</p></div></section>
     <section class="section-card account-cloud-card">
         <div class="account-cloud-profile" id="account-cloud-profile">
-            <div><span class="eyebrow">ACCOUNT</span><h3 id="account-cloud-name">Using without an account</h3>${founderBadgeMarkup()}<p id="account-cloud-email">Your data is stored locally on this device.</p></div>
+            <div><span class="eyebrow">ACCOUNT</span><h3 id="account-cloud-name">Using without an account</h3><p id="account-cloud-email">Your data is stored locally on this device.</p></div>
             <span class="account-cloud-badge" id="account-cloud-badge">LOCAL ONLY</span>
         </div>
+        <div id="account-membership" hidden></div>
         ${nativeIOS ? "" : '<div id="account-google-button" class="account-google-button"></div>'}
         <button class="secondary-btn account-cloud-open-login" id="account-cloud-open-login" type="button">Sign In or Create an Account</button>
         <div class="account-cloud-actions" id="account-cloud-actions" hidden>
@@ -288,6 +290,7 @@ function renderSession() {
     const session = getSession();
     const account = readJson(ACCOUNT_KEY);
     const signedIn = Boolean(session?.token && account?.email);
+    updateMembershipCard();
     document.getElementById("account-cloud-actions")?.toggleAttribute("hidden", !signedIn);
     document.getElementById("account-cloud-delete-section")?.toggleAttribute("hidden", !signedIn);
     document.getElementById("account-cloud-transfer-section")?.toggleAttribute("hidden", !signedIn || isNativeIOS());
@@ -457,7 +460,7 @@ function ensureAccountCloudStyles() {
     if (document.querySelector('link[data-level-up-account-cloud]')) return;
     const link = document.createElement("link");
     link.rel = "stylesheet";
-    link.href = "css/account-cloud.css?v=account-transfer-1";
+    link.href = "css/account-cloud.css?v=membership-card-1";
     link.dataset.levelUpAccountCloud = "true";
     document.head.appendChild(link);
 }
@@ -487,3 +490,56 @@ async function inspectOnDeviceHistory() {
         results.textContent = error.message || "On-device history could not be read.";
     }
 }
+
+const displayDate=value=>{
+    if(!value)return "";
+    const date=new Date(value);
+    return Number.isFinite(+date)?date.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"}):"";
+};
+export function cardInfo({mode,testing,since,expires,product,trial}){
+    const end=displayDate(expires), start=displayDate(since);
+    const plan=product?.endsWith(".monthly")?"Monthly":product?.endsWith(".annual")?"Annual":"";
+    const days=Math.max(1,Math.ceil((expires-Date.now())/86400000));
+    const [title,detail,icon]={
+        founder:["Founding Member","Lifetime Pro access","M12 3l2.5 5.3 5.5.8-4 4 .9 5.7-4.9-2.7-4.9 2.7.9-5.7-4-4 5.5-.8Z M2 12q0 8 8 10M22 12q0 8-8 10"],
+        lifetime:["Lifetime Pro","All Pro features included","M3 6l5 5 4-7 4 7 5-5-2 12H5Z"],
+        referral:["Referral Pro",end?"Complimentary until "+end:"Complimentary access","M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8C1 8 7-4 12 8C17-4 23 8 12 8"],
+        free:["Free","Basic access","M4 18l8-8 8 8M4 12l8-8 8 8"],
+        pro:trial?["Pro · Free Trial",end?days+" day"+(days===1?"":"s")+" left · Ends "+end:"Trial active","M12 2a10 10 0 1 0 .01 0M12 6v6l4 2"]:
+            [plan?"Pro · "+plan:"Pro",end?"Active through "+end:"Active subscription","M14 2L4 14h7l-1 8 10-12h-7Z"]
+    }[mode];
+    return {mode,title,detail,icon,caption:[testing?"Sandbox test":"",start?"Member since "+start:""].filter(Boolean).join(" · ")};
+}
+export function membershipBadge(){
+    if(!simulatorAvailable()||!getSession()?.token)return "";
+    const {mode,title}=cardInfo(membershipDetails());
+    return `<span class="lu-tier lu-${mode}" style="display:inline-block;font-size:11px;margin-left:6px;border:1px solid currentColor;border-radius:20px;padding:2px 7px;font-weight:700">${title}</span>`;
+}
+function updateMembershipCard(){
+    const badge=document.getElementById("more-membership");
+    if(badge)badge.innerHTML=membershipBadge();
+    const host=document.getElementById("account-membership");
+    if(!host)return;
+    host.hidden=!simulatorAvailable()||!getSession()?.token;
+    if(host.hidden){host.replaceChildren();return}
+    const {mode,title,detail,icon,caption}=cardInfo(membershipDetails());
+    host.innerHTML=`<section class="lu-pass lu-${mode}">
+        <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${icon}"/></svg>
+        <div><strong>${title}</strong><div>${detail}</div><small>${caption}</small></div>
+        </section><div class="lu-links">
+        ${mode==="free"?'<button type="button" data-plan="upgrade">Upgrade to Pro</button>':mode==="pro"?'<button type="button" data-plan="manage">Manage Subscription</button>':""}
+        <button type="button" data-plan="restore">Restore Purchases</button></div><div role="status"></div>`;
+    host.onclick=async event=>{
+        const action=event.target.dataset.plan;
+        if(!action||host.dataset.busy)return;
+        if(action==="upgrade")return openMembershipOffer();
+        host.dataset.busy="1";
+        const note=text=>{const el=host.querySelector('[role="status"]');if(el)el.textContent=text};
+        try{
+            if(action==="manage"){await store().manage();await refreshVerifiedMembership()}
+            else{note("Checking with Apple…");await restoreSubscription();note("Pro access confirmed.")}
+        }catch(error){note(action==="manage"?"Open Settings → Apple Account → Subscriptions.":error.message)}
+        finally{delete host.dataset.busy}
+    };
+}
+if(typeof document!=="undefined")document.addEventListener("levelup:membership-details",updateMembershipCard);
