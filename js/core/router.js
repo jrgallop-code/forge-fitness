@@ -82,7 +82,15 @@ if ("scrollRestoration" in history) {
     history.scrollRestoration = "manual";
 }
 
+let membershipRoute;
+if(typeof document!=="undefined")document.addEventListener("levelup:membership-changed",()=>{
+ const route=membershipRoute;
+ if(!route||!["home","more","workout","workouts","progress","program-builder","nutrition","energy"].includes(route.page))return;
+ if(document.querySelector("dialog[open],#workout-session-logger,#plan-builder:not([hidden]),[data-smart-build-wizard]:not([hidden]),[data-routine-import-wizard]:not([hidden]),input:focus,textarea:focus"))return;
+ if(document.querySelector("#lu-normal-screen-pro,.sim-glass-wrap,[data-more-page=membership],.dashboard-welcome"))navigate(route.page,{tab:route.tab});
+});
 export function navigate(page, { tab = null } = {}) {
+    membershipRoute={page,tab};
     const content = document.getElementById("content");
     if (!content) return;
     content.__workoutLandingAbort?.abort?.();

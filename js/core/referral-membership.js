@@ -1,7 +1,32 @@
 const pendingKey="level_up_pending_referral";
 const sessionToken=()=>{try{return JSON.parse(localStorage.getItem("level_up_cloud_session")||"null")?.token||null}catch{return null}};
 let verified=null, inflight=null;
-export function hasVerifiedPro(){const token=sessionToken();return !!(token&&verified?.token===token&&(verified.permanentPro||(verified.referralPro&&Date.parse(verified.referralExpiresAt)>Date.now())))}
+export const store=()=>globalThis.Capacitor?.Plugins?.LevelUpStoreKit;
+export const productIds=["levelup.pro.annual","levelup.pro.monthly"];
+let paid, refreshId=0, expiryTimer, lastMode="free", pendingAck=new Set();
+const accountId=()=>{try{return JSON.parse(localStorage.getItem("level_up_cloud_account"))?.id}catch{return null}};
+export function membershipMode(){
+ const token=sessionToken();
+ if(!token)return "free";
+ if(verified?.token===token){
+  if(verified.permanentPro)return verified.tier==="founder"?"founder":"lifetime";
+  if(verified.referralPro&&Date.parse(verified.referralExpiresAt)>Date.now())return "referral";
+  if(verified.appleExpiresAt>Date.now())return "pro";
+ }
+ return paid?.token===token&&paid.expires>Date.now()?"pro":"free";
+}
+export const hasVerifiedPro=()=>membershipMode()!=="free";
+function publish(){
+ const mode=membershipMode();
+ if(mode!==lastMode){
+  lastMode=mode;
+  if(typeof document!=="undefined")document.dispatchEvent(new CustomEvent("levelup:membership-changed"));
+ }
+ clearTimeout(expiryTimer);
+ if(typeof window==="undefined")return;
+ const dates=[paid?.expires,verified?.appleExpiresAt,Date.parse(verified?.referralExpiresAt)].filter(x=>x>Date.now());
+ if(dates.length)expiryTimer=setTimeout(()=>{publish();void refreshVerifiedMembership()},Math.min(2147483000,Math.min(...dates)-Date.now()+250));
+}
 async function request(path,body,token=sessionToken()){
  if(!token)throw Error("Sign in to redeem your referral.");
  const options={url:"https://api.leveluphypertrophy.com"+path,method:body?"POST":"GET",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},...(body?{data:body}:{})};
@@ -9,8 +34,81 @@ async function request(path,body,token=sessionToken()){
  let status,data;if(native){const r=await native.request(options);status=r.status;data=typeof r.data==="string"?JSON.parse(r.data):r.data;}else{const r=await fetch(options.url,{method:options.method,headers:options.headers,...(body?{body:JSON.stringify(body)}:{})});status=r.status;data=await r.json();}
  if(status<200||status>=300)throw Object.assign(Error(data?.error||"Referral service unavailable"),{status});return data;
 }
-export async function refreshVerifiedMembership(){const token=sessionToken();if(!token){verified=null;return false;}try{const data=await request("/v1/membership",null,token);if(sessionToken()!==token)return false;verified={...data.membership,token};return hasVerifiedPro()}catch{return hasVerifiedPro()}}
+export async function accountUUID(id){
+ const bytes=new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode("levelup:storekit:v1:"+id)));
+ bytes[6]=(bytes[6]&15)|80;
+ bytes[8]=(bytes[8]&63)|128;
+ return Array.from(bytes.slice(0,16),(x,i)=>([4,6,8,10].includes(i)?"-":"")+x.toString(16).padStart(2,"0")).join("");
+}
+export const activeRow=(x,account)=>x.account===account&&productIds.includes(x.productId)&&!x.revoked&&Number.isFinite(x.expires)&&x.expires>Date.now();
+async function applyRows(rows,token,owner){
+ const account=await accountUUID(owner);
+ if(token!==sessionToken()||owner!==accountId())return;
+ const best=rows.filter(x=>(!x.unfinished||x.justPurchased)&&activeRow(x,account)).sort((a,b)=>b.expires-a.expires)[0];
+ paid=best?{token,expires:best.expires}:null;
+ publish();
+ for(const row of rows){
+  if(row.account!==account||!row.signedTransaction||pendingAck.has(row.transactionId))continue;
+  if(!row.unfinished&&rows.some(other=>other.unfinished&&other.transactionId===row.transactionId))continue;
+  if(!row.unfinished&&row.transactionId===verified?.appleTransactionId&&verified?.token===token)continue;
+  pendingAck.add(row.transactionId);
+  void request("/v1/membership/apple",{signedTransaction:row.signedTransaction},token)
+   .then(async data=>{
+    if(data.accepted&&row.unfinished)await store().complete({account,transactionId:row.transactionId});
+   }).catch(()=>{}).finally(()=>pendingAck.delete(row.transactionId));
+ }
+}
+export async function refreshVerifiedMembership({strict=false}={}){
+ const token=sessionToken(),owner=accountId(),version=++refreshId;
+ if(!token){verified=paid=null;publish();return false;}
+ const native=store();
+ const local=native&&owner?native.entitlements().then(r=>{
+  if(version===refreshId)return applyRows(r.transactions,token,owner);
+ }).catch(()=>{}):Promise.resolve();
+ try{
+  const data=await request("/v1/membership",null,token);
+  if(version===refreshId&&sessionToken()===token){
+   verified={...data.membership,token};
+   publish();
+  }
+ }catch(e){if(strict)throw Error("Connect to the internet to check your membership.");}
+ await local;
+ return hasVerifiedPro();
+}
+export async function startSubscription(product){
+ const token=sessionToken(),owner=accountId();
+ if(!token||!owner)throw Error("Sign in under More → Account before subscribing.");
+ if(!productIds.includes(product.id))throw Error("Select a Level Up plan.");
+ const [profile,member,current]=await Promise.all([request("/v1/me"),request("/v1/membership"),store().entitlements()]);
+ if(profile.user?.id!==owner||sessionToken()!==token)throw Error("Please sign in again.");
+ verified={...member.membership,token};
+ await applyRows(current.transactions,token,owner);
+ if(hasVerifiedPro())return "active";
+ if(current.transactions.some(x=>activeRow(x,x.account)))throw Error("This subscription belongs to another Level Up account. Sign in to that account.");
+ const account=await accountUUID(owner);
+ if(sessionToken()!==token)throw Error("Account changed. Please reopen Level Up Pro.");
+ const r=await store().purchase({id:product.id,account,trial:product.introTrialEligible===true,displayPrice:product.displayPrice});
+ if(r.state!=="verified")return r.state;
+ if(sessionToken()!==token||!activeRow(r.transaction,account))throw Error("Check the Level Up account used to subscribe, then restore purchases.");
+ ++refreshId;
+ await applyRows([{...r.transaction,unfinished:true,justPurchased:true}],token,owner);
+ return "active";
+}
+export async function restoreSubscription(){
+ const token=sessionToken(),owner=accountId();
+ if(!token||!owner)throw Error("Sign in to the Level Up account used to subscribe.");
+ const awaitedOwner=await accountUUID(owner);
+ const result=await store().restore();
+ ++refreshId;
+ await applyRows(result.transactions,token,owner);
+ if(token!==sessionToken()||!result.transactions.some(x=>!x.unfinished&&activeRow(x,awaitedOwner)))throw Error("No active subscription found for this Level Up account.");
+}
 export function pendingReferralCode(){return localStorage.getItem(pendingKey)||""}
 export function savePendingReferral(code){if(code)localStorage.setItem(pendingKey,code);else localStorage.removeItem(pendingKey)}
 export async function redeemPendingReferral(){const code=pendingReferralCode(),token=sessionToken();if(!code||!token)return false;if(inflight)return inflight;inflight=(async()=>{try{const result=await request("/v1/growth/referral/redeem",{code},token);if(sessionToken()!==token)return false;if(result.accepted){savePendingReferral("");await refreshVerifiedMembership();return true;}return false;}catch{return false;}finally{inflight=null;}})();return inflight}
-if(typeof window!=="undefined" && typeof window.addEventListener==="function"){window.addEventListener("levelup:cloud-session-started",()=>{void redeemPendingReferral().then(()=>refreshVerifiedMembership())});window.addEventListener("focus",()=>{void refreshVerifiedMembership()});void refreshVerifiedMembership();}
+if(typeof window!=="undefined" && typeof window.addEventListener==="function"){window.addEventListener("levelup:cloud-session-started",()=>{void redeemPendingReferral().then(()=>refreshVerifiedMembership())});
+ const sync=()=>{void refreshVerifiedMembership()};
+ window.addEventListener("focus",sync);
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});
+ store()?.addListener?.("membershipChanged",sync);
+ void refreshVerifiedMembership();}

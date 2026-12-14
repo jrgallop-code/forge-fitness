@@ -1,13 +1,8 @@
-import {hasVerifiedPro} from "./referral-membership.js";
-// Local, opt-in iOS UI simulation only. Never use for real subscription authorization.
-const modes = { off:"Simulator off — use normal access", free:"Free — lock Pro features", trial:"Pro trial — 14 days", pro:"Pro", founder:"Pro — Founding Member", expired:"Expired Pro" };
-let mode="off";
-let manualPreview=false;
+import {hasVerifiedPro,membershipMode,store,productIds,startSubscription,restoreSubscription,refreshVerifiedMembership} from "./referral-membership.js";
+export {membershipMode};
 let founderAcknowledged=false;
 export const simulatorAvailable=()=>window.Capacitor?.getPlatform?.()==="ios" || (window.Capacitor?.isNativePlatform?.()===true && /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent));
-export const membershipMode=()=>mode;
-export function selectOnboardingFreePreview(){if(simulatorAvailable()&&mode==="off")mode="free";}
-export const isSimulatedLocked=()=>simulatorAvailable()&&["free","expired"].includes(mode)&&(manualPreview||!hasVerifiedPro());
+export const isSimulatedLocked=()=>simulatorAvailable()&&!hasVerifiedPro();
 const lockIcon='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>';
 const features={"Goal projections":"See your projected goal date and compare your actual trend with your target trajectory.","Calculated expenditure":"Unlock Level Up’s personalized expenditure estimate based on logged intake and weight trends.","Weekly check-ins":"Review your progress and receive personalized calorie guidance.","Sets per week":"Explore weekly completed sets by muscle group and compare training volume.","Muscle recovery":"View estimated recovery by muscle group to inform your training schedule.","Program Builder":"Generate a personalized training program based on your goals, schedule, equipment and priority muscles.","Muscle strength details":"Explore individual muscle trends and exercise contributions.","PDF reports":"Export your detailed monthly performance report."};
 const glassCSS = `
@@ -85,20 +80,16 @@ function showDialog(title,markup,bind){
 }
 const founderEmblem='<svg viewBox="0 0 64 72" width="64" height="72" fill="none" aria-hidden="true"><path d="M32 3 59 13v24c0 15-11 25-27 32C16 62 5 52 5 37V13Z" stroke="currentColor" stroke-width="2"/><path d="m16 25 8 7 8-13 8 13 8-7-4 19H20Z" fill="currentColor" fill-opacity=".14" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M23 51h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 export function founderBadgeMarkup(){
- return simulatorAvailable()&&mode==="founder"?'<span class="sim-founder-badge">FOUNDING MEMBER · PREVIEW</span>':"";
+ return simulatorAvailable()&&membershipMode()==="founder"?'<span class="sim-founder-badge">FOUNDING MEMBER</span>':"";
 }
 export function renderFounderCard(){
- if(!simulatorAvailable()||mode!=="founder"||founderAcknowledged)return "";
+ if(!simulatorAvailable()||membershipMode()!=="founder"||founderAcknowledged)return "";
  ensureGlassStyle();
- return '<button type="button" class="sim-founder-card" data-more-page="founder-membership">'+founderEmblem+'<span><span class="sim-founder-badge">FOUNDING MEMBER · PREVIEW</span><strong>Lifetime Pro</strong><small>All Pro features · No subscription required</small></span><span aria-hidden="true">›</span></button>';
+ return '<button type="button" class="sim-founder-card" data-more-page="founder-membership">'+founderEmblem+'<span><span class="sim-founder-badge">FOUNDING MEMBER</span><strong>Lifetime Pro</strong><small>All Pro features · No subscription required</small></span><span aria-hidden="true">›</span></button>';
 }
 export function openFounderWelcome(){
- if(!simulatorAvailable()||mode!=="founder")return;
- showDialog("Founding Member preview",'<section class="sim-founder-welcome"><img src="assets/level-up-mark-transparent.svg?v=1" alt="Level Up"><div class="sim-founder-emblem">'+founderEmblem+'</div><span class="sim-founder-badge">FOUNDING MEMBER · PREVIEW</span><h2>You were here from the beginning.</h2><p>Thank you for being part of the Level Up journey and helping shape the app.</p><div class="sim-founder-entitlement"><small>YOUR MEMBERSHIP</small><h3>Lifetime Pro <span aria-hidden="true">∞</span></h3><ul><li>All Pro features unlocked</li><li>No subscription required</li><li>Future Pro updates included</li><li>No expiration date</li></ul></div><button type="button" class="primary-btn" data-founder-done>Let’s Level Up</button><p class="sim-test-note">Simulation only. No permanent entitlement has been granted.</p></section>',d=>{d.querySelector("[data-founder-done]").onclick=()=>{founderAcknowledged=true;d.close();document.dispatchEvent(new CustomEvent("levelup:navigate",{detail:{page:"more"}}));};});
-}
-export function openMembershipSimulator(){
- if(!simulatorAvailable())return;
- showDialog("Membership Simulator",'<section class="sim-dialog-settings"><h2>Membership Simulator</h2><p>Choose a test membership. This is local to this app session; no account, billing or fitness data is changed.</p><div style="display:grid;gap:10px">'+Object.entries(modes).map(([k,v])=>'<button class="'+(mode===k?"primary-btn":"secondary-btn")+'" type="button" data-sim-mode="'+k+'">'+v+(mode===k?" ✓":"")+'</button>').join("")+'</div></section>',d=>d.querySelectorAll("[data-sim-mode]").forEach(b=>b.onclick=()=>{mode=b.dataset.simMode;manualPreview=mode!=="off";d.close();document.dispatchEvent(new CustomEvent("levelup:navigate",{detail:{page:"more"}}));if(mode==="founder"&&!founderAcknowledged)openFounderWelcome();}));
+ if(!simulatorAvailable()||membershipMode()!=="founder")return;
+ showDialog("Founding Member",'<section class="sim-founder-welcome"><img src="assets/level-up-mark-transparent.svg?v=1" alt="Level Up"><div class="sim-founder-emblem">'+founderEmblem+'</div><span class="sim-founder-badge">FOUNDING MEMBER</span><h2>You were here from the beginning.</h2><p>Thank you for being part of the Level Up journey and helping shape the app.</p><div class="sim-founder-entitlement"><small>YOUR MEMBERSHIP</small><h3>Lifetime Pro <span aria-hidden="true">∞</span></h3><ul><li>All Pro features unlocked</li><li>No subscription required</li><li>Future Pro updates included</li><li>No expiration date</li></ul></div><button type="button" class="primary-btn" data-founder-done>Let’s Level Up</button><p class="sim-test-note"></p></section>',d=>{d.querySelector("[data-founder-done]").onclick=()=>{founderAcknowledged=true;d.close();document.dispatchEvent(new CustomEvent("levelup:navigate",{detail:{page:"more"}}));};});
 }
 export function openProPreview(){
  if(!isSimulatedLocked())return;
@@ -111,15 +102,76 @@ export function openMembershipOffer({onboarding=false,complimentaryPlanReady=fal
  const rows=comparison.map(([name,free])=>'<tr><td>'+name+'</td><td>'+(free?tick:'<span aria-label="Not included">—</span>')+'</td><td>'+tick+'</td></tr>').join("");
  const benefits=onboarding?'<div class="sim-paywall-benefits"><div>'+lockIcon+'<span><strong>Train with purpose.</strong> Build additional personalized training programs.</span></div><div>'+lockIcon+'<span><strong>Understand your progress.</strong> See muscle strength, volume and recovery.</span></div>'+(nutritionEnabled?'<div>'+lockIcon+'<span><strong>Nutrition that adapts to you.</strong> Unlock personalized expenditure and weekly calorie guidance.</span></div>':'')+'</div>':'';
  const heading=onboarding&&complimentaryPlanReady?'<small class="sim-pro-label">FINAL STEP · CHOOSE YOUR EXPERIENCE</small><h2>Your workout plan is ready.</h2><p>Your first personalized program is yours to keep, even if you continue with Free.</p>':onboarding?'<small class="sim-pro-label">FINAL STEP · CHOOSE YOUR EXPERIENCE</small><h2>Your goals. Your way.</h2><p>Start with the essentials for free, or go deeper with Pro.</p>':'<h2>Go beyond tracking.</h2><p>Train smarter. Recover better. Fuel your goals.</p>';
- const markup='<section class="sim-paywall sim-universal"><div class="sim-paywall-scroll"><div class="sim-brand"><img src="assets/level-up-mark-transparent.svg?v=1" alt="Level Up"><b>PRO</b></div>'+heading+benefits+'<table class="sim-compare"><thead><tr><th scope="col">Compare features</th><th scope="col">Free</th><th scope="col">PRO</th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="sim-purchase-footer"><div class="sim-plan-options" role="group" aria-label="Choose subscription"><label class="sim-plan"><input type="radio" name="sim-plan" value="annual" checked><span class="sim-plan-copy"><strong>Annual <span class="sim-plan-save">SAVE 48%</span></strong><small>$4.17 CAD/month equivalent</small></span><span class="sim-plan-price">$49.99/yr</span></label><label class="sim-plan"><input type="radio" name="sim-plan" value="monthly"><span class="sim-plan-copy"><strong>Monthly</strong><small>Billed monthly in CAD</small></span><span class="sim-plan-price">$7.99/mo</span></label></div><button type="button" class="primary-btn" data-sim-trial>Start 14-day free trial</button><p class="sim-trial-terms" data-sim-terms>14 days free, then $49.99 CAD/year.</p><button type="button" class="sim-continue" data-sim-continue>Continue Free</button><div class="sim-footer-links"><a href="https://leveluphypertrophy.com/privacy.html" target="_blank" rel="noopener">Privacy Policy</a><a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noopener">Terms of Use</a><button type="button" data-sim-restore>Restore Purchases</button></div><p class="sim-test-note" aria-live="polite">Simulation only · No charges or renewal</p></div></section>';
+ const markup='<section class="sim-paywall sim-universal"><div class="sim-paywall-scroll"><div class="sim-brand"><img src="assets/level-up-mark-transparent.svg?v=1" alt="Level Up"><b>PRO</b></div>'+heading+benefits+'<table class="sim-compare"><thead><tr><th scope="col">Compare features</th><th scope="col">Free</th><th scope="col">PRO</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+ `
+  <div class="sim-purchase-footer" style="max-height:65dvh;overflow:auto">
+   <div class="sim-plan-options" role="group" aria-label="Choose subscription"></div>
+   <button type="button" class="primary-btn" data-sim-trial disabled>Loading plans…</button>
+   <p class="sim-trial-terms" data-sim-terms></p>
+   <p role="status" style="font-size:13px;margin:4px"></p>
+   <button type="button" class="sim-continue" data-sim-continue>Continue with Free</button>
+   <div class="sim-footer-links">
+    <a href="https://leveluphypertrophy.com/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>
+    <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noopener">Terms of Use</a>
+    <button type="button" data-sim-restore>Restore Purchases</button>
+   </div>
+  </div></section>`;
  showDialog("Level Up Pro",markup,d=>{
- if(onboarding){d.querySelector("[data-sim-terms]").textContent="Example offer: 14 days free, then $49.99 CAD/year.";d.querySelector("[data-sim-close]").setAttribute("aria-label","Back to your plan");d.querySelector("[data-sim-continue]").textContent="Continue with Free";d.querySelector("[data-sim-trial]").textContent="Preview 14-day Pro trial";d.querySelector(".sim-test-note").textContent="Test membership only · This session · No purchases or charges";}
- d.querySelectorAll('input[name="sim-plan"]').forEach(input=>input.onchange=()=>{if(input.checked)d.querySelector("[data-sim-terms]").textContent=(onboarding?"Example offer: ":"")+(input.value==="annual"?"14 days free, then $49.99 CAD/year.":"14 days free, then $7.99 CAD/month.");});
- d.querySelector("[data-sim-continue]").onclick=()=>{if(onboarding){mode="free";d.close();onSelect?.("free");}else d.close();};
- d.querySelector("[data-sim-restore]").onclick=()=>{d.querySelector(".sim-test-note").textContent="No real purchases to restore in simulation mode.";};
- d.querySelector("[data-sim-trial]").onclick=()=>{mode="trial";d.close();if(onboarding)onSelect?.("trial");else document.dispatchEvent(new CustomEvent("levelup:navigate",{detail:{page:"more"}}));};
+  const el=q=>d.querySelector(q), buy=el("[data-sim-trial]"),restore=el("[data-sim-restore]"),note=el("[role=status]");
+  const exit=selection=>{d.close();if(onboarding)onSelect?.(selection);else if(selection==="pro")goMore()};
+  el("[data-sim-continue]").onclick=()=>exit(hasVerifiedPro()?"pro":"free");
+  let selected,busy=false;
+  async function run(action){
+   if(busy)return;
+   busy=true;buy.disabled=restore.disabled=true;note.textContent="Checking with Apple…";
+   try{
+    const state=await action();
+    if(state==="active")return exit("pro");
+    note.textContent=state==="pending"?"Awaiting Apple approval. Pro will activate after approval.":"Purchase cancelled.";
+   }catch(e){note.textContent=e.message||"Unable to contact Apple. Try again."}
+   finally{busy=false;buy.disabled=!selected;restore.disabled=false}
+  }
+  restore.onclick=()=>run(async()=>{await restoreSubscription();return "active"});
+  buy.onclick=()=>run(()=>startSubscription(selected));
+  function select(p){
+   selected=p;
+   const period=p.id.endsWith(".annual")?"year":"month";
+   const trial=p.introTrialEligible===true;
+   buy.disabled=busy;
+   buy.textContent=trial?"Start 14-day free trial":"Subscribe";
+   el("[data-sim-terms]").textContent=(trial?"14 days free, then ":"")+p.displayPrice+" per "+period+". Auto-renews until cancelled in Apple subscriptions.";
+  }
+  async function load(){
+   try{
+    const {products}=await store().products();
+    for(const id of productIds){
+     const p=products.find(x=>x.id===id&&x.displayPrice&&x.purchaseEnabled);
+     if(!p)continue;
+     const label=document.createElement("label");
+     label.className="sim-plan";
+     label.innerHTML='<input type="radio" name="sim-plan"><span class="sim-plan-copy"><strong></strong></span><span class="sim-plan-price"></span>';
+     const input=label.querySelector("input");
+     input.value=id;input.checked=!selected;input.onchange=()=>select(p);
+     label.querySelector("strong").textContent=id.endsWith(".annual")?"Pro Annual":"Pro Monthly";
+     label.querySelector(".sim-plan-price").textContent=p.displayPrice+(id.endsWith(".annual")?" / year":" / month");
+     el(".sim-plan-options").append(label);
+     if(!selected)select(p);
+    }
+    if(!selected)throw Error();
+   }catch{buy.textContent="Plans unavailable";note.textContent="Apple could not load plans. Reopen to retry or restore an existing purchase."}
+  }
+  void load();
  });
  return true;
+}
+function goMore(){document.dispatchEvent(new CustomEvent("levelup:navigate",{detail:{page:"more"}}))}
+export function openSubscriptionSettings(){
+ if(!hasVerifiedPro())return openMembershipOffer();
+ const label={founder:"Founding Member · Lifetime Pro",lifetime:"Lifetime Pro",referral:"Referral Pro",pro:"Level Up Pro"}[membershipMode()];
+ showDialog("Membership",`<section class="sim-dialog-settings"><h2>${label}</h2><p>You have access to all Pro features.</p><button class="primary-btn" data-manage>Manage Apple subscriptions</button><button class="secondary-btn" data-restore>Restore Purchases</button><p role="status"></p></section>`,d=>{
+  const note=d.querySelector("[role=status]");
+  d.querySelector("[data-manage]").onclick=async()=>{try{await store().manage();await refreshVerifiedMembership();d.close();goMore()}catch{note.textContent="Open Settings → Apple Account → Subscriptions."}};
+  d.querySelector("[data-restore]").onclick=async()=>{try{await restoreSubscription();note.textContent="Pro access confirmed."}catch(e){note.textContent=e.message}};
+ });
 }
 export function compactProLock(feature){ensureGlassStyle();const button=document.createElement("button");button.type="button";button.className="sim-upgrade-pill sim-compact-pro";button.innerHTML=lockIcon+"<span>Upgrade to</span><b>PRO</b>";button.style.cssText="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;margin:8px 0";button.onclick=()=>openProPreview(feature);return button;}
 export function renderLockedFeature(feature){ensureGlassStyle();return '<section class="sim-glass-wrap">'+demoPreview(feature)+glassCard(feature)+'</section>';}

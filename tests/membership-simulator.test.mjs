@@ -1,40 +1,41 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {routineLockLabel,showRoutineLock,openMembershipSimulator,selectOnboardingFreePreview,isSimulatedLocked} from "../js/core/membership-simulator.js";
-import {refreshVerifiedMembership} from "../js/core/referral-membership.js";
+import {accountUUID,refreshVerifiedMembership,startSubscription,restoreSubscription,membershipMode} from "../js/core/referral-membership.js";
+import {routineLockLabel,isSimulatedLocked} from "../js/core/membership-simulator.js";
 import {programLocked} from "../js/workouts/program-access.js";
-
-test("manual Free and Expired override verified access only in the simulator",async()=>{
-  let membership={permanentPro:true};
-  globalThis.window={Capacitor:{getPlatform:()=>"ios"}};
-  globalThis.localStorage={getItem:()=>JSON.stringify({token:"test"})};
-  globalThis.fetch=async()=>({status:200,json:async()=>({membership})});
-  const buttons=["free","expired","pro","trial","off"].map(simMode=>({dataset:{simMode}}));
-  globalThis.document={
-    getElementById:id=>id==="sim-glass-style",
-    body:{append(){}},dispatchEvent(){},
-    createElement:()=>({setAttribute(){},addEventListener(){},querySelector:()=>({}),
-      querySelectorAll:()=>buttons,showModal(){},close(){}})
-  };
-  selectOnboardingFreePreview();
-  assert.equal(isSimulatedLocked(),true);
-  assert.equal(await refreshVerifiedMembership(),true);
-  assert.equal(isSimulatedLocked(),false);
-  for(const access of [membership,{referralPro:true,referralExpiresAt:"2099-01-01"}]){
-    membership=access;
-    for(const mode of ["pro","free","trial","expired","off"]){
-      openMembershipSimulator();
-      buttons.find(b=>b.dataset.simMode===mode).onclick();
-      assert.equal(await refreshVerifiedMembership(),true);
-      const locked=mode==="free"||mode==="expired";
-      assert.equal(isSimulatedLocked(),locked,mode);
-      for(const action of ["smart","import","manual","schedule"]){
-        const gated=locked && ["smart","import"].includes(action);
-        assert.equal(routineLockLabel(action).includes("PRO"),gated);
-        assert.equal(showRoutineLock(action),gated);
-      }
-      assert.equal(programLocked({id:"adaptive-overload"}),locked);
-      assert.equal(programLocked({id:"full-body-foundation"}),false);
-    }
-  }
+test("StoreKit access is account bound and expires independently of permanent grants",async()=>{
+ let token="session",membership={},transactions=[],state="pending",count=0;
+ const product={id:"levelup.pro.annual",displayPrice:"$49.99",introTrialEligible:true};
+ const row={account:await accountUUID("one"),productId:product.id,transactionId:"12",expires:Date.now()+60000};
+ globalThis.localStorage={getItem:k=>JSON.stringify(k.endsWith("session")?{token}:{id:"one"})};
+ globalThis.fetch=async()=>({status:200,json:async()=>({membership,user:{id:"one"}})});
+ globalThis.Capacitor={getPlatform:()=>"ios",Plugins:{LevelUpStoreKit:{
+  entitlements:async()=>({transactions}),restore:async()=>({transactions}),
+  purchase:async input=>{count++;assert.equal(input.account,row.account);return {state,transaction:row}}
+ }}};
+ globalThis.window={Capacitor};
+ await refreshVerifiedMembership();
+ assert.ok(isSimulatedLocked()&&programLocked({id:"adaptive-overload"}));
+ assert.ok(routineLockLabel("smart")&&routineLockLabel("import")&&!routineLockLabel("manual"));
+ for(state of ["pending","cancelled","verified"]){
+  await startSubscription(product);
+  assert.equal(isSimulatedLocked(),state!=="verified");
+ }
+ token="other";
+ assert.equal(membershipMode(),"free");
+ token="session";
+ for(const change of [{revoked:true},{expires:1},{account:"someone-else"}]){
+  transactions=[{...row,...change}];
+  await refreshVerifiedMembership();
+  assert.ok(isSimulatedLocked());
+  await assert.rejects(restoreSubscription);
+ }
+ await assert.rejects(()=>startSubscription(product),/another/);
+ transactions=[row];await restoreSubscription();assert.equal(membershipMode(),"pro");
+ transactions=[];
+ membership={permanentPro:true,tier:"founder"};
+ await startSubscription(product);assert.equal(membershipMode(),"founder");
+ membership={referralPro:true,referralExpiresAt:"2099-01-01"};
+ await startSubscription(product);assert.equal(membershipMode(),"referral");
+ assert.equal(count,3);token=null;await refreshVerifiedMembership();
 });

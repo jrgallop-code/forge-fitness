@@ -1,5 +1,5 @@
 import { renderInviteFriends, initializeInviteFriends } from "./invite-friends.js?v=1";
-import { simulatorAvailable, membershipMode, openMembershipSimulator, openMembershipOffer, renderFounderCard, openFounderWelcome, founderBadgeMarkup } from "../core/membership-simulator.js";
+import { simulatorAvailable, membershipMode, openSubscriptionSettings, renderFounderCard, openFounderWelcome, founderBadgeMarkup } from "../core/membership-simulator.js";
 import { renderProgressiveOverloadSettings, initializeProgressiveOverloadSettings } from "./progressive-overload-settings.js?v=progressive-overload-toggle-1";
 import { openWhatsNew } from "../dashboard/whats-new.js?v=theme-sync-20261120";
 import { supportCardMarkup, initializeSupportControls } from "./contact-support.js?v=help-navigation-2";
@@ -56,7 +56,7 @@ export function renderMore() {
     <button class="more-menu-card" type="button" data-more-page="referral-code"><span class="more-menu-icon"><svg class="app-silhouette-icon" viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.8"><path d="M3 3h8l10 10-8 8L3 11Z"/><circle cx="7.5" cy="7.5" r="1"/></svg></span><span><strong>Referral code</strong><small>Coming soon</small></span></button>
     <button class="more-menu-card" type="button" data-more-page="account-cloud"><span class="more-menu-icon">${ICONS.account}</span><span><strong>Account & Cloud</strong>${founderBadgeMarkup()}<small>Sign in for private cloud backup and device transfer.</small></span></button>
     <button class="more-menu-card" type="button" data-more-page="appearance"><span class="more-menu-icon">${ICONS.appearance}</span><span><strong>Appearance</strong><small>Choose from light, dark and system-aware Level Up themes.</small></span></button>
-    ${simulatorAvailable() ? `<button class="more-menu-card" type="button" data-more-page="membership-simulator"><span class="more-menu-icon">${ICONS.account}</span><span><strong>Membership Simulator</strong><small>Test only · ${membershipMode()}</small></span></button><button class="more-menu-card" type="button" data-more-page="membership-onboarding-preview"><span class="more-menu-icon">${ICONS.account}</span><span><strong>Preview Membership Onboarding</strong><small>Compare Free and Pro · Test only</small></span></button>` : ""}
+    ${simulatorAvailable() ? `<button class="more-menu-card" type="button" data-more-page="membership"><span class="more-menu-icon">${ICONS.account}</span><span><strong>Level Up Pro</strong><small>${membershipMode()==="free"?"Compare plans or restore purchases":"Manage membership"}</small></span></button>` : ""}
     ${widgetCard}
     ${gameCard}
     <button class="more-menu-card" type="button" data-more-page="units"><span class="more-menu-icon">${ICONS.units}</span><span><strong>Units</strong><small>Choose body weight, workout weight, distance and measurement units separately.</small></span></button>
@@ -87,8 +87,7 @@ export function initializeMore() {
     document.querySelectorAll("[data-more-page]").forEach(button => button.addEventListener("click", () => {
         const page = button.dataset.morePage;
         if (page === "founder-membership") { openFounderWelcome(); return; }
-        if (page === "membership-onboarding-preview") { openMembershipOffer({onboarding:true,onSelect:()=>document.dispatchEvent(new CustomEvent("levelup:navigate",{detail:{page:"more"}}))}); return; }
-        if (page === "membership-simulator") { openMembershipSimulator(); return; }
+        if (page === "membership") { openSubscriptionSettings(); return; }
         if (page === "whats-new-release") { openWhatsNew({ force: true }); return; }
         if (page === "explore") {
             openExploreResearch();

@@ -536,13 +536,14 @@ final class LevelUpHealthKitPlugin: CAPPlugin, CAPBridgedPlugin {
 }
 
 
-// StoreKit discovery and recovery foundation. No purchase method is exposed
-// until authenticated server verification and transaction delivery are ready.
+// Verified StoreKit transactions are bound to a Level Up account UUID.
 @objc(LevelUpStoreKitPlugin)
 final class LevelUpStoreKitPlugin: CAPPlugin, CAPBridgedPlugin {
     let identifier = "LevelUpStoreKitPlugin"
     let jsName = "LevelUpStoreKit"
     let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "purchase", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "complete", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "products", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "entitlements", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "restore", returnType: CAPPluginReturnPromise),
@@ -560,7 +561,8 @@ final class LevelUpStoreKitPlugin: CAPPlugin, CAPBridgedPlugin {
                     let eligible = await subscription.isEligibleForIntroOffer
                     let offer = subscription.introductoryOffer
                     let twoWeekFreeTrial = offer?.paymentMode == .freeTrial &&
-                        offer?.period.unit == .week && offer?.period.value == 2 &&
+                        ((offer?.period.unit == .week && offer?.period.value == 2) ||
+                         (offer?.period.unit == .day && offer?.period.value == 14)) &&
                         offer?.periodCount == 1
                     rows.append([
                         "id": product.id,
@@ -570,26 +572,95 @@ final class LevelUpStoreKitPlugin: CAPPlugin, CAPBridgedPlugin {
                         "periodValue": subscription.subscriptionPeriod.value,
                         "periodUnit": String(describing: subscription.subscriptionPeriod.unit),
                         "introTrialEligible": eligible && twoWeekFreeTrial,
-                        "purchaseEnabled": false
+                        "purchaseEnabled": true
                     ])
                 }
-                call.resolve(["products": rows, "purchaseEnabled": false])
+                call.resolve(["products": rows, "purchaseEnabled": true])
             } catch { call.reject("Could not load App Store subscriptions.", nil, error) }
+        }
+    }
+
+    private var updates: Task<Void, Never>?
+
+    override func load() {
+        super.load()
+        updates = Task { [weak self] in
+            for await result in StoreKit.Transaction.updates {
+                guard let self, case .verified(let tx) = result,
+                      self.ids.contains(tx.productID) else { continue }
+                await MainActor.run {
+                    self.notifyListeners("membershipChanged", data: [:], retainUntilConsumed: true)
+                }
+            }
+        }
+    }
+
+    deinit { updates?.cancel() }
+
+    private func row(_ result: VerificationResult<StoreKit.Transaction>) -> [String: Any]? {
+        guard case .verified(let tx) = result, ids.contains(tx.productID),
+              let owner = tx.appAccountToken, let expiry = tx.expirationDate else { return nil }
+        return ["productId": tx.productID, "transactionId": String(tx.id),
+                "account": owner.uuidString.lowercased(), "expires": expiry.timeIntervalSince1970 * 1000,
+                "revoked": tx.revocationDate != nil || tx.isUpgraded,
+                "signedTransaction": result.jwsRepresentation]
+    }
+
+    @objc func purchase(_ call: CAPPluginCall) {
+        guard let id = call.getString("id"), ids.contains(id),
+              let owner = UUID(uuidString: call.getString("account") ?? "") else {
+            call.reject("Sign in to Level Up before purchasing."); return
+        }
+        Task { @MainActor in
+            do {
+                guard let product = try await Product.products(for: [id]).first,
+                      let sub = product.subscription, product.displayPrice == call.getString("displayPrice") else {
+                    call.reject("Price changed. Reopen the subscription options."); return
+                }
+                if call.getBool("trial") == true {
+                    let eligible = await sub.isEligibleForIntroOffer
+                    guard eligible, sub.introductoryOffer?.paymentMode == .freeTrial else {
+                        call.reject("Trial eligibility changed. Reopen the subscription options."); return
+                    }
+                }
+                switch try await product.purchase(options: [.appAccountToken(owner)]) {
+                case .success(let result):
+                    guard let item = self.row(result) else {
+                        call.reject("Apple could not verify the purchase. Try Restore Purchases."); return
+                    }
+                    call.resolve(["state":"verified","transaction":item])
+                case .userCancelled: call.resolve(["state":"cancelled"])
+                case .pending: call.resolve(["state":"pending"])
+                @unknown default: call.reject("Please check your Apple subscriptions.")
+                }
+            } catch { call.reject("Purchase unavailable. Check your App Store account.", nil, error) }
+        }
+    }
+
+    // The web layer acknowledges delivery only after granting verified local access.
+    @objc func complete(_ call: CAPPluginCall) {
+        Task {
+            for await result in StoreKit.Transaction.unfinished {
+                if case .verified(let tx) = result, ids.contains(tx.productID),
+                   String(tx.id) == call.getString("transactionId"),
+                   tx.appAccountToken?.uuidString.lowercased() == call.getString("account") {
+                    await tx.finish()
+                }
+            }
+            call.resolve()
         }
     }
 
     private func verifiedEntitlements() async -> [[String: Any]] {
         var rows: [[String: Any]] = []
         for await result in StoreKit.Transaction.currentEntitlements {
-            guard case .verified(let transaction) = result,
-                  ids.contains(transaction.productID),
-                  transaction.revocationDate == nil, !transaction.isUpgraded else { continue }
-            rows.append([
-                "productId": transaction.productID,
-                "transactionId": String(transaction.id),
-                "originalTransactionId": String(transaction.originalID),
-                "signedTransaction": result.jwsRepresentation
-            ])
+            if let item = row(result) { rows.append(item) }
+        }
+        for await result in StoreKit.Transaction.unfinished {
+            if var item = row(result) {
+                item["unfinished"] = true
+                rows.append(item)
+            }
         }
         return rows
     }

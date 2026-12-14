@@ -25,3 +25,4 @@ Completed set outline correction
 Retry packaging after referral listener test fix
 TestFlight: honor manual Free and Expired membership previews
 TestFlight: Smart Build and Import Routine Pro locks
+StoreKit subscription TestFlight build with verified account access
