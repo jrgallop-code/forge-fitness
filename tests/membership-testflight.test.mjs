@@ -31,14 +31,15 @@ test("only sandbox admin can temporarily exercise StoreKit over a founder grant"
  assert.equal(testingPurchases(),false);
  assert.equal(membershipMode(),"free");
 });
-test("internal More screen puts the entry first without requiring a working StoreKit bridge",async()=>{
+test("App Store menu excludes internal testing and keeps live referral actions",async()=>{
  const {readFileSync}=await import("node:fs");
  const source=readFileSync(new URL("../js/more/more-ui-v2.js",import.meta.url),"utf8");
- assert.match(source, /\$\{purchaseTestCard\(\)\}\s*<section class="more-menu-grid"/);
- const card=source.slice(source.indexOf("function purchaseTestCard"),source.indexOf("function installPurchaseTest"));
- const render=new Function("showTestEntry","testingPurchases","simulatorAvailable","ICONS",card+";return purchaseTestCard()");
- assert.match(render(true,()=>false,()=>false,{account:""}),/Test Apple Purchases/);
- assert.equal(render(false,()=>false,()=>false,{account:""}),"");
+ assert.doesNotMatch(source,/purchaseTestCard|data-purchase-test|Test Apple Purchases|Coming soon/i);
+ assert.match(source,/data-more-page="referral-code"/);
+ const invite=readFileSync(new URL("../js/more/invite-friends.js",import.meta.url),"utf8");
+ assert.doesNotMatch(invite,/growth-pilot|when rewards launch|3 months of Pro/);
+ assert.match(invite,/referral\/redeem/);
+ assert.match(invite,/30 days of Pro/);
  globalThis.Capacitor={Plugins:{}};
  await assert.rejects(()=>setPurchaseTest(true),/Apple purchase tools/);
 });

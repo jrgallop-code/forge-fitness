@@ -119,14 +119,13 @@ jobs:
       - name: Install dependencies and sync Capacitor
         run: |
           npm ci
-          if [[ "$(tail -1 .github/release-ios-now)" == "Internal purchase test entry" ]]; then
-            sed -i '' 's/^const showTestEntry = false;/const showTestEntry = true;/' js/more/more-ui-v2.js
-            sed -i '' 's/^const internalFounderTests = false;/const internalFounderTests = true;/' js/core/referral-membership.js
-          fi
           npm run cap:sync:ios
-          if [[ "$(tail -1 .github/release-ios-now)" == "Internal purchase test entry" ]]; then
-            grep -Fq 'const internalFounderTests = true;' ios/App/App/public/js/core/referral-membership.js
-            grep -Fq 'const showTestEntry = true;' ios/App/App/public/js/more/more-ui-v2.js
+          bundled=ios/App/App/public/js
+          grep -Fq 'const internalFounderTests = false;' "$bundled/core/referral-membership.js"
+          grep -Fq 'data-invite-redeem' "$bundled/more/invite-friends.js"
+          if grep -Ei 'Test Apple Purchases|data-purchase-test|Coming soon|when rewards launch|growth-pilot' "$bundled/more/"{more-ui-v2,invite-friends}.js; then
+            echo "::error::Internal controls or placeholder labels in release"
+            exit 1
           fi
 
       - name: Configure Spotify app identifier

@@ -30,8 +30,8 @@ test("optional analytics remain off until explicit consent and can be changed la
         read("js/more/account-cloud-ui.js")
     ]);
     assert.match(consent, /analyticsConsentChoice\(\) !== "unset"/);
-    assert.match(consent, /Share Optional Analytics/);
-    assert.match(consent, /No Thanks/);
+    assert.match(consent, /Share detailed analytics/);
+    assert.match(consent, /No thanks/);
     assert.match(acquisition, /if\(!analyticsAllowed\(\)\)return false/);
     assert.match(productState, /if \(!analyticsAllowed\(\)\) return false/);
     assert.match(activity, /if \(!analyticsAllowed\(\) \|\| authBlocked/);

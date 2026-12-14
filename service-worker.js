@@ -4,6 +4,7 @@ const SHELL_CACHE = `${CACHE_PREFIX}shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `${CACHE_PREFIX}runtime-${CACHE_VERSION}`;
 
 const CORE_ASSETS = [
+    "./privacy.html",
     "./css/routine-builder.css?v=ios-routine-1",
     "./js/workouts/routine-builder-model.js",
     "./js/workouts/exercise-rest-settings.js",

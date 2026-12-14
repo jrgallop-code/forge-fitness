@@ -1,4 +1,3 @@
-import {canTestPurchases,testingPurchases,setPurchaseTest,hasVerifiedPro} from "../core/referral-membership.js";
 import { renderInviteFriends, initializeInviteFriends } from "./invite-friends.js?v=1";
 import { simulatorAvailable, membershipMode, openMembershipOffer, openSubscriptionSettings } from "../core/membership-simulator.js";
 import { renderProgressiveOverloadSettings, initializeProgressiveOverloadSettings } from "./progressive-overload-settings.js?v=progressive-overload-toggle-1";
@@ -47,14 +46,13 @@ export function renderMore() {
     const widgetCard = isNativeIOS() ? `<button class="more-menu-card" type="button" data-more-page="home-widgets"><span class="more-menu-icon">${ICONS.widgets}</span><span><strong>Home Screen Widgets</strong><small>See daily nutrition and workout stats at a glance.</small></span></button>` : "";
     const gameCard = isNativeIOS() ? `<button class="more-menu-card" type="button" data-more-page="rest-game"><span class="more-menu-icon">${ICONS.game}</span><span><strong>Rest Timer Games</strong><small>Show or hide Protein Run and Gym Chopper.</small></span></button>` : "";
     return `<section class="more-compact-header"><span class="eyebrow">SETTINGS & TOOLS</span><h2>More</h2></section>
-    ${purchaseTestCard()}
     <section class="more-menu-grid" aria-label="More tools">
     <div class="more-menu-group" data-more-group="explore"><h3>Science &amp; learning</h3>
     <button class="more-menu-card" type="button" data-more-page="explore"><span class="more-menu-icon">${ICONS.research}</span><span><strong>Explore Research</strong><small>New muscle-growth and nutrition science, summarized with context and direct study links.</small></span></button>
     </div>
     <div class="more-menu-group" data-more-group="account"><h3>Account &amp; app</h3>
-    <button class="more-menu-card" type="button" data-more-page="invite-friends"><span class="more-menu-icon" style="background:linear-gradient(135deg,#ffe2a0,#bd8834)!important;color:#30210c!important;border:0!important;border-radius:50%"><svg class="app-silhouette-icon" viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:#30210c;stroke-width:1.7;stroke-linejoin:round"><path d="M3 9h18v4H3zM5 13v8h14v-8M12 9v12M12 9C4 9 5 2 9 4l3 5Zm0 0c8 0 7-7 3-5l-3 5Z"/></svg></span><span><strong>Give friends 30 days of Pro</strong><small>Unlock Lifetime Pro · Coming soon</small></span></button>
-    <button class="more-menu-card" type="button" data-more-page="referral-code"><span class="more-menu-icon"><svg class="app-silhouette-icon" viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.8"><path d="M3 3h8l10 10-8 8L3 11Z"/><circle cx="7.5" cy="7.5" r="1"/></svg></span><span><strong>Referral code</strong><small>Coming soon</small></span></button>
+    <button class="more-menu-card" type="button" data-more-page="invite-friends"><span class="more-menu-icon" style="background:linear-gradient(135deg,#ffe2a0,#bd8834)!important;color:#30210c!important;border:0!important;border-radius:50%"><svg class="app-silhouette-icon" viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:#30210c;stroke-width:1.7;stroke-linejoin:round"><path d="M3 9h18v4H3zM5 13v8h14v-8M12 9v12M12 9C4 9 5 2 9 4l3 5Zm0 0c8 0 7-7 3-5l-3 5Z"/></svg></span><span><strong>Give friends 30 days of Pro</strong><small>Earn Pro by inviting friends</small></span></button>
+    <button class="more-menu-card" type="button" data-more-page="referral-code"><span class="more-menu-icon"><svg class="app-silhouette-icon" viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.8"><path d="M3 3h8l10 10-8 8L3 11Z"/><circle cx="7.5" cy="7.5" r="1"/></svg></span><span><strong>Referral code</strong><small>Redeem an invitation code</small></span></button>
     <button class="more-menu-card" type="button" data-more-page="account-cloud"><span class="more-menu-icon">${ICONS.account}</span><span><strong>Account & Cloud</strong><span id="more-membership">${membershipBadge()}</span><small>Sign in for private cloud backup and device transfer.</small></span></button>
     <button class="more-menu-card" type="button" data-more-page="appearance"><span class="more-menu-icon">${ICONS.appearance}</span><span><strong>Appearance</strong><small>Choose from light, dark and system-aware Level Up themes.</small></span></button>
     ${simulatorAvailable() ? `<button class="more-menu-card" type="button" data-more-page="membership"><span class="more-menu-icon">${ICONS.account}</span><span><strong>Level Up Pro</strong><small>${membershipMode()==="free"?"Compare plans or restore purchases":"Manage membership"}</small></span></button>` : ""}
@@ -83,43 +81,7 @@ export function renderMore() {
     </section>`;
 }
 
-// The dedicated internal build shows the entry immediately, even while offline.
-// This flag controls discoverability only. Native sandbox and admin checks still apply.
-const showTestEntry = false;
-function purchaseTestCard(){
-    const active=testingPurchases();
-    const visible=showTestEntry||active;
-    if(!visible&&!simulatorAvailable())return "";
-    return `<section data-test-entry style="margin:12px 0;${visible?"":"display:none"}">
-      <button class="more-menu-card" style="width:100%;border:1px solid var(--accent)" type="button" data-purchase-test>
-        <span class="more-menu-icon">${ICONS.account}</span>
-        <span><strong>${active?"End Subscription Test":"Test Apple Purchases"}</strong>
-        <small aria-live="polite">${active?"TestFlight · "+(hasVerifiedPro()?"Sandbox Pro":"Free")+" · Restore normal access":"TestFlight · Use Apple’s sandbox on this iPhone. No charge."}</small></span>
-      </button></section>`;
-}
-function installPurchaseTest(){
-    const entry=document.querySelector("[data-test-entry]");
-    if(!entry)return;
-    const button=entry.querySelector("[data-purchase-test]");
-    const note=button.querySelector("small");
-    if(entry.style.display==="none")void canTestPurchases().then(ok=>{if(ok)entry.style.display=""});
-    button.onclick=async()=>{
-        const active=testingPurchases();
-        button.disabled=true;
-        note.textContent=active?"Ending test…":"Checking TestFlight and owner access…";
-        try{
-            await setPurchaseTest(!active);
-            navigate("more");
-            if(!active&&!hasVerifiedPro())openMembershipOffer();
-        }catch(error){
-            note.textContent=error.status===401?"Level Up session expired. Sign in with your original account.":error.message||"Unable to verify your account. Tap to retry.";
-            button.disabled=false;
-        }
-    };
-}
-
 export function initializeMore() {
-    installPurchaseTest();
     initializeSupportControls();
     document.querySelectorAll("[data-more-page]").forEach(button => button.addEventListener("click", () => {
         const page = button.dataset.morePage;
@@ -139,7 +101,7 @@ export function initializeMore() {
             content.innerHTML = renderInviteFriends();
             initializeInviteFriends({onBack:()=>{content.innerHTML=renderMore();initializeMore();window.scrollTo(0,0);}});
             window.scrollTo(0,0);
-            if(page === "referral-code") content.querySelector("[data-invite-terms]")?.scrollIntoView({block:"nearest"});
+            if(page === "referral-code") content.querySelector("[data-invite-redeem]")?.scrollIntoView({block:"nearest"});
             return;
         }
         if (page === "appearance") {
