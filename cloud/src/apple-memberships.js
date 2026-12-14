@@ -1,3 +1,6 @@
+import {recordSale} from "./subscription-report.js";
+import {accountUUID} from "./apple-account.js";
+export {accountUUID};
 import { Buffer } from "node:buffer";
 
 // Apple PKI, https://www.apple.com/certificateauthority/AppleRootCA-G3.cer
@@ -13,17 +16,12 @@ async function verifier(environment){
  }
  return verifiers.get(environment);
 }
-export async function accountUUID(id){
- const b=new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode("levelup:storekit:v1:"+id)));
- b[6]=(b[6]&15)|80;b[8]=(b[8]&63)|128;
- return Array.from(b.slice(0,16),(x,i)=>([4,6,8,10].includes(i)?"-":"")+x.toString(16).padStart(2,"0")).join("");
-}
 export async function appleAccess(db,id){
  const row=await db.prepare("SELECT expires_ms,transaction_id FROM apple_memberships WHERE account_token=? AND environment='Production' AND revoked=0 AND expires_ms>? ORDER BY expires_ms DESC LIMIT 1")
   .bind(await accountUUID(id),Date.now()).first();
  return row?{appleExpiresAt:row.expires_ms,appleTransactionId:row.transaction_id}:{};
 }
-export async function recordApple(db,t,owner){
+export async function recordApple(db,t,owner,reversed=false){
  const account=t.appAccountToken?.toLowerCase();
  if(!account||!/^\w{8}-[a-f0-9]{4}-5[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(account)||
     (owner&&account!==owner)||t.bundleId!==bundle||!products.has(t.productId)||
@@ -39,26 +37,29 @@ export async function recordApple(db,t,owner){
  expires_ms=excluded.expires_ms,revoked=excluded.revoked
  WHERE account_token=excluded.account_token AND
  (excluded.purchased_ms>purchased_ms OR
- (excluded.transaction_id=transaction_id AND excluded.signed_ms>=signed_ms AND excluded.revoked>=revoked))`)
- .bind(t.environment,t.originalTransactionId,account,t.transactionId,t.productId,t.purchaseDate,t.signedDate,t.expiresDate,Number(revoked)).run();
+ (excluded.transaction_id=transaction_id AND excluded.signed_ms>=signed_ms AND (excluded.revoked>=revoked OR ?=1)))`)
+ .bind(t.environment,t.originalTransactionId,account,t.transactionId,t.productId,t.purchaseDate,t.signedDate,t.expiresDate,Number(revoked),Number(reversed)).run();
  const row=await db.prepare("SELECT account_token FROM apple_memberships WHERE environment=? AND original_id=?").bind(t.environment,t.originalTransactionId).first();
- return row?.account_token===account;
+ if(row?.account_token!==account)return false;
+ await recordSale(db,t,account,reversed);
+ return true;
 }
 export async function acceptApple(db,body,userId){
  const push=userId===null;
  const signed=push?body?.signedPayload:body?.signedTransaction;
  if(typeof signed!=="string"||signed.length>65536||signed.split(".").length!==3)return false;
- let transaction;
+ let transaction, reversed=false;
  try{
   // The hint selects only between two fixed verifiers. Both enforce the signed environment.
   const hint=JSON.parse(Buffer.from(signed.split(".")[1],"base64url").toString());
   const env=(push?hint.data?.environment:hint.environment)==="Sandbox"?"Sandbox":"Production";
   const verify=await verifier(env);
   const payload=push?await verify.verifyAndDecodeNotification(signed):null;
+  reversed=payload?.notificationType==="REFUND_REVERSED";
   if(push&&payload.notificationType==="TEST")return true;
   const jws=push?payload.data?.signedTransactionInfo:signed;
   if(push&&!jws)return true;
   transaction=await verify.verifyAndDecodeTransaction(jws);
  }catch{return false}
- return recordApple(db,transaction,push?null:await accountUUID(userId));
+ return recordApple(db,transaction,push?null:await accountUUID(userId),reversed);
 }

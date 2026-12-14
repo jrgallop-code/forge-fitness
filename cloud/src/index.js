@@ -1,3 +1,4 @@
+import {subscriptionReport} from "./subscription-report.js";
 import {acceptApple,appleAccess} from "./apple-memberships.js";
 import { communityRoute } from "./community-programs.js";
 import { programReviewRoute } from "./program-reviews.js";
@@ -209,6 +210,10 @@ async function handleRequest(request, env, ctx) {
     if (url.pathname === "/v1/membership/apple" && request.method === "POST") {
         const accepted = await acceptApple(env.DB, await readJson(request, 32768), user.id);
         return json({accepted}, accepted ? 200 : 400, request, env);
+    }
+    if (url.pathname === "/v1/admin/subscriptions" && request.method === "GET") {
+        if (!isAdminUser(user, env)) return json({error:"Administrator access required."},403,request,env);
+        return json(await subscriptionReport(env.DB,url.searchParams.get("sandbox")==="1"),200,request,env);
     }
     if (url.pathname === "/v1/admin/membership" && request.method === "GET") {
         if (!isAdminUser(user, env)) return json({ error: "Administrator access required." }, 403, request, env);

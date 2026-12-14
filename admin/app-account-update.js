@@ -1,3 +1,4 @@
+import {renderSubscriptions} from "./subscriptions.js?v=1";
 import { renderCommunityAdmin } from "./community-admin.js?v=1";
 import { renderInstagram, initializeInstagram } from './instagram.js?v=drafts-20261028';
 import { renderFeatureRequests, initializeFeatureRequests } from "./feature-requests.js?v=owner-feature-review-1";
@@ -122,11 +123,13 @@ function showDashboard(user) {
     </section>
     <nav class="owner-console-nav" aria-label="Owner console sections">
       <button type="button" data-owner-section="analytics" aria-pressed="true">Analytics</button>
+      <button type="button" data-owner-section="subscriptions" aria-pressed="false">Subscriptions</button>
       <button type="button" data-owner-section="community" aria-pressed="false">Community Programs</button>
       <button type="button" data-owner-section="features" aria-pressed="false">Feature Requests</button>
       <button type="button" data-owner-section="instagram" aria-pressed="false">Instagram</button>
     </nav>
     <div id="owner-analytics-root"></div>
+    <div id="owner-subscriptions-root" hidden></div>
     <div id="owner-community-root" hidden></div>
     <div id="owner-features-root" hidden></div>
     <div id="owner-instagram-root" hidden></div>`;
@@ -148,7 +151,10 @@ function showDashboard(user) {
     const showCommunity=button.dataset.ownerSection==="community";
     community.hidden=!showCommunity;
     if(showCommunity)renderCommunityAdmin(community,api);
-    target.hidden = showFeatures || showInstagram || showCommunity;
+    const subs=document.getElementById("owner-subscriptions-root");
+    subs.hidden=button.dataset.ownerSection!=="subscriptions";
+    if(!subs.hidden)renderSubscriptions(subs,api);
+    target.hidden = !subs.hidden || showFeatures || showInstagram || showCommunity;
     instagram.hidden = !showInstagram;
     if (showInstagram && !instagramInitialized) {
       instagramInitialized = true;
@@ -163,6 +169,7 @@ function showDashboard(user) {
       initializeFeatureRequests(features, api);
     }
   }));
+  if (new URLSearchParams(location.search).has("subscriptions")) root.querySelector('[data-owner-section="subscriptions"]')?.click();
   if (new URLSearchParams(location.search).has('community')) root.querySelector('[data-owner-section="community"]')?.click();
   if (new URLSearchParams(location.search).has('instagram')) root.querySelector('[data-owner-section="instagram"]')?.click();
 }

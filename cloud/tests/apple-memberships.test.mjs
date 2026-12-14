@@ -6,6 +6,7 @@ import { accountUUID,acceptApple,recordApple,appleAccess } from '../src/apple-me
 test("verified transaction state stays account and environment scoped across renewals, expiry and refunds", async()=>{
  const db=new DatabaseSync(':memory:');
  db.exec(readFileSync(new URL('../migrations/20261214_apple_memberships.sql',import.meta.url),'utf8'));
+ db.exec(readFileSync(new URL("../migrations/20261214_subscription_revenue.sql",import.meta.url),"utf8"));
  const d1={prepare:sql=>({bind:(...args)=>({first:()=>db.prepare(sql).get(...args),run:()=>db.prepare(sql).run(...args)})})};
  const now=Date.now();
  const account=await accountUUID("test");
@@ -29,4 +30,31 @@ test("verified transaction state stays account and environment scoped across ren
  assert.equal(await access(),"2");
  await recordApple(d1,{...tx,transactionId:"2",purchaseDate:now,signedDate:now+5,expiresDate:now-1});
  assert.equal(await access(),undefined);
+});
+import {subscriptionReport} from "../src/subscription-report.js";
+test("owner revenue counts verified renewals once, separates currency, sandbox, refunds and trial starts",async()=>{
+ const db=new DatabaseSync(':memory:');
+ for(const name of ["apple_memberships","subscription_revenue"])db.exec(readFileSync(new URL("../migrations/20261214_"+name+".sql",import.meta.url),"utf8"));
+ db.exec("CREATE TABLE users(id,email,display_name);INSERT INTO users VALUES('one','one@example.com','Test'); CREATE TABLE membership_policy(id,founding_cutoff_utc);INSERT INTO membership_policy VALUES(1,NULL);CREATE TABLE membership_entitlements(tier);");
+ const adapter=(stmt,args=[])=>({bind:(...params)=>adapter(stmt,params),all:()=>({results:stmt.all(...args)}),first:()=>stmt.get(...args),run:()=>stmt.run(...args)});
+ const d1={prepare:s=>adapter(db.prepare(s))};
+ const who=await accountUUID("one"),now=Date.now();
+ const sale={appAccountToken:who,bundleId:"com.leveluphypertrophy.app",productId:"levelup.pro.monthly",environment:"Production",transactionId:"first",originalTransactionId:"first",signedDate:now,originalPurchaseDate:now-10000,purchaseDate:now-10000,expiresDate:now+60000,price:0,offerDiscountType:"FREE_TRIAL",currency:"CAD"};
+ const save=fields=>recordApple(d1,{...sale,...fields},who);
+ await save({});
+ assert.equal((await subscriptionReport(d1)).people[0].status,"Trial");
+ const renewal={transactionId:"next",price:7990,purchaseDate:now-8000,offerDiscountType:null};
+ await save(renewal);await save(renewal);
+ await save({...renewal,environment:"Sandbox"});
+ await save({...renewal,transactionId:"third",purchaseDate:now-3000,currency:"USD",price:5990});
+ await save({...renewal,signedDate:now+1,revocationDate:now,revocationPercentage:50000});
+ await save(renewal);
+ const report=await subscriptionReport(d1);
+ assert.equal(report.people.length,1);
+ assert.equal(report.people[0].email,"one@example.com");
+ assert.equal(report.people[0].firstPaid,now-8000);
+ assert.equal(report.people[0].status,"Paid");
+ assert.equal(report.people[0].history.length,3);
+ assert.deepEqual(report.amounts.filter(x=>x.period==="All time").map(x=>[x.currency,x.gross,x.refunds]),[["USD",5990,0],["CAD",7990,3995]]);
+ assert.equal((await subscriptionReport(d1,true)).amounts.length,0);
 });

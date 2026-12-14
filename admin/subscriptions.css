@@ -1,0 +1,27 @@
+.subs{font-variant-numeric:tabular-nums;max-width:1150px;margin:auto;overflow-wrap:anywhere}
+.subs header,.sub-total,.sub-history li,.sub-filter,.sub-switch{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.subs h2,.subs h3{margin:6px 0 12px}
+.subs h2{font-size:30px;letter-spacing:-1px}
+.subs p,.subs small,.subs [data-count],.sub-total span{font-size:13px;line-height:1.5;color:#b7b7c3}
+.subs small{display:block}
+.subs header small{color:#ff737d;font-weight:700;letter-spacing:1px}
+.subs button,.subs select,.subs input[type=search]{background:#1c1c21;color:inherit;border:1px solid #393940;min-width:0;border-radius:10px;min-height:44px;padding:10px 12px;font-size:16px}
+.sub-switch{justify-content:flex-start;font-size:14px;min-height:40px}
+.sub-switch input{accent-color:#ed2236;width:18px;height:18px}
+.sub-filter input{flex:1 1 200px}
+.sub-stats,.subs summary{display:grid;gap:10px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.sub-stats>div,.sub-money,.subs details{border:1px solid #303037;background:#151519;border-radius:15px;padding:16px}
+.sub-stats b,.sub-total strong{display:block;font-size:clamp(22px,4vw,32px);margin-top:5px;letter-spacing:-.6px}
+.sub-money{margin-top:12px;background:linear-gradient(115deg,#24171b,#131316)}
+.sub-money p{margin-bottom:0}
+.sub-total{padding:10px 0;border-bottom:1px solid #38383f}
+.subs details{margin-bottom:9px}
+.subs summary{cursor:pointer;align-items:center;font-size:14px;grid-template-columns:2fr 1.5fr repeat(3,1fr)}
+.subs summary strong:before{content:'▸ ';color:#ff626e}
+.subs details[open] summary strong:before{content:'▾ '}
+.sub-tag{display:inline-block;border-radius:6px;padding:4px 7px;font-size:12px;background:#34343b}
+.sub-active{color:#88e7be;background:#12392d}
+.sub-history{font-size:14px;border-top:1px solid #393940;margin-top:14px;padding-top:14px}
+.sub-history ul{margin:8px 0 0;padding:0}
+.sub-history li{padding:7px 0}
+@media(max-width:760px){.sub-stats{grid-template-columns:1fr 1fr}.subs summary{grid-template-columns:repeat(3,1fr);font-size:13px}.subs summary>div:nth-child(-n+2){grid-column:1/-1}.sub-filter select{flex:auto}.sub-stats>div{padding:12px}.subs summary small{font-size:12px}}
