@@ -1,3 +1,4 @@
+import {acceptApple,appleAccess} from "./apple-memberships.js";
 import { communityRoute } from "./community-programs.js";
 import { programReviewRoute } from "./program-reviews.js";
 import { readMembership, membershipOverview } from "./membership-foundation.js";
@@ -174,6 +175,10 @@ async function handleRequest(request, env, ctx) {
     }
     if (url.pathname === '/v1/instagram/webhook') return instagramWebhook(request, env, ctx);
     if (url.pathname === '/v1/instagram/callback' && request.method === 'GET') return instagramCallback(request, env);
+    if (url.pathname === "/v1/apple/notifications" && request.method === "POST") {
+        const accepted = await acceptApple(env.DB, await readJson(request, 65536), null);
+        return json({accepted}, accepted ? 200 : 400, request, env);
+    }
     const user = await requireUser(request, env);
     if (!user) return json({ error: "Sign in required." }, 401, request, env);
 
@@ -198,7 +203,12 @@ async function handleRequest(request, env, ctx) {
         return coachDraftRoute({request,env,user,url});
     }
     if (url.pathname === "/v1/membership" && request.method === "GET") {
-        return json({ membership: await readMembership(user, env) }, 200, request, env);
+        const membership = await readMembership(user, env);
+        return json({ membership: {...membership, ...await appleAccess(env.DB, user.id)} }, 200, request, env);
+    }
+    if (url.pathname === "/v1/membership/apple" && request.method === "POST") {
+        const accepted = await acceptApple(env.DB, await readJson(request, 32768), user.id);
+        return json({accepted}, accepted ? 200 : 400, request, env);
     }
     if (url.pathname === "/v1/admin/membership" && request.method === "GET") {
         if (!isAdminUser(user, env)) return json({ error: "Administrator access required." }, 403, request, env);
