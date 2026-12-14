@@ -5,10 +5,32 @@ export const store=()=>globalThis.Capacitor?.Plugins?.LevelUpStoreKit;
 export const productIds=["levelup.pro.annual","levelup.pro.monthly"];
 let paid, refreshId=0, expiryTimer, lastMode="free", pendingAck=new Set();
 const accountId=()=>{try{return JSON.parse(localStorage.getItem("level_up_cloud_account"))?.id}catch{return null}};
+// Ignore grants only in this signed-in test session. No persisted flags or account edits.
+let testingToken=null;
+export function testingPurchases(){
+ if(testingToken!==sessionToken())testingToken=null;
+ return !!testingToken;
+}
+export async function canTestPurchases(){
+ const token=sessionToken(),owner=accountId();
+ if(!token||!owner||!store()?.testEnvironment)return false;
+ if(!(await store().testEnvironment()).sandbox)return false;
+ const {user}=await request("/v1/me");
+ return token===sessionToken()&&user?.id===owner&&user.isAdmin===true;
+}
+export async function setPurchaseTest(enabled){
+ if(!enabled){testingToken=null;publish();return}
+ const token=sessionToken();
+ if(!(await canTestPurchases()))throw Error("Use TestFlight and your Level Up admin account.");
+ await refreshVerifiedMembership({strict:true});
+ if(!token||token!==sessionToken())throw Error("Sign in again before testing.");
+ testingToken=token;
+ publish();
+}
 export function membershipMode(){
  const token=sessionToken();
  if(!token)return "free";
- if(verified?.token===token){
+ if(!testingPurchases()&&verified?.token===token){
   if(verified.permanentPro)return verified.tier==="founder"?"founder":"lifetime";
   if(verified.referralPro&&Date.parse(verified.referralExpiresAt)>Date.now())return "referral";
   if(verified.appleExpiresAt>Date.now())return "pro";
@@ -60,7 +82,7 @@ async function applyRows(rows,token,owner){
 }
 export async function refreshVerifiedMembership({strict=false}={}){
  const token=sessionToken(),owner=accountId(),version=++refreshId;
- if(!token){verified=paid=null;publish();return false;}
+ if(!token){testingToken=null;verified=paid=null;publish();return false;}
  const native=store();
  const local=native&&owner?native.entitlements().then(r=>{
   if(version===refreshId)return applyRows(r.transactions,token,owner);
@@ -79,15 +101,17 @@ export async function startSubscription(product){
  const token=sessionToken(),owner=accountId();
  if(!token||!owner)throw Error("Sign in under More → Account before subscribing.");
  if(!productIds.includes(product.id))throw Error("Select a Level Up plan.");
+ const sandboxOnly=testingPurchases();
  const [profile,member,current]=await Promise.all([request("/v1/me"),request("/v1/membership"),store().entitlements()]);
  if(profile.user?.id!==owner||sessionToken()!==token)throw Error("Please sign in again.");
+ if(sandboxOnly&&(!profile.user.isAdmin||!testingPurchases()))throw Error("Test session ended.");
  verified={...member.membership,token};
  await applyRows(current.transactions,token,owner);
  if(hasVerifiedPro())return "active";
  if(current.transactions.some(x=>activeRow(x,x.account)))throw Error("This subscription belongs to another Level Up account. Sign in to that account.");
  const account=await accountUUID(owner);
  if(sessionToken()!==token)throw Error("Account changed. Please reopen Level Up Pro.");
- const r=await store().purchase({id:product.id,account,trial:product.introTrialEligible===true,displayPrice:product.displayPrice});
+ const r=await store().purchase({sandboxOnly,id:product.id,account,trial:product.introTrialEligible===true,displayPrice:product.displayPrice});
  if(r.state!=="verified")return r.state;
  if(sessionToken()!==token||!activeRow(r.transaction,account))throw Error("Check the Level Up account used to subscribe, then restore purchases.");
  ++refreshId;

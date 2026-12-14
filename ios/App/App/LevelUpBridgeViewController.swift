@@ -542,6 +542,7 @@ final class LevelUpStoreKitPlugin: CAPPlugin, CAPBridgedPlugin {
     let identifier = "LevelUpStoreKitPlugin"
     let jsName = "LevelUpStoreKit"
     let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "testEnvironment", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "purchase", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "complete", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "products", returnType: CAPPluginReturnPromise),
@@ -606,6 +607,23 @@ final class LevelUpStoreKitPlugin: CAPPlugin, CAPBridgedPlugin {
                 "signedTransaction": result.jwsRepresentation]
     }
 
+    private func isSandboxBuild() async -> Bool {
+        if #available(iOS 16.0, *) {
+            do {
+                guard case .verified(let app) = try await AppTransaction.shared else { return false }
+                return app.environment == .sandbox
+            } catch { return false }
+        }
+        return Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt"
+    }
+
+    @objc func testEnvironment(_ call: CAPPluginCall) {
+        Task {
+            let sandbox = await isSandboxBuild()
+            call.resolve(["sandbox": sandbox])
+        }
+    }
+
     @objc func purchase(_ call: CAPPluginCall) {
         guard let id = call.getString("id"), ids.contains(id),
               let owner = UUID(uuidString: call.getString("account") ?? "") else {
@@ -613,6 +631,11 @@ final class LevelUpStoreKitPlugin: CAPPlugin, CAPBridgedPlugin {
         }
         Task { @MainActor in
             do {
+                if call.getBool("sandboxOnly") == true {
+                    guard await self.isSandboxBuild() else {
+                        call.reject("Subscription tests require TestFlight."); return
+                    }
+                }
                 guard let product = try await Product.products(for: [id]).first,
                       let sub = product.subscription, product.displayPrice == call.getString("displayPrice") else {
                     call.reject("Price changed. Reopen the subscription options."); return

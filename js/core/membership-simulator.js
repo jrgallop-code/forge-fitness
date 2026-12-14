@@ -1,4 +1,4 @@
-import {hasVerifiedPro,membershipMode,store,productIds,startSubscription,restoreSubscription,refreshVerifiedMembership} from "./referral-membership.js";
+import {testingPurchases,hasVerifiedPro,membershipMode,store,productIds,startSubscription,restoreSubscription,refreshVerifiedMembership} from "./referral-membership.js";
 export {membershipMode};
 let founderAcknowledged=false;
 export const simulatorAvailable=()=>window.Capacitor?.getPlatform?.()==="ios" || (window.Capacitor?.isNativePlatform?.()===true && /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent));
@@ -104,6 +104,7 @@ export function openMembershipOffer({onboarding=false,complimentaryPlanReady=fal
  const heading=onboarding&&complimentaryPlanReady?'<small class="sim-pro-label">FINAL STEP · CHOOSE YOUR EXPERIENCE</small><h2>Your workout plan is ready.</h2><p>Your first personalized program is yours to keep, even if you continue with Free.</p>':onboarding?'<small class="sim-pro-label">FINAL STEP · CHOOSE YOUR EXPERIENCE</small><h2>Your goals. Your way.</h2><p>Start with the essentials for free, or go deeper with Pro.</p>':'<h2>Go beyond tracking.</h2><p>Train smarter. Recover better. Fuel your goals.</p>';
  const markup='<section class="sim-paywall sim-universal"><div class="sim-paywall-scroll"><div class="sim-brand"><img src="assets/level-up-mark-transparent.svg?v=1" alt="Level Up"><b>PRO</b></div>'+heading+benefits+'<table class="sim-compare"><thead><tr><th scope="col">Compare features</th><th scope="col">Free</th><th scope="col">PRO</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+ `
   <div class="sim-purchase-footer" style="max-height:65dvh;overflow:auto">
+   ${testingPurchases()?'<strong style="display:block;text-align:center;font-size:13px;margin-bottom:6px">TestFlight · Sandbox purchase · No charge</strong>':""}
    <div class="sim-plan-options" role="group" aria-label="Choose subscription"></div>
    <button type="button" class="primary-btn" data-sim-trial disabled>Loading plans…</button>
    <p class="sim-trial-terms" data-sim-terms></p>

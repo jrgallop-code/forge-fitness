@@ -1,5 +1,6 @@
+import {canTestPurchases,testingPurchases,setPurchaseTest,hasVerifiedPro} from "../core/referral-membership.js";
 import { renderInviteFriends, initializeInviteFriends } from "./invite-friends.js?v=1";
-import { simulatorAvailable, membershipMode, openSubscriptionSettings, renderFounderCard, openFounderWelcome, founderBadgeMarkup } from "../core/membership-simulator.js";
+import { simulatorAvailable, membershipMode, openMembershipOffer, openSubscriptionSettings, renderFounderCard, openFounderWelcome, founderBadgeMarkup } from "../core/membership-simulator.js";
 import { renderProgressiveOverloadSettings, initializeProgressiveOverloadSettings } from "./progressive-overload-settings.js?v=progressive-overload-toggle-1";
 import { openWhatsNew } from "../dashboard/whats-new.js?v=theme-sync-20261120";
 import { supportCardMarkup, initializeSupportControls } from "./contact-support.js?v=help-navigation-2";
@@ -82,7 +83,32 @@ export function renderMore() {
     </section>`;
 }
 
+async function installPurchaseTest(){
+    const anchor=document.querySelector('[data-more-page="membership"]');
+    if(!anchor||(!testingPurchases() && !(await canTestPurchases())))return;
+    if(!anchor.isConnected||document.querySelector("[data-purchase-test]"))return;
+    const button=document.createElement("button");
+    button.className="more-menu-card";
+    button.type="button";
+    button.dataset.purchaseTest="true";
+    const active=testingPurchases();
+    button.innerHTML=`<span class="more-menu-icon">${ICONS.account}</span><span><strong>${active?"End Subscription Test":"Test Apple Purchases"}</strong><small>${active?"TestFlight · "+(hasVerifiedPro()?"Sandbox Pro":"Free")+" · Return to normal access":"TestFlight only · Temporarily ignore lifetime and referral access on this iPhone."}</small></span>`;
+    anchor.after(button);
+    button.onclick=async()=>{
+        button.disabled=true;
+        try{
+            await setPurchaseTest(!active);
+            navigate("more");
+            if(!active&&!hasVerifiedPro())openMembershipOffer();
+        }catch(error){
+            button.querySelector("small").textContent=error.message;
+            button.disabled=false;
+        }
+    };
+}
+
 export function initializeMore() {
+    void installPurchaseTest().catch(()=>{});
     initializeSupportControls();
     document.querySelectorAll("[data-more-page]").forEach(button => button.addEventListener("click", () => {
         const page = button.dataset.morePage;
