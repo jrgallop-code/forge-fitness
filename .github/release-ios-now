@@ -28,3 +28,5 @@ TestFlight: Smart Build and Import Routine Pro locks
 StoreKit subscription TestFlight build with verified account access
 TestFlight-only admin purchase testing on the existing Level Up account
 Internal purchase test entry
+Verify founder sandbox purchases without changing admin rights
+Internal purchase test entry

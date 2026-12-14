@@ -42,3 +42,31 @@ test("internal More screen puts the entry first without requiring a working Stor
  globalThis.Capacitor={Plugins:{}};
  await assert.rejects(()=>setPurchaseTest(true),/Apple purchase tools/);
 });
+test("internal TestFlight founder can start and purchase without admin rights and recover their grant",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const src=readFileSync(new URL("../js/core/referral-membership.js",import.meta.url),"utf8").replace("const internalFounderTests = false;","const internalFounderTests = true;");
+ const mod=await import("data:text/javascript;base64,"+Buffer.from(src).toString("base64"));
+ const owner="founding-user",product={id:"levelup.pro.annual",displayPrice:"$49.99"};
+ let sandbox=false,grant={permanentPro:true,tier:"founder"},calls=0;
+ globalThis.localStorage={getItem:key=>JSON.stringify(key.endsWith("session")?{token:"current"}:{id:owner})};
+ globalThis.fetch=async()=>({status:200,json:async()=>({user:{id:owner,isAdmin:false},membership:grant})});
+ globalThis.Capacitor={Plugins:{LevelUpStoreKit:{
+  testEnvironment:async()=>({sandbox}),entitlements:async()=>({transactions:[]}),
+  purchase:async x=>{
+   assert.equal(x.sandboxOnly,true);calls++;
+   return {state:"verified",transaction:{account:await mod.accountUUID(owner),productId:x.id,expires:Date.now()+60000}};
+  }
+ }}};
+ await assert.rejects(()=>mod.setPurchaseTest(true),/sandbox/);
+ sandbox=true;
+ await mod.setPurchaseTest(true);
+ assert.equal(mod.membershipMode(),"free");
+ grant={tier:"unassigned",permanentPro:false};
+ await assert.rejects(()=>mod.startSubscription(product),/ended/);
+ grant={tier:"founder",permanentPro:true};
+ assert.equal(await mod.startSubscription(product),"active");
+ assert.equal(calls,1);
+ assert.equal(mod.membershipMode(),"pro");
+ await mod.setPurchaseTest(false);
+ assert.equal(mod.membershipMode(),"founder");
+});

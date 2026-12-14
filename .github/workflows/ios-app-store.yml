@@ -121,9 +121,11 @@ jobs:
           npm ci
           if [[ "$(tail -1 .github/release-ios-now)" == "Internal purchase test entry" ]]; then
             sed -i '' 's/^const showTestEntry = false;/const showTestEntry = true;/' js/more/more-ui-v2.js
+            sed -i '' 's/^const internalFounderTests = false;/const internalFounderTests = true;/' js/core/referral-membership.js
           fi
           npm run cap:sync:ios
           if [[ "$(tail -1 .github/release-ios-now)" == "Internal purchase test entry" ]]; then
+            grep -Fq 'const internalFounderTests = true;' ios/App/App/public/js/core/referral-membership.js
             grep -Fq 'const showTestEntry = true;' ios/App/App/public/js/more/more-ui-v2.js
           fi
 

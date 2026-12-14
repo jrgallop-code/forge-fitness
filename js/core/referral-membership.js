@@ -11,15 +11,21 @@ export function testingPurchases(){
  if(testingToken!==sessionToken())testingToken=null;
  return !!testingToken;
 }
+// Internal TestFlight builds can exercise the purchase flow without assigning
+// owner privileges. This check never authorizes server or console actions.
+const internalFounderTests = false;
+function allowedTester(user,membership){
+ return user?.isAdmin===true || (internalFounderTests && membership?.tier==="founder" && membership.permanentPro===true);
+}
 async function checkTestAccess(){
  const token=sessionToken(),owner=accountId();
  if(!token||!owner)throw Error("Sign in with your original Level Up account under Account & Cloud.");
  if(!store()?.testEnvironment)throw Error("Apple purchase tools are unavailable. Update Level Up through TestFlight and reopen it.");
  const environment=await store().testEnvironment();
  if(!environment?.sandbox)throw Error("Apple could not confirm the sandbox. Open this build from TestFlight and retry.");
- const {user}=await request("/v1/me");
+ const [{user},{membership}]=await Promise.all([request("/v1/me"),request("/v1/membership")]);
  if(token!==sessionToken()||user?.id!==owner)throw Error("Account verification failed. Check Account & Cloud.");
- if(user.isAdmin!==true)throw Error("Your signed-in Level Up account does not have owner access.");
+ if(!allowedTester(user,membership))throw Error("This build requires an eligible test account. Check your membership and TestFlight version.");
 }
 export async function canTestPurchases(){
  try{await checkTestAccess();return true}catch{return false}
@@ -110,7 +116,7 @@ export async function startSubscription(product){
  const sandboxOnly=testingPurchases();
  const [profile,member,current]=await Promise.all([request("/v1/me"),request("/v1/membership"),store().entitlements()]);
  if(profile.user?.id!==owner||sessionToken()!==token)throw Error("Please sign in again.");
- if(sandboxOnly&&(!profile.user.isAdmin||!testingPurchases()))throw Error("Test session ended.");
+ if(sandboxOnly&&(!allowedTester(profile.user,member.membership)||!testingPurchases()))throw Error("Test session ended.");
  verified={...member.membership,token};
  await applyRows(current.transactions,token,owner);
  if(hasVerifiedPro())return "active";
