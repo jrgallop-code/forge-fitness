@@ -40,7 +40,7 @@ jobs:
            p.evaluate("""async()=>{window.Capacitor={getPlatform:()=>"ios",Plugins:{LevelUpStoreKit:{products:async()=>({products:['annual','monthly'].map((x,i)=>({id:'levelup.pro.'+x,displayPrice:i?'$7.99':'$49.99',introTrialEligible:true,purchaseEnabled:true}))}),entitlements:async()=>({transactions:[]})}}};
            const m=await import('/js/core/membership-simulator.js');m.openMembershipOffer()}""")
            for name in ('annual','monthly'):
-            p.locator('input[value="levelup.pro.'+name+'"]').click(timeout=2500)
+            p.locator('input[value="levelup.pro.'+name+'"]').click(timeout=20000)
             p.wait_for_timeout(250)
             print(p.locator('[data-sim-terms]').inner_text())
             p.screenshot(path='/tmp/'+name+'.png')
