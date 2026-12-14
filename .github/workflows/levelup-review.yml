@@ -30,14 +30,14 @@ jobs:
           const show=async(path,keys)=>{let d=await api(path);if(d)out(path,[d].flat().map(({id,attributes:a})=>[id,keys?keys.split(' ').map(k=>a[k]):a]));return d}
           ;(async()=>{
           const old='appStoreVersions/aa2ae12a-27c8-4bb3-99ba-47cfa538b2e5/',build='412d6b49-ef7d-4c47-b3f6-19384f835725', post=(type,attributes,relationships)=>api(type,'POST',{type,attributes,relationships}),patch=(type,id,attributes,relationships)=>api(type+'/'+id,'PATCH',{id,type,attributes,relationships})
-          let v=await post("appStoreVersions",{versionString:'1.0.8',platform:'IOS',releaseType:'MANUAL',copyright:'2026 John Gallop'},{app:rel('apps',app),build:rel('builds',build)})
-          if(!v)return
-          out('version',v.id,v.attributes.appStoreState)
-          let V='appStoreVersions/'+v.id+'/'
-          let loc=await show(V+'appStoreVersionLocalizations','locale description promotionalText keywords')
-          for(let l of loc)await show('appStoreVersionLocalizations/'+l.id+'/appScreenshotSets','screenshotDisplayType')
-          await show(V+'appStoreReviewDetail','demoAccountRequired')
-          await show(A+'appInfos','appStoreState ageRating')
-          await show(V+'build','version')
+          const vid='93a72006-17cc-4e02-ae74-14f8ad60cd33',V='appStoreVersions/'+vid+'/',lid='7d26dcf5-c657-47d5-8242-e92adfa76dd6',rid='8acaae97-569f-4bf9-93b0-3b6f7c675356',info='b49c1bde-ea55-47bc-97f2-c6d951d1ad3c',subs=['6843533388','6846893749']
+          let rating=await api('appInfos/'+info+'/ageRatingDeclaration')
+          if(rating&&!rating.attributes.userGeneratedContent)rating=await patch('ageRatingDeclarations',rating.id,{userGeneratedContent:true})
+          out('ugc',rating?.attributes.userGeneratedContent)
+          await show('appScreenshotSets/d4c09b07-133d-4e35-a339-52169d2b1489/appScreenshots','assetDeliveryState')
+          let policy=await fetch('https://leveluphypertrophy.com/privacy.html');out('policy',policy.status,(await policy.text()).match(/.{0,40}aged 18.{0,65}/g))
+          for(let id of subs)await show('subscriptions/'+id,'state name')
+          const zip=await fetch("https://developer.apple.com/sample-code/app-store-connect/app-store-connect-openapi-specification.zip")
+          if(zip.ok){require('fs').writeFileSync('/tmp/asc.zip',Buffer.from(await zip.arrayBuffer()));const spec=JSON.parse(require('child_process').execFileSync('unzip',['-p','/tmp/asc.zip','*.json'],{maxBuffer:50000000})),schemas=spec.components.schemas;out('paths',Object.keys(spec.paths).filter(x=>/subscriptionVersion|subscriptionSubmission|appStoreVersion.*subscription/i.test(x)));out('rels',JSON.stringify(schemas.ReviewSubmissionItemCreateRequest.properties.data.properties.relationships).slice(-1900));out('rating',schemas.AgeRatingDeclarationUpdateRequest.properties.data.properties.attributes.properties.ageRatingOverrideV2)}else out(zip.status)
           })().catch(e=>{out(e.message);process.exitCode=1})
           NODE
