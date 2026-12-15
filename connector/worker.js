@@ -1,3 +1,4 @@
+import {oauthStorage} from "./oauth-storage.js";
 import OAuthProvider from '@cloudflare/workers-oauth-provider';
 import {check,definitions,scopes,call} from './core.js';
 const deny=()=>new Response('Access denied',{status:403});
@@ -53,5 +54,5 @@ const api={async fetch(req,env,ctx){
 const provider=new OAuthProvider({resourceMetadata:{resource:'https://connect.leveluphypertrophy.com/mcp'},apiRoute:'/mcp',apiHandler:api,defaultHandler:web,authorizeEndpoint:'/authorize',tokenEndpoint:'/token',clientRegistrationEndpoint:'/register',scopesSupported:scopes,accessTokenTTL:900,refreshTokenTTL:604800});
 export default {async fetch(req,env,ctx){
  if(new URL(req.url).origin!==env.ISSUER||!env.PILOT_USER_ID||!env.CALLBACK)return deny();
- try{return await provider.fetch(req,env,ctx)}catch{return deny()}
+ try{return await provider.fetch(req,{...env,OAUTH_KV:env.OAUTH_KV||oauthStorage(env.DB)},ctx)}catch{return deny()}
 },async scheduled(_,env){await env.DB.prepare("DELETE FROM ai_drafts WHERE created<=datetime('now','-7 days')").run()}};

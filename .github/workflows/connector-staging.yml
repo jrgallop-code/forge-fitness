@@ -22,7 +22,7 @@ jobs:
         with:
           node-version: 24
       - run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: npm test && node smoke.mjs && node login-test.mjs
+      - run: npm test && node smoke.mjs && node login-test.mjs && node oauth-storage-test.mjs
       - run: npx wrangler deploy --dry-run
   deploy-staging:
     needs: verify
@@ -39,8 +39,8 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Prepare isolated staging configuration
         run: |
-          node --input-type=module -e 'import {writeFileSync} from "node:fs";writeFileSync("wrangler.staging.json",JSON.stringify({name:"level-up-connect-staging",main:"worker.js",compatibility_date:"2026-08-01",workers_dev:false,preview_urls:false,vars:{ISSUER:"https://connect.leveluphypertrophy.com",APP:"https://app.leveluphypertrophy.com"},kv_namespaces:[{binding:"OAUTH_KV"}],d1_databases:[{binding:"DB",database_name:"level-up-connect-staging-empty"}]},null,2))'
-      - name: Deploy isolated Worker with Wrangler automatic provisioning
+          node --input-type=module -e 'import {writeFileSync} from "node:fs";writeFileSync("wrangler.staging.json",JSON.stringify({name:"level-up-connect-staging",main:"worker.js",compatibility_date:"2026-08-01",workers_dev:false,preview_urls:false,vars:{ISSUER:"https://connect.leveluphypertrophy.com",APP:"https://app.leveluphypertrophy.com"},d1_databases:[{binding:"DB",database_name:"level-up-connect-staging-empty"}]},null,2))'
+      - name: Deploy isolated D1-only Worker with Wrangler automatic provisioning
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_AI_COACH_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
