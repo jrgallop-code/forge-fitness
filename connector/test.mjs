@@ -31,3 +31,8 @@ test('OAuth audience, redirect, scopes and S256',()=>{
  check(a,env);
  for(const patch of [{redirectUri:'https://example.com'},{resource:'wrong'},{scope:['admin']},{codeChallengeMethod:'plain'}])assert.throws(()=>check({...a,...patch},env))
 })
+
+test('nutrition is separately consented, dated and owner scoped',async()=>{
+ const date=new Date().toISOString().slice(0,10);raw.prepare('DELETE FROM backups').run();raw.prepare('INSERT INTO backups VALUES (?,?,?)').run('a',JSON.stringify({data:{level_up_food_log_v1:{[date]:[{name:'SECRET',nutrition:{calories:300,protein:25,carbs:30,fat:10}}]},level_up_food_log_complete_days_v1:{[date]:true},forge_weight_entries:[{date,weight:165}]}}),'today');
+ await assert.rejects(call(db,who,'nutrition_summary',{}));const r=await call(db,{...who,scopes:['nutrition.read']},'nutrition_summary',{});assert.equal(r.days[0].calories,300);assert.equal(r.weights[0].weightLb,165);assert(!JSON.stringify(r).includes('SECRET'));await assert.rejects(call(db,{uid:'b',scopes:['nutrition.read']},'nutrition_summary',{}));
+});

@@ -78,7 +78,7 @@ async function review(){
  main.replaceChildren();
  if(query){
  const scopes=new URLSearchParams(query).get('scope').split(' ');
- info.textContent='Allow ChatGPT to '+scopes.map(s=>({'training.read':'read 28 days of completed exercises, reps and weights from your cloud backup','drafts.write':'save program drafts for seven days without changing your active plan'})[s]||'request unknown access').join(' and ')+'? Only continue if you started this in ChatGPT. Return to this page to disconnect.';
+ info.textContent='Allow ChatGPT to '+scopes.map(s=>({'training.read':'read 28 days of completed exercises, reps and weights from your cloud backup','nutrition.read':'read 56 days of daily nutrition totals and bodyweight','drafts.write':'save program drafts for seven days without changing your active plan'})[s]||'request unknown access').join(' and ')+'? Only continue if you started this in ChatGPT. Return to this page to disconnect.';
  button('Allow access',async()=>{const r=await request('approve');location.replace(r.url)});
  button('Cancel',async()=>location.replace('/'))
  }else{
