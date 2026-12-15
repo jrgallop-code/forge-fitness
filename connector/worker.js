@@ -16,6 +16,7 @@ const web={async fetch(req,env){
  const uid=(await me.json()).user.id;
  if(!uid||uid!==env.PILOT_USER_ID)return deny();
  const json=x=>Response.json(x,{headers});
+ if(p==='/verify')return json({verified:true});
  if(p==='/disconnect'){
   await env.DB.prepare('DELETE FROM ai_links WHERE user_id=?').bind(uid).run();
   return json({disconnected:true})
