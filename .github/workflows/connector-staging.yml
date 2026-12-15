@@ -43,14 +43,23 @@ jobs:
           CONNECTOR_PILOT_EMAIL: ${{ vars.LEVEL_UP_CONNECTOR_PILOT_EMAIL }}
         run: |
           node --input-type=module -e 'import {writeFileSync} from "node:fs";writeFileSync("wrangler.staging.json",JSON.stringify({name:"level-up-connect-staging",main:"worker.js",compatibility_date:"2026-08-01",workers_dev:true,preview_urls:false,vars:{ISSUER:"https://level-up-connect-staging.jrgallop.workers.dev",APP:"https://level-up-connect-staging.jrgallop.workers.dev",CALLBACK:process.env.CONNECTOR_CALLBACK||"",PILOT_EMAIL:process.env.CONNECTOR_PILOT_EMAIL||""},d1_databases:[{binding:"DB",database_name:"level-up-connect-staging-empty",database_id:"6ac9a65f-7178-45a0-986f-cb9e6bc5f6ea"}]},null,2))'
-      - name: Deploy isolated D1-only Worker with Wrangler automatic provisioning
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_AI_COACH_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          workingDirectory: connector
-          wranglerVersion: "4.127.0"
-          command: deploy --config wrangler.staging.json
+      - name: Upload isolated Worker version without activating
+        id: upload
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_AI_COACH_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -o pipefail
+          npx --yes wrangler@4.127.0 versions upload --config wrangler.staging.json 2>&1 | tee /tmp/connector-upload.log
+          version=$(sed -nE 's/.*Version ID: ([0-9a-f-]{36}).*/\1/p' /tmp/connector-upload.log | tail -1)
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Activate verified staging version
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_AI_COACH_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          VERSION: ${{ steps.upload.outputs.version }}
+        run: npx --yes wrangler@4.127.0 versions deploy "$VERSION@100%" --yes --config wrangler.staging.json
       - name: Initialize empty staging database
         uses: cloudflare/wrangler-action@v3
         with:
