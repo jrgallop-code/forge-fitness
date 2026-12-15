@@ -1,0 +1,56 @@
+import OAuthProvider from '@cloudflare/workers-oauth-provider';
+import {check,definitions,scopes,call} from './core.js';
+const deny=()=>new Response('Access denied',{status:403});
+const web={async fetch(req,env){
+ const url=new URL(req.url),p=url.pathname;
+ if(p==='/authorize'&&req.method==='GET'){
+  check(await env.OAUTH_PROVIDER.parseAuthRequest(req),env);
+  return Response.redirect(env.APP+'/connect.html#'+encodeURIComponent(url.search),302)
+ }
+ if(req.headers.get('Origin')!==env.APP)return deny();
+ const headers={'Access-Control-Allow-Origin':env.APP,'Access-Control-Allow-Headers':'authorization, content-type','Access-Control-Allow-Methods':'POST','Cache-Control':'no-store'};
+ if(req.method==='OPTIONS')return new Response(null,{headers});
+ if(req.method!=='POST'||!req.headers.get('Authorization')?.startsWith('Bearer '))return deny();
+ const me=await fetch('https://api.leveluphypertrophy.com/v1/me',{headers:{Authorization:req.headers.get('Authorization')},redirect:'error'});
+ if(!me.ok)return deny();
+ const uid=(await me.json()).user.id;
+ if(!uid||uid!==env.PILOT_USER_ID)return deny();
+ const json=x=>Response.json(x,{headers});
+ if(p==='/disconnect'){
+  await env.DB.prepare('DELETE FROM ai_links WHERE user_id=?').bind(uid).run();
+  return json({disconnected:true})
+ }
+ if(p==='/drafts')return json((await env.DB.prepare("SELECT body,created FROM ai_drafts WHERE user_id=? AND created>datetime('now','-7 days') ORDER BY created DESC LIMIT 10").bind(uid).all()).results);
+ if(p!=='/approve')return deny();
+ const {query}=await req.json();
+ if(typeof query!=='string'||!query.startsWith('?'))return deny();
+ const a=await env.OAUTH_PROVIDER.parseAuthRequest(new Request(env.ISSUER+'/authorize'+query));
+ check(a,env);
+ const nonce=crypto.randomUUID();
+ const grant=await env.OAUTH_PROVIDER.completeAuthorization({request:a,userId:uid,scope:a.scope,metadata:{client:'ChatGPT'},props:{uid,nonce,scopes:a.scope},revokeExistingGrants:true});
+ await env.DB.prepare('INSERT OR REPLACE INTO ai_links(user_id,nonce) VALUES(?,?)').bind(uid,nonce).run();
+ return json({url:grant.redirectTo})
+}};
+const api={async fetch(req,env,ctx){
+ if(req.method!=='POST')return new Response(null,{status:405});
+ const props=ctx.props;
+ if(props?.uid!==env.PILOT_USER_ID||!props?.uid||!await env.DB.prepare("SELECT 1 FROM ai_links a JOIN users u ON u.id=a.user_id WHERE a.user_id=? AND a.nonce=? AND u.beta_status='active'").bind(props.uid,props.nonce).first())return deny();
+ const raw=await req.text();
+ if(raw.length>32000)return new Response(null,{status:413});
+ const {method,id,params}=JSON.parse(raw);
+ const reply=result=>Response.json({jsonrpc:'2.0',id,result},{headers:{'Cache-Control':'no-store'}});
+ if(id===undefined)return new Response(null,{status:202});
+ if(method==='initialize')return reply({protocolVersion:'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'level-up',version:'0.3.0'}});
+ if(method==='ping')return reply({});
+ if(method==='tools/list')return reply({tools:definitions.filter(d=>props.scopes.includes(d[1])).map(([name,scope,description,properties])=>({name,description,inputSchema:{type:'object',properties,required:Object.keys(properties),additionalProperties:false},annotations:{readOnlyHint:name!=='save_draft',destructiveHint:false,openWorldHint:false},_meta:{securitySchemes:[{type:'oauth2',scopes:[scope]}]}}))});
+ if(method==='tools/call'){
+  try{return reply({content:[{type:'text',text:JSON.stringify(await call(env.DB,props,params.name,params.arguments??{}))}]})}
+  catch{return reply({isError:true,content:[{type:'text',text:'Check permissions, exercise data and cloud backup availability.'}]})}
+ }
+ return Response.json({jsonrpc:'2.0',id,error:{code:-32601,message:'Unknown method'}})
+}};
+const provider=new OAuthProvider({resourceMetadata:{resource:'https://connect.leveluphypertrophy.com/mcp'},apiRoute:'/mcp',apiHandler:api,defaultHandler:web,authorizeEndpoint:'/authorize',tokenEndpoint:'/token',clientRegistrationEndpoint:'/register',scopesSupported:scopes,accessTokenTTL:900,refreshTokenTTL:604800});
+export default {async fetch(req,env,ctx){
+ if(new URL(req.url).origin!==env.ISSUER||!env.PILOT_USER_ID||!env.CALLBACK)return deny();
+ try{return await provider.fetch(req,env,ctx)}catch{return deny()}
+},async scheduled(_,env){await env.DB.prepare("DELETE FROM ai_drafts WHERE created<=datetime('now','-7 days')").run()}};
