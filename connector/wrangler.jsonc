@@ -1,0 +1,4 @@
+{"name":"level-up-connect","main":"worker.js","compatibility_date":"2026-08-01","triggers":{"crons":["0 3 * * *"]},"workers_dev":false,"preview_urls":false,
+"vars":{"ISSUER":"https://connect.leveluphypertrophy.com","APP":"https://app.leveluphypertrophy.com"},
+"kv_namespaces":[{"binding":"OAUTH_KV","id":"00000000000000000000000000000000"}],
+"d1_databases":[{"binding":"DB","database_name":"level-up-beta","database_id":"f3a70957-c09d-4397-a65e-3c22e9578d7b"}]}
