@@ -39,7 +39,7 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Prepare isolated staging configuration
         run: |
-          node --input-type=module -e 'import {writeFileSync} from "node:fs";writeFileSync("wrangler.staging.json",JSON.stringify({name:"level-up-connect-staging",main:"worker.js",compatibility_date:"2026-08-01",workers_dev:false,preview_urls:false,vars:{ISSUER:"https://connect.leveluphypertrophy.com",APP:"https://app.leveluphypertrophy.com"},d1_databases:[{binding:"DB",database_name:"level-up-connect-staging-empty"}]},null,2))'
+          node --input-type=module -e 'import {writeFileSync} from "node:fs";writeFileSync("wrangler.staging.json",JSON.stringify({name:"level-up-connect-staging",main:"worker.js",compatibility_date:"2026-08-01",workers_dev:true,preview_urls:false,vars:{ISSUER:"https://level-up-connect-staging.jrgallop.workers.dev",APP:"https://app.leveluphypertrophy.com"},d1_databases:[{binding:"DB",database_name:"level-up-connect-staging-empty",database_id:"6ac9a65f-7178-45a0-986f-cb9e6bc5f6ea"}]},null,2))'
       - name: Deploy isolated D1-only Worker with Wrangler automatic provisioning
         uses: cloudflare/wrangler-action@v3
         with:
@@ -56,3 +56,11 @@ jobs:
           workingDirectory: connector
           wranglerVersion: "4.127.0"
           command: d1 execute level-up-connect-staging-empty --remote --config wrangler.staging.json --file staging-schema.sql
+      - name: Verify public HTTPS endpoint denies access before activation
+        run: |
+          for i in 1 2 3 4 5 6; do
+            status=$(curl --max-time 15 -s -o /dev/null -w '%{http_code}' https://level-up-connect-staging.jrgallop.workers.dev/mcp || true)
+            if [ "$status" = 403 ]; then echo "HTTPS reachable; unauthenticated access denied"; exit 0; fi
+            sleep 5
+          done
+          echo "Unexpected endpoint status: $status"; exit 1
