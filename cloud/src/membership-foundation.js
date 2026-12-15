@@ -28,7 +28,9 @@ export async function membershipOverview(env) {
         COALESCE(SUM(CASE WHEN u.beta_status = 'active' THEN 1 ELSE 0 END),0) AS active_accounts,
         COALESCE(SUM(CASE WHEN e.tier = 'founder' THEN 1 ELSE 0 END),0) AS founders,
         COALESCE(SUM(CASE WHEN e.tier = 'complimentary' THEN 1 ELSE 0 END),0) AS complimentary,
-        COALESCE(SUM(CASE WHEN e.user_id IS NULL THEN 1 ELSE 0 END),0) AS unassigned
-        FROM users u LEFT JOIN membership_entitlements e ON e.user_id=u.id`).first();
+        COALESCE(SUM(CASE WHEN g.lifetime=1 OR julianday(g.expires_at)>julianday('now') THEN 1 ELSE 0 END),0) AS referral_pro,
+        COALESCE(SUM(CASE WHEN g.lifetime=1 THEN 1 ELSE 0 END),0) AS lifetime_referral_pro,
+        COALESCE(SUM(CASE WHEN e.user_id IS NULL AND COALESCE(g.lifetime,0)=0 AND COALESCE(julianday(g.expires_at)>julianday('now'),0)=0 THEN 1 ELSE 0 END),0) AS unassigned
+        FROM users u LEFT JOIN membership_entitlements e ON e.user_id=u.id LEFT JOIN growth_pro_access g ON g.user_id=u.id`).first();
     return { ...totals, foundingCutoffUtc: policy?.founding_cutoff_utc ?? null, billingActive:false };
 }

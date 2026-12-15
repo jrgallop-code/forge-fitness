@@ -20,6 +20,25 @@ export async function recordSale(db,t,account,reversed=false){
  t.purchaseDate,t.expiresDate,t.signedDate,Number(trial),amount,currency,revoked,refund,Number(reversed)).run();
 }
 
+export async function referralReport(db, now=Date.now()){
+ const {results:rows}=await db.prepare(`SELECT u.id,u.email,u.display_name,a.expires_at,a.lifetime,
+ (SELECT MIN(granted_at) FROM growth_pro_grants g WHERE g.user_id=u.id) AS started,
+ (SELECT COUNT(*) FROM growth_qualifications q WHERE q.owner_id=u.id) AS qualified,
+ (SELECT code FROM growth_codes c WHERE c.owner_id=u.id AND c.kind='referral') AS code,
+ (SELECT code FROM growth_attributions t WHERE t.referred_user_id=u.id AND t.kind='referral') AS redeemed_code
+ FROM growth_pro_access a JOIN users u ON u.id=a.user_id`).all();
+ const {results:grants}=await db.prepare("SELECT user_id,grant_key,days,granted_at FROM growth_pro_grants ORDER BY granted_at DESC").all();
+ const history=new Map();
+ for(const g of grants){if(!history.has(g.user_id))history.set(g.user_id,[]);history.get(g.user_id).push({kind:g.grant_key.startsWith("invite:")?"Invite":"Milestone",days:g.days,date:g.granted_at});}
+ const people=rows.map(r=>{const expires=r.expires_at?Date.parse(r.expires_at.replace(" ","T")+"Z"):null;
+ return {id:r.id,name:r.display_name||"Level Up member",email:r.email,active:Boolean(r.lifetime||expires>now),lifetime:Boolean(r.lifetime),expires,start:r.started,qualified:r.qualified,code:r.code,redeemedCode:r.redeemed_code,history:history.get(r.id)||[]};});
+ const counts=await db.prepare(`SELECT
+ (SELECT COUNT(*) FROM growth_attributions WHERE kind='referral') AS signups,
+ (SELECT COUNT(*) FROM growth_qualifications) AS qualified,
+ (SELECT COUNT(*) FROM growth_pro_grants) AS grants`).first();
+ return {people,...counts,active:people.filter(p=>p.active).length,lifetime:people.filter(p=>p.lifetime).length,expired:people.filter(p=>!p.active).length};
+}
+
 export async function subscriptionReport(db,sandbox=false){
  const env=sandbox?"Sandbox":"Production";
  const {results:rows}=await db.prepare(`SELECT m.account_token,m.product_id,m.purchased_ms,m.expires_ms,m.revoked,
@@ -68,6 +87,16 @@ export async function subscriptionReport(db,sandbox=false){
   add(s.purchased_ms,s.currency,s.price_milli,"gross");
   add(s.revoked_ms,s.currency,s.refund_milli,"refunds");
  }
- return {sandbox,asOf:now,founders:policy?.founders??0,cutoff:policy?.founding_cutoff_utc,
+ const referrals=sandbox?null:await referralReport(db,now);
+ let activePro=null, complimentary=0;
+ if(!sandbox){
+  const {results:entitlements}=await db.prepare("SELECT user_id,tier FROM membership_entitlements WHERE tier IN ('founder','complimentary')").all();
+  complimentary=entitlements.filter(e=>e.tier==="complimentary").length;
+  const tokens=new Set([...people.entries()].filter(([,p])=>p.active).map(([token])=>token));
+  const ids=new Set([...entitlements.map(e=>e.user_id),...referrals.people.filter(p=>p.active).map(p=>p.id)]);
+  for(const id of ids)tokens.add(await accountUUID(id));
+  activePro=tokens.size;
+ }
+ return {referrals,activePro,complimentary,sandbox,asOf:now,founders:policy?.founders??0,cutoff:policy?.founding_cutoff_utc,
   people:[...people.values()],amounts:[...amounts.values()],missing};
 }

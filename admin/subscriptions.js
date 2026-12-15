@@ -1,6 +1,6 @@
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const timeZone="America/Halifax";
-const date=(n,full=false)=>n?new Date(n).toLocaleString("en-CA",{timeZone,dateStyle:"medium",...(full?{timeStyle:"short"}:{})}):"—";
+const date=(n,full=false)=>n?new Date(typeof n==="string"&&/^\d{4}-\d{2}-\d{2} \d/.test(n)?n.replace(" ","T")+"Z":n).toLocaleString("en-CA",{timeZone,dateStyle:"medium",...(full?{timeStyle:"short"}:{})}):"—";
 const money=(n,c)=>n==null||!c?"Unpriced":new Intl.NumberFormat("en-CA",{style:"currency",currency:c,currencyDisplay:"code"}).format(n/1000);
 const key=n=>new Intl.DateTimeFormat("en-CA",{timeZone,year:"numeric",month:"2-digit"}).format(n);
 const month=s=>s==="All time"?s:new Date(s+"-15T12:00:00Z").toLocaleDateString("en-CA",{year:"numeric",month:"long",timeZone});
@@ -14,6 +14,12 @@ function person(p){
  <div><small>Period end</small>${date(p.expires)}</div></summary>
  <div class="sub-history">First paid · ${date(p.firstPaid,true)}<ul>${rows}</ul></div></details>`;
 }
+function referralSection(data){
+ const r=data.referrals;if(!r)return "";
+ const people=r.people.map(p=>`<details><summary><div><strong>${esc(p.name)}</strong><small>${esc(p.email)}</small></div><div><span class="sub-tag ${p.active?"sub-active":""}">${p.lifetime?"Lifetime":p.active?"Active":"Expired"}</span></div><div><small>Started</small>${date(p.start)}</div><div><small>Expires</small>${p.lifetime?"Never":date(p.expires)}</div></summary><div class="sub-history">Own code: ${esc(p.code||"—")} · Redeemed: ${esc(p.redeemedCode||"—")} · Qualified referrals: ${p.qualified}<ul>${p.history.map(g=>`<li><span>${date(g.date,true)} · ${esc(g.kind)}</span><b>${g.days===null?"Lifetime":g.days+" days"}</b></li>`).join("")}</ul></div></details>`).join("");
+ return `<section><header><h3>Pro access &amp; referrals</h3></header><div class="sub-stats">${stat("Unique active Pro",data.activePro)}${stat("Active referral Pro",r.active)}${stat("Lifetime referral Pro",r.lifetime)}${stat("Complimentary Pro",data.complimentary)}${stat("Referral sign-ups",r.signups)}${stat("Qualified referrals",r.qualified)}${stat("Rewards granted",r.grants)}${stat("Expired referral Pro",r.expired)}</div><p>Referral access includes lifetime rewards; membership categories may overlap. Unique active Pro is deduplicated. Referral rewards generate no sales.</p><h3>Referral members</h3>${people||"<p>No referral grants recorded.</p>"}</section>`;
+}
+
 export function renderSubscriptions(root,api){
  root.innerHTML=`<section class="subs">
  <header><div><small>LEVEL UP PRO · APPLE</small><h2>Subscriptions</h2></div>
@@ -38,6 +44,7 @@ export function renderSubscriptions(root,api){
    <div data-amounts></div><p>Estimated from verified Apple charges before fees or taxes. Refunds are shown separately in the month issued. Each currency is counted separately.</p>
    ${data.missing?`<p>${data.missing} unpriced transactions excluded.</p>`:""}</section>
    <p>${data.founders} founding members · Cutoff ${date(data.cutoff,true)} Atlantic. Complimentary access and trials generate no sales.</p>`}
+   ${sandbox?"":referralSection(data)}
    <header><h3>Subscribers</h3><span data-count></span></header>
    <div class="sub-filter"><input type="search" aria-label="Search subscribers" placeholder="Search name or email">
    <select aria-label="Filter subscriptions" data-status><option>All statuses</option>${["Paid","Trial","Expired","Revoked","Free offer","Unconfirmed"].map(s=>"<option>"+s+"</option>").join("")}</select></div>
