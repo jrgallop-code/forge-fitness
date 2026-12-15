@@ -1,0 +1,30 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=referrer content=no-referrer>
+<title>Connect Level Up</title>
+<style>body{background:#101012;color:white;max-width:440px;margin:8vh auto;padding:20px;font:17px/1.5 system-ui}button,textarea{display:block;width:100%;padding:14px;margin:14px 0;border:0;border-radius:12px;font:inherit}button{background:#ce1024;color:white}textarea{box-sizing:border-box;height:220px}</style>
+<h1>Level Up · ChatGPT</h1><p id="info">Checking your Level Up session…</p><main></main>
+<script type=module>
+const info=document.querySelector('#info'),main=document.querySelector('main'),query=decodeURIComponent(location.hash.slice(1));
+history.replaceState(null,'',location.pathname);
+const token=JSON.parse(localStorage.getItem('level_up_cloud_session')||'null')?.token;
+async function request(path){
+ const res=await fetch('https://connect.leveluphypertrophy.com/'+path,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({query}),redirect:'error'});
+ if(!res.ok)throw Error();
+ return res.json()
+}
+function failure(){main.replaceChildren();info.textContent='Sign in to Level Up in this browser and reopen the connection. Only the pilot account is enabled.'}
+function button(label,fn){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{b.disabled=true;fn().catch(failure)};main.append(b)}
+try{
+ if(!token||window.top!==window.self)throw Error();
+ const drafts=await request('drafts');
+ if(query){
+ const scopes=new URLSearchParams(query).get('scope').split(' ');
+ info.textContent='Allow ChatGPT to '+scopes.map(s=>({'training.read':'read 28 days of completed exercises, reps and weights from your cloud backup','drafts.write':'save program drafts for seven days without changing your active plan'})[s]||'request unknown access').join(' and ')+'? Only continue if you started this in ChatGPT. Return to this page to disconnect.';
+ button('Allow access',async()=>{const r=await request('approve');location.replace(r.url)});
+ button('Cancel',async()=>location.replace('/'))
+ }else{
+ info.textContent='Copy a draft into Workout → Import Routine, review the matches and save. Drafts expire after seven days.';
+ for(const {body} of drafts){const t=document.createElement('textarea');t.readOnly=true;t.value=body;main.append(t)}
+ button('Disconnect ChatGPT',async()=>{await request('disconnect');main.replaceChildren();info.textContent='Disconnected.'})
+ }
+}catch{failure()}
+</script>
