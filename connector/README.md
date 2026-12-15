@@ -1,0 +1,10 @@
+# Private Level Up pilot
+
+This is separate from the anonymous sample Worker. Do not bind the anonymous worker to user data. No production deploy on merge. Use Node 24. Run npm ci, npm test, node smoke.mjs and npx wrangler deploy --dry-run. Smoke uses mocked session, DB and KV and the real OAuth library. Unit tests use SQLite.
+
+Before activation:
+* Provision an isolated OAUTH_KV namespace and replace the zero placeholder. Use a disposable D1 replica for staging. Apply schema.sql to the intended D1 only after checking the users and backups schema. This service has DB binding access, so audit before production.
+* Configure the verified Level Up account ID as PILOT_USER_ID and exact ChatGPT production callback as CALLBACK, both in Worker settings. Missing values deny all access. Add the connect.leveluphypertrophy.com custom domain, disable request logging of query parameters and apply rate limits. Confirm no public caching. Pin the issuer and app origins as configured.
+* Serve connect.html at the root of the signed-in Level Up PWA with frame-ancestors 'none' and no third-party scripts. Verify session and backup format on a test account. The consent screen approves requested scopes together. Disconnect invalidates this grant at the database and leaves saved drafts for their seven-day lifetime.
+* Configure a private ChatGPT OAuth connection to https://connect.leveluphypertrophy.com/mcp using training.read and/or drafts.write. Test real redirect, PKCE, token refresh, disconnect, account deletion, scope restriction and mismatched owner rejection. Confirm draft review at /connect.html and manual import. Do not advertise automatic iOS sync. Keep pilot private until consent, retention, deletion, input limits, anti-abuse controls and privacy disclosures are reviewed.
+* Roll back by disabling the custom domain and revoking grants. No edits to existing backups or plans are needed.
