@@ -65,6 +65,15 @@ const api={async fetch(req,env,ctx){
 }};
 const makeProvider=issuer=>new OAuthProvider({resourceMetadata:{resource:issuer+'/mcp'},apiRoute:'/mcp',apiHandler:api,defaultHandler:web,authorizeEndpoint:'/authorize',tokenEndpoint:'/token',clientRegistrationEndpoint:'/register',scopesSupported:scopes,accessTokenTTL:900,refreshTokenTTL:604800});
 export default {async fetch(req,env,ctx){
- if(new URL(req.url).origin!==env.ISSUER||(!env.PILOT_USER_ID&&!env.PILOT_EMAIL)||!env.CALLBACK)return deny();
+ const url=new URL(req.url);
+ if(url.origin!==env.ISSUER)return deny();
+ // Public discovery is safe before pilot activation; all other paths remain closed.
+ if((!env.PILOT_USER_ID&&!env.PILOT_EMAIL)||!env.CALLBACK){
+  if(req.method==='GET'&&url.pathname==='/.well-known/oauth-protected-resource/mcp')
+   return Response.json({resource:env.ISSUER+'/mcp',authorization_servers:[env.ISSUER],scopes_supported:scopes},{headers:{'Cache-Control':'no-store'}});
+  if(req.method==='GET'&&url.pathname==='/.well-known/oauth-authorization-server')
+   return Response.json({issuer:env.ISSUER,authorization_endpoint:env.ISSUER+'/authorize',token_endpoint:env.ISSUER+'/token',registration_endpoint:env.ISSUER+'/register',response_types_supported:['code'],grant_types_supported:['authorization_code','refresh_token'],token_endpoint_auth_methods_supported:['none'],code_challenge_methods_supported:['S256'],scopes_supported:scopes},{headers:{'Cache-Control':'no-store'}});
+  return deny();
+ }
  try{return await makeProvider(env.ISSUER).fetch(req,{...env,OAUTH_KV:env.OAUTH_KV||oauthStorage(env.DB)},ctx)}catch{return deny()}
 },async scheduled(_,env){await env.DB.prepare("DELETE FROM ai_drafts WHERE created<=datetime('now','-7 days')").run()}};
