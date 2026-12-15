@@ -2,7 +2,7 @@ import {subscriptionReport} from "./subscription-report.js";
 import {acceptApple,appleAccess} from "./apple-memberships.js";
 import { communityRoute } from "./community-programs.js";
 import { programReviewRoute } from "./program-reviews.js";
-import { readMembership, membershipOverview } from "./membership-foundation.js";
+import { readMembership, membershipOverview, grantLifetimePro } from "./membership-foundation.js";
 import { instagramAdmin, instagramWebhook, instagramCallback } from './instagram/automation.js';
 import { coachAssignmentRoute } from "./coach-assignments.js";
 import { coachCalendarRoute } from "./coach-calendar.js";
@@ -214,6 +214,12 @@ async function handleRequest(request, env, ctx) {
     if (url.pathname === "/v1/admin/subscriptions" && request.method === "GET") {
         if (!isAdminUser(user, env)) return json({error:"Administrator access required."},403,request,env);
         return json(await subscriptionReport(env.DB,url.searchParams.get("sandbox")==="1"),200,request,env);
+    }
+    if (url.pathname === "/v1/admin/membership/lifetime" && request.method === "POST") {
+        if (!isAdminUser(user, env)) return json({error:"Administrator access required."},403,request,env);
+        const body=await readJson(request,2048);
+        const result=await grantLifetimePro(env.DB,body?.email);
+        return json(result,result.status,request,env);
     }
     if (url.pathname === "/v1/admin/membership" && request.method === "GET") {
         if (!isAdminUser(user, env)) return json({ error: "Administrator access required." }, 403, request, env);

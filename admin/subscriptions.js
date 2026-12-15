@@ -44,6 +44,7 @@ export function renderSubscriptions(root,api){
    <div data-amounts></div><p>Estimated from verified Apple charges before fees or taxes. Refunds are shown separately in the month issued. Each currency is counted separately.</p>
    ${data.missing?`<p>${data.missing} unpriced transactions excluded.</p>`:""}</section>
    <p>${data.founders} founding members · Cutoff ${date(data.cutoff,true)} Atlantic. Complimentary access and trials generate no sales.</p>`}
+   ${sandbox?"":`<section class="sub-money"><header><h3>Grant lifetime Pro</h3></header><p>Complimentary access for an existing account. No Apple billing changes. Founding members retain their status.</p><form data-lifetime><div class="sub-filter"><input type="email" name="email" placeholder="Account email" aria-label="Account email" required maxlength="254"><button type="submit">Grant lifetime Pro</button></div><p data-grant-result role="status"></p></form></section>`}
    ${sandbox?"":referralSection(data)}
    <header><h3>Subscribers</h3><span data-count></span></header>
    <div class="sub-filter"><input type="search" aria-label="Search subscribers" placeholder="Search name or email">
@@ -51,6 +52,21 @@ export function renderSubscriptions(root,api){
    <p>Open a subscriber for payment history. Period end shows when access is due to expire. All dates are Atlantic time.</p>
    <div data-people></div><button data-more hidden>Show more</button>`;
    if(!sandbox){
+    const form=q("[data-lifetime]");
+    form.onsubmit=async event=>{
+     event.preventDefault();
+     const email=form.elements.email.value.trim();
+     if(!window.confirm("Grant permanent complimentary Pro to "+email+"?"))return;
+     const button=form.querySelector("button"),result=q("[data-grant-result]");
+     button.disabled=true;result.textContent="Granting…";
+     try{
+      const grant=await api("/v1/admin/membership/lifetime",{method:"POST",body:{email}});
+      if(!grant.permanentPro)throw Error("Grant not verified.");
+      result.textContent="Lifetime Pro confirmed for "+grant.email+" ("+grant.tier+"). Refresh to update totals.";
+      form.reset();
+     }catch(error){result.textContent=error.message||"Grant failed. No confirmation received."}
+     finally{button.disabled=false}
+    };
     const period=q("[data-period]");
     period.onchange=()=>{
      const rows=amounts.filter(a=>a.period===period.value);

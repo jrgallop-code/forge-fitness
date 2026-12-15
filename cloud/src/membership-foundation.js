@@ -34,3 +34,15 @@ export async function membershipOverview(env) {
         FROM users u LEFT JOIN membership_entitlements e ON e.user_id=u.id LEFT JOIN growth_pro_access g ON g.user_id=u.id`).first();
     return { ...totals, foundingCutoffUtc: policy?.founding_cutoff_utc ?? null, billingActive:false };
 }
+
+ // Administrator-only caller. Exact existing account, never creates users or overwrites founder status.
+export async function grantLifetimePro(db,email){
+ if(typeof email!=="string"||email.length>254||!/^\S+@\S+\.\S+$/.test(email.trim()))return {status:400,error:"Enter a valid account email."};
+ const {results}=await db.prepare("SELECT id,email FROM users WHERE lower(email)=lower(?) LIMIT 2").bind(email.trim()).all();
+ if(results.length!==1)return {status:results.length?409:404,error:results.length?"Multiple matching accounts; no change made.":"No existing account found."};
+ const user=results[0];
+ await db.prepare("INSERT OR IGNORE INTO membership_entitlements(user_id,tier,granted_at,source,cutoff_utc) VALUES (?,'complimentary',strftime('%Y-%m-%dT%H:%M:%fZ','now'),'admin',NULL)").bind(user.id).run();
+ const grant=await db.prepare("SELECT tier,granted_at FROM membership_entitlements WHERE user_id=?").bind(user.id).first();
+ if(!["founder","complimentary"].includes(grant?.tier))return {status:409,error:"Grant could not be verified."};
+ return {status:200,email:user.email,tier:grant.tier,grantedAt:grant.granted_at,permanentPro:true};
+}
