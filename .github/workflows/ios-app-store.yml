@@ -152,7 +152,7 @@ jobs:
           node --check js/nutrition/meal-planner-catalog-ui.js
           node --check js/nutrition/meal-planner-source-prep.js
       - name: Run iOS packaging checks
-        run: node --test tests/meal-planner-photo-audit-actions.test.mjs tests/ios-quick-workout.test.mjs tests/ios-nav-food-wednesday.test.mjs tests/maintenance-check-in.test.mjs tests/weekly-informational-checkin.test.mjs tests/ios-gym-tools.test.mjs tests/overview-set-bar-colors.test.mjs tests/muscle-navigation-stability.test.mjs tests/dashboard-touch-navigation.test.mjs tests/native-navigation-stability.test.mjs tests/set-range-ui.test.mjs tests/set-distribution-colors.test.mjs tests/exercise-thumbnail-assets.test.mjs tests/exercise-thumbnail-rendering.test.mjs tests/exercise-thumbnail-identity.test.mjs tests/coach-resume-check-in.test.mjs tests/recent-weight-guard.test.mjs tests/shared-weekly-calorie-review.test.mjs tests/instagram-video-model.test.mjs tests/spotify-pr-tagging.test.mjs tests/live-set-progression.test.mjs tests/capacitor-ios-packaging.test.mjs tests/ios-cloud-build.test.mjs tests/native-app-shell.test.mjs tests/nutrition-badges.test.mjs tests/training-badge-expanded-rules.test.mjs tests/lifting-goals-badges.test.mjs tests/lifting-goals-ui.test.mjs tests/lifting-goals-balanced-score.test.mjs tests/dashboard-badges-scroll-stability.test.mjs tests/strength-context.test.mjs tests/workout-performance.test.mjs tests/app-reviews.test.mjs tests/food-nutrients.test.mjs tests/expanded-food-nutrients.test.mjs
+        run: node --test tests/workout-recommendations.test.mjs tests/meal-planner-photo-audit-actions.test.mjs tests/ios-quick-workout.test.mjs tests/ios-nav-food-wednesday.test.mjs tests/maintenance-check-in.test.mjs tests/weekly-informational-checkin.test.mjs tests/ios-gym-tools.test.mjs tests/overview-set-bar-colors.test.mjs tests/muscle-navigation-stability.test.mjs tests/dashboard-touch-navigation.test.mjs tests/native-navigation-stability.test.mjs tests/set-range-ui.test.mjs tests/set-distribution-colors.test.mjs tests/exercise-thumbnail-assets.test.mjs tests/exercise-thumbnail-rendering.test.mjs tests/exercise-thumbnail-identity.test.mjs tests/coach-resume-check-in.test.mjs tests/recent-weight-guard.test.mjs tests/shared-weekly-calorie-review.test.mjs tests/instagram-video-model.test.mjs tests/spotify-pr-tagging.test.mjs tests/live-set-progression.test.mjs tests/capacitor-ios-packaging.test.mjs tests/ios-cloud-build.test.mjs tests/native-app-shell.test.mjs tests/nutrition-badges.test.mjs tests/training-badge-expanded-rules.test.mjs tests/lifting-goals-badges.test.mjs tests/lifting-goals-ui.test.mjs tests/lifting-goals-balanced-score.test.mjs tests/dashboard-badges-scroll-stability.test.mjs tests/strength-context.test.mjs tests/workout-performance.test.mjs tests/app-reviews.test.mjs tests/food-nutrients.test.mjs tests/expanded-food-nutrients.test.mjs
 
       - name: Verify Apple Health integration
         run: |
@@ -293,7 +293,7 @@ jobs:
           TIMER_EXTENSION_PROFILE_NAME="$TIMER_EXTENSION_PROFILE_NAME"
           SHARE_EXTENSION_PROFILE_NAME="$SHARE_EXTENSION_PROFILE_NAME"
           CURRENT_PROJECT_VERSION="${{ github.run_number }}"
-          MARKETING_VERSION="1.0.8"
+          MARKETING_VERSION="1.0.9"
           -allowProvisioningUpdates
           -authenticationKeyPath "$AUTH_KEY_PATH"
           -authenticationKeyID "$APP_STORE_CONNECT_KEY_ID"

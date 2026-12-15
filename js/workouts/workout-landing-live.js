@@ -1,3 +1,6 @@
+import { createRecommendationEngine } from "./workout-recommendations.js?v=1.0.9";
+import { getNutritionProfile } from "../nutrition/nutrition-storage.js";
+import { isSimulatedLocked } from "../core/membership-simulator.js";
 import { routineLockLabel, showRoutineLock } from "../core/membership-simulator.js";
 import { openSeriesBrowser, seriesForPlan } from "./workout-series-browser.js";
 import { ratingSlot, usageSlot, ratedArtwork, hydrateRatings } from "./program-reviews.js";
@@ -268,7 +271,7 @@ function renderRecommendedCard(plan, index) {
     const stats = planStats(plan);
     const artwork = getPlanArtwork(plan, index);
     const thumbnail = routineVideoThumbnail(plan);
-    const badge = signature ? "" : index === 0 ? "BEST MATCH" : index === 1 ? "POPULAR" : index === 2 ? "TRENDING" : "FOR YOU";
+    const badge = signature ? "" : index === 0 ? "BEST MATCH" : "FOR YOU";
     return `
         <article class="workout-live-program-card${signature ? " signature-program-card" : ""}" data-workout-live-plan-card="${escapeHtml(plan.id)}" data-art-family="${escapeHtml(artwork.family)}" tabindex="0" role="button" aria-label="Open ${escapeHtml(plan.name)}">
             <img src="${escapeHtml(artwork.src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='assets/program-covers/custom/custom-01.webp'">
@@ -576,22 +579,21 @@ function matchesEquipment(plan, equipment) {
     return true;
 }
 
-function selectRecommended(plans, filters, count) {
-    const preferred = [...plans].sort((a, b) => recommendationScore(b, filters) - recommendationScore(a, filters));
-    if (preferred.length >= count) return preferred.slice(0, count);
-    const fallback = allCataloguePlans.filter(plan => plan.trainingContext !== "circuit" && matchesEquipment(plan, filters.equipment) && !preferred.some(item => item.id === plan.id)).slice(0, count - preferred.length);
-    return [...preferred, ...fallback];
+const recommendationEngine=createRecommendationEngine({exerciseFor:id=>exerciseMap.get(id),seriesFor:seriesForPlan,tierFor:programTier});
+function recommendationProfile(filters){
+ const prefs=safePreferences();let sex="";try{sex=getNutritionProfile()?.sex||""}catch{}
+ return {...prefs,sex,goal:filters.goal,days:filters.days,level:filters.level,freeUser:isSimulatedLocked(),savedIds:readSavedPlans().map(p=>p.sourceTemplateId||p.id)};
 }
-
-function recommendationScore(plan, filters) {
-    let score = 0;
-    if (Number(plan.daysPerWeek) === Number(filters.days)) score += 4;
-    if (String(plan.level || "").toLowerCase().includes(String(filters.level).toLowerCase())) score += 3;
-    if (filters.goal === "Any goal" || String(plan.trainingType || "").toLowerCase().includes(filters.goal.toLowerCase())) score += 3;
-    if (matchesEquipment(plan, filters.equipment)) score += 2;
-    if (plan.sourceLabel) score += .25;
-    return score;
+let recommendationCache={key:"",plans:null};
+function selectRecommended(plans,filters,count){
+ const profile=recommendationProfile(filters);
+ const key=JSON.stringify([profile, count, plans.map(p=>p.id)]);
+ if(recommendationCache.key===key)return recommendationCache.plans;
+ const pool=plans===circuitTemplates?plans:allCataloguePlans.filter(p=>p.trainingContext!=="circuit");
+ const ranked=recommendationEngine.rank(pool,profile,count);
+ recommendationCache={key,plans:ranked};return ranked;
 }
+function recommendationScore(plan,filters){return recommendationEngine.score(plan,recommendationProfile(filters));}
 
 function planStats(plan) {
     const days = Array.isArray(plan.days) ? plan.days : [];
