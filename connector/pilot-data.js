@@ -1,10 +1,10 @@
 import {history,nutritionHistory} from './core.js';
 const origin='https://api.leveluphypertrophy.com';
 export async function verifiedUser(token,env){
- if(!token||!env.PILOT_EMAIL)return null;
+ if(!token||(!env.PILOT_USER_ID&&!env.PILOT_EMAIL))return null;
  const r=await fetch(origin+'/v1/me',{headers:{Authorization:'Bearer '+token},redirect:'error'});
  if(!r.ok)return null;const u=(await r.json()).user;
- return u?.id&&u.betaStatus==='active'&&String(u.email).toLowerCase()===env.PILOT_EMAIL.toLowerCase()?u:null;
+ return u?.id&&u.betaStatus==='active'&&(env.PILOT_USER_ID?u.id===env.PILOT_USER_ID:String(u.email).toLowerCase()===env.PILOT_EMAIL.toLowerCase())?u:null;
 }
 export async function getSummary(token,env,uid,scope){
  const u=await verifiedUser(token,env);if(!u||u.id!==uid)throw Error('Account unavailable');
