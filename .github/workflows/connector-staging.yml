@@ -39,10 +39,12 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Prepare isolated staging configuration
         env:
+          CONNECTOR_LIVE_ACCOUNT: ${{ vars.LEVEL_UP_CONNECTOR_LIVE_ACCOUNT }}
+          CONNECTOR_PILOT_USER_ID: ${{ secrets.LEVEL_UP_CONNECTOR_PILOT_USER_ID }}
           CONNECTOR_CALLBACK: ${{ vars.LEVEL_UP_CONNECTOR_CALLBACK }}
           CONNECTOR_PILOT_EMAIL: ${{ vars.LEVEL_UP_CONNECTOR_PILOT_EMAIL }}
         run: |
-          node --input-type=module -e 'import {writeFileSync} from "node:fs";writeFileSync("wrangler.staging.json",JSON.stringify({name:"level-up-connect-staging",main:"worker.js",compatibility_date:"2026-08-01",workers_dev:true,preview_urls:false,vars:{ISSUER:"https://level-up-connect-staging.jrgallop.workers.dev",APP:"https://level-up-connect-staging.jrgallop.workers.dev",CALLBACK:process.env.CONNECTOR_CALLBACK||"",PILOT_EMAIL:process.env.CONNECTOR_PILOT_EMAIL||""},d1_databases:[{binding:"DB",database_name:"level-up-connect-staging-empty",database_id:"6ac9a65f-7178-45a0-986f-cb9e6bc5f6ea"}]},null,2))'
+          node --input-type=module -e 'import {writeFileSync} from "node:fs";writeFileSync("wrangler.staging.json",JSON.stringify({name:"level-up-connect-staging",main:"worker.js",compatibility_date:"2026-08-01",workers_dev:true,preview_urls:false,vars:{ISSUER:"https://level-up-connect-staging.jrgallop.workers.dev",APP:"https://level-up-connect-staging.jrgallop.workers.dev",LIVE_ACCOUNT:process.env.CONNECTOR_LIVE_ACCOUNT||"0",PILOT_USER_ID:process.env.CONNECTOR_PILOT_USER_ID||"",CALLBACK:process.env.CONNECTOR_CALLBACK||"",PILOT_EMAIL:process.env.CONNECTOR_PILOT_EMAIL||""},d1_databases:[{binding:"DB",database_name:"level-up-connect-staging-empty",database_id:"6ac9a65f-7178-45a0-986f-cb9e6bc5f6ea"}]},null,2))'
       - name: Upload isolated Worker version without activating
         id: upload
         env:
