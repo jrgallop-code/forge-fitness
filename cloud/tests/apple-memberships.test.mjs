@@ -35,7 +35,9 @@ import {subscriptionReport} from "../src/subscription-report.js";
 test("owner revenue counts verified renewals once, separates currency, sandbox, refunds and trial starts",async()=>{
  const db=new DatabaseSync(':memory:');
  for(const name of ["apple_memberships","subscription_revenue"])db.exec(readFileSync(new URL("../migrations/20261214_"+name+".sql",import.meta.url),"utf8"));
- db.exec("CREATE TABLE users(id,email,display_name);INSERT INTO users VALUES('one','one@example.com','Test'); CREATE TABLE membership_policy(id,founding_cutoff_utc);INSERT INTO membership_policy VALUES(1,NULL);CREATE TABLE membership_entitlements(tier);");
+ db.exec("CREATE TABLE users(id TEXT PRIMARY KEY,email,display_name);INSERT INTO users VALUES('one','one@example.com','Test'); CREATE TABLE membership_policy(id,founding_cutoff_utc);INSERT INTO membership_policy VALUES(1,NULL);CREATE TABLE membership_entitlements(user_id,tier);");
+ for(const name of ["20261213_referral_foundation","20261213_z_referral_pro_access"])db.exec(readFileSync(new URL("../migrations/"+name+".sql",import.meta.url),"utf8"));
+ db.exec("INSERT INTO growth_pro_grants(grant_key,user_id,days) VALUES('invite:one','one',30)");
  const adapter=(stmt,args=[])=>({bind:(...params)=>adapter(stmt,params),all:()=>({results:stmt.all(...args)}),first:()=>stmt.get(...args),run:()=>stmt.run(...args)});
  const d1={prepare:s=>adapter(db.prepare(s))};
  const who=await accountUUID("one"),now=Date.now();
@@ -51,6 +53,9 @@ test("owner revenue counts verified renewals once, separates currency, sandbox, 
  await save(renewal);
  const report=await subscriptionReport(d1);
  assert.equal(report.people.length,1);
+ assert.equal(report.referrals.active,1);
+ assert.equal(report.activePro,1); // Apple and referral access on the same account count once.
+ assert.equal(report.referrals.people[0].history[0].days,30);
  assert.equal(report.people[0].email,"one@example.com");
  assert.equal(report.people[0].firstPaid,now-8000);
  assert.equal(report.people[0].status,"Paid");
