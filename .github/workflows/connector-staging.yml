@@ -37,18 +37,22 @@ jobs:
         with:
           node-version: 24
       - run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Provision isolated staging bindings
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: node provision-staging.mjs
+      - name: Prepare isolated staging configuration
+        run: |
+          node --input-type=module -e 'import {writeFileSync} from "node:fs";writeFileSync("wrangler.staging.json",JSON.stringify({name:"level-up-connect-staging",main:"worker.js",compatibility_date:"2026-08-01",workers_dev:false,preview_urls:false,vars:{ISSUER:"https://connect.leveluphypertrophy.com",APP:"https://app.leveluphypertrophy.com"},kv_namespaces:[{binding:"OAUTH_KV"}],d1_databases:[{binding:"DB",database_name:"level-up-connect-staging-empty"}]},null,2))'
+      - name: Deploy isolated Worker with Wrangler automatic provisioning
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_AI_COACH_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: connector
+          wranglerVersion: "4.127.0"
+          command: deploy --config wrangler.staging.json
       - name: Initialize empty staging database
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: npx wrangler d1 execute DB --remote --config wrangler.staging.json --file staging-schema.sql
-      - name: Deploy private, fail-closed staging Worker
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: npx wrangler deploy --config wrangler.staging.json
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_AI_COACH_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: connector
+          wranglerVersion: "4.127.0"
+          command: d1 execute level-up-connect-staging-empty --remote --config wrangler.staging.json --file staging-schema.sql
