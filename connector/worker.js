@@ -1,3 +1,5 @@
+import {loginPage} from './pilot-page.js';
+import {verifiedUser,getSummary} from './pilot-data.js';
 import {oauthStorage} from "./oauth-storage.js";
 import OAuthProvider from '@cloudflare/workers-oauth-provider';
 import {check,definitions,scopes,call} from './core.js';
@@ -5,17 +7,25 @@ const deny=()=>new Response('Access denied',{status:403});
 const web={async fetch(req,env){
  const url=new URL(req.url),p=url.pathname;
  if(p==='/authorize'&&req.method==='GET'){
-  check(await env.OAUTH_PROVIDER.parseAuthRequest(req),env);
+  const a=await env.OAUTH_PROVIDER.parseAuthRequest(req);check(a,env);
+  if(env.PILOT_EMAIL)return loginPage(url.search,a.scope);
   return Response.redirect(env.APP+'/connect.html#'+encodeURIComponent(url.search),302)
  }
  if(req.headers.get('Origin')!==env.APP)return deny();
+ if(p==='/pilot-login'&&env.PILOT_EMAIL&&req.method==='POST'){
+  if(Number(req.headers.get('Content-Length')||0)>16384)return deny();
+  const raw=await req.text();if(raw.length>16384)return deny();const {email,password}=JSON.parse(raw);
+  if(typeof email!=='string'||typeof password!=='string'||email.trim().toLowerCase()!==env.PILOT_EMAIL.toLowerCase()||password.length>1024)return deny();
+  const r=await fetch('https://api.leveluphypertrophy.com/v1/session/email',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password}),redirect:'error'});
+  if(!r.ok)return deny();const {token}=await r.json();if(!await verifiedUser(token,env))return deny();return Response.json({token},{headers:{'Cache-Control':'no-store'}});
+ }
  const headers={'Access-Control-Allow-Origin':env.APP,'Access-Control-Allow-Headers':'authorization, content-type','Access-Control-Allow-Methods':'POST','Cache-Control':'no-store'};
  if(req.method==='OPTIONS')return new Response(null,{headers});
  if(req.method!=='POST'||!req.headers.get('Authorization')?.startsWith('Bearer '))return deny();
  const me=await fetch('https://api.leveluphypertrophy.com/v1/me',{headers:{Authorization:req.headers.get('Authorization')},redirect:'error'});
  if(!me.ok)return deny();
- const uid=(await me.json()).user.id;
- if(!uid||uid!==env.PILOT_USER_ID)return deny();
+ const user=(await me.json()).user;const uid=user.id;
+ if(!uid||(env.PILOT_EMAIL?(user.betaStatus!=='active'||String(user.email).toLowerCase()!==env.PILOT_EMAIL.toLowerCase()):uid!==env.PILOT_USER_ID))return deny();
  const json=x=>Response.json(x,{headers});
  if(p==='/verify')return json({verified:true});
  if(p==='/disconnect'){
@@ -28,15 +38,17 @@ const web={async fetch(req,env){
  if(typeof query!=='string'||!query.startsWith('?'))return deny();
  const a=await env.OAUTH_PROVIDER.parseAuthRequest(new Request(env.ISSUER+'/authorize'+query));
  check(a,env);
+ if(env.PILOT_EMAIL)await env.DB.prepare("INSERT OR IGNORE INTO users(id,beta_status) VALUES(?,'active')").bind(uid).run();
  const nonce=crypto.randomUUID();
- const grant=await env.OAUTH_PROVIDER.completeAuthorization({request:a,userId:uid,scope:a.scope,metadata:{client:'ChatGPT'},props:{uid,nonce,scopes:a.scope},revokeExistingGrants:true});
+ const grant=await env.OAUTH_PROVIDER.completeAuthorization({request:a,userId:uid,scope:a.scope,metadata:{client:'ChatGPT'},props:{uid,nonce,scopes:a.scope,...(env.PILOT_EMAIL?{levelUpToken:req.headers.get('Authorization').slice(7)}:{})},revokeExistingGrants:true});
  await env.DB.prepare('INSERT OR REPLACE INTO ai_links(user_id,nonce) VALUES(?,?)').bind(uid,nonce).run();
  return json({url:grant.redirectTo})
 }};
 const api={async fetch(req,env,ctx){
  if(req.method!=='POST')return new Response(null,{status:405});
  const props=ctx.props;
- if(props?.uid!==env.PILOT_USER_ID||!props?.uid||!await env.DB.prepare("SELECT 1 FROM ai_links a JOIN users u ON u.id=a.user_id WHERE a.user_id=? AND a.nonce=? AND u.beta_status='active'").bind(props.uid,props.nonce).first())return deny();
+ if((!env.PILOT_EMAIL&&props?.uid!==env.PILOT_USER_ID)||!props?.uid||!await env.DB.prepare("SELECT 1 FROM ai_links a JOIN users u ON u.id=a.user_id WHERE a.user_id=? AND a.nonce=? AND u.beta_status='active'").bind(props.uid,props.nonce).first())return deny();
+ if(env.PILOT_EMAIL){const u=await verifiedUser(props.levelUpToken,env);if(!u||u.id!==props.uid)return deny();}
  const raw=await req.text();
  if(raw.length>32000)return new Response(null,{status:413});
  const {method,id,params}=JSON.parse(raw);
@@ -46,13 +58,13 @@ const api={async fetch(req,env,ctx){
  if(method==='ping')return reply({});
  if(method==='tools/list')return reply({tools:definitions.filter(d=>props.scopes.includes(d[1])).map(([name,scope,description,properties])=>({name,description,inputSchema:{type:'object',properties,required:Object.keys(properties),additionalProperties:false},annotations:{readOnlyHint:name!=='save_draft',destructiveHint:false,openWorldHint:false},_meta:{securitySchemes:[{type:'oauth2',scopes:[scope]}]}}))});
  if(method==='tools/call'){
-  try{return reply({content:[{type:'text',text:JSON.stringify(await call(env.DB,props,params.name,params.arguments??{}))}]})}
+  try{let result;if(env.PILOT_EMAIL&&['training_summary','nutrition_summary'].includes(params.name)){const scope=params.name==='training_summary'?'training.read':'nutrition.read';if(!props.scopes.includes(scope)||Object.keys(params.arguments??{}).length)throw Error();result=await getSummary(props.levelUpToken,env,props.uid,params.name)}else result=await call(env.DB,props,params.name,params.arguments??{});return reply({content:[{type:'text',text:JSON.stringify(result)}]})}
   catch{return reply({isError:true,content:[{type:'text',text:'Check permissions, exercise data and cloud backup availability.'}]})}
  }
  return Response.json({jsonrpc:'2.0',id,error:{code:-32601,message:'Unknown method'}})
 }};
-const provider=new OAuthProvider({resourceMetadata:{resource:'https://connect.leveluphypertrophy.com/mcp'},apiRoute:'/mcp',apiHandler:api,defaultHandler:web,authorizeEndpoint:'/authorize',tokenEndpoint:'/token',clientRegistrationEndpoint:'/register',scopesSupported:scopes,accessTokenTTL:900,refreshTokenTTL:604800});
+const makeProvider=issuer=>new OAuthProvider({resourceMetadata:{resource:issuer+'/mcp'},apiRoute:'/mcp',apiHandler:api,defaultHandler:web,authorizeEndpoint:'/authorize',tokenEndpoint:'/token',clientRegistrationEndpoint:'/register',scopesSupported:scopes,accessTokenTTL:900,refreshTokenTTL:604800});
 export default {async fetch(req,env,ctx){
- if(new URL(req.url).origin!==env.ISSUER||!env.PILOT_USER_ID||!env.CALLBACK)return deny();
- try{return await provider.fetch(req,{...env,OAUTH_KV:env.OAUTH_KV||oauthStorage(env.DB)},ctx)}catch{return deny()}
+ if(new URL(req.url).origin!==env.ISSUER||(!env.PILOT_USER_ID&&!env.PILOT_EMAIL)||!env.CALLBACK)return deny();
+ try{return await makeProvider(env.ISSUER).fetch(req,{...env,OAUTH_KV:env.OAUTH_KV||oauthStorage(env.DB)},ctx)}catch{return deny()}
 },async scheduled(_,env){await env.DB.prepare("DELETE FROM ai_drafts WHERE created<=datetime('now','-7 days')").run()}};

@@ -1,0 +1,15 @@
+import {history,nutritionHistory} from './core.js';
+const origin='https://api.leveluphypertrophy.com';
+export async function verifiedUser(token,env){
+ if(!token||!env.PILOT_EMAIL)return null;
+ const r=await fetch(origin+'/v1/me',{headers:{Authorization:'Bearer '+token},redirect:'error'});
+ if(!r.ok)return null;const u=(await r.json()).user;
+ return u?.id&&u.betaStatus==='active'&&String(u.email).toLowerCase()===env.PILOT_EMAIL.toLowerCase()?u:null;
+}
+export async function getSummary(token,env,uid,scope){
+ const u=await verifiedUser(token,env);if(!u||u.id!==uid)throw Error('Account unavailable');
+ const r=await fetch(origin+'/v1/backup',{headers:{Authorization:'Bearer '+token},redirect:'error'});
+ if(!r.ok)throw Error('Backup unavailable');const x=await r.json();
+ const row={payload:JSON.stringify(x.backup),updated_at:x.updatedAt};
+ return scope==='training_summary'?history(row):nutritionHistory(row);
+}
