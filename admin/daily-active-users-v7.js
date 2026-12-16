@@ -2,6 +2,7 @@ const API_URL = "https://api.leveluphypertrophy.com";
 const SESSION_KEY = "level_up_owner_session";
 const PANEL_ID = "admin-daily-user-query";
 let selectedDate = localToday();
+let weightOnly = false;
 
 let requestSequence = 0;
 let todayPayload = null;
@@ -26,7 +27,7 @@ function attachPanel() {
 }
 
 function panelShell(status) {
-  return `<div class="admin-analytics-card-head"><div><span class="eyebrow">DAILY ENGAGEMENT</span><h3>Who was active on a specific day?</h3><p>See accounts with recorded activity on the selected date.</p></div></div>
+  return `<div class="admin-analytics-card-head"><div><span class="eyebrow">DAILY ENGAGEMENT</span><h3>Who was active on a specific day?</h3><p>See accounts with recorded activity on the selected date, including synced weigh-ins where reporting is permitted.</p></div></div>
     <section class="admin-daily-new-today" aria-live="polite"><h4>New users today</h4><div data-new-today>Loading new accounts…</div></section>
     <form class="admin-daily-user-form"><label for="admin-user-date">Date</label><div><input id="admin-user-date" type="date" max="${localToday()}" required value="${escapeHtml(selectedDate)}"><button type="submit">View users</button></div><div><button type="button" data-day-offset="-1">Previous day</button><button type="button" data-today>Today</button></div></form>
     <div class="admin-daily-user-results" aria-live="polite"><p class="admin-daily-user-status">${escapeHtml(status)}</p></div>`;
@@ -37,6 +38,7 @@ function bindPanel(panel) {
   const refresh = () => {
     if (!input?.value || !input.validity.valid) return;
     selectedDate = input.value;
+    weightOnly = false;
 
     void loadSelectedDay();
   };
@@ -105,13 +107,15 @@ async function loadSelectedDay() {
 }
 
 function renderResults(target, data) {
-  const users = (Array.isArray(data.users) ? data.users : []).filter(user=>Number(user.is_active)===1);
+  const allUsers = (Array.isArray(data.users) ? data.users : []).filter(user=>Number(user.is_active)===1);
+  const users = allUsers.filter(user=>!weightOnly||Number(user.weight_logs)>0);
   users.sort((a,b)=>personName(a).localeCompare(personName(b)));
-  target.innerHTML = `<div class="admin-daily-user-summary" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><span>Confirmed active</span><strong>${number(users.length)}</strong></div><div><span>New accounts</span><strong>${number(data.newUsers)}</strong></div></div>
-    <h4 style="margin:12px 0 6px">Active on ${escapeHtml(data.date)}</h4>
-    <div class="admin-daily-user-list">${users.map(user=>`<div class="admin-daily-user-row"><div><strong>${escapeHtml(personName(user))}</strong><small>${escapeHtml(user.email||"")}</small></div><div><span class="is-active">Active</span></div></div>`).join("") || '<p class="admin-daily-user-status">No confirmed activity records for this date.</p>'}</div>
+  target.innerHTML = `<div class="admin-daily-user-summary" style="grid-template-columns:repeat(auto-fit,minmax(115px,1fr))"><div><span>Confirmed active</span><strong>${number(allUsers.length)}</strong></div><div><span>Logged weight</span><strong>${data.weightUsers == null ? "—" : number(data.weightUsers)}</strong></div><div><span>Completed workouts</span><strong>${number(data.workoutUsers)}</strong></div><div><span>Logged food</span><strong>${number(data.foodUsers)}</strong></div><div><span>New accounts</span><strong>${number(data.newUsers)}</strong></div></div>
+    <label class="admin-daily-user-filter"><input type="checkbox" data-weight-only ${weightOnly?"checked":""}> Show weight loggers only</label><h4 style="margin:12px 0 6px">Active on ${escapeHtml(data.date)}</h4>
+    <div class="admin-daily-user-list">${users.map(user=>`<div class="admin-daily-user-row"><div><strong>${escapeHtml(personName(user))}</strong><small>${escapeHtml(user.email||"")}</small></div><div><span class="is-active">Active</span>${Number(user.weight_logs)>0?'<span class="is-active">Weight logged</span>':""}${Number(user.workout_logs)>0?'<span class="is-workout">Workout</span>':""}${Number(user.food_logs)>0?'<span class="is-food">Food</span>':""}</div></div>`).join("") || '<p class="admin-daily-user-status">No confirmed activity records for this date.</p>'}</div>
     <p class="admin-daily-user-status">Atlantic time. Includes existing account sign-ins and authorized activity records. Accounts not listed have unknown activity, not necessarily inactivity.</p>
-    <details><summary>Reporting coverage</summary><p class="admin-daily-user-status">Basic engagement enabled by ${number(data.coverage?.basic_enabled)} of ${number(data.coverage?.total)} registered accounts. Historical sign-in records may be incomplete.</p></details>`;
+    <details><summary>Reporting coverage</summary><p class="admin-daily-user-status">Basic engagement enabled by ${number(data.coverage?.basic_enabled)} of ${number(data.coverage?.total)} registered accounts. Historical sign-in records may be incomplete. Weight activity is reconstructed from currently available synced entry dates for accounts permitting engagement reporting. A recorded date may differ from the actual logging time.</p></details>`;
+  target.querySelector("[data-weight-only]")?.addEventListener("change",event=>{weightOnly=event.target.checked;renderResults(target,data);});
 }
 
 function sessionToken() {
