@@ -39,10 +39,36 @@ export async function membershipOverview(env) {
 export async function grantLifetimePro(db,email){
  if(typeof email!=="string"||email.length>254||!/^\S+@\S+\.\S+$/.test(email.trim()))return {status:400,error:"Enter a valid account email."};
  const {results}=await db.prepare("SELECT id,email FROM users WHERE lower(email)=lower(?) LIMIT 2").bind(email.trim()).all();
- if(results.length!==1)return {status:results.length?409:404,error:results.length?"Multiple matching accounts; no change made.":"No existing account found."};
+ if(results.length>1)return {status:409,error:"Multiple matching accounts; no change made."};
+ if(!results.length){
+  const normalized=email.trim().toLowerCase();
+  await db.prepare("INSERT INTO pending_lifetime_pro(email) VALUES (?) ON CONFLICT(email) DO UPDATE SET revoked_at=NULL WHERE claimed_at IS NULL").bind(normalized).run();
+  const reservation=await db.prepare("SELECT claimed_at,revoked_at FROM pending_lifetime_pro WHERE email=?").bind(normalized).first();
+  if(reservation?.claimed_at||reservation?.revoked_at)return {status:409,error:"Reservation already claimed or unavailable."};
+  return {status:200,email:normalized,pending:true,permanentPro:false};
+ }
  const user=results[0];
  await db.prepare("INSERT OR IGNORE INTO membership_entitlements(user_id,tier,granted_at,source,cutoff_utc) VALUES (?,'complimentary',strftime('%Y-%m-%dT%H:%M:%fZ','now'),'admin',NULL)").bind(user.id).run();
  const grant=await db.prepare("SELECT tier,granted_at FROM membership_entitlements WHERE user_id=?").bind(user.id).first();
  if(!["founder","complimentary"].includes(grant?.tier))return {status:409,error:"Grant could not be verified."};
  return {status:200,email:user.email,tier:grant.tier,grantedAt:grant.granted_at,permanentPro:true};
+}
+
+ // Called only after the identity provider verifies ownership of the exact email.
+export async function claimReservedLifetimePro(db,userId,email){
+ if(!email)return;
+ const normalized=email.trim().toLowerCase();
+ await db.batch([
+  db.prepare("INSERT OR IGNORE INTO membership_entitlements(user_id,tier,granted_at,source,cutoff_utc) SELECT ?,'complimentary',strftime('%Y-%m-%dT%H:%M:%fZ','now'),'admin',NULL FROM pending_lifetime_pro WHERE email=? AND claimed_at IS NULL AND revoked_at IS NULL").bind(userId,normalized),
+  db.prepare("UPDATE pending_lifetime_pro SET claimed_user_id=?,claimed_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE email=? AND claimed_at IS NULL AND revoked_at IS NULL AND EXISTS(SELECT 1 FROM membership_entitlements WHERE user_id=? AND tier IN ('founder','complimentary'))").bind(userId,normalized,userId)
+ ]);
+}
+export async function listReservedLifetimePro(db){
+ const {results}=await db.prepare("SELECT email,reserved_at,claimed_at,revoked_at FROM pending_lifetime_pro ORDER BY reserved_at DESC LIMIT 500").all();
+ return results;
+}
+export async function revokeReservedLifetimePro(db,email){
+ if(typeof email!=="string")return {status:400,error:"Email required."};
+ const result=await db.prepare("UPDATE pending_lifetime_pro SET revoked_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE email=? AND claimed_at IS NULL AND revoked_at IS NULL").bind(email.trim().toLowerCase()).run();
+ return result.meta?.changes?{status:200,revoked:true}:{status:409,error:"No active pending reservation found."};
 }

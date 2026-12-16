@@ -2,7 +2,7 @@ import {subscriptionReport} from "./subscription-report.js";
 import {acceptApple,appleAccess} from "./apple-memberships.js";
 import { communityRoute } from "./community-programs.js";
 import { programReviewRoute } from "./program-reviews.js";
-import { readMembership, membershipOverview, grantLifetimePro } from "./membership-foundation.js";
+import { readMembership, membershipOverview, grantLifetimePro, claimReservedLifetimePro, listReservedLifetimePro, revokeReservedLifetimePro } from "./membership-foundation.js";
 import { instagramAdmin, instagramWebhook, instagramCallback } from './instagram/automation.js';
 import { coachAssignmentRoute } from "./coach-assignments.js";
 import { coachCalendarRoute } from "./coach-calendar.js";
@@ -214,6 +214,13 @@ async function handleRequest(request, env, ctx) {
     if (url.pathname === "/v1/admin/subscriptions" && request.method === "GET") {
         if (!isAdminUser(user, env)) return json({error:"Administrator access required."},403,request,env);
         return json(await subscriptionReport(env.DB,url.searchParams.get("sandbox")==="1"),200,request,env);
+    }
+    if (url.pathname === "/v1/admin/membership/lifetime/pending" && ["GET","DELETE"].includes(request.method)) {
+        if (!isAdminUser(user, env)) return json({error:"Administrator access required."},403,request,env);
+        if(request.method==="GET")return json({reservations:await listReservedLifetimePro(env.DB)},200,request,env);
+        const body=await readJson(request,2048);
+        const result=await revokeReservedLifetimePro(env.DB,body?.email);
+        return json(result,result.status,request,env);
     }
     if (url.pathname === "/v1/admin/membership/lifetime" && request.method === "POST") {
         if (!isAdminUser(user, env)) return json({error:"Administrator access required."},403,request,env);
@@ -575,6 +582,7 @@ async function createGoogleSession(body, request, env) {
         metadata.platform === "ios" ? now : null,
         metadata.platform === "pwa" ? now : null
     ).run();
+    await claimReservedLifetimePro(env.DB,userId,email);
     return issueSession(
         userId,
         { id: userId, email, display_name: profile.name, avatar_url: profile.picture, beta_status: "active" },
@@ -691,6 +699,7 @@ async function createAppleSession(body, request, env) {
         `).bind(userId, encryptedRefreshToken, now, now));
     }
     await env.DB.batch(statements);
+    if (String(profile.email_verified) === 'true' && email) await claimReservedLifetimePro(env.DB,userId,email);
     return issueSession(userId, {
         id: userId,
         email: email || existing?.email,
