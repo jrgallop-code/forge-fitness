@@ -26,3 +26,12 @@ test('provider receives branded sender and test tag; missing credentials fail sa
  assert.deepEqual(await sendLifetimeInvitation({RESEND_API_KEY:'fake'},'test@example.com',{test:true}),{status:'accepted',id:'mock-id'});
  }finally{globalThis.fetch=old;}
 });
+
+test('community and Canadian founder note appear in both email formats without requiring promotion',()=>{
+ const c=lifetimeEmailContent();
+ for(const body of [c.html,c.text]){
+  assert.match(body,/Publish your workout routines/);
+  assert.match(body,/Canadian-owned/);
+  assert.match(body,/no obligation to post/);
+ }
+});
