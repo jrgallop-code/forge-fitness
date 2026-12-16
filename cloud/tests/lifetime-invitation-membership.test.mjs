@@ -35,3 +35,11 @@ test('community and Canadian founder note appear in both email formats without r
   assert.match(body,/no obligation to post/);
  }
 });
+
+test('email has exactly one App Store badge and retains activation instructions',()=>{
+ const {html}=lifetimeEmailContent();
+ assert.equal(html.split('href="'+LIFETIME_STORE_URL+'"').length-1,1);
+ assert.match(html,/tools\.applemediaservices\.com\/api\/badges\/download-on-the-app-store/);
+ assert.match(html,/alt="Download on the App Store"/);
+ assert.match(html,/same verified email address/);
+});
