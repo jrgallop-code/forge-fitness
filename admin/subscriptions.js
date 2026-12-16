@@ -44,7 +44,7 @@ export function renderSubscriptions(root,api){
    <div data-amounts></div><p>Estimated from verified Apple charges before fees or taxes. Refunds are shown separately in the month issued. Each currency is counted separately.</p>
    ${data.missing?`<p>${data.missing} unpriced transactions excluded.</p>`:""}</section>
    <p>${data.founders} founding members · Cutoff ${date(data.cutoff,true)} Atlantic. Complimentary access and trials generate no sales.</p>`}
-   ${sandbox?"":`<section class="sub-money"><header><h3>Grant lifetime Pro</h3></header><p>Complimentary access for an existing account. No Apple billing changes. Founding members retain their status.</p><form data-lifetime><div class="sub-filter"><input type="email" name="email" placeholder="Account email" aria-label="Account email" required maxlength="254"><button type="submit">Grant lifetime Pro</button></div><p data-grant-result role="status"></p></form></section>`}
+   ${sandbox?"":`<section class="sub-money"><header><h3>Grant lifetime Pro</h3></header><p>Grant an existing account or reserve lifetime access before signup. Pending grants activate on verified Google or Apple sign-in with the same email. For email/password or Apple Hide My Email, verify the recipient and grant their actual account manually. No Apple billing changes.</p><form data-lifetime><div class="sub-filter"><input type="email" name="email" placeholder="Recipient email" aria-label="Account email" required maxlength="254"><button type="submit">Grant lifetime Pro</button></div><p data-grant-result role="status"></p></form><h3>Reserved lifetime access</h3><div data-reservations></div></section>`}
    ${sandbox?"":referralSection(data)}
    <header><h3>Subscribers</h3><span data-count></span></header>
    <div class="sub-filter"><input type="search" aria-label="Search subscribers" placeholder="Search name or email">
@@ -53,6 +53,25 @@ export function renderSubscriptions(root,api){
    <div data-people></div><button data-more hidden>Show more</button>`;
    if(!sandbox){
     const form=q("[data-lifetime]");
+    async function reservations(){
+     const target=q("[data-reservations]");
+     try{
+      const data=await api("/v1/admin/membership/lifetime/pending");
+      target.replaceChildren();
+      for(const r of data.reservations){
+       const row=document.createElement("p");
+       row.textContent=r.email+" · "+(r.claimed_at?"Activated":r.revoked_at?"Revoked":"Pending signup")+" · "+date(r.reserved_at,true);
+       if(!r.claimed_at&&!r.revoked_at){
+        const button=document.createElement("button");button.textContent="Cancel reservation";
+        button.onclick=async()=>{if(!window.confirm("Cancel reserved access for "+r.email+"?"))return;try{await api("/v1/admin/membership/lifetime/pending",{method:"DELETE",body:{email:r.email}});await reservations()}catch(e){notice.textContent=e.message||"Cancellation failed."}};
+        row.append(" ",button);
+       }
+       target.append(row);
+      }
+      if(!data.reservations.length)target.textContent="No reserved grants.";
+     }catch(e){target.textContent="Unable to load reserved grants."}
+    }
+    reservations();
     form.onsubmit=async event=>{
      event.preventDefault();
      const email=form.elements.email.value.trim();
@@ -61,8 +80,9 @@ export function renderSubscriptions(root,api){
      button.disabled=true;result.textContent="Granting…";
      try{
       const grant=await api("/v1/admin/membership/lifetime",{method:"POST",body:{email}});
-      if(!grant.permanentPro)throw Error("Grant not verified.");
-      result.textContent="Lifetime Pro confirmed for "+grant.email+" ("+grant.tier+"). Refresh to update totals.";
+      if(!grant.permanentPro&&!grant.pending)throw Error("Grant not verified.");
+      result.textContent=grant.pending?"Lifetime Pro reserved for "+grant.email+". Awaiting verified sign-in.":"Lifetime Pro confirmed for "+grant.email+" ("+grant.tier+"). Refresh to update totals.";
+      await reservations();
       form.reset();
      }catch(error){result.textContent=error.message||"Grant failed. No confirmation received."}
      finally{button.disabled=false}
