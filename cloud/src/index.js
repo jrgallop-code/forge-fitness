@@ -1,3 +1,4 @@
+import {sendLifetimeInvitation} from "./lifetime-invitation-email.js";
 import {subscriptionReport} from "./subscription-report.js";
 import {acceptApple,appleAccess} from "./apple-memberships.js";
 import { communityRoute } from "./community-programs.js";
@@ -222,10 +223,21 @@ async function handleRequest(request, env, ctx) {
         const result=await revokeReservedLifetimePro(env.DB,body?.email);
         return json(result,result.status,request,env);
     }
+    if (url.pathname === "/v1/admin/membership/lifetime/email-test" && request.method === "POST") {
+        if (!isAdminUser(user,env)) return json({error:"Administrator access required."},403,request,env);
+        const email=normalizeEmail(user.email);
+        if(!email)return json({error:"No administrator email."},400,request,env);
+        const delivery=await sendLifetimeInvitation(env,email,{test:true});
+        return json({delivery,to:email},delivery.status==="accepted"?200:502,request,env);
+    }
     if (url.pathname === "/v1/admin/membership/lifetime" && request.method === "POST") {
         if (!isAdminUser(user, env)) return json({error:"Administrator access required."},403,request,env);
         const body=await readJson(request,2048);
         const result=await grantLifetimePro(env.DB,body?.email);
+        if(result.status===200 && body?.sendInvitation===true){
+            const key=await sha256("lifetime-invite:"+result.email.toLowerCase());
+            result.delivery=await sendLifetimeInvitation(env,result.email,{pending:!!result.pending,idempotencyKey:key});
+        }
         return json(result,result.status,request,env);
     }
     if (url.pathname === "/v1/admin/membership" && request.method === "GET") {

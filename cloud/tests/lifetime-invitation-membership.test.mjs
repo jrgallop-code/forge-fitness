@@ -1,0 +1,26 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {lifetimeEmailContent,sendLifetimeInvitation,LIFETIME_STORE_URL} from '../src/lifetime-invitation-email.js';
+test('invitation uses hosted art, direct store link and verified signup instructions',()=>{
+ const c=lifetimeEmailContent();
+ assert.match(c.html,/https:\/\/leveluphypertrophy\.com\/assets\/promo-carousel\/04-muscle-volume\.jpg/);
+ assert.ok(c.html.includes(LIFETIME_STORE_URL));
+ assert.match(c.text,/verified email/);
+ assert.match(lifetimeEmailContent({test:true}).subject,/^\[TEST\]/);
+ assert.match(lifetimeEmailContent({test:true}).html,/no membership was granted/);
+});
+test('provider receives branded sender and test tag; missing credentials fail safely',async()=>{
+ assert.equal((await sendLifetimeInvitation({},'test@example.com')).status,'failed');
+ const old=globalThis.fetch;
+ try{
+ globalThis.fetch=async (url,options)=>{
+ assert.equal(url,'https://api.resend.com/emails');
+ const body=JSON.parse(options.body);
+ assert.equal(body.from,'Level Up <support@leveluphypertrophy.com>');
+ assert.deepEqual(body.to,['test@example.com']);
+ assert.equal(body.tags[0].value,'lifetime_test');
+ return Response.json({id:'mock-id'});
+ };
+ assert.deepEqual(await sendLifetimeInvitation({RESEND_API_KEY:'fake'},'test@example.com',{test:true}),{status:'accepted',id:'mock-id'});
+ }finally{globalThis.fetch=old;}
+});
