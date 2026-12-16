@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import {lifetimeEmailContent,sendLifetimeInvitation,LIFETIME_STORE_URL} from '../src/lifetime-invitation-email.js';
 test('invitation uses hosted art, direct store link and verified signup instructions',()=>{
  const c=lifetimeEmailContent();
- assert.match(c.html,/https:\/\/leveluphypertrophy\.com\/assets\/promo-carousel\/04-muscle-volume\.jpg/);
+ assert.ok(c.html.includes("assets/lifetime-email-hero.jpg"));
  assert.ok(c.html.includes(LIFETIME_STORE_URL));
  assert.match(c.text,/verified email/);
+ assert.match(c.html,/font-size:23px/);
+ assert.match(c.html,/Training that fits you/);
  assert.match(lifetimeEmailContent({test:true}).subject,/^\[TEST\]/);
  assert.match(lifetimeEmailContent({test:true}).html,/no membership was granted/);
 });
