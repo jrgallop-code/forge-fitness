@@ -331,8 +331,27 @@ async function handleRequest(request, env, ctx) {
             ORDER BY is_active DESC, workout_logs DESC, food_logs DESC, u.created_at DESC
             `).bind(selectedDay.start, selectedDay.end,selectedDay.date).all();
         const users = result.results || [];
+        // Historical weigh-in presence only, restricted to accounts allowing engagement reporting.
+        // Normalize both native arrays and legacy JSON-encoded arrays without returning weights.
+        const weightRows = await env.DB.prepare(`WITH source AS (
+            SELECT b.user_id, CASE WHEN json_valid(b.payload) THEN json_extract(b.payload,'$.data.forge_weight_entries') ELSE NULL END AS entries
+            FROM backups b JOIN engagement_preferences p ON p.user_id=b.user_id AND p.allowed=1
+        ), normalized AS (
+            SELECT user_id, CASE WHEN json_valid(entries) THEN CASE WHEN json_type(entries)='array' THEN entries ELSE '[]' END ELSE '[]' END AS entries FROM source
+        ), weight_users AS (
+            SELECT DISTINCT n.user_id FROM normalized n, json_each(n.entries) e
+            WHERE e.type='object' AND CASE WHEN e.type='object' THEN substr(json_extract(e.value,'$.date'),1,10) END=?
+        )
+        SELECT u.id AS user_id,u.display_name,u.email,u.created_at,u.signup_platform,u.signup_app_version,u.signup_app_build
+        FROM weight_users w JOIN users u ON u.id=w.user_id`).bind(selectedDay.date).all();
+        const byId = new Map(users.map(row=>[row.user_id,row]));
+        for (const row of weightRows.results || []) {
+            const existing=byId.get(row.user_id);
+            if(existing){existing.weight_logs=1;existing.is_active=1;}
+            else {const entry={...row,is_active:1,is_new:Number(row.created_at>=selectedDay.start&&row.created_at<selectedDay.end),food_logs:0,workout_logs:0,weight_logs:1};users.push(entry);byId.set(row.user_id,entry);}
+        }
         const coverage = await env.DB.prepare('SELECT COUNT(*) AS total, SUM(CASE WHEN p.allowed=1 THEN 1 ELSE 0 END) AS basic_enabled FROM users u LEFT JOIN engagement_preferences p ON p.user_id=u.id').first();
-        return json({selectedDay:{date:selectedDay.date,coverage,activeUsers:users.filter(row=>Number(row.is_active)===1).length,newUsers:users.filter(row=>Number(row.is_new)===1).length,workoutUsers:users.filter(row=>Number(row.workout_logs)>0).length,foodUsers:users.filter(row=>Number(row.food_logs)>0).length,users}},200,request,env);
+        return json({selectedDay:{date:selectedDay.date,coverage,activeUsers:users.filter(row=>Number(row.is_active)===1).length,newUsers:users.filter(row=>Number(row.is_new)===1).length,workoutUsers:users.filter(row=>Number(row.workout_logs)>0).length,foodUsers:users.filter(row=>Number(row.food_logs)>0).length,weightUsers:users.filter(row=>Number(row.weight_logs)>0).length,users}},200,request,env);
     }
     if (url.pathname === "/v1/admin/analytics" && request.method === "GET") {
         return getAdminAnalytics(user, url, request, env);
