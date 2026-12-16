@@ -44,7 +44,7 @@ export function renderSubscriptions(root,api){
    <div data-amounts></div><p>Estimated from verified Apple charges before fees or taxes. Refunds are shown separately in the month issued. Each currency is counted separately.</p>
    ${data.missing?`<p>${data.missing} unpriced transactions excluded.</p>`:""}</section>
    <p>${data.founders} founding members · Cutoff ${date(data.cutoff,true)} Atlantic. Complimentary access and trials generate no sales.</p>`}
-   ${sandbox?"":`<section class="sub-money"><header><h3>Grant lifetime Pro</h3></header><p>Grant an existing account or reserve lifetime access before signup. Pending grants activate on verified Google or Apple sign-in with the same email. For email/password or Apple Hide My Email, verify the recipient and grant their actual account manually. No Apple billing changes.</p><form data-lifetime><div class="sub-filter"><input type="email" name="email" placeholder="Recipient email" aria-label="Account email" required maxlength="254"><button type="submit">Grant lifetime Pro</button></div><p data-grant-result role="status"></p></form><h3>Reserved lifetime access</h3><div data-reservations></div></section>`}
+   ${sandbox?"":`<section class="sub-money"><header><h3>Grant lifetime Pro</h3></header><p>Grant an existing account or reserve lifetime access before signup. Pending grants activate on verified Google or Apple sign-in with the same email. For email/password or Apple Hide My Email, verify the recipient and grant their actual account manually. No Apple billing changes.</p><form data-lifetime><div class="sub-filter"><input type="email" name="email" placeholder="Recipient email" aria-label="Account email" required maxlength="254"><button type="submit">Grant lifetime Pro</button></div><label><input type="checkbox" name="sendInvitation" checked> Send branded invitation email</label><p data-grant-result role="status"></p></form><button type="button" data-test-invite>Send test email to myself</button><p data-test-result role="status"></p><h3>Reserved lifetime access</h3><div data-reservations></div></section>`}
    ${sandbox?"":referralSection(data)}
    <header><h3>Subscribers</h3><span data-count></span></header>
    <div class="sub-filter"><input type="search" aria-label="Search subscribers" placeholder="Search name or email">
@@ -72,6 +72,13 @@ export function renderSubscriptions(root,api){
      }catch(e){target.textContent="Unable to load reserved grants."}
     }
     reservations();
+    q("[data-test-invite]").onclick=async()=>{
+     const btn=q("[data-test-invite]"),result=q("[data-test-result]");
+     btn.disabled=true;result.textContent="Sending private test…";
+     try{const data=await api("/v1/admin/membership/lifetime/email-test",{method:"POST",body:{}});result.textContent="Email accepted by provider for "+data.to+". Check your inbox."}
+     catch(e){result.textContent=e.message||"Test email failed."}
+     finally{btn.disabled=false}
+    };
     form.onsubmit=async event=>{
      event.preventDefault();
      const email=form.elements.email.value.trim();
@@ -79,9 +86,10 @@ export function renderSubscriptions(root,api){
      const button=form.querySelector("button"),result=q("[data-grant-result]");
      button.disabled=true;result.textContent="Granting…";
      try{
-      const grant=await api("/v1/admin/membership/lifetime",{method:"POST",body:{email}});
+      const grant=await api("/v1/admin/membership/lifetime",{method:"POST",body:{email,sendInvitation:form.elements.sendInvitation.checked}});
       if(!grant.permanentPro&&!grant.pending)throw Error("Grant not verified.");
       result.textContent=grant.pending?"Lifetime Pro reserved for "+grant.email+". Awaiting verified sign-in.":"Lifetime Pro confirmed for "+grant.email+" ("+grant.tier+"). Refresh to update totals.";
+      if(grant.delivery)result.textContent+=" "+(grant.delivery.status==="accepted"?"Invitation accepted by email provider.":"Invitation failed: "+grant.delivery.error);
       await reservations();
       form.reset();
      }catch(error){result.textContent=error.message||"Grant failed. No confirmation received."}
