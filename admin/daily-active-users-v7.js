@@ -28,7 +28,7 @@ function attachPanel() {
 
 function panelShell(status) {
   return `<div class="admin-analytics-card-head"><div><span class="eyebrow">DAILY ENGAGEMENT</span><h3>Who was active on a specific day?</h3><p>See accounts with recorded activity on the selected date, including synced weigh-ins where reporting is permitted.</p></div></div>
-    <section class="admin-daily-new-today" aria-live="polite"><h4>New users today</h4><div data-new-today>Loading new accounts…</div></section>
+    <section class="admin-daily-new-today" aria-live="polite"><h4>Weight logging today</h4><div data-weight-today>Loading weigh-ins…</div></section><section class="admin-daily-new-today" aria-live="polite"><h4>New users today</h4><div data-new-today>Loading new accounts…</div></section>
     <form class="admin-daily-user-form"><label for="admin-user-date">Date</label><div><input id="admin-user-date" type="date" max="${localToday()}" required value="${escapeHtml(selectedDate)}"><button type="submit">View users</button></div><div><button type="button" data-day-offset="-1">Previous day</button><button type="button" data-today>Today</button></div></form>
     <div class="admin-daily-user-results" aria-live="polite"><p class="admin-daily-user-status">${escapeHtml(status)}</p></div>`;
 }
@@ -64,6 +64,9 @@ async function fetchDay(date, token) {
 }
 
 function renderNewToday(panel, day) {
+  const weightTarget = panel.querySelector("[data-weight-today]");
+  const weightUsers = (day.users || []).filter(user => Number(user.weight_logs) > 0);
+  if (weightTarget) weightTarget.innerHTML = `<div class="admin-daily-user-summary"><div><span>Users logging weight today</span><strong>${day.weightUsers == null ? "—" : number(day.weightUsers)}</strong></div></div><div class="admin-daily-user-list">${weightUsers.map(user => `<div class="admin-daily-user-row"><div><strong>${escapeHtml(personName(user))}</strong></div><div><span class="is-active">${number(user.weight_logs)} weigh-in record(s)</span></div></div>`).join("") || '<p class="admin-daily-user-status">No reported synced weigh-ins today.</p>'}</div><p class="admin-daily-user-status">Includes accounts permitting engagement reporting. Unsynced entries may be missing.</p>`;
   const target = panel.querySelector("[data-new-today]");
   if (!target) return;
   const users = (day.users || []).filter(user => Number(user.is_new) === 1);
@@ -96,13 +99,14 @@ async function loadSelectedDay() {
         todayPayload = current;
         renderNewToday(panel, current);
       } catch (error) {
-        if (panel.isConnected) panel.querySelector("[data-new-today]").textContent = "Today's accounts could not be loaded: " + error.message;
+        if (panel.isConnected) { panel.querySelector("[data-new-today]").textContent = "Today's accounts could not be loaded: " + error.message; panel.querySelector("[data-weight-today]").textContent = "Today’s weigh-ins could not be loaded."; }
       }
     }
   } catch (error) {
     if (sequence !== requestSequence || !target.isConnected) return;
     target.textContent = "Could not load " + date + ": " + error.message;
     if (todayPayload?.date === today) renderNewToday(panel, todayPayload);
+    else panel.querySelector("[data-weight-today]").textContent = "Today’s weigh-ins could not be loaded.";
   }
 }
 
