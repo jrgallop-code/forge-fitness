@@ -66,28 +66,30 @@ export default {
                 const activityStart = new Date(Date.now() - ((days - 1) * DAY_MS)).toISOString();
                 const activeSince = new Date(Date.now() - (7 * DAY_MS)).toISOString();
 
-                const [weights, repeatWeightLoggers, activeUsers, activityRows] = await Promise.all([
-                    env.DB.prepare(`
-                        SELECT COUNT(*) AS weight_log_users
-                        FROM backups
-                        WHERE json_valid(payload)
-                          AND COALESCE(json_array_length(json_extract(payload, '$.data.forge_weight_entries')), 0) > 0
-                    `).first(),
-                    env.DB.prepare(`
-                        SELECT display_name, email, weigh_ins
-                        FROM (
-                            SELECT
-                                u.display_name,
-                                u.email,
-                                COALESCE(json_array_length(json_extract(b.payload, '$.data.forge_weight_entries')), 0) AS weigh_ins
-                            FROM backups b
-                            JOIN users u ON u.id = b.user_id
-                            WHERE json_valid(b.payload)
-                        )
-                        WHERE weigh_ins > 1
-                        ORDER BY weigh_ins DESC, lower(COALESCE(display_name, email)) ASC
-                        LIMIT 500
-                    `).all(),
+                // Use the same consent-gated, deduplicated daily presence source as the daily dashboard.
+                const weightDays = await env.DB.prepare(`
+                    WITH source AS (
+                        SELECT b.user_id, CASE WHEN json_valid(b.payload) THEN json_extract(b.payload,'$.data.forge_weight_entries') ELSE NULL END AS entries
+                        FROM backups b JOIN engagement_preferences p ON p.user_id=b.user_id AND p.allowed=1
+                    ), normalized AS (
+                        SELECT user_id, CASE WHEN json_valid(entries) THEN CASE WHEN json_type(entries)='array' THEN entries ELSE '[]' END ELSE '[]' END AS entries FROM source
+                    ), dates AS (
+                        SELECT n.user_id, CASE WHEN e.type='object' THEN substr(COALESCE(json_extract(e.value,'$.date'),json_extract(e.value,'$.occurredAt'),json_extract(e.value,'$.createdAt')),1,10) END AS day
+                        FROM normalized n, json_each(n.entries) e WHERE e.type='object'
+                        UNION SELECT w.user_id,w.day FROM daily_weight_engagement w JOIN engagement_preferences p ON p.user_id=w.user_id AND p.allowed=1
+                    )
+                    SELECT d.user_id,d.day,u.display_name,u.email FROM dates d JOIN users u ON u.id=d.user_id
+                    WHERE d.day GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' ORDER BY d.day DESC
+                `).all();
+                const weightPresence = weightDays.results || [];
+                const counts = new Map();
+                for (const row of weightPresence) {
+                    const prior = counts.get(row.user_id) || {user_id:row.user_id,display_name:row.display_name,email:row.email,weigh_ins:0};
+                    prior.weigh_ins++;
+                    counts.set(row.user_id,prior);
+                }
+                const allWeightLoggers = [...counts.values()].sort((a,b)=>b.weigh_ins-a.weigh_ins);
+                const [activeUsers, activityRows] = await Promise.all([
                     env.DB.prepare(`
                         SELECT id AS user_id, display_name, email, last_active_at
                         FROM users
@@ -112,18 +114,20 @@ export default {
                         LIMIT 5000
                     `).bind(activityStart, activityStart).all()
                 ]);
-                const repeatWeightRows = repeatWeightLoggers?.results || [];
+                const repeatWeightRows = allWeightLoggers.filter(row=>row.weigh_ins>1);
+                const dateStart = activityStart.slice(0,10);
+                const weightEvents = weightPresence.filter(row=>row.day>=dateStart).map(row=>({user_id:row.user_id,display_name:row.display_name,email:row.email,activity_type:"weight",occurred_at:row.day+"T12:00:00.000Z",date_only:true}));
                 payload.totals = {
                     ...(payload.totals || {}),
-                    weight_log_users: Number(weights?.weight_log_users || 0),
+                    weight_log_users: allWeightLoggers.length,
                     repeat_weight_log_users: repeatWeightRows.length
                 };
-                payload.weightLoggers = repeatWeightRows;
+                payload.weightLoggers = allWeightLoggers;
                 payload.activeUsers = activeUsers?.results || [];
-                payload.userActivity = activityRows?.results || [];
+                payload.userActivity = [...(activityRows?.results || []),...weightEvents].sort((a,b)=>String(b.occurred_at).localeCompare(String(a.occurred_at)));
                 payload.userActivityDays = days;
                 const selectedUserId = String(url.searchParams.get("user") || "").trim().slice(0, 160);
-                if (selectedUserId) payload.selectedUserHistory = await selectedUserHistory(env, selectedUserId);
+                if (selectedUserId) payload.selectedUserHistory = await selectedUserHistory(env, selectedUserId, weightPresence);
                 return jsonResponse(payload, response.status, request, env);
             }
             catch (error) {
@@ -136,8 +140,8 @@ export default {
     }
 };
 
-async function selectedUserHistory(env, userId) {
-    const [user, activity, backup] = await Promise.all([
+async function selectedUserHistory(env, userId, weightPresence) {
+    const [user, activity] = await Promise.all([
         env.DB.prepare("SELECT id, display_name, email, created_at, last_active_at FROM users WHERE id = ? LIMIT 1").bind(userId).first(),
         env.DB.prepare(`
             SELECT activity_type, occurred_at, metadata_json FROM (
@@ -147,24 +151,11 @@ async function selectedUserHistory(env, userId) {
                 SELECT 'workout' AS activity_type, occurred_at, metadata_json FROM product_events
                 WHERE user_id = ? AND event_name = 'workout_completed'
             ) ORDER BY occurred_at DESC LIMIT 10000
-        `).bind(userId, userId).all(),
-        env.DB.prepare("SELECT payload FROM backups WHERE user_id = ? LIMIT 1").bind(userId).first()
+        `).bind(userId, userId).all()
     ]);
     if (!user) return null;
 
-    let weightEntries = [];
-    try {
-        const data = JSON.parse(backup?.payload || "null")?.data;
-        const rows = data?.forge_weight_entries;
-        if (Array.isArray(rows)) {
-            weightEntries = rows.map(row => ({
-                activity_type: "weight",
-                occurred_at: weightOccurredAt(row),
-                value: Number(row?.weight ?? row?.weightLb ?? row?.value) || null
-            })).filter(row => row.occurred_at);
-        }
-    } catch {}
-
+    const weightEntries = weightPresence.filter(row=>row.user_id===userId).map(row=>({activity_type:"weight",occurred_at:row.day+"T12:00:00.000Z",date_only:true}));
     return { user, events: [...(activity?.results || []), ...weightEntries].sort((a, b) => String(b.occurred_at).localeCompare(String(a.occurred_at))) };
 }
 
