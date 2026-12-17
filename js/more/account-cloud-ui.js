@@ -48,10 +48,9 @@ export function renderAccountCloud() {
     </section>
     <section class="section-card account-cloud-privacy">
         <span class="eyebrow">PRIVACY</span><h3>App activity and privacy</h3>
-        <p>Level Up retains account sign-in records. App-use dates help measure engagement when enabled. Detailed workout and feature analytics are optional. Your choices do not change access to core features.</p>
-        <div class="account-analytics-choice"><label><input id="account-basic-engagement" type="checkbox" disabled><span>Share app-use dates<small id="account-basic-status">Optional: signed-in app-use dates only; no workout or nutrition details.</small></span></label></div>
+        <p>Help improve Level Up by optionally sharing app-use dates, weigh-in activity, workout completion and food-logging events, program use and feature analytics. Actual weight values, entered foods, measurements and photos are not shared as analytics. Core features and backups work regardless of your choice.</p>
         <div class="account-analytics-choice">
-            <label><input id="account-analytics-consent" type="checkbox"><span>Share detailed analytics<small id="account-analytics-status">Off while using Level Up without an account.</small></span></label>
+            <label><input id="account-analytics-consent" type="checkbox" disabled><span>Share usage analytics<small id="account-analytics-status" aria-live="polite">Checking your preferences…</small></span></label>
         </div>
     </section>
     <section class="section-card account-cloud-transfer" id="account-cloud-transfer-section" hidden>
@@ -96,7 +95,6 @@ export function initializeAccountCloud({ onBack } = {}) {
     document.getElementById("account-cloud-transfer-create")?.addEventListener("click", createTransferCode);
     document.getElementById("account-cloud-transfer-copy")?.addEventListener("click", copyTransferCode);
     document.getElementById("account-cloud-open-login")?.addEventListener("click", openAccountLogin);
-    document.getElementById("account-basic-engagement")?.addEventListener("change", async event=>{const box=event.target;box.disabled=true;try{await setBasicChoice(box.checked);setText("account-basic-status",box.checked?"On · daily indicators only.":"Off.");}catch{box.checked=false;setText("account-basic-status","Could not save. Try again.");}finally{box.disabled=false;}});
     document.getElementById("account-analytics-consent")?.addEventListener("change", updateAnalyticsChoice);
     document.getElementById("account-sqlite-check")?.addEventListener("click", inspectOnDeviceHistory);
     renderSession();
@@ -254,10 +252,19 @@ function openAccountLogin() {
     window.location.reload();
 }
 
-function updateAnalyticsChoice(event) {
-    const allowed = Boolean(event.currentTarget?.checked);
-    setAnalyticsConsent(allowed);
-    renderAnalyticsChoice(Boolean(getSession()?.token));
+async function updateAnalyticsChoice(event) {
+    const box = event.currentTarget;
+    const allowed = Boolean(box.checked);
+    box.disabled = true;
+    if (!allowed) setAnalyticsConsent(false);
+    try {
+        await setBasicChoice(allowed);
+        if (allowed) setAnalyticsConsent(true);
+        await renderAnalyticsChoice(Boolean(getSession()?.token));
+    } catch {
+        await renderAnalyticsChoice(Boolean(getSession()?.token));
+        setText("account-analytics-status", "Could not save both preferences. Try again.");
+    }
 }
 
 async function createTransferCode() {
@@ -308,17 +315,22 @@ function renderSession() {
     const basic=document.getElementById("account-basic-engagement");if(basic){basic.disabled=true;basic.checked=false;if(signedIn)void loadBasicChoice().then(value=>{if(basic.isConnected){basic.checked=value===true;basic.disabled=false;}});}
 }
 
-function renderAnalyticsChoice(signedIn) {
+async function renderAnalyticsChoice(signedIn) {
     const checkbox = document.getElementById("account-analytics-consent");
-    if (checkbox) {
-        checkbox.checked = signedIn && analyticsAllowed();
-        checkbox.disabled = !signedIn;
-    }
-    setText("account-analytics-status", signedIn
-        ? analyticsAllowed()
-            ? "On. You can turn this off at any time."
-            : "Off. Core features and cloud backup still work."
-        : "Off while using Level Up without an account.");
+    if (!checkbox) return;
+    checkbox.disabled = true;
+    checkbox.indeterminate = false;
+    checkbox.checked = false;
+    if (!signedIn) { setText("account-analytics-status", "Sign in to change sharing preferences."); return; }
+    const basic = await loadBasicChoice();
+    if (!checkbox.isConnected) return;
+    const detailed = analyticsAllowed();
+    checkbox.checked = basic === true && detailed;
+    checkbox.indeterminate = (basic === true) !== detailed;
+    checkbox.disabled = false;
+    setText("account-analytics-status", checkbox.indeterminate
+        ? "Partially enabled. Choose on to share both, or off to stop both."
+        : checkbox.checked ? "On · turn off at any time." : "Off · core features and backup still work.");
 }
 
 function updateVisibleBackupStatus(event) {
