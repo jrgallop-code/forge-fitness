@@ -2,7 +2,7 @@ import { renderCommunityAdmin } from "./community-admin.js?v=1";
 import { renderWebsiteTraffic } from "./website-traffic.js?v=1";
 import { renderInstagram, initializeInstagram } from './instagram.js?v=drafts-20261028';
 import { renderFeatureRequests, initializeFeatureRequests } from "./feature-requests.js?v=owner-feature-review-1";
-import { renderAdminAnalytics, initializeAdminAnalytics } from "./admin-analytics.js?v=ios-account-update-1";
+import { renderAdminAnalytics, initializeAdminAnalytics } from "./admin-analytics.js?v=account-id-1";
 import { initializeOwnerProductInsights } from "./product-insights.js?v=user-demographics-2";
 import { initializeDailyUserQuery } from "./daily-user-query.js?v=daily-engagement-1";
 
