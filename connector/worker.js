@@ -75,6 +75,18 @@ export default {async fetch(req,env,ctx){
    return Response.json({resource:env.ISSUER+'/mcp',authorization_servers:[env.ISSUER],scopes_supported:scopes},{headers:{'Cache-Control':'no-store'}});
   if(req.method==='GET'&&url.pathname==='/.well-known/oauth-authorization-server')
    return Response.json({issuer:env.ISSUER,authorization_endpoint:env.ISSUER+'/authorize',token_endpoint:env.ISSUER+'/token',registration_endpoint:env.ISSUER+'/register',response_types_supported:['code'],grant_types_supported:['authorization_code','refresh_token'],token_endpoint_auth_methods_supported:['none'],code_challenge_methods_supported:['S256'],scopes_supported:scopes},{headers:{'Cache-Control':'no-store'}});
+  // Bootstrap only client registration; authorization, tokens and MCP remain locked.
+  if(req.method==='POST'&&url.pathname==='/register'){
+   try{
+    const raw=await req.text();if(raw.length>8192)return deny();
+    const client=JSON.parse(raw);
+    if(!Array.isArray(client.redirect_uris)||client.redirect_uris.length!==1)return deny();
+    const redirect=client.redirect_uris[0];
+    if(typeof redirect!=='string'||!/^https:\/\/chatgpt\.com\/(?:connector_platform_oauth_redirect|connector\/oauth\/[A-Za-z0-9_-]{1,200})$/.test(redirect))return deny();
+    if(env.CALLBACK&&redirect!==env.CALLBACK)return deny();
+    return await makeProvider(env.ISSUER).fetch(new Request(req.url,{method:'POST',headers:req.headers,body:raw}),{...env,OAUTH_KV:env.OAUTH_KV||oauthStorage(env.DB)},ctx);
+   }catch{return deny()}
+  }
   return deny();
  }
  try{return await makeProvider(env.ISSUER).fetch(req,{...env,OAUTH_KV:env.OAUTH_KV||oauthStorage(env.DB)},ctx)}catch{return deny()}
