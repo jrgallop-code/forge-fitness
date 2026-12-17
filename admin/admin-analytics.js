@@ -77,7 +77,7 @@ function renderAnalytics(data) {
     const chart = daily.length ? daily.map(item => `<div class="admin-analytics-bar" title="${escapeHtml(item.day)} · ${number(item.active_users)} users · ${number(item.foods)} foods · ${number(item.workouts)} workouts"><div><i class="admin-analytics-series admin-analytics-series--users" style="height:${barHeight(item.active_users, max)}%"></i><i class="admin-analytics-series admin-analytics-series--foods" style="height:${barHeight(item.foods, max)}%"></i><i class="admin-analytics-series admin-analytics-series--workouts" style="height:${barHeight(item.workouts, max)}%"></i></div><small>${escapeHtml(item.day.slice(5))}</small></div>`).join("") : `<p class="admin-analytics-empty">Usage will appear here as people open the app, log food, and train.</p>`;
     const workoutSourceBreakdown = renderPlatformAnalytics(data.platformAnalytics || {}, data.days)
         + renderDailyActivity(data.userActivity || [], data.days)
-        + renderUserDirectory(people, data.days)
+        + renderUserDirectory(people, data.days, weightLoggers)
         + renderWorkoutSourceBreakdown(data.workoutSources || []);
     const emailDelivery = renderEmailDelivery(data.emailDelivery || {});
     return `<div class="admin-analytics-kpis">
@@ -229,8 +229,9 @@ function platformBadge(platform) {
     return `<em class="admin-platform-badge is-${value}">${label}</em>`;
 }
 
-function renderUserDirectory(people, days) {
-    const rows = people.map(person => `<button type="button" class="admin-user-directory-row" data-user-id="${escapeHtml(person.id)}" data-user-search="${escapeHtml(`${personName(person)} ${person.email || ""}`.toLowerCase())}"><span><strong>${escapeHtml(personName(person))} ${platformBadge(person.signup_platform)}</strong><small>${escapeHtml(person.email || "")}</small></span><span class="admin-user-totals"><b>${number(person.active_days)}<small>active days</small></b><b>${number(person.foods_logged)}<small>foods</small></b><b>${number(person.workouts_logged)}<small>workouts</small></b><em>View dates ›</em></span></button>`).join("");
+function renderUserDirectory(people, days, weightLoggers = []) {
+    const weightCounts = new Map(weightLoggers.map(person => [String(person.user_id), person.weigh_ins]));
+    const rows = people.map(person => `<button type="button" class="admin-user-directory-row" data-user-id="${escapeHtml(person.id)}" data-user-search="${escapeHtml(`${personName(person)} ${person.email || ""}`.toLowerCase())}"><span><strong>${escapeHtml(personName(person))} ${platformBadge(person.signup_platform)}</strong><small>${escapeHtml(person.email || "")}</small></span><span class="admin-user-totals"><b>${number(person.active_days)}<small>active days</small></b><b>${number(person.foods_logged)}<small>foods</small></b><b>${number(person.workouts_logged)}<small>workouts</small></b><b>${number(weightCounts.get(String(person.id)))}<small>weigh-in days (all time)</small></b><em>View dates ›</em></span></button>`).join("");
     return `<details class="admin-analytics-card admin-user-directory"><summary><span><small>USER LOOKUP</small><strong>Find a user</strong></span><em>Search by name ›</em></summary><div class="admin-user-search-body"><p>Type a name or email, then open the user to see their complete recorded history.</p><label class="admin-user-search"><span>Name or email</span><input type="search" placeholder="Start typing a user…" data-admin-user-search></label><div class="admin-user-directory-list" hidden>${rows || `<p class="admin-analytics-empty">No users found.</p>`}</div><p class="admin-user-directory-empty" hidden>No users match that search.</p><div class="admin-user-history" hidden></div></div></details>`;
 }
 
@@ -319,15 +320,16 @@ function renderUserHistory(history) {
         if (!date) return;
         if (!days.has(date)) days.set(date, { food: 0, workout: 0, weight: 0, weights: [] });
         const day = days.get(date);
-        if (event.activity_type === "weight") { day.weight += 1; if (Number(event.value)) day.weights.push(Number(event.value)); }
-        else if (event.activity_type === "workout") day.workout += 1;
-        else if (event.activity_type === "food") day.food += 1;
+        const kind = String(event.activity_type || "").trim().toLowerCase();
+        if (["weight","weight_logged","weigh_in"].includes(kind)) day.weight = 1;
+        else if (kind === "workout") day.workout += 1;
+        else if (kind === "food") day.food += 1;
     });
     const rows = [...days.entries()].map(([date, activity]) => {
         const items = [];
         if (activity.food) items.push(`<span class="is-food">${number(activity.food)} food entr${activity.food === 1 ? "y" : "ies"}</span>`);
         if (activity.workout) items.push(`<span class="is-workout">${number(activity.workout)} workout${activity.workout === 1 ? "" : "s"}</span>`);
-        if (activity.weight) items.push(`<span class="is-weight">${number(activity.weight)} weigh-in${activity.weight === 1 ? "" : "s"}${activity.weights.length ? ` · ${activity.weights.map(value => number(value)).join(", ")}` : ""}</span>`);
+        if (activity.weight) items.push(`<span class="is-weight">Weight logged</span>`);
         return `<div class="admin-user-history-day"><strong>${escapeHtml(date)}</strong><div>${items.join("")}</div></div>`;
     }).join("");
     return `<div class="admin-user-history-head"><div><span class="eyebrow">COMPLETE HISTORY</span><h4>${escapeHtml(personName(history.user))}</h4><small>${escapeHtml(history.user.email || "")}</small></div><button type="button" data-close-user-history>Close</button></div><div class="admin-user-history-days">${rows || `<p class="admin-analytics-empty">No food, workout, or weigh-in dates have been recorded.</p>`}</div>`;
