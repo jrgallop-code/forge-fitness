@@ -124,6 +124,19 @@ function startCloudBackgroundSync() {
         "levelup:body-composition-updated"
     ].forEach(name => window.addEventListener(name, () => scheduleBackup(CRITICAL_BACKUP_DELAY_MS)));
 
+    // Report only the presence of a saved weigh-in; server enforces explicit permission.
+    window.addEventListener("levelup:weight-updated", () => {
+        if (authBlocked || isRecoveryLaunch() || isLocalDataSandbox() || !getSession() || !navigator.onLine) return;
+        // Deletion and backdated edits also emit this event; only report if today exists.
+        try {
+            const date = new Date();
+            const today = [date.getFullYear(), String(date.getMonth()+1).padStart(2,"0"), String(date.getDate()).padStart(2,"0")].join("-");
+            const entries = JSON.parse(localStorage.getItem("forge_weight_entries") || "[]");
+            if (Array.isArray(entries) && entries.some(row => row?.date === today)) {
+                void api("/v1/engagement", { method: "POST", body: { kind: "weight" } }).catch(() => {});
+            }
+        } catch {}
+    });
     bindNativeLifecycleBackup();
     document.addEventListener("change", () => scheduleBackup(BACKUP_DEBOUNCE_MS), true);
     document.addEventListener("click", event => {
