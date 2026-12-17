@@ -89,5 +89,14 @@ export default {async fetch(req,env,ctx){
   }
   return deny();
  }
- try{return await makeProvider(env.ISSUER).fetch(req,{...env,OAUTH_KV:env.OAUTH_KV||oauthStorage(env.DB)},ctx)}catch{return deny()}
+ // Exact-origin CORS for consent endpoints only; never bypass account verification.
+ const browserOrigin=env.LIVE_ACCOUNT==='1'?'https://leveluphypertrophy.com':env.APP;
+ const browserRoute=['/verify','/approve','/drafts','/disconnect','/pilot-login'].includes(url.pathname)&&req.headers.get('Origin')===browserOrigin;
+ const cors={'Access-Control-Allow-Origin':browserOrigin,'Access-Control-Allow-Headers':'authorization, content-type','Access-Control-Allow-Methods':'POST, OPTIONS','Cache-Control':'no-store','Vary':'Origin'};
+ if(browserRoute&&req.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
+ let response;
+ try{response=await makeProvider(env.ISSUER).fetch(req,{...env,OAUTH_KV:env.OAUTH_KV||oauthStorage(env.DB)},ctx)}catch{response=deny()}
+ if(!browserRoute)return response;
+ const h=new Headers(response.headers);for(const [k,v] of Object.entries(cors))h.set(k,v);
+ return new Response(response.body,{status:response.status,headers:h});
 },async scheduled(_,env){await env.DB.prepare("DELETE FROM ai_drafts WHERE created<=datetime('now','-7 days')").run()}};
