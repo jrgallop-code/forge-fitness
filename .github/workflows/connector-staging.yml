@@ -44,7 +44,7 @@ jobs:
           CONNECTOR_CALLBACK: ${{ vars.LEVEL_UP_CONNECTOR_CALLBACK }}
           CONNECTOR_PILOT_EMAIL: ${{ vars.LEVEL_UP_CONNECTOR_PILOT_EMAIL }}
         run: |
-          node --input-type=module -e 'import {writeFileSync} from "node:fs";writeFileSync("wrangler.staging.json",JSON.stringify({name:"level-up-connect-staging",main:"worker.js",compatibility_date:"2026-08-01",workers_dev:true,preview_urls:false,vars:{ISSUER:"https://level-up-connect-staging.jrgallop.workers.dev",APP:"https://level-up-connect-staging.jrgallop.workers.dev",LIVE_ACCOUNT:process.env.CONNECTOR_LIVE_ACCOUNT||"0",PILOT_USER_ID:process.env.CONNECTOR_PILOT_USER_ID||"",CALLBACK:process.env.CONNECTOR_CALLBACK||"",PILOT_EMAIL:process.env.CONNECTOR_PILOT_EMAIL||""},d1_databases:[{binding:"DB",database_name:"level-up-connect-staging-empty",database_id:"6ac9a65f-7178-45a0-986f-cb9e6bc5f6ea"}]},null,2))'
+          node --input-type=module -e 'import {writeFileSync} from "node:fs";writeFileSync("wrangler.staging.json",JSON.stringify({name:"level-up-connect-staging",main:"worker.js",compatibility_date:"2026-08-01",workers_dev:true,preview_urls:false,vars:{ISSUER:"https://level-up-connect-staging.jrgallop.workers.dev",APP:"https://level-up-connect-staging.jrgallop.workers.dev"},d1_databases:[{binding:"DB",database_name:"level-up-connect-staging-empty",database_id:"6ac9a65f-7178-45a0-986f-cb9e6bc5f6ea"}]},null,2))'
       - name: Upload isolated Worker version without activating
         id: upload
         env:
@@ -52,7 +52,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -o pipefail
-          npx --yes wrangler@4.127.0 versions upload --config wrangler.staging.json 2>&1 | tee /tmp/connector-upload.log
+          npx --yes wrangler@4.127.0 versions upload --keep-vars --config wrangler.staging.json 2>&1 | tee /tmp/connector-upload.log
           version=$(sed -nE 's/.*Version ID: ([0-9a-f-]{36}).*/\1/p' /tmp/connector-upload.log | tail -1)
           test -n "$version"
           echo "version=$version" >> "$GITHUB_OUTPUT"
