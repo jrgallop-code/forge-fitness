@@ -1,4 +1,4 @@
-import "./basic-engagement.js";
+import { setBasicChoice } from "./basic-engagement.js";
 const CONSENT_KEY = "level_up_analytics_consent";
 const SESSION_KEY = "level_up_cloud_session";
 const GUEST_MODE_KEY = "level_up_guest_mode";
@@ -69,8 +69,13 @@ function hasSignedInSession() {
     }
 }
 
-function finishChoice(allowed) {
-    setAnalyticsConsent(allowed);
+async function finishChoice(allowed) {
+    const panel = document.getElementById("level-up-analytics-consent");
+    const buttons = [...(panel?.querySelectorAll("button") || [])];
+    buttons.forEach(button => button.disabled = true);
+    if (!allowed) setAnalyticsConsent(false);
+    try { await setBasicChoice(allowed); if (allowed) setAnalyticsConsent(true); }
+    catch { buttons.forEach(button => button.disabled = false); const status = panel?.querySelector("[data-consent-status]"); if (status) status.textContent = "Could not save your choice. Please try again."; return; }
     document.getElementById("level-up-analytics-consent")?.remove();
     document.documentElement.classList.remove("level-up-consent-open");
 }
@@ -81,12 +86,13 @@ function consentMarkup() {
         <section class="analytics-consent-card">
             <span class="eyebrow">YOUR PRIVACY</span>
             <h2 id="analytics-consent-title">Your privacy</h2>
-            <p>Level Up retains account sign-in records. App-use dates can help us understand engagement and are controlled in Account &amp; Cloud.</p>
-            <p>Choose whether to share detailed analytics, including workout completion details, program use, food-logging events, appearance and acquisition source. Entered foods, weight values, measurements and photos are not sent as analytics.</p>
+            <p>Level Up retains account sign-in records. You may optionally share usage analytics to help improve the app.</p>
+            <p>Usage analytics include app-use dates, weigh-in activity, workout completion details, program use, food-logging events, appearance and acquisition source. Entered foods, weight values, measurements and photos are not sent as analytics.</p>
             <div class="analytics-consent-actions">
-                <button class="primary-btn" id="level-up-analytics-allow" type="button">Share detailed analytics</button>
+                <button class="primary-btn" id="level-up-analytics-allow" type="button">Share usage analytics</button>
                 <button class="secondary-btn" id="level-up-analytics-decline" type="button">No thanks</button>
             </div>
+            <p data-consent-status role="status"></p>
             <a href="privacy.html">Read the Privacy Policy</a>
         </section>
     </div>`;
