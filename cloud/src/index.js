@@ -279,10 +279,11 @@ async function handleRequest(request, env, ctx) {
         if (Number(preference?.allowed)!==1) return json({error:"Engagement permission required."},403,request,env);
         const body = await readJson(request,1024);
         const kind = body?.kind;
-        if (!["active","workout","food"].includes(kind)) return json({error:"Invalid engagement kind."},400,request,env);
+        if (!["active","workout","food","weight"].includes(kind)) return json({error:"Invalid engagement kind."},400,request,env);
         const now = new Date().toISOString();
         const day = localDateKey(now,analyticsTimeZone(env));
-        await env.DB.prepare("INSERT INTO daily_engagement(user_id,day,kind) VALUES(?,?,?) ON CONFLICT(user_id,day,kind) DO NOTHING").bind(user.id,day,kind).run();
+        if (kind === "weight") await env.DB.prepare("INSERT INTO daily_weight_engagement(user_id,day) VALUES(?,?) ON CONFLICT(user_id,day) DO NOTHING").bind(user.id,day).run();
+        else await env.DB.prepare("INSERT INTO daily_engagement(user_id,day,kind) VALUES(?,?,?) ON CONFLICT(user_id,day,kind) DO NOTHING").bind(user.id,day,kind).run();
         return json({ok:true},200,request,env);
     }
     if (url.pathname === "/v1/admin/daily-activity" && request.method === "GET") {
@@ -340,10 +341,11 @@ async function handleRequest(request, env, ctx) {
             SELECT user_id, CASE WHEN json_valid(entries) THEN CASE WHEN json_type(entries)='array' THEN entries ELSE '[]' END ELSE '[]' END AS entries FROM source
         ), weight_users AS (
             SELECT DISTINCT n.user_id FROM normalized n, json_each(n.entries) e
-            WHERE e.type='object' AND CASE WHEN e.type='object' THEN substr(json_extract(e.value,'$.date'),1,10) END=?
+            WHERE e.type='object' AND CASE WHEN e.type='object' THEN substr(COALESCE(json_extract(e.value,'$.date'),json_extract(e.value,'$.occurredAt'),json_extract(e.value,'$.createdAt')),1,10) END=?
+            UNION SELECT w.user_id FROM daily_weight_engagement w JOIN engagement_preferences p ON p.user_id=w.user_id AND p.allowed=1 WHERE w.day=?
         )
         SELECT u.id AS user_id,u.display_name,u.email,u.created_at,u.signup_platform,u.signup_app_version,u.signup_app_build
-        FROM weight_users w JOIN users u ON u.id=w.user_id`).bind(selectedDay.date).all();
+        FROM weight_users w JOIN users u ON u.id=w.user_id`).bind(selectedDay.date,selectedDay.date).all();
         const byId = new Map(users.map(row=>[row.user_id,row]));
         for (const row of weightRows.results || []) {
             const existing=byId.get(row.user_id);
@@ -351,6 +353,10 @@ async function handleRequest(request, env, ctx) {
             else {const entry={...row,is_active:1,is_new:Number(row.created_at>=selectedDay.start&&row.created_at<selectedDay.end),food_logs:0,workout_logs:0,weight_logs:1};users.push(entry);byId.set(row.user_id,entry);}
         }
         const coverage = await env.DB.prepare('SELECT COUNT(*) AS total, SUM(CASE WHEN p.allowed=1 THEN 1 ELSE 0 END) AS basic_enabled FROM users u LEFT JOIN engagement_preferences p ON p.user_id=u.id').first();
+        const selfPreference = await env.DB.prepare('SELECT allowed FROM engagement_preferences WHERE user_id=?').bind(user.id).first();
+        const selfBackup = await env.DB.prepare('SELECT updated_at FROM backups WHERE user_id=?').bind(user.id).first();
+        coverage.owner_permission = selfPreference ? Number(selfPreference.allowed)===1 : null;
+        coverage.owner_backup_updated_at = selfBackup?.updated_at || null;
         return json({selectedDay:{date:selectedDay.date,coverage,activeUsers:users.filter(row=>Number(row.is_active)===1).length,newUsers:users.filter(row=>Number(row.is_new)===1).length,workoutUsers:users.filter(row=>Number(row.workout_logs)>0).length,foodUsers:users.filter(row=>Number(row.food_logs)>0).length,weightUsers:users.filter(row=>Number(row.weight_logs)>0).length,users}},200,request,env);
     }
     if (url.pathname === "/v1/admin/analytics" && request.method === "GET") {
