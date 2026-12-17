@@ -133,6 +133,9 @@ function startCloudBackgroundSync() {
         "levelup:body-composition-updated"
     ].forEach(name => window.addEventListener(name, () => scheduleBackup(CRITICAL_BACKUP_DELAY_MS)));
 
+    window.addEventListener("levelup:weight-updated", () => void reportWeightPresence());
+    window.addEventListener("online", () => void reportWeightPresence());
+    void reportWeightPresence();
     bindNativeLifecycleBackup();
     // Navigation and scrolling are read-only. Keep explicit data-change
     // backups and periodic checks, without snapshotting on every Progress tap.
@@ -205,6 +208,18 @@ function scheduleBackup(delay) {
         scrollDeferralStarted = 0;
         void runAutomaticBackup();
     }, Math.max(0, dueAt - Date.now()));
+}
+
+async function reportWeightPresence() {
+    if (authBlocked || isRecoveryLaunch() || isLocalDataSandbox() || !getSession() || !navigator.onLine) return;
+    try {
+        const now = new Date();
+        const today = [now.getFullYear(), String(now.getMonth()+1).padStart(2,"0"), String(now.getDate()).padStart(2,"0")].join("-");
+        const entries = JSON.parse(localStorage.getItem("forge_weight_entries") || "[]");
+        if (!Array.isArray(entries) || !entries.some(row => row?.date === today)) return;
+        const permission = await api("/v1/engagement/consent");
+        if (permission.allowed === true) await api("/v1/engagement", { method:"POST", body:{kind:"weight"} });
+    } catch { /* Retry on next launch or weight update. */ }
 }
 
 async function recordActivity() {
