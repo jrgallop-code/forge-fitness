@@ -263,9 +263,10 @@ function renderDailyActivity(events, days) {
 function renderDailyEvent(event) {
     let metadata = {};
     try { metadata = JSON.parse(event.metadata_json || "{}"); } catch {}
+    const kind = String(event.activity_type || "").trim().toLowerCase();
     const workoutName = metadata.planName || metadata.workoutName || "Workout completed";
-    const label = event.activity_type === "weight" ? "Weight logged" : event.activity_type === "food" ? "Food logged" : workoutName;
-    const tone = event.activity_type === "weight" ? "is-weight" : event.activity_type === "food" ? "is-food" : "is-workout";
+    const label = kind === "weight" || kind === "weight_logged" || kind === "weigh_in" ? "Weight logged" : kind === "food" ? "Food logged" : kind === "workout" ? workoutName : "Activity recorded";
+    const tone = label === "Weight logged" ? "is-weight" : kind === "food" ? "is-food" : kind === "workout" ? "is-workout" : "is-other";
     return `<div class="admin-daily-activity-event"><time>${event.date_only ? "Date only" : escapeHtml(formatHistoryTime(event.occurred_at))}</time><span><strong>${escapeHtml(personName(event))}</strong><small>${escapeHtml(event.email || "")}</small></span><b class="${tone}">${escapeHtml(label)}</b></div>`;
 }
 
