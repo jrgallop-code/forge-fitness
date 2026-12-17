@@ -231,8 +231,8 @@ function platformBadge(platform) {
 
 function renderUserDirectory(people, days, weightLoggers = []) {
     const weightCounts = new Map(weightLoggers.map(person => [String(person.user_id), person.weigh_ins]));
-    const rows = people.map(person => `<button type="button" class="admin-user-directory-row" data-user-id="${escapeHtml(person.id)}" data-user-search="${escapeHtml(`${personName(person)} ${person.email || ""}`.toLowerCase())}"><span><strong>${escapeHtml(personName(person))} ${platformBadge(person.signup_platform)}</strong><small>${escapeHtml(person.email || "")}</small></span><span class="admin-user-totals"><b>${number(person.active_days)}<small>active days</small></b><b>${number(person.foods_logged)}<small>foods</small></b><b>${number(person.workouts_logged)}<small>workouts</small></b><b>${number(weightCounts.get(String(person.id)))}<small>weigh-in days (all time)</small></b><em>View dates ›</em></span></button>`).join("");
-    return `<details class="admin-analytics-card admin-user-directory"><summary><span><small>USER LOOKUP</small><strong>Find a user</strong></span><em>Search by name ›</em></summary><div class="admin-user-search-body"><p>Type a name or email, then open the user to see their complete recorded history.</p><label class="admin-user-search"><span>Name or email</span><input type="search" placeholder="Start typing a user…" data-admin-user-search></label><div class="admin-user-directory-list" hidden>${rows || `<p class="admin-analytics-empty">No users found.</p>`}</div><p class="admin-user-directory-empty" hidden>No users match that search.</p><div class="admin-user-history" hidden></div></div></details>`;
+    const rows = people.map(person => `<button type="button" class="admin-user-directory-row" data-user-id="${escapeHtml(person.id)}" data-user-search="${escapeHtml(`${personName(person)} ${person.email || ""} ${person.id || ""}`.toLowerCase())}"><span><strong>${escapeHtml(personName(person))} ${platformBadge(person.signup_platform)}</strong><small>${escapeHtml(person.email || "")}</small></span><span class="admin-user-totals"><b>${number(person.active_days)}<small>active days</small></b><b>${number(person.foods_logged)}<small>foods</small></b><b>${number(person.workouts_logged)}<small>workouts</small></b><b>${number(weightCounts.get(String(person.id)))}<small>weigh-in days (all time)</small></b><em>View dates ›</em></span></button>`).join("");
+    return `<details class="admin-analytics-card admin-user-directory"><summary><span><small>USER LOOKUP</small><strong>Find a user</strong></span><em>Search by name ›</em></summary><div class="admin-user-search-body"><p>Search by name, email or account ID. Open a user to view their internal ID and recorded history.</p><label class="admin-user-search"><span>Name, email or account ID</span><input type="search" placeholder="Start typing a user…" data-admin-user-search></label><div class="admin-user-directory-list" hidden>${rows || `<p class="admin-analytics-empty">No users found.</p>`}</div><p class="admin-user-directory-empty" hidden>No users match that search.</p><div class="admin-user-history" hidden></div></div></details>`;
 }
 
 function renderDailyActivity(events, days) {
@@ -289,6 +289,15 @@ function bindUserDirectory(content) {
     });
     content.querySelectorAll("[data-user-id]").forEach(row => row.addEventListener("click", () => loadUserHistory(content, row.dataset.userId)));
     content.addEventListener("click", event => {
+        const copy = event.target.closest("[data-copy-account-id]");
+        if (copy) {
+            const id = copy.dataset.copyAccountId;
+            const status = content.querySelector("[data-copy-id-status]");
+            if (!id) { if (status) status.textContent = "ID unavailable."; return; }
+            if (!navigator.clipboard?.writeText) { if (status) status.textContent = "Select and copy the ID manually."; return; }
+            navigator.clipboard.writeText(id).then(() => { if (status) status.textContent = "Copied."; }, () => { if (status) status.textContent = "Select and copy the ID manually."; });
+            return;
+        }
         if (!event.target.closest("[data-close-user-history]")) return;
         const target = content.querySelector(".admin-user-history");
         if (target) { target.hidden = true; target.innerHTML = ""; }
@@ -332,7 +341,7 @@ function renderUserHistory(history) {
         if (activity.weight) items.push(`<span class="is-weight">Weight logged</span>`);
         return `<div class="admin-user-history-day"><strong>${escapeHtml(date)}</strong><div>${items.join("")}</div></div>`;
     }).join("");
-    return `<div class="admin-user-history-head"><div><span class="eyebrow">COMPLETE HISTORY</span><h4>${escapeHtml(personName(history.user))}</h4><small>${escapeHtml(history.user.email || "")}</small></div><button type="button" data-close-user-history>Close</button></div><div class="admin-user-history-days">${rows || `<p class="admin-analytics-empty">No food, workout, or weigh-in dates have been recorded.</p>`}</div>`;
+    return `<div class="admin-user-history-head"><div><span class="eyebrow">COMPLETE HISTORY</span><h4>${escapeHtml(personName(history.user))}</h4><small>${escapeHtml(history.user.email || "")}</small><div style="margin-top:8px;overflow-wrap:anywhere"><small>Internal user ID</small><div><code>${escapeHtml(history.user.id || "")}</code> <button type="button" data-copy-account-id="${escapeHtml(history.user.id || "")}">Copy ID</button></div><small role="status" data-copy-id-status></small></div></div><button type="button" data-close-user-history>Close</button></div><div class="admin-user-history-days">${rows || `<p class="admin-analytics-empty">No food, workout, or weigh-in dates have been recorded.</p>`}</div>`;
 }
 
 function formatHistoryDate(value) {
