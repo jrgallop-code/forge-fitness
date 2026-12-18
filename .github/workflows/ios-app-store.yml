@@ -27,6 +27,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Validate authoritative app metric publishing
+        run: node --test tests/published-app-metrics.test.mjs
       - name: Validate approved ChatGPT routine sync
         run: node --test tests/approved-chatgpt-routines.test.mjs
       # Use the exact committed manifest and WebP files. Restoring an old cache
