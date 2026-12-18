@@ -24,6 +24,7 @@ export const THEME_MUSCLE_MAP_DEFAULTS = {
     ocean: { recovery: "#00CFE8", sets: "#2F80FF" },
     midnight: { recovery: "#00CFE8", sets: "#8B5CFF" },
     slate: { recovery: "#17BFA6", sets: "#72C7FF" },
+    elevate: { recovery: "#3788FA", sets: "#35B978" },
     pulse: { recovery: "#FF3EB5", sets: "#8B5CFF" }
 };
 
@@ -33,6 +34,7 @@ export const SET_DISTRIBUTION_PALETTES = {
     arctic: ['#6558A6','#427BC4','#23A7BE','#62B86C','#E6CC55','#E99A43','#DC655D'],
     'level-up': ['#8170C9','#5598EC','#35C3D3','#83CF70','#F1D65A','#F3A24B','#F27768'],
     midnight: ['#8B80D6','#68A9F2','#48CAD8','#8ED481','#F4DB70','#FFB366','#FF8A7D'],
+    elevate: ['#8170C9','#5598EC','#35C3D3','#83CF70','#F1D65A','#F3A24B','#F27768'],
     pulse: ['#7862B7','#5688C9','#36AABD','#75BA82','#D8C65C','#E79B61','#D96B86']
 };
 export function getSetDistributionPalette(theme = getAppearanceTheme()) {
