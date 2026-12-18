@@ -219,6 +219,12 @@ export async function createBackupSnapshot() {
         data[key] = readStorageValue(key);
     });
 
+    // Get the app's own display metrics from the same captured local data, never from server-side reconstruction.
+    let publishedAppMetrics = null;
+    try {
+        const {buildPublishedAppMetrics} = await import('./published-app-metrics.js?v=app-metric-authority-1');
+        publishedAppMetrics = buildPublishedAppMetrics(data);
+    } catch { /* Backups must still succeed when optional metrics are unavailable. */ }
     const indexedDbAudit = await auditIndexedDbCoverage();
     const providerExport = await exportProviderData();
 
@@ -237,7 +243,7 @@ export async function createBackupSnapshot() {
             providers: providerExport.coverage,
             indexedDbAudit
         },
-        summary: getBackupSummary(data),
+        summary: { ...getBackupSummary(data), publishedAppMetrics },
         data,
         externalData: providerExport.externalData
     };
