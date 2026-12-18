@@ -24,7 +24,7 @@ async function readNativeDrafts(legacy,req,env,ctx){
  if(!result.ok)return Response.json({error:'Drafts unavailable. Check your Level Up account.'},{status:result.status,headers});
  let rows;try{rows=await result.json()}catch{return Response.json({error:'Invalid draft response'},{status:502,headers})}
  if(!Array.isArray(rows))return Response.json({error:'Invalid draft response'},{status:502,headers});
- return Response.json({drafts:rows.slice(0,10).filter(x=>typeof x?.body==='string'&&x.body.length<=32000).map(x=>({body:x.body,created:typeof x.created==='string'?x.created:null}))},{headers});
+ return Response.json({drafts:rows.slice(0,10).filter(x=>typeof x?.body==='string'&&x.body.length<=32000).map(x=>({body:x.body,created:typeof x.created==='string'?x.created:null,...(typeof x.title==='string'?{title:x.title}:{}),...(typeof x.description==='string'?{description:x.description}:{})}))},{headers});
 }
 export function makeCompatibilityWorker(legacy){
  return {...legacy,async fetch(req,env,ctx){
