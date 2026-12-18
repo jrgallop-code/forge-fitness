@@ -5,3 +5,5 @@ Release app-published metrics with compatible navigation test fixtures.
 Release app-owned seven-day macro and calorie average publishing.
 
 TestFlight: Elevate Light nutrition ring and macro layout; move manual ChatGPT workout sync into More.
+
+TestFlight: isolate nutrition layout in food-log stylesheet; retain theme safety guard.

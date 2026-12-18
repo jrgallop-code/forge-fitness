@@ -23,3 +23,19 @@ test('Elevate Light habit grids retain all day outlines and existing state disti
  assert.match(css,/grid-template-columns: repeat\(16, minmax\(0, 1fr\)\)/);
  assert.match(read('index.html'),/dashboard-habit-cards\.css\?v=activity-calendar-1-elevate-light/);
 });
+
+test('Elevate Light nutrition layout is isolated to food log and leaves hit targets unchanged',()=>{
+ const css=read('css/food-log.css').split('/* Elevate Light food log: calorie ring and stacked macro tracks. */')[1];
+ assert.ok(css);
+ for(const [,selector,body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)){
+  assert.ok(selector.trim().startsWith('html[data-theme="elevate-light"] .food-'),selector);
+  assert.doesNotMatch(body,/(?:^|;)\s*(?:pointer-events|z-index|touch-action|position|transform)\s*:/);
+ }
+ assert.match(css,/grid-template-columns:minmax\(0,1fr\) minmax\(0,1\.16fr\)/);
+ assert.match(css,/conic-gradient\(#2563eb var\(--food-progress\)/);
+ assert.match(css,/\.food-macro-total>i>b\s*\{background:#2563eb!important/);
+ const source=read('js/nutrition/food-log.js');
+ assert.match(source,/document\.documentElement\.dataset\.theme === "elevate-light"/);
+ assert.match(source,/class="food-elevate-ring"/);
+ assert.match(source,/class="food-diary-ring"/);
+});
