@@ -225,6 +225,13 @@ export async function createBackupSnapshot() {
         const {buildPublishedAppMetrics} = await import('./published-app-metrics.js?v=app-metric-authority-1');
         publishedAppMetrics = buildPublishedAppMetrics(data);
     } catch { /* Backups must still succeed when optional metrics are unavailable. */ }
+    // Reuse the already-loaded Nutrition Progress display source; no provider lookups or storage writes during backup.
+    if (publishedAppMetrics) {
+        try {
+            const {publishedNutritionMetrics} = await import('../nutrition/calorie-stats.js?v=progress-insight-rate-1');
+            publishedAppMetrics.nutrition = publishedNutritionMetrics(data);
+        } catch { /* Leave nutrition unavailable; never reconstruct it in the connector. */ }
+    }
     const indexedDbAudit = await auditIndexedDbCoverage();
     const providerExport = await exportProviderData();
 
