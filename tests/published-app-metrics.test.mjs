@@ -19,3 +19,31 @@ test('absent app metrics remain null; no invention',()=>{
  const result=buildPublishedAppMetrics({});
  assert.equal(result.training,null);assert.equal(result.weight,null);assert.equal(result.nutrition,null);
 });
+
+import {macroMetric,buildNutritionSnapshot} from '../js/nutrition/nutrition-published-metrics.js';
+import vm from 'node:vm';
+test('nutrition export uses actual Nutrition Progress averaging and formatting, including unfinished today',()=>{
+ const source=readFileSync('js/nutrition/calorie-stats.js','utf8');
+ const context=vm.createContext({localDateKey:()=>date});
+ const start=source.indexOf('function average(days, key)');
+ const end=source.indexOf('// Export the exact 7D values',start);
+ assert(start>=0&&end>start);
+ vm.runInContext(source.slice(start,end),context);
+ const days=[{date:'2000-01-01',logged:true,complete:true,calories:2700,protein:180,carbs:270,fat:90},{date,logged:true,complete:false,calories:1000,protein:80,carbs:100,fat:40}];
+ const targets={calories:2800,protein:180,carbs:300,fat:90};
+ const result=buildNutritionSnapshot(days,targets,context.average,context.calorieAverage,context.formatNumber);
+ assert.equal(result.calories.average,2700);
+ assert.equal(result.calorieDays,1);
+ assert.equal(result.loggedDays,2);
+ assert.equal(result.macros[0].averageDisplay,'130 g');
+ assert.equal(result.macros[0].goalDisplay,'180 g');
+ assert.equal(result.macros[0].percentDisplay,'72%');
+ assert.deepEqual(result.macros[0],macroMetric('Protein','protein',days,180,context.average,context.formatNumber));
+ assert.equal(result.macros[1].averageGrams,185);
+ assert.equal(result.macros[2].averageGrams,65);
+ assert.equal(buildNutritionSnapshot([{...days[0],nutritionPending:true}],targets,context.average,context.calorieAverage,context.formatNumber).macros,null);
+ assert.equal(buildNutritionSnapshot([],targets,context.average,context.calorieAverage,context.formatNumber).calories,null);
+ assert.match(source,/stableCalorieDays\(7, \{ persist: false \}\)/);
+ assert.match(source,/const metric = macroMetric\(label, key, days, target/);
+ assert.match(readFileSync('js/core/backup-manager.js','utf8'),/publishedAppMetrics\.nutrition = publishedNutritionMetrics\(data\)/);
+});
