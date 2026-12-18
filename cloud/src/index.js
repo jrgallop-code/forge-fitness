@@ -1,3 +1,4 @@
+import {reactivationCampaignRoute, publicReactivationRoute} from "./reactivation-campaign.js";
 import {sendLifetimeInvitation} from "./lifetime-invitation-email.js";
 import {subscriptionReport} from "./subscription-report.js";
 import {acceptApple,appleAccess} from "./apple-memberships.js";
@@ -118,6 +119,10 @@ async function handleRequest(request, env, ctx) {
         return json({ recipes, limit, offset, hasMore: recipes.length === limit }, 200, request, env);
     }
 
+    if (url.pathname.startsWith("/r/reactivation/") || url.pathname.startsWith("/email/reactivation-unsubscribe/")) {
+        const response = await publicReactivationRoute(request,env);
+        return response || json({error:"Unknown campaign link."},404,request,env);
+    }
     if (url.pathname === "/r/ios-launch" && request.method === "GET") {
         return recordIosLaunchClick(request, env);
     }
@@ -184,6 +189,11 @@ async function handleRequest(request, env, ctx) {
     const user = await requireUser(request, env);
     if (!user) return json({ error: "Sign in required." }, 401, request, env);
 
+    if (url.pathname === "/v1/admin/email/reactivation" || url.pathname.startsWith("/v1/admin/email/reactivation/")) {
+        if (!isAdminUser(user, env)) return json({error:"Admin access required."},403,request,env);
+        const response = await reactivationCampaignRoute({request,env,user,isAdmin:true,json,readJson});
+        return response || json({error:"Unknown campaign route."},404,request,env);
+    }
     if (url.pathname.startsWith('/v1/admin/instagram/')) {
         if (!isAdminUser(user, env)) return json({error:'Admin access required.'},403,request,env);
         const response = await instagramAdmin(request,env,readJson);
@@ -3761,3 +3771,4 @@ async function websiteTrafficSummary(url,request,env) {
     const map=new Map(series.results.map(x=>[Number(x.bucket),x]));
     return json({period,start:since,totals,series:Array.from({length:Math.ceil(hours/bucket)},(_,i)=>({at:new Date(start+i*bucket*3600000).toISOString(),views:Number(map.get(i)?.views||0),visits:Number(map.get(i)?.visits||0),clicks:Number(map.get(i)?.clicks||0)})),pages:pages.results,sources:sources.results},200,request,env);
 }
+

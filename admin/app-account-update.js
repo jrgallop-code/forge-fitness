@@ -1,3 +1,4 @@
+import {renderReactivationCampaign} from "./reactivation-campaign.js?v=1";
 import {renderSubscriptions} from "./subscriptions.js?v=1";
 import { renderCommunityAdmin } from "./community-admin.js?v=1";
 import { renderInstagram, initializeInstagram } from './instagram.js?v=drafts-20261028';
@@ -123,6 +124,7 @@ function showDashboard(user) {
     </section>
     <nav class="owner-console-nav" aria-label="Owner console sections">
       <button type="button" data-owner-section="analytics" aria-pressed="true">Analytics</button>
+      <button type="button" data-owner-section="campaigns" aria-pressed="false">Email Campaigns</button>
       <button type="button" data-owner-section="subscriptions" aria-pressed="false">Subscriptions</button>
       <button type="button" data-owner-section="community" aria-pressed="false">Community Programs</button>
       <button type="button" data-owner-section="features" aria-pressed="false">Feature Requests</button>
@@ -130,6 +132,7 @@ function showDashboard(user) {
     </nav>
     <div id="owner-analytics-root"></div>
     <div id="owner-subscriptions-root" hidden></div>
+    <div id="owner-campaigns-root" hidden></div>
     <div id="owner-community-root" hidden></div>
     <div id="owner-features-root" hidden></div>
     <div id="owner-instagram-root" hidden></div>`;
@@ -154,7 +157,10 @@ function showDashboard(user) {
     const subs=document.getElementById("owner-subscriptions-root");
     subs.hidden=button.dataset.ownerSection!=="subscriptions";
     if(!subs.hidden)renderSubscriptions(subs,api);
-    target.hidden = !subs.hidden || showFeatures || showInstagram || showCommunity;
+    const campaigns=document.getElementById("owner-campaigns-root");
+    campaigns.hidden=button.dataset.ownerSection!=="campaigns";
+    if(!campaigns.hidden) renderReactivationCampaign(campaigns,api);
+    target.hidden = !subs.hidden || !campaigns.hidden || showFeatures || showInstagram || showCommunity;
     instagram.hidden = !showInstagram;
     if (showInstagram && !instagramInitialized) {
       instagramInitialized = true;
@@ -232,4 +238,5 @@ function escapeHtml(value) {
     "'": "&#39;"
   }[character]));
 }
+
 
