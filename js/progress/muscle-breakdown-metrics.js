@@ -152,7 +152,7 @@ export function formatSets(value) {
 }
 export function publishedMuscleVolume(sessions) {
     if (!Array.isArray(sessions)) return null;
-    const valid = sessions.filter(session => session && /^\\d{4}-\\d{2}-\\d{2}$/.test(String(session.date || "")));
+    const valid = sessions.filter(session => session && /^\d{4}-\d{2}-\d{2}$/.test(String(session.date || "")));
     const {window, entries} = calculateSelectedVolume("1w",valid);
     return {range:window.option.label,startDate:window.startDate,endDate:window.endDate,primaryCredit:1,secondaryCredit:SECONDARY_SET_CREDIT,rows:entries.map(([muscle,sets])=>({muscle,sets,display:formatSets(sets)+" sets"}))};
 }
