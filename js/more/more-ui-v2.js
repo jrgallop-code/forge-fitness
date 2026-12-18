@@ -75,6 +75,7 @@ export function renderMore() {
     <div class="more-menu-group" data-more-group="app-data"><h3>Support &amp; data</h3>
     ${window.Capacitor?.getPlatform?.() === "ios" ? `<button class="more-menu-card" type="button" data-more-page="whats-new-release"><span class="more-menu-icon"><svg class="app-silhouette-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 2.3 7.7L22 12l-7.7 2.3L12 22l-2.3-7.7L2 12l7.7-2.3L12 2Z"/></svg></span><span><strong>What’s New</strong><small>See the latest iOS updates · Version 1.0.7</small></span></button>` : ""}
     <button class="more-menu-card" type="button" data-more-page="learn"><span class="more-menu-icon">${ICONS.learn}</span><span><strong>Tutorials</strong><small>Restart in-app tutorials and open walkthroughs for workouts, nutrition and progress.</small></span></button>
+    ${isNativeIOS() ? `<button class="more-menu-card" type="button" data-more-page="chatgpt-sync"><span class="more-menu-icon">${ICONS.backup}</span><span><strong>Sync ChatGPT Workouts</strong><small role="status" data-chatgpt-sync-status>Manually check for approved workouts.</small></span></button>` : ""}
     <button class="more-menu-card" type="button" data-more-page="exports-backup"><span class="more-menu-icon">${ICONS.backup}</span><span><strong>Exports & Backup</strong><small>Export, restore and transfer your Level Up data with Google Drive.</small></span></button>
     </div>
     <div class="more-menu-group" data-more-group="help-support"><h3>Help &amp; Support</h3>${supportCardMarkup()}</div>
@@ -85,6 +86,25 @@ export function initializeMore() {
     initializeSupportControls();
     document.querySelectorAll("[data-more-page]").forEach(button => button.addEventListener("click", () => {
         const page = button.dataset.morePage;
+        if (page === "chatgpt-sync") {
+            if(button.disabled)return;
+            const status=button.querySelector("[data-chatgpt-sync-status]");
+            button.disabled=true;
+            status.textContent="Checking approved workouts…";
+            void (async()=>{
+                try {
+                    const [{syncApprovedChatGPTDrafts,approvedDraftStatusText},{exercises}]=await Promise.all([
+                        import("../workouts/approved-chatgpt-routines.js?v=approved-routines-2"),
+                        import("../workouts/exercise-library.js?v=exercise-library-catalogue-2")
+                    ]);
+                    const result=await syncApprovedChatGPTDrafts({builtIns:exercises,force:true});
+                    status.textContent=approvedDraftStatusText(result)||"Check again in a moment.";
+                    if(result.added)document.dispatchEvent(new CustomEvent("levelup:chatgpt-routines-synced",{detail:{planIds:result.ids}}));
+                } catch {status.textContent="Unable to sync. Check your connection and retry.";}
+                finally {button.disabled=false;}
+            })();
+            return;
+        }
         if (page === "membership") { openSubscriptionSettings(); return; }
         if (page === "whats-new-release") { openWhatsNew({ force: true }); return; }
         if (page === "explore") {

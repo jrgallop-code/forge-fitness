@@ -61,3 +61,23 @@ html[data-theme="elevate-light"] .workout-live-landing .workout-live-filter {bac
 html[data-theme="elevate-light"] .workout-live-landing .workout-live-filter.active {background:#e7f0ff!important;border-color:#d5e5fc!important;}
 html[data-theme="elevate-light"] .workout-live-library-switcher {background:#fff!important;border-color:#e1e5eb!important;border-radius:8px!important;}
 html[data-theme="elevate-light"] .workout-live-library-switcher button[aria-selected="true"] {background:transparent!important;box-shadow:inset 0 -2px #3788fa!important;color:#175bb5!important;}
+
+/* Elevate Light food log: calorie ring and stacked macro tracks. */
+html[data-theme="elevate-light"] .food-daily-summary:has(.food-elevate-calories) {
+    display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1.16fr)!important;
+    grid-template-rows:repeat(3,auto);column-gap:14px!important;row-gap:10px!important;
+    align-items:center;padding:14px!important;background:#fff!important;border:1px solid #e1e5eb!important;
+}
+html[data-theme="elevate-light"] .food-elevate-calories {grid-column:1;grid-row:1/4;display:grid;min-width:0;justify-items:center;gap:8px;align-self:center;}
+html[data-theme="elevate-light"] .food-elevate-ring {width:100%;max-width:154px;aspect-ratio:1;box-sizing:border-box;padding:7px;border-radius:50%;background:conic-gradient(#2563eb var(--food-progress),#e1e5eb 0);display:grid;place-items:stretch;}
+html[data-theme="elevate-light"] .food-elevate-ring-copy {background:#fff;border-radius:50%;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;text-align:center;min-width:0;}
+html[data-theme="elevate-light"] .food-elevate-ring-copy>span {font-size:10px;font-weight:600;color:#596171;}
+html[data-theme="elevate-light"] .food-elevate-ring-copy>strong {color:#101114;font-size:clamp(19px,5.8vw,28px);font-weight:750;line-height:1;letter-spacing:-.035em;font-variant-numeric:tabular-nums;}
+html[data-theme="elevate-light"] .food-elevate-ring-copy>small {font-size:clamp(8px,2.5vw,11px);color:#596171;font-weight:500;}
+html[data-theme="elevate-light"] .food-elevate-calories>em {font-size:11px;color:#175bb5;font-weight:650;font-style:normal;text-align:center;}
+html[data-theme="elevate-light"] .food-daily-summary:has(.food-elevate-calories) .food-macro-total {grid-column:2;display:grid;grid-template-columns:auto 1fr;gap:5px 4px!important;padding:0!important;align-items:baseline;--food-macro-color:#2563eb!important;min-width:0;}
+html[data-theme="elevate-light"] .food-daily-summary:has(.food-elevate-calories) .food-macro-total>span {font-size:11px!important;font-weight:700;color:#101114!important;}
+html[data-theme="elevate-light"] .food-daily-summary:has(.food-elevate-calories) .food-macro-total>strong {display:block!important;font-size:11px!important;font-weight:650;line-height:1.3;white-space:normal!important;text-align:right;color:#101114;}
+html[data-theme="elevate-light"] .food-daily-summary:has(.food-elevate-calories) .food-macro-total>strong>small {font-size:10px!important;font-weight:500;color:#596171!important;}
+html[data-theme="elevate-light"] .food-daily-summary:has(.food-elevate-calories) .food-macro-total>i {grid-column:1/-1;margin:0!important;height:6px!important;background:#e1e5eb!important;}
+html[data-theme="elevate-light"] .food-daily-summary:has(.food-elevate-calories) .food-macro-total>i>b {background:#2563eb!important;}

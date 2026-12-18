@@ -1,7 +1,7 @@
 import { routineLockLabel } from "../core/membership-simulator.js";
 import { openExerciseLibrary } from "./exercise-library-page.js";
 import { exercises as builtInExercises } from "./exercise-library.js?v=exercise-library-catalogue-2";
-import { syncApprovedChatGPTDrafts, approvedDraftStatusText } from "./approved-chatgpt-routines.js?v=approved-routines-2";
+import { syncApprovedChatGPTDrafts } from "./approved-chatgpt-routines.js?v=approved-routines-2";
 import { initializeInstagramSavedVideos } from "./instagram-saved-videos.js";
 import "./workout-template-adoption.js?v=workout-template-adoption-1";
 
@@ -11,35 +11,13 @@ const OPEN_ROUTINES_KEY = "level_up_open_my_routines_v1";
 const STYLE_ID = "workout-library-separation-styles";
 const VIEW_KEY = "workoutLibraryView";
 const chatgptStatus = new WeakMap();
-function ensureChatGPTSync(landing, panel) {
-    if (window.Capacitor?.getPlatform?.() !== "ios") return;
-    let row = panel.querySelector("[data-chatgpt-routine-sync]");
-    if (!row) {
-        row = document.createElement("div");
-        row.dataset.chatgptRoutineSync = "";
-        row.className = "workout-live-library-heading";
-        const label=document.createElement("div"), status=document.createElement("p"), button=document.createElement("button");
-        status.setAttribute("role","status");status.dataset.chatgptSyncStatus="";label.append(status);
-        button.type="button";button.className="secondary-btn";button.textContent="Sync ChatGPT Workouts";
-        button.addEventListener("click",()=>void runChatGPTSync(landing,true));row.append(label,button);
-        const list=panel.querySelector("[data-workout-live-your-training-list]");if(list)list.before(row);
-    }
-    const state=chatgptStatus.get(landing);
-    const status = row.querySelector("[data-chatgpt-sync-status]"), button=row.querySelector("button");
-    const message=state?.message||"Add approved ChatGPT workouts to My Routines.";
-    if(status.textContent!==message)status.textContent=message;
-    if(button.disabled!==Boolean(state?.pending))button.disabled=Boolean(state?.pending);
-}
-async function runChatGPTSync(landing,force=false){
-    const panel=landing.querySelector('[data-workout-library-panel="routines"]');
-    if(!panel||!landing.isConnected||chatgptStatus.get(landing)?.pending)return;
-    chatgptStatus.set(landing,{pending:true,message:"Checking approved ChatGPT workouts…"});ensureChatGPTSync(landing,panel);
-    const result=await syncApprovedChatGPTDrafts({builtIns:builtInExercises,force});
-    chatgptStatus.set(landing,{pending:false,message:approvedDraftStatusText(result)||"Tap Sync ChatGPT Workouts to check again."});
-    if(landing.isConnected){
-        const current=landing.querySelector('[data-workout-library-panel="routines"]');if(current)ensureChatGPTSync(landing,current);
-        if(result.added && landing.dataset[VIEW_KEY]==="routines" && !landing.hidden)document.dispatchEvent(new CustomEvent("levelup:chatgpt-routines-synced",{detail:{planIds:result.ids}}));
-    }
+async function runChatGPTSync(landing){
+    if(!landing.isConnected||chatgptStatus.get(landing)?.pending)return;
+    chatgptStatus.set(landing,{pending:true});
+    try {
+        const result=await syncApprovedChatGPTDrafts({builtIns:builtInExercises});
+        if(result.added && landing.isConnected && landing.dataset[VIEW_KEY]==="routines" && !landing.hidden)document.dispatchEvent(new CustomEvent("levelup:chatgpt-routines-synced",{detail:{planIds:result.ids}}));
+    } finally {chatgptStatus.set(landing,{pending:false});}
 }
 
 export function initializeWorkoutLibrarySeparation(landing) {
@@ -201,7 +179,6 @@ export function initializeWorkoutLibrarySeparation(landing) {
         explorePanel.hidden = next !== "explore";
         routinesPanel.hidden = next !== "routines";
         if(hasVideos){
-            ensureChatGPTSync(landing,routinesPanel);
             if(next==="routines" && (previous!=="routines" || !chatgptStatus.has(landing))) void runChatGPTSync(landing);
         }
         if (videosPanel) {

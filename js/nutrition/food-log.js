@@ -474,6 +474,21 @@ function summaryMarkup(totals, target) {
     const calorieTarget = Number(target.calories) || 0;
     const remaining = calorieTarget ? Math.round(calorieTarget - totals.calories) : null;
     const percent = calorieTarget ? Math.min(100, Math.max(0, (totals.calories / calorieTarget) * 100)) : 0;
+    if (document.documentElement.dataset.theme === "elevate-light") {
+        const consumed = Math.round(totals.calories).toLocaleString();
+        const targetLabel = calorieTarget ? `of ${Math.round(calorieTarget).toLocaleString()} cal` : "No calorie target";
+        return `
+            <div class="food-elevate-calories">
+                <div class="food-elevate-ring" style="--food-progress:${percent}%">
+                    <div class="food-elevate-ring-copy"><span>Calories</span><strong>${consumed}</strong><small>${targetLabel}</small></div>
+                </div>
+                <em>${remaining === null ? "Set a calorie goal" : `${Math.abs(remaining).toLocaleString()} ${remaining >= 0 ? "remaining" : "over"}`}</em>
+            </div>
+            ${macroTile("Protein", totals.protein, target.protein)}
+            ${macroTile("Carbs", totals.carbs, target.carbs)}
+            ${macroTile("Fat", totals.fat, target.fat)}
+        `;
+    }
     return `
         <div class="food-calorie-total"><span>Calories</span><div class="food-calorie-value"><strong>${Math.round(totals.calories).toLocaleString()}<b class="food-calorie-target">${calorieTarget ? `${Math.round(calorieTarget).toLocaleString()} cal target` : "No calorie target"}</b></strong></div><em>${remaining === null ? "Set a goal in Goals & Plan" : `${Math.abs(remaining).toLocaleString()} ${remaining >= 0 ? "remaining" : "over"}`}</em><i class="food-diary-ring" style="--food-progress:${percent}%" aria-hidden="true"><b>${calorieTarget ? Math.round(percent) + "%" : "—"}</b></i></div>
         ${macroTile("Protein", totals.protein, target.protein)}
