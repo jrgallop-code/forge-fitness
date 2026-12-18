@@ -1,3 +1,4 @@
+import {decodeDraftMetadata} from './draft-metadata.js';
 import {loginPage} from './pilot-page.js';
 import {verifiedUser,getSummary,apiFetch} from './pilot-data.js';
 import {oauthStorage} from "./oauth-storage.js";
@@ -36,7 +37,7 @@ const web={async fetch(req,env){
   await env.DB.prepare('DELETE FROM ai_links WHERE user_id=?').bind(uid).run();
   return json({disconnected:true})
  }
- if(p==='/drafts')return json((await env.DB.prepare("SELECT body,created FROM ai_drafts WHERE user_id=? AND created>datetime('now','-7 days') ORDER BY created DESC LIMIT 10").bind(uid).all()).results);
+ if(p==='/drafts')return json((await env.DB.prepare("SELECT body,created FROM ai_drafts WHERE user_id=? AND created>datetime('now','-7 days') ORDER BY created DESC LIMIT 10").bind(uid).all()).results.map(decodeDraftMetadata));
  if(p!=='/approve')return deny();
  const {query}=await req.json();
  if(typeof query!=='string'||!query.startsWith('?'))return deny();
@@ -68,7 +69,7 @@ const api={async fetch(req,env,ctx){
  const suggestions=analysisPrompts.filter((p,i)=>i===3?props.scopes.includes('nutrition.read'):i===4?props.scopes.includes('drafts.write'):props.scopes.includes('training.read'));
  if(method==='prompts/list')return reply({prompts:suggestions.map(p=>({name:p.label.toLowerCase().replaceAll(' ','_'),description:p.prompt}))});
  if(method==='prompts/get'){const item=suggestions.find(p=>p.label.toLowerCase().replaceAll(' ','_')===params?.name);if(!item)return Response.json({jsonrpc:'2.0',id,error:{code:-32602,message:'Unknown prompt'}});return reply({messages:[{role:'user',content:{type:'text',text:item.prompt}}]});}
- if(method==='tools/list')return reply({tools:[...definitions.filter(d=>props.scopes.includes(d[1])).map(([name,scope,description,properties])=>({name,description,inputSchema:{type:'object',properties,required:['training_summary','nutrition_summary','search_exercises'].includes(name)?[]:Object.keys(properties),additionalProperties:false},annotations:{readOnlyHint:name!=='save_draft',destructiveHint:false,openWorldHint:false},_meta:{securitySchemes:[{type:'oauth2',scopes:[scope]}],...(['preview_plan','build_workout'].includes(name)?{ui:{resourceUri:UI_URI}}:{})}})),{name:'analysis_options',description:'Open the branded Level Up AI Coach prompt menu and workout builder. Display this when a user asks what they can do or wants to start a workout plan.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false},_meta:{ui:{resourceUri:PROMPTS_URI}}}]});
+ if(method==='tools/list')return reply({tools:[...definitions.filter(d=>props.scopes.includes(d[1])).map(([name,scope,description,properties])=>({name,description,inputSchema:{type:'object',properties,required:['training_summary','nutrition_summary','search_exercises'].includes(name)?[]:name==='save_draft'?['days']:Object.keys(properties),additionalProperties:false},annotations:{readOnlyHint:name!=='save_draft',destructiveHint:false,openWorldHint:false},_meta:{securitySchemes:[{type:'oauth2',scopes:[scope]}],...(['preview_plan','build_workout'].includes(name)?{ui:{resourceUri:UI_URI}}:{})}})),{name:'analysis_options',description:'Open the branded Level Up AI Coach prompt menu and workout builder. Display this when a user asks what they can do or wants to start a workout plan.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false},_meta:{ui:{resourceUri:PROMPTS_URI}}}]});
  if(method==='tools/call'){
   try{
    let result;const args=params.arguments??{};
