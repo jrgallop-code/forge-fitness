@@ -1,3 +1,4 @@
+import { finisherSeries } from "./finisher-series.js";
 import { absCoreSeries } from "./abs-core-series.js";
 import { hybridAthletePlans } from './hybrid-athlete-plans.js';
 import { parenthoodSeries } from './parenthood-series.js';
@@ -4471,6 +4472,9 @@ presetPlans.push(...[
     ]
   }
 ]);
+
+// Register in every module instance, including legacy cards and plan details.
+for (const plan of finisherSeries) if (!presetPlans.some(p => p.id === plan.id)) presetPlans.push(plan);
 
 export function getPresetPlan(id) {
 

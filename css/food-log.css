@@ -183,3 +183,40 @@
 .food-calendar-days button i{position:absolute;bottom:5px;width:5px;height:5px;border-radius:50%;background:var(--accent,#ff4b58)}
 .food-calendar-today{justify-self:end;min-height:36px;padding:5px 10px;border:0;border-radius:9px;background:var(--accent-soft,rgba(255,75,88,.16));color:var(--accent-text,#ff4b58);font-family:inherit;font-size:12px;font-weight:700}
 .food-log-calendar button:focus-visible,.food-log-date-nav [data-food-calendar-toggle]:focus-visible{outline:2px solid var(--accent,#ff4b58);outline-offset:2px}
+
+/* Native diary redesign: a clear calorie overview and compact, directly loggable meal rows. */
+html[data-theme] .food-log-page{gap:14px}
+html[data-theme] .food-log-heading{align-items:center;padding:4px 0 0}
+html[data-theme] .food-log-heading h2{font-size:30px;letter-spacing:-.035em}
+html[data-theme] .food-log-heading .eyebrow{display:none}
+html[data-theme] .food-log-heading .food-log-add{min-height:44px;border-radius:10px;box-shadow:none!important}
+html[data-theme] .food-log-date-nav{grid-template-columns:44px minmax(0,1fr) 44px;gap:4px}
+html[data-theme] .food-log-date-nav>button{background:transparent!important;border:0!important;min-height:44px;box-shadow:none!important}
+html[data-theme] .food-daily-summary{padding:16px;gap:12px;border-radius:15px!important;box-shadow:none!important;background:var(--card)!important}
+html[data-theme] .food-daily-summary .food-calorie-total{display:grid;grid-template-columns:minmax(0,1fr) 88px;grid-template-rows:auto auto auto;align-items:center;column-gap:10px;row-gap:3px;padding-bottom:16px;overflow:visible}
+html[data-theme] .food-calorie-total>span{grid-column:1;grid-row:1;text-transform:none;font-size:13px;letter-spacing:0}
+html[data-theme] .food-calorie-total .food-calorie-value{grid-column:1;grid-row:2;min-width:0}
+html[data-theme] .food-calorie-total .food-calorie-value strong{display:flex!important;flex-direction:column;gap:5px;font-size:32px;line-height:1.05;letter-spacing:-.035em}
+html[data-theme] .food-calorie-total .food-calorie-target{font-size:12px!important;font-weight:500!important;color:var(--muted)!important}
+html[data-theme] .food-calorie-total>em{grid-column:1;grid-row:3;font-style:normal;font-weight:650;font-size:12px;color:var(--accent-text)!important}
+html[data-theme] .food-calorie-total>i.food-diary-ring{grid-column:2;grid-row:1/4;position:relative;display:grid;place-items:center;width:84px;height:84px;margin:0;border-radius:50%;background:conic-gradient(var(--accent) var(--food-progress),var(--line) 0)!important;box-shadow:none!important}
+.food-diary-ring:before{content:"";position:absolute;inset:7px;background:var(--card);border-radius:50%}
+.food-diary-ring>b{position:relative;color:var(--text);font-size:17px;font-weight:700;font-style:normal;font-variant-numeric:tabular-nums}
+html[data-theme] .food-macro-total{min-width:0;padding:3px 0 0;gap:6px}
+html[data-theme] .food-macro-total>span{text-transform:none;font-size:12px;letter-spacing:0;color:var(--muted)!important}
+html[data-theme] .food-macro-total>strong{display:flex;flex-direction:column;gap:3px;font-size:17px;line-height:1.1;white-space:normal}
+html[data-theme] .food-macro-total>strong>small{font-size:11px;font-weight:500}
+html[data-theme] .food-macro-total>i{height:5px;box-shadow:none}
+html[data-theme] .food-macro-total>i>b{box-shadow:none}
+html[data-theme] .food-meals{gap:9px}
+html[data-theme] .food-meal{border-radius:12px!important;box-shadow:none!important}
+html[data-theme] .food-meal>summary{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;gap:8px;min-height:64px;padding:8px 12px;align-items:center}
+html[data-theme] .food-meal>summary .food-meal-title{display:grid;gap:4px;min-width:0}
+html[data-theme] .food-meal>summary .food-meal-title strong{font-size:16px}
+html[data-theme] .food-meal>summary .food-meal-title small{font-size:11px}
+html[data-theme] .food-meal>summary>b{font-size:13px;white-space:nowrap}
+html[data-theme] .food-meal>summary .food-meal-quick-add{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:10px;background:var(--accent-soft)!important;color:var(--accent-text)!important;font-size:25px;font-weight:500;line-height:1}
+html[data-theme] .food-entry-edit{font-variant-numeric:tabular-nums}
+html[data-theme] .food-day-complete{box-shadow:none!important;border-radius:12px!important}
+html[data-theme] .food-sheet-card .food-result{border-radius:10px!important;box-shadow:none!important}
+html[data-theme] .food-sheet-card .food-search input{border-radius:10px!important}

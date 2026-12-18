@@ -157,7 +157,7 @@ function renderFoodLogShell() {
     return `
         <section class="food-log-page" data-food-log>
             <header class="food-log-heading">
-                <div><span class="eyebrow">DAILY NUTRITION</span><h2>Food Log</h2><button class="food-log-plan-link" type="button" data-food-open-plan>Calorie goals, lean bulk &amp; planning →</button></div>
+                <div><span class="eyebrow">DAILY NUTRITION</span><h2>Nutrition</h2><button class="food-log-plan-link" type="button" data-food-open-plan>Calorie goals, lean bulk &amp; planning →</button></div>
                 <button class="food-log-add primary-btn" type="button" data-food-add>+ Log Food</button>
             </header>
             <div class="food-log-date-nav">
@@ -449,6 +449,7 @@ function renderDay() {
         const details = summary.parentElement;
         summary.setAttribute("aria-expanded", String(Boolean(details?.open)));
         summary.addEventListener("click", event => {
+            if (event.target.closest("[data-food-add-meal]")) { event.preventDefault(); return; }
             event.preventDefault();
             if (!details) return;
             details.open = !details.open;
@@ -460,7 +461,7 @@ function renderDay() {
     });
     meals?.querySelectorAll("[data-food-remove]").forEach(button => button.addEventListener("click", () => removeEntry(selectedDate, button.dataset.foodRemove)));
     meals?.querySelectorAll("[data-food-edit]").forEach(button => button.addEventListener("click", () => openLoggedFoodEditor(button.dataset.foodEdit)));
-    meals?.querySelectorAll("[data-food-add-meal]").forEach(button => button.addEventListener("click", () => openFoodSheet(button.dataset.foodAddMeal)));
+    meals?.querySelectorAll("[data-food-add-meal]").forEach(button => button.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); openFoodSheet(button.dataset.foodAddMeal); }));
     meals?.querySelectorAll("[data-save-diary-meal]").forEach(button => button.addEventListener("click", () => {
         const meal = button.dataset.saveDiaryMeal;
         openFoodSheet(meal);
@@ -474,7 +475,7 @@ function summaryMarkup(totals, target) {
     const remaining = calorieTarget ? Math.round(calorieTarget - totals.calories) : null;
     const percent = calorieTarget ? Math.min(100, Math.max(0, (totals.calories / calorieTarget) * 100)) : 0;
     return `
-        <div class="food-calorie-total"><span>Calories</span><div class="food-calorie-value"><strong>${Math.round(totals.calories).toLocaleString()}<b class="food-calorie-target">${calorieTarget ? `${Math.round(calorieTarget).toLocaleString()} cal target` : "No calorie target"}</b></strong></div><em>${remaining === null ? "Set a goal in Goals & Plan" : `${Math.abs(remaining).toLocaleString()} ${remaining >= 0 ? "remaining" : "over"}`}</em><i style="--food-progress:${percent}%"></i></div>
+        <div class="food-calorie-total"><span>Calories</span><div class="food-calorie-value"><strong>${Math.round(totals.calories).toLocaleString()}<b class="food-calorie-target">${calorieTarget ? `${Math.round(calorieTarget).toLocaleString()} cal target` : "No calorie target"}</b></strong></div><em>${remaining === null ? "Set a goal in Goals & Plan" : `${Math.abs(remaining).toLocaleString()} ${remaining >= 0 ? "remaining" : "over"}`}</em><i class="food-diary-ring" style="--food-progress:${percent}%" aria-hidden="true"><b>${calorieTarget ? Math.round(percent) + "%" : "—"}</b></i></div>
         ${macroTile("Protein", totals.protein, target.protein)}
         ${macroTile("Carbs", totals.carbs, target.carbs)}
         ${macroTile("Fat", totals.fat, target.fat)}
@@ -509,7 +510,7 @@ function mealMarkup(meal, entries, source) {
     const expanded = expandedMealKeys.has(mealExpansionKey(selectedDate, meal));
     return `
         <details class="food-meal" data-food-meal="${meal}"${expanded ? " open" : ""}>
-            <summary aria-expanded="${expanded}"><span class="food-meal-title"><strong>${meal}</strong><small>${entries.length ? `${entries.length} item${entries.length === 1 ? "" : "s"}` : "Nothing logged"}</small></span><b>${Math.round(totals.calories)} kcal</b></summary>
+            <summary aria-expanded="${expanded}"><span class="food-meal-title"><strong>${meal}</strong><small>${entries.length ? `${entries.length} item${entries.length === 1 ? "" : "s"}` : "Nothing logged"}</small></span><b>${Math.round(totals.calories)} kcal</b><button type="button" class="food-meal-quick-add" data-food-add-meal="${meal}" aria-label="Add food to ${meal}">+</button></summary>
             <div class="food-meal-body">
                 ${entries.length ? `<div class="food-meal-macros">${macroBreakdownMarkup(totals, `${meal} total · ${entries.length} item${entries.length === 1 ? "" : "s"}`)}</div>` : ""}
                 ${showYesterday ? `<button type="button" class="food-copy-yesterday" data-copy-yesterday="${meal}" data-copy-source-date="${source.date}"><span><strong>${sourceLabel} ${meal}</strong><small>${escapeHtml(mealPreview(yesterdayEntries))}</small></span><b>Swipe right <i>→</i></b></button>` : ""}
@@ -528,6 +529,7 @@ function mealExpansionKey(dateKey, meal) {
 function openFoodSheet(meal) {
     const sheet = document.querySelector("[data-food-sheet]");
     if (!sheet) return;
+    resetFoodSearch();
     selectedMeal = MEALS.includes(meal) ? meal : defaultMealForTime();
     addContext = "log";
     editingEntryId = null;
@@ -544,7 +546,20 @@ function openFoodSheet(meal) {
     showFoodMode("recent");
 }
 
+function resetFoodSearch() {
+    window.clearTimeout(foodSearchTimer);
+    foodSearchTimer = null;
+    foodSearchController?.abort();
+    foodSearchController = null;
+    const input = document.querySelector("[data-food-search-form] input[name=query]");
+    if (input) input.value = "";
+    const results = document.querySelector("[data-food-results]");
+    if (results) results.textContent = "";
+    setText("[data-food-search-status]", "Search branded and generic foods.");
+}
+
 function closeFoodSheet() {
+    resetFoodSearch();
     const sheet = document.querySelector("[data-food-sheet]");
     if (sheet) sheet.hidden = true;
     foodSelectionRequest += 1;
@@ -932,13 +947,15 @@ async function searchFoods(event) {
     if (results) results.innerHTML = "";
     foodSearchController?.abort();
     foodSearchController = new AbortController();
+    const controller = foodSearchController;
     try {
         const country = foodSearchCountry();
         const response = await fetch(`${API_URL}/v1/foods/search?q=${encodeURIComponent(query)}&country=${country}`, {
             headers: { Authorization: `Bearer ${token}` },
-            signal: foodSearchController.signal
+            signal: controller.signal
         });
         const payload = await response.json().catch(() => ({}));
+        if (controller.signal.aborted || foodSearchController !== controller) return;
         if (!response.ok) throw new Error(payload.error || "Food search could not be loaded.");
         const foods = prioritizeLoggedFoodMatches(query, payload.foods || []);
         renderFoodResults(results, foods);

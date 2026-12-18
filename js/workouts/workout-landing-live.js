@@ -183,6 +183,9 @@ function renderLanding({ content, page, sourceHome, landing, state }) {
             <button class="workout-live-filter${state.circuitsOnly ? " active" : ""}" type="button" data-workout-live-circuits><span class="workout-live-filter-icon">${circuitIcon()}</span><span><strong>Circuits</strong></span></button>
         </div>
 
+        <section class="workout-live-section finisher-feature" data-finisher-feature ${state.circuitsOnly ? "hidden" : ""}>
+            <button type="button" data-finisher-open style="display:grid;grid-template-columns:88px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;text-align:left;padding:10px;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:14px"><img src="assets/program-covers/finisher-series.webp" alt="" style="width:88px;height:76px;object-fit:cover;border-radius:8px"><span><small style="color:var(--accent-text)">NEW COLLECTION</small><br><strong>Finisher Series</strong><br><small style="color:var(--muted)">7 workouts · 10–15 min</small></span><span aria-hidden="true">›</span></button>
+        </section>
         <section class="workout-live-section" ${state.circuitsOnly ? "hidden" : ""}>
             <div class="workout-live-section-heading">
                 <div><h2>Recommended for You</h2><p>Based on your current plan preferences.</p></div>
@@ -220,6 +223,7 @@ function renderLanding({ content, page, sourceHome, landing, state }) {
 }
 
 function bindLandingActions({ content, page, sourceHome, landing, state, render }) {
+    landing.querySelector("[data-finisher-open]")?.addEventListener("click", () => openSeriesBrowser({landing,plans:allCataloguePlans,getArtwork:getPlanArtwork,renderRow:renderPlanRow,openPlan:planId=>openCataloguePlan({content,landing,planId}),hydrate:hydrateRatings,escape:escapeHtml,programTier,initialQuery:"Finisher Series"}));
     landing.querySelector("[data-workout-live-circuits]")?.addEventListener("click", () => { state.circuitsOnly = true; state.showAllPlans = false; render(); });
     landing.querySelector("[data-workout-live-new-plan]")?.addEventListener("click", () => openNewPlanSheet({ content, landing }));
 
