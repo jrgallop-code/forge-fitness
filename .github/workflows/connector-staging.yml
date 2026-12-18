@@ -1,4 +1,4 @@
-name: Level Up AI Coach free-text-first welcome release
+name: Level Up AI Coach streamlined logo welcome release
 on:
   push:
     branches: [feature/level-up-private-connector]
