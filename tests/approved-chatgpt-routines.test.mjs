@@ -28,3 +28,36 @@ test("session changed while awaiting fetch fails closed",async()=>{
 
 import {exercises} from "../js/workouts/exercise-library.js";
 test("real app catalogue resolves a four-day chest priority draft without fuzzy matches",()=>{const p=convertApprovedDraft({body:"Day 1\nMachine Chest Press - 3x6-10\nIncline Dumbbell Press - 2x8-12\nChest-Supported Row - 3x8-12\nLateral Raise - 2x12-20\nTriceps Pushdown - 2x10-15\n\nDay 2\nLeg Press - 3x8-12\nRomanian Deadlift - 3x8-12\nSeated Leg Curl - 2x10-15\nStanding Calf Raise - 2x10-15\nCable Crunch - 2x10-15\n\nDay 3\nIncline Dumbbell Press - 3x8-12\nPec Deck - 2x12-15\nLat Pulldown - 3x8-12\nDumbbell Curl - 2x10-15\nReverse Pec Deck - 2x12-20\n\nDay 4\nMachine Chest Press - 2x8-12\nCable Fly - 2x12-15\nLeg Press - 3x10-15\nSeated Cable Row - 2x10-12\nOverhead Cable Extension - 2x10-15"},exercises);assert.equal(p.name,"Chest Priority — 4-Day Hypertrophy");assert.equal(p.days.length,4);assert.equal(p.days.flatMap(d=>d.exercises).reduce((n,e)=>n+e.sets,0),47);assert.equal(p.days[0].exercises[0].id,"machine-chest-press");});
+
+
+import {approvedDraftStatusText} from "../js/workouts/approved-chatgpt-routines.js";
+test("native iOS transport uses the exact connector endpoint and never retries denied auth",async()=>{
+ const storage=store();let called=0;
+ const nativeHttp={get:async options=>{called++;assert.equal(options.url,"https://level-up-connect-staging.jrgallop.workers.dev/ios-drafts");assert.equal(options.headers.Origin,"capacitor://localhost");assert.equal(options.headers.Authorization,"Bearer test");assert.equal(options.disableRedirects,true);return {status:403,data:{error:"denied"},url:options.url};}};
+ const result=await syncApprovedChatGPTDrafts({builtIns,storage,nativeHttp,fetcher:()=>assert.fail("no fallback on auth failure"),force:true});
+ assert.equal(called,1);assert.equal(result.httpStatus,403);assert.match(approvedDraftStatusText(result),/HTTP 403/);
+});
+test("native transport can save when web crypto is unavailable",async()=>{
+ const storage=store(), descriptor=Object.getOwnPropertyDescriptor(globalThis,"crypto");
+ try{
+  Object.defineProperty(globalThis,"crypto",{configurable:true,value:undefined});
+  const nativeHttp={get:async options=>({status:200,data:{drafts:[draft]},url:options.url})};
+  const result=await syncApprovedChatGPTDrafts({builtIns,storage,nativeHttp,fetcher:()=>assert.fail("native should work"),force:true});
+  assert.equal(result.status,"ok");assert.equal(result.added,1);assert.equal(result.received,1);
+  const next=await syncApprovedChatGPTDrafts({builtIns,storage,nativeHttp,force:true});assert.equal(next.added,0);assert.equal(next.duplicates,1);
+ }finally{if(descriptor)Object.defineProperty(globalThis,"crypto",descriptor);else delete globalThis.crypto;}
+});
+test("visible diagnostics distinguish broken connection, no drafts and incompatible exercise",async()=>{
+ const storage=store();
+ let result=await syncApprovedChatGPTDrafts({builtIns,storage,nativeHttp:null,fetcher:async()=>{throw Error("network");},force:true});
+ assert.equal(result.status,"network");assert.match(approvedDraftStatusText(result),/Could not connect/);
+ result=await syncApprovedChatGPTDrafts({builtIns,storage,nativeHttp:null,fetcher:async()=>Response.json({drafts:[]}),force:true});
+ assert.equal(result.status,"ok");assert.match(approvedDraftStatusText(result),/No recent/);
+ result=await syncApprovedChatGPTDrafts({builtIns,storage,nativeHttp:null,fetcher:async()=>Response.json({drafts:[{body:"Day 1\\nUnknown - 3x8-12".replace("\\n","\n")}]}),force:true});
+ assert.equal(result.invalid,1);assert.equal(result.added,0);assert.match(approvedDraftStatusText(result),/could not match/);
+});
+test("exact Back Day draft resolves all five exercises and 12 working sets",()=>{
+ const body="Day 1\nLat Pulldown - 3x8-12\nChest-Supported Row - 3x8-12\nSeated Cable Row - 2x10-12\nStraight-Arm Pulldown - 2x12-15\nReverse Pec Deck - 2x12-20";
+ const plan=convertApprovedDraft({body},exercises);
+ assert.equal(plan.name,"Back Day — Hypertrophy");assert.equal(plan.days.length,1);assert.equal(plan.days[0].exercises.reduce((sum,e)=>sum+e.sets,0),12);
+});
