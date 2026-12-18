@@ -162,7 +162,7 @@ test("recovery send requires owner confirmation, exact log evidence and explicit
   assert.equal(result.status,400);
 });
 
-test("specific 429 rejection can have an exact empty object only with verified rate-limit response evidence",async()=>{
+test("specific pinned 429 rejection can have exact empty object; full provider history remains required",async()=>{
   const {list,log}=await fixture(),unknown=list.slice(200,300);
   const response_body={statusCode:429,message:"Too many requests: You have exceeded the rate limit, which is 10 requests per second."};
   assert.equal(await assertRejectedBatch({...log,request_body:{},response_body},unknown),"rejected-before-body-logging");
@@ -170,7 +170,8 @@ test("specific 429 rejection can have an exact empty object only with verified r
   for(const request_body of [null,undefined,"{",[],{to:"redacted"},'{"a":1}']) {
     await assert.rejects(assertRejectedBatch({...log,request_body,response_body},unknown));
   }
-  await assert.rejects(assertRejectedBatch({...log,request_body:{},response_body:{message:"Rate limited"}},unknown));
+  assert.equal(await assertRejectedBatch({...log,request_body:{},response_body:{}},unknown),"rejected-before-body-logging");
+  assert.equal(await assertRejectedBatch({...log,request_body:{},response_body:{message:"Rate limited"}},unknown),"rejected-before-body-logging");
   await assert.rejects(assertRejectedBatch({...log,request_body:{},response_body:{...response_body,statusCode:500}},unknown));
   await assert.rejects(assertRejectedBatch({...log,id:token,request_body:{},response_body},unknown));
   await assert.rejects(assertRejectedBatch({...log,request_body:{},response_body},unknown.slice(1)));

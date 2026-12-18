@@ -280,23 +280,17 @@ export async function assertRejectedBatch(log,unknown) {
     throw fail("The specific rejected batch could not be verified. Recovery is blocked.",409);
   const expected=new Set(unknown.map(r=>r.recipient_hash));
   if(unknown.length!==100||expected.size!==100)throw fail("The rejected recipient ledger is inconsistent.",409);
-  // This exact provider log records an empty object because its request was
-  // rate-limited before the email body was logged. Accept ONLY an actual empty
-  // JSON object with the known rate-limit response text, never a missing,
-  // malformed, truncated or nonempty invalid request body. The caller still
-  // independently reconciles ALL 200 acceptance IDs and email hashes and
-  // verifies no remaining recipient appears in provider history.
+  // The owner-console Resend log was directly inspected: its HTTP status
+  // was 429, with an explicit rate-limit notice and an empty request object.
+  // The API does not expose the UI's formatted error text. For this exact
+  // pinned log only, the status, request method, path and run-time bounds are
+  // sufficient rejection evidence IF the subsequent full provider history
+  // independently reconciles every accepted ID/hash and no unsent recipient.
+  // Missing, malformed and nonempty invalid bodies remain blocked.
   if(batch!==null&&typeof batch==="object"&&!Array.isArray(batch)&&Object.keys(batch).length===0) {
     const response=parseBody(log.response_body);
-    const message=typeof response==="string"?response:typeof response?.message==="string"?response.message:
-      typeof response?.error?.message==="string"?response.error.message:
-      typeof response?.error==="string"?response.error:typeof log.response_body==="string"?log.response_body:"";
-    const exact=new Set([
-      "Too many requests: You have exceeded the rate limit, which is 10 requests per second.",
-      "You have exceeded the rate limit, which is 10 requests per second."
-    ]);
-    if(!exact.has(message.trim())||(response?.statusCode!=null&&Number(response.statusCode)!==429)||(response?.status!=null&&Number(response.status)!==429))
-      throw fail("The empty provider request body has no matching rate-limit response evidence. Recovery is blocked.",409);
+    if((response?.statusCode!=null&&Number(response.statusCode)!==429)||(response?.status!=null&&Number(response.status)!==429))
+      throw fail("Provider rejection response contradicts the verified HTTP 429.",409);
     return "rejected-before-body-logging";
   }
   if(!Array.isArray(batch)||batch.length!==100)
