@@ -9,8 +9,10 @@ import zipfile
 manifest_path = 'js/workouts/exercise-thumbnail-manifest.js'
 manifest = Path(manifest_path).read_bytes()
 mappings = json.loads(re.search(rb'EXERCISE_THUMBNAILS\s*=\s*(\{.*\})\s*;', manifest, re.S).group(1))
-assert len(mappings) == 343, 'Incomplete source manifest'
+assert len(mappings) == 347, 'Incomplete source manifest'
 files = {manifest_path, *(file for variants in mappings.values() for file in variants.values())}
+# Verify the Finisher Series artwork is also present and byte-identical in the signed IPA.
+files.add('assets/program-covers/finisher-series.webp')
 with zipfile.ZipFile(sys.argv[1]) as archive:
     candidates = [name for name in archive.namelist() if name.startswith('Payload/') and name.endswith('/public/' + manifest_path)]
     assert len(candidates) == 1, f'Expected one native manifest, found {candidates}'
@@ -19,4 +21,4 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
         source = Path(file).read_bytes()
         packaged = archive.read(prefix + file)
         assert hashlib.sha256(source).digest() == hashlib.sha256(packaged).digest(), f'Native asset differs: {file}'
-print(f'Signed IPA verified: 343 exercises; {len(files) - 1} image files match reviewed source bytes.')
+print(f'Signed IPA verified: {len(mappings)} exercises; {len(files) - 1} image files (including Finisher covers) match reviewed source bytes.')
