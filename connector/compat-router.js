@@ -3,15 +3,32 @@ import {UI_URI,UI_HTML} from './preview-ui.js';
 import {PROMPTS_URI,PROMPTS_HTML} from './prompts-ui.js';
 const buildNames=['search_exercises','build_workout','preview_plan'];
 const description='Open the Level Up prompt menu and workout builder.';
-const newTools=definitions.filter(d=>buildNames.includes(d[0])).map(([name,scope,description,properties])=>({name,description,inputSchema:{type:'object',properties,required:name==='search_exercises'?[]:Object.keys(properties),additionalProperties:false},annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false},_meta:{securitySchemes:[{type:'oauth2',scopes:[scope]}],...(name==='search_exercises'?{}:{ui:{resourceUri:UI_URI}})}}));
-const menuTool={name:'analysis_options',description,inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false},_meta:{ui:{resourceUri:PROMPTS_URI}}};
+const newTools=definitions.filter(d=>buildNames.includes(d[0])).map(([name,scope,description,properties])=>({name,description,inputSchema:{type:'object',properties,required:name==='search_exercises'?[]:Object.keys(properties),additionalProperties:false},annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false},_meta:{securitySchemes:[{type:'oauth2',scopes:[scope]}],...(name==='search_exercises'?{}:{ui:{resourceUri:UI_URI},'openai/outputTemplate':UI_URI})}}));
+const menuTool={name:'analysis_options',description,inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false},_meta:{ui:{resourceUri:PROMPTS_URI},'openai/outputTemplate':PROMPTS_URI}};
 const json=(id,result)=>Response.json({jsonrpc:'2.0',id,result},{headers:{'Cache-Control':'no-store'}});
 const error=(id,msg)=>json(id,{isError:true,content:[{type:'text',text:msg}]});
 const toolResult=(id,result)=>json(id,{content:[{type:'text',text:JSON.stringify(result)}],structuredContent:result});
 const parse=async r=>{try{return await r.clone().json()}catch{return null}};
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+const NATIVE_ORIGIN='capacitor://localhost';
+const nativeCors={'Access-Control-Allow-Origin':NATIVE_ORIGIN,'Access-Control-Allow-Methods':'GET, OPTIONS','Access-Control-Allow-Headers':'authorization','Cache-Control':'no-store','Vary':'Origin'};
+async function readNativeDrafts(legacy,req,env,ctx){
+ if(req.headers.get('Origin')!==NATIVE_ORIGIN)return new Response('Access denied',{status:403});
+ if(req.method==='OPTIONS')return new Response(null,{status:204,headers:nativeCors});
+ const auth=req.headers.get('Authorization');
+ if(req.method!=='GET'||!auth?.startsWith('Bearer '))return new Response('Access denied',{status:403,headers:nativeCors});
+ // Forward to the existing, account-verified, read-only draft route. No user ID is accepted.
+ const url=new URL(req.url);url.pathname='/drafts';url.search='';
+ const result=await legacy.fetch(new Request(url,{method:'POST',headers:{Origin:'https://leveluphypertrophy.com',Authorization:auth}}),env,ctx);
+ const headers=new Headers(nativeCors);headers.set('Content-Type','application/json');
+ if(!result.ok)return Response.json({error:'Drafts unavailable. Check your Level Up account.'},{status:result.status,headers});
+ let rows;try{rows=await result.json()}catch{return Response.json({error:'Invalid draft response'},{status:502,headers})}
+ if(!Array.isArray(rows))return Response.json({error:'Invalid draft response'},{status:502,headers});
+ return Response.json({drafts:rows.slice(0,10).filter(x=>typeof x?.body==='string'&&x.body.length<=32000).map(x=>({body:x.body,created:typeof x.created==='string'?x.created:null}))},{headers});
+}
 export function makeCompatibilityWorker(legacy){
  return {...legacy,async fetch(req,env,ctx){
+  if(new URL(req.url).pathname==='/ios-drafts')return readNativeDrafts(legacy,req,env,ctx);
   if(req.method!=='POST'||new URL(req.url).pathname!=='/mcp')return legacy.fetch(req,env,ctx);
   let m;try{const raw=await req.clone().text();if(raw.length>32000)return legacy.fetch(req,env,ctx);m=JSON.parse(raw)}catch{return legacy.fetch(req,env,ctx)}
   if(!m||typeof m!=='object'||m.id===undefined)return legacy.fetch(req,env,ctx);
