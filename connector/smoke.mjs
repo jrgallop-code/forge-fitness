@@ -28,5 +28,10 @@ const token=await run('/token',{method:'POST',body:new URLSearchParams({client_i
 assert.equal(token.status,200);
 const t=await token.json();
 const tools=await run('/mcp',{...post({id:1,jsonrpc:'2.0',method:'tools/list'}),headers:{Authorization:'Bearer '+t.access_token,'Content-Type':'application/json'}});
-assert.deepEqual((await tools.json()).result.tools.map(x=>x.name),['training_summary']);
+const descriptors=(await tools.json()).result.tools;
+assert.deepEqual(descriptors.map(x=>x.name),['training_summary','analysis_options']);
+assert(!descriptors.some(x=>['build_workout','save_draft','nutrition_summary'].includes(x.name)));
+const menu=await run('/mcp',{...post({id:2,jsonrpc:'2.0',method:'tools/call',params:{name:'analysis_options',arguments:{}}}),headers:{Authorization:'Bearer '+t.access_token,'Content-Type':'application/json'}});
+assert.equal((await menu.json()).result.structuredContent.prompts.length,3);
 console.log('read-only grant passed')
+
