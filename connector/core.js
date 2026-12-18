@@ -1,3 +1,4 @@
+import {draftMetadata,encodeDraftMetadata} from './draft-metadata.js';
 import catalog from './catalog.json' with {type:'json'};
 import meta from './exercise-meta.json' with {type:'json'};
 const known=id=>typeof id==='string' && Object.hasOwn(catalog,id);
@@ -85,9 +86,10 @@ export const analysisPrompts=[
  {label:'Nutrition and weight',prompt:'Summarize my last 30 days of nutrition and weigh-ins. Clearly flag incomplete or unavailable nutrition.'},
  {label:'Training plan',prompt:'Build a four-day 35-minute program. Search the built-in Level Up exercise database first, then build and preview the workout. Do not invent exercises or save without my approval.'}
 ];
-export function previewPlan({title,days}){
+export function previewPlan({title,description,days}){
  const body=plan(days);
- return {title:String(title||'Level Up workout plan').trim().slice(0,120),draft:{days},routines:days.map((d,i)=>({name:'Day '+(i+1),exercises:d.map(x=>({id:x.id,name:catalog[x.id],...x,muscleGroup:meta[x.id]?.muscleGroup||null,equipment:meta[x.id]?.equipment||null,imageUrl:meta[x.id]?.imageUrl||null})),workingSets:d.reduce((n,x)=>n+x.sets,0)})),body,status:'Preview only; not saved.'};
+ const metadata=draftMetadata({title,description,days});
+ return {...metadata,draft:{days,...metadata},routines:days.map((d,i)=>({name:'Day '+(i+1),exercises:d.map(x=>({id:x.id,name:catalog[x.id],...x,muscleGroup:meta[x.id]?.muscleGroup||null,equipment:meta[x.id]?.equipment||null,imageUrl:meta[x.id]?.imageUrl||null})),workingSets:d.reduce((n,x)=>n+x.sets,0)})),body,status:'Preview only; not saved.'};
 }
 export const scopes=['training.read','nutrition.read','drafts.write'];
 export function check(a,env){
@@ -98,8 +100,8 @@ export const definitions=[
  ['nutrition_summary','nutrition.read','Read nutrition and bodyweight for 7, 14, 30 or 60 days (default 60). Do not infer missing nutrient values.',{days:{type:'integer',enum:[7,14,30,60],default:60}}],
  ['exercise_catalog','drafts.write','List only supported built-in rep-based Level Up exercise IDs and names for workout construction. Never invent IDs or create custom exercises.',{}],
  ['search_exercises','drafts.write','Search the validated built-in Level Up workout exercise database by name, muscle group or equipment. Use only these exercise IDs when building a workout. Optional filters; equipment and muscle group must match the catalog values.',{query:{type:'string',maxLength:120},muscleGroup:{type:'string',maxLength:80},equipment:{type:'string',maxLength:80},limit:{type:'integer',minimum:1,maximum:100,default:30}}],
- ['build_workout','drafts.write','Build and preview a Level Up workout plan from exact built-in exercise IDs returned by search_exercises or exercise_catalog. Use user goals, days, equipment, time and experience to choose sets and rep ranges. This does not save or activate. Never use a custom or guessed exercise ID.',{title:{type:'string',maxLength:120},days:{type:'array',minItems:1,maxItems:7,items:{type:'array',minItems:1,maxItems:12,items:{type:'object',required:['id','sets','low','high'],additionalProperties:false,properties:{id:{type:'string'},sets:{type:'integer'},low:{type:'integer'},high:{type:'integer'}}}}}}],
- ['save_draft','drafts.write','Save an importable 7-day draft after user approval. Never activates it.',{days:{type:'array',minItems:1,maxItems:7,items:{type:'array',minItems:1,maxItems:12,items:{type:'object',required:['id','sets','low','high'],additionalProperties:false,properties:{id:{type:'string'},sets:{type:'integer'},low:{type:'integer'},high:{type:'integer'}}}}}}]
+ ['build_workout','drafts.write','Build and preview a Level Up workout plan from exact built-in exercise IDs returned by search_exercises or exercise_catalog. Use user goals, days, equipment, time and experience to choose sets and rep ranges. This does not save or activate. Never use a custom or guessed exercise ID. Always write a concise, specific 1–2 sentence description of the goal, muscle focus and training structure. Include duration only when requested.',{title:{type:'string',maxLength:120},description:{type:'string',maxLength:1000},days:{type:'array',minItems:1,maxItems:7,items:{type:'array',minItems:1,maxItems:12,items:{type:'object',required:['id','sets','low','high'],additionalProperties:false,properties:{id:{type:'string'},sets:{type:'integer'},low:{type:'integer'},high:{type:'integer'}}}}}}],
+ ['save_draft','drafts.write','Save an importable 7-day draft after user approval. Pass the approved title and description from the preview draft. Never activates it.',{title:{type:'string',maxLength:120},description:{type:'string',maxLength:1000},days:{type:'array',minItems:1,maxItems:7,items:{type:'array',minItems:1,maxItems:12,items:{type:'object',required:['id','sets','low','high'],additionalProperties:false,properties:{id:{type:'string'},sets:{type:'integer'},low:{type:'integer'},high:{type:'integer'}}}}}}]
 ];
 definitions.push(['preview_plan','drafts.write','Compatibility alias for build_workout; preview only, no save.',definitions.find(d=>d[0]==='build_workout')[3]]);
 export async function call(db,props,name,args){
@@ -111,7 +113,7 @@ export async function call(db,props,name,args){
  if(name==='training_summary')return history(await db.prepare('SELECT payload, updated_at FROM backups WHERE user_id=?').bind(props.uid).first(),Date.now(),selectedDays(args.days));
  if(name==='nutrition_summary')return nutritionHistory(await db.prepare('SELECT payload, updated_at FROM backups WHERE user_id=?').bind(props.uid).first(),Date.now(),selectedDays(args.days));
  const body=plan(args.days);
- await db.prepare("INSERT INTO ai_drafts(user_id,body) VALUES (?,?) ON CONFLICT(user_id,body) DO UPDATE SET created=CURRENT_TIMESTAMP").bind(props.uid,body).run();
- return {status:'Draft saved for review',body}
+ await db.prepare("INSERT INTO ai_drafts(user_id,body) VALUES (?,?) ON CONFLICT(user_id,body) DO UPDATE SET created=CURRENT_TIMESTAMP").bind(props.uid,encodeDraftMetadata(body,draftMetadata(args,false))).run();
+ return {status:'Draft saved for review',body,...draftMetadata(args,false)}
 }
 
