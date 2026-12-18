@@ -1,0 +1,34 @@
+/* Elevate Light experimental UI, isolated from all other appearances.
+   Existing DOM, event handlers, navigation geometry and workout input targets stay intact. */
+html[data-theme="elevate-light"] body { background:#fff!important; }
+html[data-theme="elevate-light"] :is(.dashboard-command-header,.workout-live-hero,.more-compact-header,.food-log-heading) :is(h1,h2) {font-size:clamp(27px,7vw,32px)!important;font-weight:750;letter-spacing:-.045em;line-height:1.12;}
+html[data-theme="elevate-light"] :is(.dashboard-command-header,.workout-live-hero,.more-compact-header,.food-log-heading) :is(.eyebrow,.workout-live-kicker) {font-size:11px!important;text-transform:none;letter-spacing:0!important;color:var(--muted)!important;}
+html[data-theme="elevate-light"] :is(.dashboard-command-weekly,.dashboard-habit-card,.dashboard-weight-trend-card,.dashboard-seven-day-sets-card,.dashboard-nutrition-target-card,.weight-chart-card,.schedule-dashboard-card) {background:#f7f8fa!important;border-color:#e3e7ed!important;border-radius:12px!important;}
+html[data-theme="elevate-light"] .dashboard.dashboard-command-insights .dashboard-food-summary-card {background:#f7f8fa!important;border-color:#e3e7ed!important;}
+html[data-theme="elevate-light"] :is(.dashboard-command-weekly,.dashboard-habit-card,.dashboard-weight-trend-card,.dashboard-food-summary-card,.food-daily-summary) :is(h2,h3) {font-weight:700;letter-spacing:-.025em;}
+html[data-theme="elevate-light"] .workout-live-section-heading h2 {font-size:22px!important;letter-spacing:-.035em;}
+html[data-theme="elevate-light"] .workout-live-plan-row {background:#fff!important;border-color:transparent!important;border-bottom-color:#e1e5eb!important;border-radius:6px!important;box-shadow:none!important;}
+html[data-theme="elevate-light"] .workout-live-row-copy > strong {font-size:16px!important;font-weight:700!important;}
+html[data-theme="elevate-light"] .workout-live-row-copy > em {color:#5e6673!important;}
+html[data-theme="elevate-light"] .workout-live-row-action {background:#eef4ff!important;border-color:transparent!important;color:#175bb5!important;border-radius:8px!important;}
+html[data-theme="elevate-light"] .workout-live-plan-row.is-saved .workout-live-row-action {background:#3788fa!important;color:#101114!important;}
+html[data-theme="elevate-light"] :is(.workout-live-filter,.workout-live-library-switcher) {background:#f3f5f8!important;border-color:#e1e5eb!important;}
+html[data-theme="elevate-light"] .workout-live-library-switcher button[aria-selected="true"] {background:#e7f0ff!important;color:#175bb5!important;}
+html[data-theme="elevate-light"] #workout-session-logger .session-exercise-card {background:#fff!important;border-color:transparent!important;border-bottom-color:#dce1e8!important;border-radius:6px!important;box-shadow:none!important;}
+html[data-theme="elevate-light"] #workout-session-logger .session-exercise-card :is(h2,h3,h4) {color:#175bb5!important;font-weight:700;letter-spacing:-.015em;}
+html[data-theme="elevate-light"] #workout-session-logger .session-set-header {color:#5e6673!important;font-weight:600;}
+html[data-theme="elevate-light"] #workout-session-logger :is(.session-set-row,.session-warmup-row) input:not(:focus) {background:#eef1f5!important;color:#101114!important;border-color:transparent!important;border-radius:7px!important;}
+html[data-theme="elevate-light"] #workout-session-logger .session-set-row.completed {background:#e8f6ed!important;}
+html[data-theme="elevate-light"] .food-daily-summary {background:#f7f8fa!important;border-color:#e1e5eb!important;padding:16px!important;gap:14px!important;}
+html[data-theme="elevate-light"] .food-daily-summary .food-calorie-value strong {font-size:clamp(30px,9vw,38px)!important;letter-spacing:-.045em;}
+html[data-theme="elevate-light"] .food-diary-ring:before {background:#f7f8fa!important;}
+html[data-theme="elevate-light"] .food-macro-total > strong {font-size:18px!important;font-weight:700;}
+html[data-theme="elevate-light"] .food-macro-total > i {height:6px!important;background:#dfe4ea!important;}
+html[data-theme="elevate-light"] .food-meal {background:#fff!important;border-color:transparent!important;border-bottom-color:#e1e5eb!important;border-radius:6px!important;}
+html[data-theme="elevate-light"] .food-meal > summary {min-height:64px!important;padding:8px 10px!important;}
+html[data-theme="elevate-light"] .food-meal > summary .food-meal-quick-add {background:#e7f0ff!important;color:#175bb5!important;}
+html[data-theme="elevate-light"] .food-day-complete {background:#f7f8fa!important;border-color:#e1e5eb!important;}
+html[data-theme="elevate-light"] .food-sheet-card :is(.food-result,.food-saved-meal) {background:#fff!important;border-color:transparent!important;border-bottom-color:#e1e5eb!important;border-radius:6px!important;}
+html[data-theme="elevate-light"] .more-menu-group {background:#f7f8fa!important;border-color:#e1e5eb!important;border-radius:12px!important;}
+html[data-theme="elevate-light"] .bottom-nav {background:#fff!important;border-color:#e1e5eb!important;box-shadow:none!important;}
+html[data-theme="elevate-light"] .bottom-nav .nav-btn.active {background:transparent!important;color:#175bb5!important;}
