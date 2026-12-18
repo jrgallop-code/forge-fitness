@@ -49,3 +49,8 @@ const draft=(await call('tools/call',{name:'build_workout',arguments:{title:'Tes
 assert(draft.structuredContent.draft.days.length===1);
 assert((await call('tools/call',{name:'build_workout',arguments:{title:'Bad',days:[[{id:'custom-fake',sets:3,low:6,high:8}]]}})).result.isError);
 console.log('Branded prompt menu and validated build_workout RPC passed.');
+const bound=[];
+env.LEVEL_UP_API={fetch:async req=>{bound.push(new URL(req.url).pathname);assert.equal(req.headers.get('Authorization'),'Bearer mock');return globalThis.fetch(req.url)}};
+assert((await call('tools/call',{name:'training_summary',arguments:{days:7}})).result.content.length);
+assert.deepEqual(bound,['/v1/me','/v1/backup']);
+console.log('Existing production API service binding used without public-network fallback.');

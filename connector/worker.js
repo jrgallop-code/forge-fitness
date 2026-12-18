@@ -1,5 +1,5 @@
 import {loginPage} from './pilot-page.js';
-import {verifiedUser,getSummary} from './pilot-data.js';
+import {verifiedUser,getSummary,apiFetch} from './pilot-data.js';
 import {oauthStorage} from "./oauth-storage.js";
 import OAuthProvider from '@cloudflare/workers-oauth-provider';
 import {check,definitions,scopes,call,analysisPrompts} from './core.js';
@@ -20,13 +20,13 @@ const web={async fetch(req,env){
   if(Number(req.headers.get('Content-Length')||0)>16384)return deny();
   const raw=await req.text();if(raw.length>16384)return deny();const {email,password}=JSON.parse(raw);
   if(typeof email!=='string'||typeof password!=='string'||email.trim().toLowerCase()!==env.PILOT_EMAIL.toLowerCase()||password.length>1024)return deny();
-  const r=await fetch('https://api.leveluphypertrophy.com/v1/session/email',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password}),redirect:'error'});
+  const r=await apiFetch(env,'/v1/session/email',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password}),redirect:'error'});
   if(!r.ok)return deny();const {token}=await r.json();if(!await verifiedUser(token,env))return deny();return Response.json({token},{headers:{'Cache-Control':'no-store'}});
  }
  const headers={'Access-Control-Allow-Origin':browserOrigin,'Access-Control-Allow-Headers':'authorization, content-type','Access-Control-Allow-Methods':'POST','Cache-Control':'no-store'};
  if(req.method==='OPTIONS')return new Response(null,{headers});
  if(req.method!=='POST'||!req.headers.get('Authorization')?.startsWith('Bearer '))return deny();
- const me=await fetch('https://api.leveluphypertrophy.com/v1/me',{headers:{Authorization:req.headers.get('Authorization')},redirect:'error'});
+ const me=await apiFetch(env,'/v1/me',{headers:{Authorization:req.headers.get('Authorization')},redirect:'error'});
  if(!me.ok)return deny();
  const user=(await me.json()).user;const uid=user.id;
  if(!uid||(env.LIVE_ACCOUNT==='1'?(user.betaStatus!=='active'||uid!==env.PILOT_USER_ID):env.PILOT_EMAIL?(user.betaStatus!=='active'||String(user.email).toLowerCase()!==env.PILOT_EMAIL.toLowerCase()):uid!==env.PILOT_USER_ID))return deny();
