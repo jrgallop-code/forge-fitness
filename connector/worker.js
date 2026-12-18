@@ -2,7 +2,8 @@ import {loginPage} from './pilot-page.js';
 import {verifiedUser,getSummary} from './pilot-data.js';
 import {oauthStorage} from "./oauth-storage.js";
 import OAuthProvider from '@cloudflare/workers-oauth-provider';
-import {check,definitions,scopes,call} from './core.js';
+import {check,definitions,scopes,call,analysisPrompts} from './core.js';
+import {UI_URI,UI_HTML} from './preview-ui.js';
 const deny=()=>new Response('Access denied',{status:403});
 const web={async fetch(req,env){
  const url=new URL(req.url),p=url.pathname;
@@ -50,18 +51,31 @@ const api={async fetch(req,env,ctx){
  if(req.method!=='POST')return new Response(null,{status:405});
  const props=ctx.props;
  if((!env.PILOT_EMAIL&&props?.uid!==env.PILOT_USER_ID)||!props?.uid||!await env.DB.prepare("SELECT 1 FROM ai_links a JOIN users u ON u.id=a.user_id WHERE a.user_id=? AND a.nonce=? AND u.beta_status='active'").bind(props.uid,props.nonce).first())return deny();
- if(env.PILOT_EMAIL||env.LIVE_ACCOUNT==='1'){const u=await verifiedUser(props.levelUpToken,env);if(!u||u.id!==props.uid)return deny();}
+ let verified=null;if(env.PILOT_EMAIL||env.LIVE_ACCOUNT==='1'){verified=await verifiedUser(props.levelUpToken,env);if(!verified||verified.id!==props.uid)return deny();}
  const raw=await req.text();
  if(raw.length>32000)return new Response(null,{status:413});
  const {method,id,params}=JSON.parse(raw);
  const reply=result=>Response.json({jsonrpc:'2.0',id,result},{headers:{'Cache-Control':'no-store'}});
  if(id===undefined)return new Response(null,{status:202});
- if(method==='initialize')return reply({protocolVersion:'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'level-up',version:'0.3.0'}});
+ if(method==='initialize')return reply({protocolVersion:'2025-06-18',capabilities:{tools:{},resources:{},prompts:{}},serverInfo:{name:'level-up',version:'0.3.0'}});
  if(method==='ping')return reply({});
- if(method==='tools/list')return reply({tools:definitions.filter(d=>props.scopes.includes(d[1])).map(([name,scope,description,properties])=>({name,description,inputSchema:{type:'object',properties,required:Object.keys(properties),additionalProperties:false},annotations:{readOnlyHint:name!=='save_draft',destructiveHint:false,openWorldHint:false},_meta:{securitySchemes:[{type:'oauth2',scopes:[scope]}]}}))});
+ if(method==='resources/list')return reply({resources:props.scopes.includes('drafts.write')?[{uri:UI_URI,name:'Level Up plan preview',mimeType:'text/html;profile=mcp-app'}]:[]});
+ if(method==='resources/read'){
+  if(params?.uri!==UI_URI||!props.scopes.includes('drafts.write'))return Response.json({jsonrpc:'2.0',id,error:{code:-32602,message:'Unknown resource'}});
+  return reply({contents:[{uri:UI_URI,mimeType:'text/html;profile=mcp-app',text:UI_HTML,_meta:{ui:{prefersBorder:true,csp:{resourceDomains:['https://app.leveluphypertrophy.com']}}}}]});
+ }
+ const suggestions=analysisPrompts.filter((p,i)=>i===3?props.scopes.includes('nutrition.read'):i===4?props.scopes.includes('drafts.write'):props.scopes.includes('training.read'));
+ if(method==='prompts/list')return reply({prompts:suggestions.map(p=>({name:p.label.toLowerCase().replaceAll(' ','_'),description:p.prompt}))});
+ if(method==='prompts/get'){const item=suggestions.find(p=>p.label.toLowerCase().replaceAll(' ','_')===params?.name);if(!item)return Response.json({jsonrpc:'2.0',id,error:{code:-32602,message:'Unknown prompt'}});return reply({messages:[{role:'user',content:{type:'text',text:item.prompt}}]});}
+ if(method==='tools/list')return reply({tools:[...definitions.filter(d=>props.scopes.includes(d[1])).map(([name,scope,description,properties])=>({name,description,inputSchema:{type:'object',properties,required:['training_summary','nutrition_summary'].includes(name)?[]:Object.keys(properties),additionalProperties:false},annotations:{readOnlyHint:name!=='save_draft',destructiveHint:false,openWorldHint:false},_meta:{securitySchemes:[{type:'oauth2',scopes:[scope]}],...(name==='preview_plan'?{ui:{resourceUri:UI_URI}}:{})}})),{name:'analysis_options',description:'List suggested Level Up analysis prompts available under the granted scopes.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false}}]});
  if(method==='tools/call'){
-  try{let result;if((env.PILOT_EMAIL||env.LIVE_ACCOUNT==='1')&&['training_summary','nutrition_summary'].includes(params.name)){const scope=params.name==='training_summary'?'training.read':'nutrition.read';if(!props.scopes.includes(scope)||Object.keys(params.arguments??{}).length)throw Error();result=await getSummary(props.levelUpToken,env,props.uid,params.name)}else result=await call(env.DB,props,params.name,params.arguments??{});return reply({content:[{type:'text',text:JSON.stringify(result)}]})}
-  catch{return reply({isError:true,content:[{type:'text',text:'Check permissions, exercise data and cloud backup availability.'}]})}
+  try{
+   let result;const args=params.arguments??{};
+   if(params.name==='analysis_options'){if(Object.keys(args).length)throw Error();result={prompts:suggestions};}
+   else if((env.PILOT_EMAIL||env.LIVE_ACCOUNT==='1')&&['training_summary','nutrition_summary'].includes(params.name)){const scope=params.name==='training_summary'?'training.read':'nutrition.read';if(!props.scopes.includes(scope)||Object.keys(args).some(k=>k!=='days')||(args.days!==undefined&&![7,14,30,60].includes(args.days)))throw Error();result=await getSummary(props.levelUpToken,env,props.uid,params.name,args,verified);}
+   else result=await call(env.DB,props,params.name,args);
+   return reply({content:[{type:'text',text:JSON.stringify(result)}],...(params.name==='preview_plan'?{structuredContent:result}:{})});
+  }catch{return reply({isError:true,content:[{type:'text',text:'Check permissions, date range, exercise data and cloud backup availability.'}]})}
  }
  return Response.json({jsonrpc:'2.0',id,error:{code:-32601,message:'Unknown method'}})
 }};
@@ -100,3 +114,4 @@ export default {async fetch(req,env,ctx){
  const h=new Headers(response.headers);for(const [k,v] of Object.entries(cors))h.set(k,v);
  return new Response(response.body,{status:response.status,headers:h});
 },async scheduled(_,env){await env.DB.prepare("DELETE FROM ai_drafts WHERE created<=datetime('now','-7 days')").run()}};
+

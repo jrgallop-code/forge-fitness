@@ -11,3 +11,13 @@ Before activation:
 
 ## Nutrition scope
 The optional nutrition.read grant exposes only recent daily totals and bodyweight; no food names or account identity. Staging uses isolated D1 OAuth storage and synthetic data. Live activation and automatic routine sync remain separate release gates.
+
+
+## Bounded analysis and program preview test candidate
+
+- Default and maximum analysis range: 60 inclusive calendar dates; optional 7, 14, or 30 days.
+- Workout sets use the app's stored canonical pounds; logged workout date takes precedence over completion timestamp. Unknown/custom exercises remain visible, including metadata where saved. Warmups and explicitly incomplete sets are excluded; drop sets are separated. Circuit and cardio sources are not yet included.
+- Nutrition records containing FatSecret references lack persistent nutrient values. Report unavailable totals, entry-level missing counts and clearly labelled known subtotals, not false zeroes. Do not persist or bulk hydrate FatSecret nutrients without confirming the applicable API agreement. Weight history is independent.
+- Preview plan is read-only, uses Level Up's existing catalogue and app-hosted thumbnail paths (no live image reachability test yet), renders via MCP Apps and offers text fallback. Saving remains a separate existing tool. MCP prompts and an analysis_options tool provide scoped suggestions.
+- The production backup API still sends one indexed whole backup per summary; the 60-day cap reduces output and filtering, not SQL rows or backup transport. The redundant /v1/me request in getSummary is removed when the Worker has verified the user for this specific request. OAuth list ASCII prefixes use indexed ranges, with aggregate D1 metadata logged where available.
+- Do not deploy this candidate over the live staging Worker until its live authentication/configuration and consent scopes have been diffed against this repository. Run existing OAuth and login smoke tests, verify tools/list, resource rendering, and compare real workouts to the app on-device. Measure D1 query analytics before/after a small real test. This branch alone does not change the iOS app or live connector.
