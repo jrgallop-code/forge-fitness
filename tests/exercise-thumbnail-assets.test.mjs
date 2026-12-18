@@ -4,7 +4,7 @@ import { readFileSync, statSync } from 'node:fs';
 import { inventory } from '../tools/audit-exercise-thumbnails.mjs';
 
 test('the complete expanded exercise catalogue has thumbnail coverage', () => {
-  assert.equal(inventory.length, 343, 'catalogue changes require a thumbnail audit');
+  assert.equal(inventory.length, 347, 'catalogue changes require a thumbnail audit');
   assert.deepEqual(inventory.filter(exercise => !exercise.valid).map(exercise => exercise.id), []);
 });
 
