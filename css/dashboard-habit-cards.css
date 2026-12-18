@@ -302,3 +302,60 @@ html[data-theme="arctic"] .dashboard-habit-divider {
 .dashboard-checkins-pro-overlay { position:absolute; inset:48px 8px 12px; display:grid; place-items:center; z-index:5; pointer-events:none; }
 .dashboard-checkins-pro-overlay .sim-upgrade-pill { pointer-events:auto; }
 .dashboard-habit-checkins-locked:active { transform:none; }
+
+/* Elevate Light: retain the complete visible day grid from Arctic. */
+html[data-theme="elevate-light"] .dashboard-habit-cell {
+    box-sizing: border-box;
+    background: #e8f0fa;
+    border: 1px solid #c4d3e6;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.48);
+}
+
+html[data-theme="elevate-light"] .dashboard-habit-heatmap--weight .dashboard-habit-cell.is-active {
+    background: #22b86a;
+    border-color: #16995a;
+    box-shadow: 0 0 7px rgba(34, 184, 106, 0.14);
+}
+
+html[data-theme="elevate-light"] .dashboard-habit-heatmap--workouts .dashboard-habit-cell.is-active {
+    background: #3788fa;
+    border-color: #2168cf;
+    box-shadow: 0 0 7px rgba(23, 105, 224, 0.14);
+}
+
+html[data-theme="elevate-light"] .dashboard-habit-checkin-icon {
+    border-color: #a8ded4;
+    background: #e5f7f3;
+    color: #159b87;
+}
+
+html[data-theme="elevate-light"] .dashboard-habit-heatmap--checkins .dashboard-habit-cell.is-active {
+    background: #d9f3ee;
+    border-color: #92d7ca;
+    box-shadow: none;
+}
+
+html[data-theme="elevate-light"] .dashboard-habit-heatmap--checkins .dashboard-habit-cell.is-handled,
+html[data-theme="elevate-light"] .dashboard-habit-heatmap--checkins .dashboard-habit-cell.is-ready {
+    background: #17bfa6;
+    border-color: #0e9b87;
+}
+
+html[data-theme="elevate-light"] .dashboard-habit-heatmap--checkins .dashboard-habit-cell.is-ready {
+    box-shadow: 0 0 0 2px rgba(23, 191, 166, 0.13), 0 0 8px rgba(23, 191, 166, 0.2);
+}
+
+html[data-theme="elevate-light"] .dashboard-habit-heatmap--checkins .dashboard-habit-cell.is-waiting {
+    background: #f0b84c;
+    border-color: #d39b32;
+}
+
+html[data-theme="elevate-light"] .dashboard-habit-heatmap--checkins .dashboard-habit-cell.is-past {
+    background: #e7f4f1;
+    border-color: #b9ddd6;
+}
+
+html[data-theme="elevate-light"] .dashboard-habit-divider {
+    background: #cfdae8;
+}
+
