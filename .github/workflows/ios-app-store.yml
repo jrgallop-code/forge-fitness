@@ -27,6 +27,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Validate approved ChatGPT routine sync
+        run: node --test tests/approved-chatgpt-routines.test.mjs
       # Use the exact committed manifest and WebP files. Restoring an old cache
       # could silently replace newer mappings and hide thumbnails in TestFlight.
       - name: Require usable exercise thumbnails before packaging
