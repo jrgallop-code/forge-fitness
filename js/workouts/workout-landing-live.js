@@ -72,6 +72,7 @@ export function initializeWorkoutLandingLive(content = document) {
     render();
     document.addEventListener("levelup:open-linked-routine", event => openSavedPlan({content,landing,planId:event.detail?.planId}), {signal:controller.signal});
     document.addEventListener("levelup:routine-saved", () => showLanding({ landing, render }), { signal: controller.signal });
+    document.addEventListener("levelup:chatgpt-routines-synced", () => { if (landing.isConnected && !landing.hidden) render(); }, { signal: controller.signal });
 
     content.addEventListener("click", event => {
         const target = event.target;
