@@ -81,3 +81,57 @@ test('Quick Log Nutrition respects the existing feature toggle and balances five
   assert.match(css, /\.ios-quick-log-grid\.is-five\s*\{\s*grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
   assert.match(css, /\.ios-quick-log-grid\.is-five > button:nth-child\(4\)/);
 });
+
+test("iOS Finisher Series uses seven approved workouts, existing exercises and logger features",async()=>{
+  const {standaloneWorkouts}=await import("../js/workouts/standalone-workout-catalogue.js");
+  await import("../js/workouts/exercise-library-expansion.js?v=exercise-library-expansion-1");
+  const {getExerciseById}=await import("../js/workouts/exercise-library.js?v=exercise-library-catalogue-2");
+  const {sessionTargetState}=await import("../js/workouts/routine-builder-model.js");
+  const plans=standaloneWorkouts.filter(p=>p.finisherSeries);
+  const byName=name=>plans.find(p=>p.name===name);
+  assert.equal(plans.length,7);
+  assert.equal(new Set(plans.map(p=>p.id)).size,7);
+  assert.deepEqual(plans.map(p=>p.finisherArtSlot),[0,1,2,3,4,5,6]);
+  assert.equal(plans.filter(p=>p.accessTier==="pro").length,3);
+  for(const p of plans){
+    assert.equal(p.category,"Finisher Series");
+    assert.equal(p.standaloneWorkout,true);
+    assert.equal(p.days.length,1);
+    assert.ok(!/AMRAP|EMOM|rest-pause/i.test(p.finisherMethod));
+    for(const e of p.days[0].exercises){
+      assert.ok(getExerciseById(e.id),e.id);
+      assert.ok(e.sets>0&&e.reps);
+      if(e.trackingType==="duration")assert.equal(getExerciseById(e.id).trackingType,"duration");
+    }
+  }
+  for(const [name,counts] of [["Armageddon",[2,2]],["Delt Destroyer",[4]],["Quad Apocalypse",[2,2]],["Back Attack",[2,2]],["Glute Inferno",[3]]]){
+    const groups=new Map();
+    for(const e of byName(name).days[0].exercises){
+      assert.ok(e.supersetGroup);
+      assert.ok([60,90,120,180].includes(e.restSetting.seconds));
+      const members=groups.get(e.supersetGroup)||[];members.push(e);groups.set(e.supersetGroup,members);
+    }
+    assert.deepEqual([...groups.values()].map(g=>g.length),counts);
+    for(const members of groups.values())assert.equal(new Set(members.map(e=>e.sets)).size,1);
+  }
+  for(const e of byName("Chest Meltdown").days[0].exercises)for(let i=0;i<e.sets;i++){
+    const state=sessionTargetState(e,i);
+    assert.equal(state.dropSets.length,1);
+    assert.equal(state.dropSets[0].completed,false);
+    assert.equal(state.dropSets[0].weight,null);
+    assert.equal(state.dropSets[0].reps,null);
+    assert.equal(state.dropSets[0].draftReps,8);
+  }
+  const {existsSync}=await import("node:fs");
+  const paths=["assets/program-covers/finisher-series.webp"];
+  if(existsSync("www/index.html"))paths.push("www/assets/program-covers/finisher-series.webp");
+  for(const path of paths){
+    const b=readFileSync(path);
+    assert.equal(b.toString("ascii",0,4),"RIFF");
+    assert.equal(b.toString("ascii",8,12),"WEBP");
+    assert.ok(b.length>10000&&b.length<400000);
+  }
+  const {spawnSync}=await import("node:child_process");
+  const check=spawnSync(process.execPath,["--check","js/workouts/standalone-workouts.js"],{encoding:"utf8"});
+  assert.equal(check.status,0,check.stderr);
+});

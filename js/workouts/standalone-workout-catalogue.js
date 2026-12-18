@@ -1,4 +1,476 @@
+// Finisher Series: approved comic covers, existing logger methods only.
 export const standaloneWorkouts = [
+  {
+    "id": "lu-workout-finisher-armageddon",
+    "name": "Armageddon",
+    "category": "Finisher Series",
+    "finisherSeries": true,
+    "finisherMethod": "Biceps / triceps supersets",
+    "finisherArtSlot": 0,
+    "level": "Intermediate",
+    "minutes": 15,
+    "description": "Finish arm day with two antagonist supersets. Alternate the paired exercises without rest, then rest 60 seconds after each complete pair. Use controlled reps and keep 1–2 reps in reserve.",
+    "standaloneWorkout": true,
+    "sourceLabel": "Level Up",
+    "accessTier": "free",
+    "days": [
+      {
+        "name": "Armageddon",
+        "exercises": [
+          {
+            "id": "dumbbell-curl",
+            "sets": 3,
+            "reps": "10-12",
+            "supersetGroup": "A",
+            "groupType": "superset",
+            "restSetting": {
+              "enabled": true,
+              "seconds": 60
+            }
+          },
+          {
+            "id": "rope-triceps-pushdown",
+            "sets": 3,
+            "reps": "12-15",
+            "supersetGroup": "A",
+            "groupType": "superset",
+            "restSetting": {
+              "enabled": true,
+              "seconds": 60
+            }
+          },
+          {
+            "id": "hammer-curl",
+            "sets": 2,
+            "reps": "10-12",
+            "supersetGroup": "B",
+            "groupType": "superset",
+            "restSetting": {
+              "enabled": true,
+              "seconds": 60
+            }
+          },
+          {
+            "id": "overhead-tricep-extension",
+            "sets": 2,
+            "reps": "12-15",
+            "supersetGroup": "B",
+            "groupType": "superset",
+            "restSetting": {
+              "enabled": true,
+              "seconds": 60
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "lu-workout-finisher-chest-meltdown",
+    "name": "Chest Meltdown",
+    "category": "Finisher Series",
+    "finisherSeries": true,
+    "finisherMethod": "Drop sets",
+    "finisherArtSlot": 1,
+    "level": "Intermediate",
+    "minutes": 10,
+    "description": "A chest press and pec deck finisher. Each working set includes one immediate 20–30% load reduction for about 8 controlled extra reps. Rest 90 seconds after each completed drop sequence.",
+    "standaloneWorkout": true,
+    "sourceLabel": "Level Up",
+    "accessTier": "pro",
+    "days": [
+      {
+        "name": "Chest Meltdown",
+        "exercises": [
+          {
+            "id": "machine-chest-press",
+            "sets": 2,
+            "reps": "10-12",
+            "restSetting": {
+              "enabled": true,
+              "seconds": 90
+            },
+            "notes": "After each main set, lower resistance by 20–30% and immediately perform the planned drop set. Record actual load and reps; rest after the drop.",
+            "setTargets": [
+              {
+                "reps": "10-12",
+                "weight": null,
+                "rir": 1,
+                "dropSets": [
+                  {
+                    "reps": "8",
+                    "weight": null
+                  }
+                ]
+              },
+              {
+                "reps": "10-12",
+                "weight": null,
+                "rir": 1,
+                "dropSets": [
+                  {
+                    "reps": "8",
+                    "weight": null
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "pec-deck",
+            "sets": 2,
+            "reps": "12-15",
+            "restSetting": {
+              "enabled": true,
+              "seconds": 90
+            },
+            "notes": "After each main set, lower resistance by 20–30% and immediately perform the planned drop set. Record actual load and reps; rest after the drop.",
+            "setTargets": [
+              {
+                "reps": "12-15",
+                "weight": null,
+                "rir": 1,
+                "dropSets": [
+                  {
+                    "reps": "8",
+                    "weight": null
+                  }
+                ]
+              },
+              {
+                "reps": "12-15",
+                "weight": null,
+                "rir": 1,
+                "dropSets": [
+                  {
+                    "reps": "8",
+                    "weight": null
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "lu-workout-finisher-delt-destroyer",
+    "name": "Delt Destroyer",
+    "category": "Finisher Series",
+    "finisherSeries": true,
+    "finisherMethod": "Giant sets",
+    "finisherArtSlot": 2,
+    "level": "Intermediate",
+    "minutes": 12,
+    "description": "Three rounds of a four-exercise shoulder giant set. Complete all movements in order without scheduled rest; rest 60 seconds after the full round. Use moderate loads, especially for the press after lateral raises.",
+    "standaloneWorkout": true,
+    "sourceLabel": "Level Up",
+    "accessTier": "pro",
+    "days": [
+      {
+        "name": "Delt Destroyer",
+        "exercises": [
+          {
+            "id": "lateral-raise",
+            "sets": 3,
+            "reps": "12",
+            "supersetGroup": "A",
+            "groupType": "circuit",
+            "restSetting": {
+              "enabled": true,
+              "seconds": 60
+            }
+          },
+          {
+            "id": "dumbbell-shoulder-press",
+            "sets": 3,
+            "reps": "10",
+            "supersetGroup": "A",
+            "groupType": "circuit",
+            "restSetting": {
+              "enabled": true,
+              "seconds": 60
+            }
+          },
+          {
+            "id": "rear-delt-fly",
+            "sets": 3,
+            "reps": "12",
+            "supersetGroup": "A",
+            "groupType": "circuit",
+            "restSetting": {
+              "enabled": true,
+              "seconds": 60
+            }
+          },
+          {
+            "id": "dumbbell-front-raise",
+            "sets": 3,
+            "reps": "10",
+            "supersetGroup": "A",
+            "groupType": "circuit",
+            "restSetting": {
+              "enabled": true,
+              "seconds": 60
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "lu-workout-finisher-quad-apocalypse",
+    "name": "Quad Apocalypse",
+    "category": "Finisher Series",
+    "finisherSeries": true,
+    "finisherMethod": "Supersets",
+    "finisherArtSlot": 3,
+    "level": "Intermediate",
+    "minutes": 15,
+    "description": "Pair leg press with leg extension for three rounds, then finish with heel-elevated squats and timed wall sits. Rest 90 seconds after each complete pair. Start the wall-sit timer, stop it at the target, then mark the set complete.",
+    "standaloneWorkout": true,
+    "sourceLabel": "Level Up",
+    "accessTier": "free",
+    "days": [
+      {
+        "name": "Quad Apocalypse",
+        "exercises": [
+          {
+            "id": "leg-press",
+            "sets": 3,
+            "reps": "12",
+            "supersetGroup": "A",
+            "groupType": "superset",
+            "restSetting": {
+              "enabled": true,
+              "seconds": 90
+            },
+            "notes": "Use a controlled range of motion and leave 1–2 reps in reserve."
+          },
+          {
+            "id": "leg-extension",
+            "sets": 3,
+            "reps": "15",
+            "supersetGroup": "A",
+            "groupType": "superset",
+            "restSetting": {
+              "enabled": true,
+              "seconds": 90
+            }
+          },
+          {
+            "id": "heel-elevated-squat",
+            "sets": 2,
+            "reps": "15",
+            "supersetGroup": "B",
+            "groupType": "superset",
+            "restSetting": {
+              "enabled": true,
+              "seconds": 90
+            },
+            "notes": "Use bodyweight or a light dumbbell."
+          },
+          {
+            "id": "wall-sit",
+            "sets": 2,
+            "reps": "30 sec",
+            "supersetGroup": "B",
+            "groupType": "superset",
+            "restSetting": {
+              "enabled": true,
+              "seconds": 90
+            },
+            "notes": "Stop the hold timer before completing the set.",
+            "trackingType": "duration"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "lu-workout-finisher-back-attack",
+    "name": "Back Attack",
+    "category": "Finisher Series",
+    "finisherSeries": true,
+    "finisherMethod": "Mechanical drop sets",
+    "finisherArtSlot": 4,
+    "level": "Intermediate",
+    "minutes": 12,
+    "description": "Use the existing paired-exercise logger for mechanical drop sets. Move from a wide-elbow chest-supported row to a neutral-grip row with the same manageable dumbbells. Then pair straight-arm and bent-arm pulldowns. Only maintain the same load when the setup and technique allow; otherwise adjust it. Rest 60 seconds after each pair.",
+    "standaloneWorkout": true,
+    "sourceLabel": "Level Up",
+    "accessTier": "pro",
+    "days": [
+      {
+        "name": "Back Attack",
+        "exercises": [
+          {
+            "id": "chest-supported-rear-delt-row",
+            "sets": 3,
+            "reps": "10",
+            "supersetGroup": "A",
+            "groupType": "superset",
+            "restSetting": {
+              "enabled": true,
+              "seconds": 60
+            },
+            "notes": "Use dumbbells on an incline bench, elbows out."
+          },
+          {
+            "id": "dumbbell-hammer-grip-incline-bench-row",
+            "sets": 3,
+            "reps": "8-10",
+            "supersetGroup": "A",
+            "groupType": "superset",
+            "restSetting": {
+              "enabled": true,
+              "seconds": 60
+            },
+            "notes": "Keep the same dumbbells and switch to a tucked-elbow neutral grip."
+          },
+          {
+            "id": "straight-arm-pulldown",
+            "sets": 2,
+            "reps": "12",
+            "supersetGroup": "B",
+            "groupType": "superset",
+            "restSetting": {
+              "enabled": true,
+              "seconds": 60
+            }
+          },
+          {
+            "id": "lat-pulldown",
+            "sets": 2,
+            "reps": "8-10",
+            "supersetGroup": "B",
+            "groupType": "superset",
+            "restSetting": {
+              "enabled": true,
+              "seconds": 60
+            },
+            "notes": "Use an appropriate cable load; do not force the same load if changing stations."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "lu-workout-finisher-glute-inferno",
+    "name": "Glute Inferno",
+    "category": "Finisher Series",
+    "finisherSeries": true,
+    "finisherMethod": "Tri-sets",
+    "finisherArtSlot": 5,
+    "level": "Intermediate",
+    "minutes": 15,
+    "description": "Three rounds combining hip extension, a controlled hinge and abduction. Perform each exercise consecutively and rest 90 seconds after the round. Leave 1–2 good reps in reserve.",
+    "standaloneWorkout": true,
+    "sourceLabel": "Level Up",
+    "accessTier": "free",
+    "days": [
+      {
+        "name": "Glute Inferno",
+        "exercises": [
+          {
+            "id": "dumbbell-hip-thrust",
+            "sets": 3,
+            "reps": "12",
+            "supersetGroup": "A",
+            "groupType": "circuit",
+            "restSetting": {
+              "enabled": true,
+              "seconds": 90
+            }
+          },
+          {
+            "id": "dumbbell-romanian-deadlift",
+            "sets": 3,
+            "reps": "12",
+            "supersetGroup": "A",
+            "groupType": "circuit",
+            "restSetting": {
+              "enabled": true,
+              "seconds": 90
+            }
+          },
+          {
+            "id": "band-hip-abduction",
+            "sets": 3,
+            "reps": "20",
+            "supersetGroup": "A",
+            "groupType": "circuit",
+            "restSetting": {
+              "enabled": true,
+              "seconds": 90
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "lu-workout-finisher-grip-of-steel",
+    "name": "Grip of Steel",
+    "category": "Finisher Series",
+    "finisherSeries": true,
+    "finisherMethod": "Timed holds",
+    "finisherArtSlot": 6,
+    "level": "Intermediate",
+    "minutes": 12,
+    "description": "A short grip and forearm finisher. Use the existing hold stopwatch for farmer's holds and dead hangs, then finish with wrist curls. Rest 30–45 seconds manually between sets. Stop before your grip slips or you lose control.",
+    "standaloneWorkout": true,
+    "sourceLabel": "Level Up",
+    "accessTier": "free",
+    "days": [
+      {
+        "name": "Grip of Steel",
+        "exercises": [
+          {
+            "id": "farmers-hold",
+            "sets": 3,
+            "reps": "30 sec",
+            "trackingType": "duration",
+            "restSetting": {
+              "enabled": false,
+              "seconds": 60
+            },
+            "notes": "Select added weight and start the existing hold timer. Use manageable dumbbells and stop before grip failure."
+          },
+          {
+            "id": "dead-hang",
+            "sets": 2,
+            "reps": "30 sec",
+            "trackingType": "duration",
+            "restSetting": {
+              "enabled": false,
+              "seconds": 60
+            },
+            "notes": "Use a secure bar; stop if shoulder discomfort or grip slipping occurs."
+          },
+          {
+            "id": "wrist-curl",
+            "sets": 2,
+            "reps": "15",
+            "restSetting": {
+              "enabled": false,
+              "seconds": 60
+            }
+          },
+          {
+            "id": "reverse-wrist-curl",
+            "sets": 2,
+            "reps": "15",
+            "restSetting": {
+              "enabled": false,
+              "seconds": 60
+            }
+          }
+        ]
+      }
+    ]
+  },
   {
     "id": "lu-workout-core-control",
     "name": "Core Control",

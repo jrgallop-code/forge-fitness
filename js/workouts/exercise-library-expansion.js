@@ -1,6 +1,10 @@
 import { exercises } from './exercise-library.js?v=exercise-library-catalogue-2';
 
 export const expandedExercises = [
+  {"id":"wall-sit","name":"Wall Sit","muscleGroup":"Quads","type":"isolation","equipment":"Bodyweight","recommendedReps":"20-45 sec","defaultSets":2,"trackingType":"duration"},
+  {"id":"farmers-hold","name":"Farmer's Hold","muscleGroup":"Forearms","type":"isolation","equipment":"Dumbbells","recommendedReps":"20-45 sec","defaultSets":3,"trackingType":"duration"},
+  {"id":"dead-hang","name":"Dead Hang","muscleGroup":"Forearms","type":"isolation","equipment":"Bodyweight","recommendedReps":"20-45 sec","defaultSets":2,"trackingType":"duration"},
+  {"id":"dumbbell-hip-thrust","name":"Dumbbell Hip Thrust","muscleGroup":"Glutes","type":"compound","equipment":"Dumbbells","recommendedReps":"10-15","defaultSets":3,"trackingType":"reps"},
   { id:'smith-machine-bench-press', name:'Smith Machine Bench Press', muscleGroup:'Chest', type:'compound', equipment:'Smith Machine', recommendedReps:'6-10', defaultSets:3, trackingType:'reps' },
   { id:'smith-machine-incline-press', name:'Smith Machine Incline Press', muscleGroup:'Chest', type:'compound', equipment:'Smith Machine', recommendedReps:'6-10', defaultSets:3, trackingType:'reps' },
   { id:'incline-machine-chest-press', name:'Incline Machine Chest Press', muscleGroup:'Chest', type:'compound', equipment:'Machine', recommendedReps:'8-15', defaultSets:3, trackingType:'reps' },
