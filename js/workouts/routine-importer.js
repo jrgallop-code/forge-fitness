@@ -21,6 +21,9 @@ Dumbbell Curl - 3x10-15`;
 
 let importState = null;
 let sourceVideo = null;
+const CHATGPT_DRAFTS_URL = 'https://level-up-connect-staging.jrgallop.workers.dev/ios-drafts';
+const isIOSDraftImport = () => window.Capacitor?.getPlatform?.() === 'ios';
+let activeDraftRequest = null;
 
 export function openRoutineFromVideo(video) {
   if (showRoutineLock("import")) return;
@@ -44,6 +47,7 @@ export function initializeRoutineImporter(root = document) {
   if (!launcher) { window.setTimeout(() => initializeRoutineImporter(root), 80); return; }
   workoutPage.dataset.routineImporterBound = "true";
   launcher.querySelector(".smart-build-choice-grid")?.insertAdjacentHTML("beforeend", `<button class="smart-build-choice routine-import-launch" type="button" data-routine-import-open><span class="smart-build-choice-title">Import Routine</span><small>Paste from ChatGPT, Reddit, Notes, or anywhere else</small></button>`);
+  if (isIOSDraftImport()) launcher.querySelector(".smart-build-choice-grid")?.insertAdjacentHTML("beforeend", `<button class="smart-build-choice routine-import-launch" type="button" data-routine-chatgpt-open><span class="smart-build-choice-title">ChatGPT Drafts</span><small>Review workouts created with Level Up in ChatGPT</small></button>`);
   workoutPage.insertAdjacentHTML("beforeend", renderShell());
   workoutPage.addEventListener("click", event => handleClick(event, workoutPage));
   workoutPage.addEventListener("change", event => handleChange(event, workoutPage));
@@ -68,7 +72,7 @@ function renderShell() {
 }
 
 function renderPasteStage() {
-  return `<div class="routine-import-paste-card"><fieldset class="routine-import-type-choice"><legend>What are you importing?</legend><div><button type="button" data-routine-type="regular" aria-pressed="false">Regular workout<small>Separate sets for each exercise</small></button><button type="button" data-routine-type="circuit" aria-pressed="false">Circuit<small>Repeat the exercise list each round</small></button></div><select data-routine-kind hidden aria-label="Workout type"><option value="">Choose workout type</option><option value="regular">Regular workout</option><option value="circuit">Circuit</option></select></fieldset><p data-routine-type-hint></p><label data-routine-default-options hidden><input type="checkbox" data-routine-use-defaults checked> Use usual sets and rep ranges when missing (editable)</label><div data-routine-circuit-options hidden><label>Rounds<input type="number" min="1" max="20" data-routine-rounds placeholder="Number of rounds"></label><label>Rest between rounds (seconds)<input type="number" min="0" max="600" data-routine-rest value="0"></label></div><label for="routine-import-text">Routine text</label><textarea id="routine-import-text" maxlength="100000" placeholder="Paste a routine from ChatGPT or another source…&#10;&#10;Push Day&#10;Bench Press - 3x6-8&#10;Cable Fly - 3x12-15"></textarea><div class="routine-import-tools"><button class="secondary-btn" type="button" data-routine-paste>Paste from Clipboard</button><button class="routine-import-text-action" type="button" data-routine-example>Use example</button><button class="routine-import-text-action" type="button" data-routine-clear>Clear</button><small data-routine-count>0 / 100,000</small></div>${window.Capacitor?.getPlatform?.() === "ios" ? `<button type="button" class="secondary-btn" data-routine-screenshot>Or import screenshot of the text</button><p>Reads written exercises on your iPhone. Review the extracted text before building.</p>` : ""}<p class="routine-import-message" data-routine-message aria-live="polite"></p><button class="primary-btn routine-import-build" type="button" data-routine-build>Build Pasted Routine</button></div>`;
+  return `<div class="routine-import-paste-card"><fieldset class="routine-import-type-choice"><legend>What are you importing?</legend><div><button type="button" data-routine-type="regular" aria-pressed="false">Regular workout<small>Separate sets for each exercise</small></button><button type="button" data-routine-type="circuit" aria-pressed="false">Circuit<small>Repeat the exercise list each round</small></button></div><select data-routine-kind hidden aria-label="Workout type"><option value="">Choose workout type</option><option value="regular">Regular workout</option><option value="circuit">Circuit</option></select></fieldset><p data-routine-type-hint></p><label data-routine-default-options hidden><input type="checkbox" data-routine-use-defaults checked> Use usual sets and rep ranges when missing (editable)</label><div data-routine-circuit-options hidden><label>Rounds<input type="number" min="1" max="20" data-routine-rounds placeholder="Number of rounds"></label><label>Rest between rounds (seconds)<input type="number" min="0" max="600" data-routine-rest value="0"></label></div>${isIOSDraftImport() ? `<section class="routine-import-chatgpt"><button type="button" class="secondary-btn" data-routine-chatgpt-load>Load ChatGPT Drafts</button><div data-routine-chatgpt-list aria-live="polite"></div></section>` : ""}<label for="routine-import-text">Routine text</label><textarea id="routine-import-text" maxlength="100000" placeholder="Paste a routine from ChatGPT or another source…&#10;&#10;Push Day&#10;Bench Press - 3x6-8&#10;Cable Fly - 3x12-15"></textarea><div class="routine-import-tools"><button class="secondary-btn" type="button" data-routine-paste>Paste from Clipboard</button><button class="routine-import-text-action" type="button" data-routine-example>Use example</button><button class="routine-import-text-action" type="button" data-routine-clear>Clear</button><small data-routine-count>0 / 100,000</small></div>${window.Capacitor?.getPlatform?.() === "ios" ? `<button type="button" class="secondary-btn" data-routine-screenshot>Or import screenshot of the text</button><p>Reads written exercises on your iPhone. Review the extracted text before building.</p>` : ""}<p class="routine-import-message" data-routine-message aria-live="polite"></p><button class="primary-btn routine-import-build" type="button" data-routine-build>Build Pasted Routine</button></div>`;
 }
 
 function handleClick(event, page) {
@@ -80,6 +84,14 @@ function handleClick(event, page) {
     return;
   }
   if (button.matches("[data-routine-fill-defaults]")) { importState.useDefaults = true; fillImportDefaults(); renderReview(page); return; }
+  if (button.matches("[data-routine-chatgpt-open]")) {
+    if (showRoutineLock("import")) return;
+    openImporter(page);
+    const load = page.querySelector("[data-routine-chatgpt-load]");
+    if (load) void loadChatGPTDrafts(page, load);
+    return;
+  }
+  if (button.matches("[data-routine-chatgpt-load]")) return loadChatGPTDrafts(page, button);
   if (button.matches("[data-routine-import-open]")) return showRoutineLock("import") || openImporter(page);
   if (button.matches("[data-routine-import-close]")) return closeImporter(page);
   if (button.matches("[data-routine-example]")) return setPasteText(page, EXAMPLE);
@@ -139,6 +151,8 @@ function openImporter(page) {
 }
 
 function closeImporter(page) {
+  activeDraftRequest?.abort();
+  activeDraftRequest = null;
   page.querySelector("[data-routine-import-wizard]")?.setAttribute("hidden", "");
   page.querySelector("[data-workout-home]")?.removeAttribute("hidden");
   importState = null;
@@ -146,6 +160,8 @@ function closeImporter(page) {
 }
 
 function showPaste(page) {
+  activeDraftRequest?.abort();
+  activeDraftRequest = null;
   page.querySelector("[data-routine-import-stage]").innerHTML = renderPasteStage();
   if (importState) {
     const textarea = page.querySelector("#routine-import-text");
@@ -164,6 +180,69 @@ function setPasteText(page, value) {
   const textarea = page.querySelector("#routine-import-text");
   if (textarea) textarea.value = value;
   updateCounter(page);
+}
+
+function currentDraftSession() {
+  try { return JSON.parse(localStorage.getItem("level_up_cloud_session") || "null")?.token || null; }
+  catch { return null; }
+}
+
+async function loadChatGPTDrafts(page, button) {
+  if (!isIOSDraftImport()) return;
+  const list = page.querySelector("[data-routine-chatgpt-list]");
+  if (!list) return;
+  const token = currentDraftSession();
+  if (!token) { list.textContent = "Sign into your Level Up Account & Cloud to retrieve drafts."; return; }
+  activeDraftRequest?.abort();
+  const request = new AbortController();
+  activeDraftRequest = request;
+  const timeout = setTimeout(() => request.abort(), 15000);
+  button.disabled = true;
+  list.textContent = "Loading your ChatGPT drafts…";
+  try {
+    const response = await fetch(CHATGPT_DRAFTS_URL, {
+      method: "GET", headers: {Authorization: "Bearer " + token}, cache: "no-store",
+      credentials: "omit", redirect: "error", signal: request.signal
+    });
+    if (!response.ok) throw Object.assign(new Error("Draft retrieval failed"), {status: response.status});
+    const data = await response.json();
+    if (!Array.isArray(data.drafts)) throw new Error("Unexpected draft response");
+    if (request.signal.aborted || !list.isConnected || token !== currentDraftSession()) return;
+    list.replaceChildren();
+    if (!data.drafts.length) { list.textContent = "No recent drafts. Ask Level Up in ChatGPT to build and save a workout."; return; }
+    for (const draft of data.drafts.slice(0,10)) {
+      if (typeof draft?.body !== "string" || draft.body.length > 32000) continue;
+      const days = (draft.body.match(/^Day \d+\s*$/gm) || []).length;
+      const item = document.createElement("button");
+      item.type = "button";
+      item.className = "secondary-btn routine-import-chatgpt-draft";
+      const date = typeof draft.created === "string" ? draft.created.slice(0,10) : "";
+      item.textContent = (days ? days + "-day workout draft" : "Workout draft") + (date ? " · " + date : "");
+      item.addEventListener("click", () => {
+        if (token !== currentDraftSession()) { list.textContent = "Your account changed. Reload drafts."; return; }
+        if (page.querySelector("#routine-import-text")?.value.trim() && !window.confirm("Replace the current import text with this ChatGPT draft?")) return;
+        const kind = page.querySelector("[data-routine-kind]");
+        if (!kind) return;
+        kind.value = "regular";
+        syncWorkoutTypeChoice(page);
+        setPasteText(page, draft.body);
+        const msg = page.querySelector("[data-routine-message]");
+        if (msg) msg.textContent = "Draft loaded. Review the exercises and save to My Workouts.";
+        void buildReview(page);
+      });
+      list.appendChild(item);
+    }
+    if (!list.childElementCount) list.textContent = "No compatible drafts were found.";
+  } catch (error) {
+    if (!list.isConnected || activeDraftRequest !== request) return;
+    list.textContent = error?.status === 401 || error?.status === 403
+      ? "Drafts are unavailable for this account. Ensure you are signed into the same Level Up account used in ChatGPT."
+      : "Could not load ChatGPT drafts. Try again.";
+  } finally {
+    clearTimeout(timeout);
+    if (activeDraftRequest === request) activeDraftRequest = null;
+    button.disabled = false;
+  }
 }
 
 async function pasteClipboard(page) {
