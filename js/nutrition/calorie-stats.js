@@ -12,6 +12,8 @@ import { completeTutorial, dismissTutorial, getTutorial, getTutorialState, setTu
 import { calculateVisibleWeightTrend, normalizeWeightEntries } from "../core/weight-trend.js?v=smoothed-visible-trend-1";
 import { phaseWeightInsight } from "./weight-phase-insight.js?v=progress-insight-rate-1";
 
+import { macroMetric, buildNutritionSnapshot } from "./nutrition-published-metrics.js?v=app-metric-authority-1";
+
 const FOOD_COMPLETE_KEY = "level_up_food_log_complete_days_v1";
 const RANGE_KEY = "level_up_calorie_stats_range_v1";
 const TDEE_RANGE_KEY = "level_up_tdee_chart_range_v1";
@@ -105,7 +107,7 @@ function foodDaySignature(entries) {
     ]));
 }
 
-function stableCalorieDays(count) {
+function stableCalorieDays(count, { persist = true } = {}) {
     const log = readFoodLog();
     const completedDays = readJson(FOOD_COMPLETE_KEY, {});
     const snapshots = readJson(DAILY_TOTALS_KEY, {});
@@ -133,10 +135,11 @@ function stableCalorieDays(count) {
             }
         } else {
             totals.refreshing = true;
+            totals.nutritionPending = true;
         }
         return totals;
     });
-    if (modified) {
+    if (modified && persist) {
         // Retain only recent aggregate totals, not provider food records.
         const keep = Object.keys(snapshots).sort().slice(-120);
         try { localStorage.setItem(DAILY_TOTALS_KEY, JSON.stringify(Object.fromEntries(keep.map(key => [key, snapshots[key]])))); } catch {}
@@ -162,6 +165,15 @@ function calorieAverage(days) {
 
 function formatNumber(value) {
     return Math.round(value).toLocaleString();
+}
+
+// Export the exact 7D values using the same date window, hydrated day totals,
+ // targets, logged-day averages and formatting used by Nutrition Progress.
+export function publishedNutritionMetrics(data) {
+    if (!data || typeof data !== "object") return null;
+    const keys = ["level_up_food_log_v1", FOOD_COMPLETE_KEY, "level_up_nutrition_plan", "level_up_nutrition_phases", "level_up_nutrition_macro"];
+    if (keys.some(key => JSON.stringify(readJson(key, null)) !== JSON.stringify(data[key] ?? null))) return null;
+    return buildNutritionSnapshot(stableCalorieDays(7, { persist: false }), activeTargets(), average, calorieAverage, formatNumber);
 }
 
 function profileMaintenance() {
@@ -580,8 +592,8 @@ function macroTrend(days, key, target) {
 
 function macroRow(label, key, days, target) {
     const value = average(days, key);
-    const percent = target ? Math.round(value / target * 100) : null;
-    return `<div class="calorie-stat-macro calorie-stat-macro--${key}"><div class="calorie-stat-macro-copy"><span><strong>${label}</strong><small>${target ? `${formatNumber(target)} g goal` : "No goal set"}</small></span><b>${formatNumber(value)} g <small>avg</small></b><em>${percent === null ? "—" : `${percent}%`}</em></div><div class="calorie-stat-macro-trend" aria-label="Recent ${label.toLowerCase()} trend">${macroTrend(days, key, target)}</div></div>`;
+    const metric = macroMetric(label, key, days, target, () => value, formatNumber);
+    return `<div class="calorie-stat-macro calorie-stat-macro--${key}"><div class="calorie-stat-macro-copy"><span><strong>${metric.label}</strong><small>${target ? `${metric.goalDisplay} goal` : metric.goalDisplay}</small></span><b>${metric.averageDisplay} <small>avg</small></b><em>${metric.percentDisplay}</em></div><div class="calorie-stat-macro-trend" aria-label="Recent ${label.toLowerCase()} trend">${macroTrend(days, key, target)}</div></div>`;
 }
 
 function mealBreakdown(days) {
