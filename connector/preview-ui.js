@@ -23,7 +23,7 @@ async function save(data,btn,status){
 function size(){send('ui/notifications/size-changed',{height:document.documentElement.scrollHeight})}
 function render(data){
  if(!data||!Array.isArray(data.routines))return;root.replaceChildren();
- const header=el('div',null,'header'),title=el('div');title.append(el('h1',data.title||'Workout plan'),el('p',data.routines.length+' training days · '+data.routines.reduce((n,r)=>n+(Number(r.workingSets)||0),0)+' working sets'));header.append(title);root.append(header);
+ const header=el('div',null,'header'),title=el('div');title.append(el('h1',data.title||'Workout plan'),el('p',data.routines.length+' training days · '+data.routines.reduce((n,r)=>n+(Number(r.workingSets)||0),0)+' working sets'));header.append(title);root.append(header);if(data.description)root.append(el('p',data.description));
  for(const r of data.routines){const details=el('details',null,'routine');details.open=true;const summary=el('summary',null);summary.append(el('strong',r.name),el('span',r.workingSets+' sets'));details.append(summary);
   for(const ex of r.exercises||[]){const row=el('div',null,'exercise');let image;
    if(typeof ex.imageUrl==='string'&&ex.imageUrl.startsWith('https://app.leveluphypertrophy.com/assets/exercise-thumbnails/')){image=el('img',null,'thumbnail');image.src=ex.imageUrl;image.alt='';image.loading='lazy';image.addEventListener('error',()=>image.replaceWith(el('div','↔','placeholder')),{once:true});}else image=el('div','↔','placeholder');
