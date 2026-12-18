@@ -1,4 +1,4 @@
-import {renderReactivationCampaign} from "./reactivation-campaign.js?v=1";
+import {renderReactivationCampaign} from "./reactivation-campaign.js?v=2";
 import {renderSubscriptions} from "./subscriptions.js?v=1";
 import { renderCommunityAdmin } from "./community-admin.js?v=1";
 import { renderInstagram, initializeInstagram } from './instagram.js?v=drafts-20261028';
