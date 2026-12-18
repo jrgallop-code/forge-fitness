@@ -1,0 +1,30 @@
+import test from "node:test";import assert from "node:assert/strict";
+import {convertApprovedDraft,syncApprovedChatGPTDrafts} from "../js/workouts/approved-chatgpt-routines.js";
+const builtIns=[{id:"press",name:"Machine Chest Press",muscleGroup:"Chest",trackingType:"reps"},{id:"row",name:"Seated Cable Row",muscleGroup:"Back",trackingType:"reps"}];
+const body="Day 1\nMachine Chest Press - 3x6-10\nSeated Cable Row - 2x8-12";
+const draft={body,title:"Chest Priority"};
+const store=()=>{const m=new Map([["level_up_cloud_account",JSON.stringify({id:"user1"})],["level_up_cloud_session",JSON.stringify({token:"test"})],["level_up_local_data_owner","user1"],["forge_workout_plans",JSON.stringify([{id:"existing",name:"Keep me"}])],["forge_active_workout_plan","existing"]]);return {getItem:key=>m.get(key)??null,setItem:(key,val)=>m.set(key,val)}};
+test("strict conversion preserves names, sets and rep ranges and rejects a partial or ambiguous draft",()=>{
+ const x=convertApprovedDraft(draft,builtIns);assert.equal(x.name,"Chest Priority");assert.deepEqual(x.days[0].exercises,[{id:"press",sets:3,reps:"6-10"},{id:"row",sets:2,reps:"8-12"}]);
+ assert.equal(convertApprovedDraft({body:body.replace("Seated Cable Row","Unknown exercise")},builtIns),null);
+ assert.equal(convertApprovedDraft({body:body.replace("3x6-10","3x10-6")},builtIns),null);
+ assert.equal(convertApprovedDraft(draft,[...builtIns,{...builtIns[0],id:"other"}]),null);
+});
+test("sync appends once, respects deletion and never changes the active program",async()=>{
+ const storage=store();let t=10000;const fetcher=async()=>Response.json({drafts:[draft]});const run=()=>syncApprovedChatGPTDrafts({builtIns,storage,fetcher,now:()=>t+=6000});
+ assert.equal((await run()).added,1);assert.equal((await run()).added,0);
+ assert.equal(JSON.parse(storage.getItem("forge_workout_plans")).length,2);assert.equal(storage.getItem("forge_active_workout_plan"),"existing");
+ storage.setItem("forge_workout_plans",JSON.stringify([{id:"existing"}]));assert.equal((await run()).added,0);
+});
+test("account mismatch never fetches or writes",async()=>{
+ const storage=store();storage.setItem("level_up_local_data_owner","other");
+ const result=await syncApprovedChatGPTDrafts({builtIns,storage,fetcher:()=>{throw Error("must not fetch")},now:()=>100000});assert.equal(result.added,0);assert.equal(JSON.parse(storage.getItem("forge_workout_plans")).length,1);
+});
+test("session changed while awaiting fetch fails closed",async()=>{
+ const storage=store();
+ const result=await syncApprovedChatGPTDrafts({builtIns,storage,fetcher:async()=>{storage.setItem("level_up_cloud_session",JSON.stringify({token:"changed"}));return Response.json({drafts:[draft]})},now:()=>200000});
+ assert.equal(result.added,0);assert.equal(JSON.parse(storage.getItem("forge_workout_plans")).length,1);
+});
+
+import {exercises} from "../js/workouts/exercise-library.js";
+test("real app catalogue resolves a four-day chest priority draft without fuzzy matches",()=>{const p=convertApprovedDraft({body:"Day 1\nMachine Chest Press - 3x6-10\nIncline Dumbbell Press - 2x8-12\nChest-Supported Row - 3x8-12\nLateral Raise - 2x12-20\nTriceps Pushdown - 2x10-15\n\nDay 2\nLeg Press - 3x8-12\nRomanian Deadlift - 3x8-12\nSeated Leg Curl - 2x10-15\nStanding Calf Raise - 2x10-15\nCable Crunch - 2x10-15\n\nDay 3\nIncline Dumbbell Press - 3x8-12\nPec Deck - 2x12-15\nLat Pulldown - 3x8-12\nDumbbell Curl - 2x10-15\nReverse Pec Deck - 2x12-20\n\nDay 4\nMachine Chest Press - 2x8-12\nCable Fly - 2x12-15\nLeg Press - 3x10-15\nSeated Cable Row - 2x10-12\nOverhead Cable Extension - 2x10-15"},exercises);assert.equal(p.name,"Chest Priority — 4-Day Hypertrophy");assert.equal(p.days.length,4);assert.equal(p.days.flatMap(d=>d.exercises).reduce((n,e)=>n+e.sets,0),47);assert.equal(p.days[0].exercises[0].id,"machine-chest-press");});
