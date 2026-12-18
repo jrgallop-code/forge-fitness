@@ -482,7 +482,15 @@ function closeFoodSheet() {
     const sheet = document.querySelector("[data-food-sheet]");
     if (sheet) sheet.hidden = true;
     foodSelectionRequest += 1;
+    window.clearTimeout(foodSearchTimer);
+    foodSearchTimer = null;
     foodSearchController?.abort();
+    foodSearchController = null;
+    const queryInput = document.querySelector('[data-food-search-form] input[name="query"]');
+    if (queryInput) queryInput.value = "";
+    const searchResults = document.querySelector("[data-food-results]");
+    if (searchResults) searchResults.innerHTML = "";
+    setText("[data-food-search-status]", "");
     foodDetailController?.abort();
     if (foodVoiceRecognition) {
         foodVoiceTranscript = "";
