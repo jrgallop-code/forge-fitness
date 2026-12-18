@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { acceptedRate,destinationFor,eligibleContacts,eligibleLegacyContacts,LEGACY_SOURCE,publicReactivationRoute,reactivationCampaignRoute } from "../src/reactivation-campaign.js";
-import { reactivationEmailContent } from "../src/reactivation-email.js";
+import { acceptedRate,destinationFor,eligibleContacts,eligibleLegacyContacts,LEGACY_SOURCE,RECOVERY_LOG_ID,recoveryLedgerIsExact,assertRejectedBatch,assertProviderHistory,publicReactivationRoute,reactivationCampaignRoute } from "../src/reactivation-campaign.js";
+import { reactivationEmailContent, REACTIVATION_SUBJECT } from "../src/reactivation-email.js";
 const token = "11111111-1111-4111-8111-111111111111";
 const id2 = "22222222-2222-4222-8222-222222222222";
 const id3 = "33333333-3333-4333-8333-333333333333";
@@ -36,7 +36,7 @@ test("test content has direct URLs and no production click tracking",()=>{
   assert.doesNotMatch(content.text,/\/r\/reactivation\//);
 });
 test("nonadmin cannot use any campaign route",async()=>{
-  for (const suffix of ["","/segments","/preview","/test","/send"]) {
+  for (const suffix of ["","/segments","/preview","/test","/send","/recover-preview","/recover-send"]) {
     const result=await reactivationCampaignRoute({request:req("/v1/admin/email/reactivation"+suffix),env:{},user:{email:"test@example.com"},isAdmin:false,json:(data,status)=>({data,status})});
     assert.equal(result.status,403);
   }
@@ -120,4 +120,43 @@ test("legacy opt-out syncs normalized original email across old duplicate tokens
     assert.match(writes[2].sql,/lower\(trim\(email\)\)=\?/);
     assert.equal(writes[2].args[1],"user");assert.equal(writes[2].args[2],"old@example.com");
   }finally{globalThis.fetch=originalFetch;}
+});
+
+async function fixture() {
+  const hash=async email=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode("level-up-marketing-recipient-v1:"+email))),n=>n.toString(16).padStart(2,"0")).join("");
+  const list=await Promise.all(Array.from({length:422},async(_,i)=>{
+    const email="user"+i+"@example.com",id="00000000-0000-4000-8000-"+String(i).padStart(12,"0");
+    return {email,recipient_hash:await hash(email),status:i<200?"accepted":i<300?"unknown":"pending",provider_id:i<200?id:null};
+  }));
+  const run={status:"blocked",error_message:"Send interrupted; some emails may have been accepted. Reconcile provider records manually. Do not retry.",segment_id:LEGACY_SOURCE,expected_count:422,created_at:"2026-12-18T14:00:00.000Z"};
+  const request_body=list.slice(200,300).map(r=>({subject:REACTIVATION_SUBJECT,to:[r.email],tags:[{name:"campaign",value:"reactivation_2026_12_18"}]}));
+  const log={id:RECOVERY_LOG_ID,method:"POST",endpoint:"/emails/batch",response_status:429,request_body:JSON.stringify(request_body)};
+  const history=list.slice(0,200).map(r=>({id:r.provider_id,subject:REACTIVATION_SUBJECT,to:[r.email]}));
+  return {list,run,log,history};
+}
+test("recovery ledger permits exactly the known 200 accepted, 100 unknown, 122 pending run",async()=>{
+  const {list,run}=await fixture();
+  assert.equal(recoveryLedgerIsExact(run,list),true);
+  assert.equal(recoveryLedgerIsExact({...run,expected_count:421},list),false);
+  assert.equal(recoveryLedgerIsExact({...run,error_message:"recovery interrupted"},list),false);
+  assert.equal(recoveryLedgerIsExact(run,[...list.slice(0,200),{...list[200],status:"accepted"},...list.slice(201)]),false);
+});
+test("recovery requires exact 429 log and exact unknown recipient hashes, rejects truncated or overlapping body",async()=>{
+  const {list,log}=await fixture(),unknown=list.slice(200,300);
+  await assertRejectedBatch(log,unknown);
+  await assert.rejects(assertRejectedBatch({...log,response_status:500},unknown));
+  await assert.rejects(assertRejectedBatch({...log,id:token},unknown));
+  await assert.rejects(assertRejectedBatch({...log,request_body:"truncated"},unknown));
+  const body=JSON.parse(log.request_body);body[0].to=[list[0].email];
+  await assert.rejects(assertRejectedBatch({...log,request_body:body},unknown));
+});
+test("reconciliation requires every known provider ID and no history entry for any remaining recipient",async()=>{
+  const {list,history}=await fixture();
+  await assertProviderHistory(history,list);
+  await assert.rejects(assertProviderHistory(history.slice(1),list));
+  await assert.rejects(assertProviderHistory([...history,{id:token,subject:REACTIVATION_SUBJECT,to:[list[250].email]}],list));
+});
+test("recovery send requires owner confirmation, exact log evidence and explicit count before any provider call",async()=>{
+  const result=await reactivationCampaignRoute({request:req("/v1/admin/email/reactivation/recover-send",{method:"POST"}),env:{},user:{email:"owner@example.com"},isAdmin:true,json:(data,status)=>({data,status}),readJson:async()=>({confirmed:true,evidenceLogId:token,expectedCount:222})});
+  assert.equal(result.status,400);
 });

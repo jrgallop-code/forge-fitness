@@ -1,8 +1,12 @@
-import { REACTIVATION_DESTINATIONS, reactivationEmailContent } from "./reactivation-email.js";
+import { REACTIVATION_DESTINATIONS, REACTIVATION_SUBJECT, reactivationEmailContent } from "./reactivation-email.js";
 
 export const CAMPAIGN_KEY = "reactivation_2026_12_18";
 export const LEGACY_SOURCE = "legacy-registered";
 const LEGACY_CAMPAIGN = "ios_launch_2026_09";
+export const RECOVERY_LOG_ID = "78d4eb85-4abd-42f0-9496-bcee5c5dd46d";
+const ORIGINAL_BLOCK = "Send interrupted; some emails may have been accepted. Reconcile provider records manually. Do not retry.";
+const RECOVERY_BLOCK = "Recovery interrupted; reconcile manually. No further automated recovery.";
+
 const API = "https://api.resend.com";
 const TRACK_ORIGIN = "https://api.leveluphypertrophy.com";
 const SENDER = "Level Up <support@leveluphypertrophy.com>";
@@ -31,13 +35,13 @@ async function requestProvider(env, path, options = {}) {
       Authorization: "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json", ...options.headers
     }
   });
-  if (!response.ok) throw fail("Resend request rejected (" + response.status + "). Check API-key permissions and provider limits.", 502);
+  if (!response.ok) throw Object.assign(fail("Resend request rejected (" + response.status + "). Check API-key permissions and provider limits.", 502),{providerStatus:response.status});
   return response.json();
 }
 async function listProvider(env, path, cap = 10000) {
   let after = "", result = [];
   for (let page = 0; page < 100; page++) {
-    if (page) await wait(550);
+    if (page) await wait(2000);
     const response = await requestProvider(env, path + "?limit=100" + (after ? "&after=" + encodeURIComponent(after) : ""));
     if (!Array.isArray(response.data) || typeof response.has_more !== "boolean") throw fail("Provider returned an incomplete list; no campaign was sent.", 502);
     result.push(...response.data);
@@ -99,7 +103,7 @@ async function getAudience(env,segmentId) {
   } else {
     contacts=await listProvider(env,"/segments/"+segmentId+"/contacts",MAX_AUDIENCE);
   }
-  await wait(550);
+  await wait(3000);
   const suppressed=await listProvider(env,"/suppressions");
   const legacy=rows(await env.DB.prepare("SELECT email FROM email_unsubscribe_tokens WHERE unsubscribed_at IS NOT NULL").all());
   const providerOptOuts=providerContacts.filter(c=>c.unsubscribed!==false);
@@ -209,7 +213,7 @@ async function sendCampaign(env, audience, segmentId) {
         .bind(CAMPAIGN_KEY,c.hash,await tokenHash(c.token),c.contactId))));
     }
     for (let i=0;i<recipients.length;i+=100) {
-      await wait(550);
+      await wait(3000);
       const group=recipients.slice(i,i+100);
       if(segmentId===LEGACY_SOURCE) {
         const legacyNow=new Map(rows(await env.DB.prepare(`SELECT u.id AS user_id,u.email,u.beta_status,eut.unsubscribed_at
@@ -249,9 +253,170 @@ async function sendCampaign(env, audience, segmentId) {
   }
   return metrics(env);
 }
+// One-time recovery restricted to the specific known blocked 422-recipient run.
+export function recoveryLedgerIsExact(run,ledger) {
+  const accepted=ledger.filter(r=>r.status==="accepted");
+  const unknown=ledger.filter(r=>r.status==="unknown");
+  const pending=ledger.filter(r=>r.status==="pending");
+  return run?.status==="blocked" && run?.error_message===ORIGINAL_BLOCK &&
+    run.segment_id===LEGACY_SOURCE && Number(run.expected_count)===422 &&
+    ledger.length===422 && accepted.length===200 && unknown.length===100 && pending.length===122 &&
+    accepted.every(r=>UUID.test(String(r.provider_id||""))) &&
+    [...unknown,...pending].every(r=>!r.provider_id) &&
+    new Set(accepted.map(r=>r.provider_id)).size===200 &&
+    new Set(ledger.map(r=>r.recipient_hash)).size===422 && Number.isFinite(Date.parse(run.created_at||""));
+}
+function parseBody(value) {
+  if (typeof value==="string") { try {return JSON.parse(value);}catch{return null;} }
+  return value;
+}
+export async function assertRejectedBatch(log,unknown) {
+  const rawEndpoint=String(log?.endpoint||"");
+  let endpoint=rawEndpoint;
+  if(rawEndpoint.startsWith("https://")) {try{endpoint=new URL(rawEndpoint).pathname;}catch{endpoint="";}}
+  const batch=parseBody(log?.request_body);
+  if(log?.id!==RECOVERY_LOG_ID||String(log?.method).toUpperCase()!=="POST"||endpoint!=="/emails/batch"||Number(log?.response_status)!==429||!Array.isArray(batch)||batch.length!==100)
+    throw fail("The specific rejected batch could not be verified. Recovery is blocked.",409);
+  const expected=new Set(unknown.map(r=>r.recipient_hash));
+  const observed=new Set();
+  for(const entry of batch) {
+    if(entry?.subject!==REACTIVATION_SUBJECT || !Array.isArray(entry?.to)||entry.to.length!==1 ||
+       !Array.isArray(entry?.tags)||!entry.tags.some(t=>t?.name==="campaign"&&t?.value===CAMPAIGN_KEY))
+      throw fail("Rejected batch payload does not match this campaign. Recovery is blocked.",409);
+    const email=normalizeRecipient(entry.to[0]);
+    if(!isEmail(email))throw fail("Rejected batch recipient evidence is invalid.",409);
+    const hash=await recipientHash(email);
+    if(!expected.has(hash)||observed.has(hash))throw fail("Rejected batch recipients do not match exactly. Recovery is blocked.",409);
+    observed.add(hash);
+  }
+  if(observed.size!==expected.size)throw fail("Rejected batch evidence is incomplete. Recovery is blocked.",409);
+}
+async function listRecentProviderEmails(env,start) {
+  const threshold=Date.parse(start)-2000;
+  let after="",result=[];
+  for(let page=0;page<50;page++) {
+    if(page)await wait(2000);
+    const response=await requestProvider(env,"/emails?limit=100"+(after?"&after="+encodeURIComponent(after):""));
+    if(!Array.isArray(response.data)||typeof response.has_more!=="boolean"||response.data.some(m=>!Number.isFinite(Date.parse(m?.created_at))))
+      throw fail("Provider history is incomplete; recovery is blocked.",502);
+    result.push(...response.data.filter(m=>Date.parse(m.created_at)>=threshold));
+    if(!response.has_more||response.data.some(m=>Date.parse(m.created_at)<threshold))return result;
+    const next=response.data.at(-1)?.id;
+    if(!next||next===after)throw fail("Provider history pagination did not progress.",502);
+    after=next;
+  }
+  throw fail("Recent provider history exceeded the reconciliation safety limit.",502);
+}
+export async function assertProviderHistory(history,ledger) {
+  const acceptedById=new Map(ledger.filter(r=>r.status==="accepted").map(r=>[r.provider_id,r.recipient_hash]));
+  const unsent=new Set(ledger.filter(r=>r.status!=="accepted").map(r=>r.recipient_hash));
+  const found=new Set();
+  for(const message of history) {
+    if(message?.subject!==REACTIVATION_SUBJECT && !acceptedById.has(message?.id))continue;
+    if(!Array.isArray(message?.to)||message.to.length!==1||!isEmail(normalizeRecipient(message.to[0])))
+      throw fail("Provider history is incomplete or inconsistent. Recovery is blocked.",409);
+    const hash=await recipientHash(message.to[0]);
+    if(unsent.has(hash))throw fail("Provider history includes an intended recovery recipient. Recovery is blocked.",409);
+    if(acceptedById.has(message.id)) {
+      if(message.subject!==REACTIVATION_SUBJECT||acceptedById.get(message.id)!==hash)
+        throw fail("Provider acceptance IDs do not match the recipient ledger.",409);
+      found.add(message.id);
+    }
+  }
+  if(found.size!==acceptedById.size)throw fail("The 200 accepted provider messages could not be fully reconciled. Recovery is blocked.",409);
+}
+async function getRecoveryAudience(env) {
+  const run=await env.DB.prepare("SELECT * FROM reactivation_campaign_runs WHERE campaign_key=?").bind(CAMPAIGN_KEY).first();
+  const ledger=rows(await env.DB.prepare("SELECT recipient_hash,token_hash,contact_id,status,provider_id FROM reactivation_campaign_recipients WHERE campaign_key=? ORDER BY recipient_hash").bind(CAMPAIGN_KEY).all());
+  if(!recoveryLedgerIsExact(run,ledger))throw fail("This exact blocked recovery is no longer available. Do not relaunch the campaign.",409);
+  const uncertain=ledger.filter(r=>r.status==="unknown"), remainder=ledger.filter(r=>r.status!=="accepted");
+  const unexpectedClicks=await env.DB.prepare(`SELECT COUNT(*) AS n FROM reactivation_campaign_links l
+    JOIN reactivation_campaign_recipients r ON r.token_hash=l.token_hash WHERE r.campaign_key=? AND r.status<>'accepted'`).bind(CAMPAIGN_KEY).first();
+  if(Number(unexpectedClicks?.n||0)!==0)throw fail("Unexpected clicks exist on unreconciled recipients. Recovery is blocked.",409);
+  const log=await requestProvider(env,"/logs/"+RECOVERY_LOG_ID);
+  if(!Number.isFinite(Date.parse(log?.created_at))||Date.parse(log.created_at)<Date.parse(run.created_at)-2000||Date.parse(log.created_at)>Date.parse(run.updated_at)+2000)
+    throw fail("Rejected batch timestamp does not match the blocked run.",409);
+  await assertRejectedBatch(log,uncertain);
+  await wait(3000);
+  const history=await listRecentProviderEmails(env,run.created_at);
+  await assertProviderHistory(history,ledger);
+  await wait(3000);
+  const audience=await getAudience(env,run.segment_id);
+  const current=new Map(audience.recipients.map(c=>[c.hash,c]));
+  // Freeze the new send to the original non-accepted ledger, not new users.
+  const recipients=remainder.map(r=>{const c=current.get(r.recipient_hash);return c&&c.contactId===r.contact_id?{...c,oldStatus:r.status,oldTokenHash:r.token_hash}:null;}).filter(Boolean);
+  return {run,recipients,acceptedCount:200,unknownCount:100,pendingCount:122,evidenceLogId:RECOVERY_LOG_ID,
+    eligibleCount:recipients.length,excludedCount:222-recipients.length,
+    audienceFingerprint:await digest(RECOVERY_LOG_ID+"\n"+recipients.map(c=>c.hash+":"+c.oldStatus+":"+c.oldTokenHash).join("\n"))};
+}
+async function recoverCampaign(env,recovery) {
+  // One conditional state transition is the lock. Recovery failure cannot be
+  // retried from this route because ORIGINAL_BLOCK will no longer match.
+  const claimed=await env.DB.prepare(`UPDATE reactivation_campaign_runs SET status='sending',updated_at=?,error_message=?
+    WHERE campaign_key=? AND status='blocked' AND error_message=? AND expected_count=422
+      AND (SELECT COUNT(*) FROM reactivation_campaign_recipients WHERE campaign_key=? AND status='accepted')=200
+      AND (SELECT COUNT(*) FROM reactivation_campaign_recipients WHERE campaign_key=? AND status='unknown')=100
+      AND (SELECT COUNT(*) FROM reactivation_campaign_recipients WHERE campaign_key=? AND status='pending')=122`)
+    .bind(now(),"One-time recovery in progress",CAMPAIGN_KEY,ORIGINAL_BLOCK,CAMPAIGN_KEY,CAMPAIGN_KEY,CAMPAIGN_KEY).run();
+  if(Number(claimed?.meta?.changes||0)!==1)throw fail("Recovery could not claim the original blocked run. Do not retry.",409);
+  try {
+    // Slow, smaller-sized chunks; accepted ledger records never change.
+    for(let i=0;i<recovery.recipients.length;i+=100) {
+      await wait(3000);
+      const chunk=recovery.recipients.slice(i,i+100);
+      const optouts=rows(await env.DB.prepare("SELECT email FROM email_unsubscribe_tokens WHERE unsubscribed_at IS NOT NULL").all());
+      const providerContacts=await listProvider(env,"/contacts");
+      await wait(3000);
+      const providerSuppressed=await listProvider(env,"/suppressions");
+      const blockedEmails=new Set([...optouts,...providerContacts.filter(c=>c.unsubscribed!==false),...providerSuppressed].map(r=>normalizeRecipient(r.email)));
+      const local=new Set(rows(await env.DB.prepare("SELECT recipient_hash FROM reactivation_marketing_suppressions").all()).map(r=>r.recipient_hash));
+      const current=new Map(rows(await env.DB.prepare(`SELECT u.id AS user_id,u.email,u.beta_status,eut.unsubscribed_at
+          FROM users u LEFT JOIN email_unsubscribe_tokens eut ON eut.user_id=u.id WHERE u.beta_status='active'`).all()).map(c=>[c.user_id,c]));
+      const group=chunk.filter(c=>{const r=current.get(c.contactId.slice(7));return r&&r.unsubscribed_at==null&&normalizeRecipient(r.email)===c.email&&!blockedEmails.has(c.email)&&!local.has(c.hash);})
+        .map(c=>({...c,token:crypto.randomUUID()}));
+      if(!group.length)continue;
+      const time=now();
+      await env.DB.batch(group.map(c=>env.DB.prepare(`INSERT OR IGNORE INTO email_unsubscribe_tokens(token,user_id,email,created_at,unsubscribed_at)
+        SELECT ?,id,lower(trim(email)),?,NULL FROM users WHERE id=? AND beta_status='active' AND lower(trim(email))=?`)
+        .bind(crypto.randomUUID(),time,c.contactId.slice(7),c.email)));
+      const changes=await env.DB.batch(await Promise.all(group.map(async c=>env.DB.prepare(`UPDATE reactivation_campaign_recipients SET status='unknown',token_hash=?
+        WHERE campaign_key=? AND recipient_hash=? AND token_hash=? AND status=? AND provider_id IS NULL`)
+        .bind(await tokenHash(c.token),CAMPAIGN_KEY,c.hash,c.oldTokenHash,c.oldStatus))));
+      if(changes.some(r=>Number(r?.meta?.changes||0)!==1))throw fail("Recovery ledger changed; remaining sends blocked.",409);
+      const payload=JSON.stringify(group.map(c=>{
+        const unsubscribeUrl=TRACK_ORIGIN+"/email/reactivation-unsubscribe/"+c.token;
+        return {from:SENDER,to:[c.email],...reactivationEmailContent({token:c.token,unsubscribeUrl,testMode:false}),headers:{
+          "List-Unsubscribe":"<"+unsubscribeUrl+">","List-Unsubscribe-Post":"List-Unsubscribe=One-Click"},tags:[{name:"campaign",value:CAMPAIGN_KEY}]};
+      }));
+      const options={method:"POST",headers:{"Idempotency-Key":CAMPAIGN_KEY+"/recovery-"+RECOVERY_LOG_ID+"/batch/"+(i/100)},body:payload};
+      let result;
+      await wait(3000);
+      try{result=await requestProvider(env,"/emails/batch",options);}
+      catch(e){
+        // A definitive HTTP 429 rejection alone permits one delayed retry of
+        // the identical body and key. Never retry timeout/connection/5xx errors.
+        if(e?.providerStatus!==429)throw e;
+        await wait(6000);
+        result=await requestProvider(env,"/emails/batch",options);
+      }
+      if(!Array.isArray(result.data)||result.data.length!==group.length||result.data.some(x=>!UUID.test(String(x?.id||"")))||new Set(result.data.map(x=>x.id)).size!==group.length)throw fail("Recovery provider response could not be fully reconciled.",502);
+      await env.DB.batch(group.map((c,j)=>env.DB.prepare(`UPDATE reactivation_campaign_recipients SET status='accepted',provider_id=?,accepted_at=?
+        WHERE campaign_key=? AND recipient_hash=? AND provider_id IS NULL AND status='unknown'`)
+        .bind(result.data[j].id,now(),CAMPAIGN_KEY,c.hash)));
+    }
+    const totals=await metrics(env);
+    await env.DB.prepare("UPDATE reactivation_campaign_runs SET status='sent',updated_at=?,error_message=? WHERE campaign_key=?")
+      .bind(now(),totals.accepted<422?"Recovery completed; remaining recipients excluded by updated eligibility.":null,CAMPAIGN_KEY).run();
+    return metrics(env);
+  } catch {
+    await env.DB.prepare("UPDATE reactivation_campaign_runs SET status='blocked',updated_at=?,error_message=? WHERE campaign_key=?")
+      .bind(now(),RECOVERY_BLOCK,CAMPAIGN_KEY).run();
+    throw fail("Recovery interrupted; some messages may have been accepted. Reconcile manually; no further automated retry.",502);
+  }
+}
 export async function reactivationCampaignRoute({request,env,user,isAdmin,json,readJson}) {
   const path = new URL(request.url).pathname;
-  if (!([PREFIX,PREFIX+"/preview",PREFIX+"/test",PREFIX+"/send",PREFIX+"/segments"].includes(path))) return null;
+  if (!([PREFIX,PREFIX+"/preview",PREFIX+"/test",PREFIX+"/send",PREFIX+"/segments",PREFIX+"/recover-preview",PREFIX+"/recover-send"].includes(path))) return null;
   if (!user || isAdmin !== true) return json({error:"Admin access required."},403,request,env);
   try {
     if (path===PREFIX && request.method==="GET") return json(await metrics(env),200,request,env);
@@ -272,6 +437,15 @@ export async function reactivationCampaignRoute({request,env,user,isAdmin,json,r
     }
     if(path===PREFIX || path===PREFIX+"/segments") return json({error:"Method not allowed."},405,request,env);
     const body=await readJson(request,4096);
+    if(path===PREFIX+"/recover-preview"||path===PREFIX+"/recover-send") {
+      if(path===PREFIX+"/recover-send" && (body?.confirmed!==true||body.evidenceLogId!==RECOVERY_LOG_ID||!Number.isInteger(body.expectedCount)||body.expectedCount<1))
+        throw fail("Explicit recovery confirmation and the verified evidence log are required.");
+      const recovery=await getRecoveryAudience(env);
+      if(path===PREFIX+"/recover-preview") return json({eligibleCount:recovery.eligibleCount,excludedCount:recovery.excludedCount,acceptedCount:recovery.acceptedCount,
+        unknownCount:recovery.unknownCount,pendingCount:recovery.pendingCount,evidenceLogId:RECOVERY_LOG_ID,audienceFingerprint:recovery.audienceFingerprint},200,request,env);
+      if(recovery.eligibleCount!==body.expectedCount||recovery.audienceFingerprint!==body.audienceFingerprint)throw fail("Recovery audience changed. Preview again before confirming.",409);
+      return json(await recoverCampaign(env,recovery),200,request,env);
+    }
     if(path===PREFIX+"/send" && (body?.confirmed!==true||!Number.isInteger(body.expectedCount)||body.expectedCount<1)) throw fail("Explicit consented audience and recipient-count confirmation are required.");
     const audience=await getAudience(env,body?.segmentId);
     if(path===PREFIX+"/preview") return json({segmentId:body.segmentId,sourceType:audience.sourceType,historicalSentCount:audience.historicalSentCount,historicalExpectedCount:audience.historicalExpectedCount,historicalStatus:audience.historicalStatus,contactCount:audience.contactCount,eligibleCount:audience.recipients.length,excludedCount:audience.excludedCount,audienceFingerprint:audience.audienceFingerprint},200,request,env);
