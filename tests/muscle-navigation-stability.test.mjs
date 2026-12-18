@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import {formatSets} from '../js/progress/muscle-breakdown-metrics.js';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const strip=s=>s.replace(/^import[\s\S]*?;\n/gm,'').replace(/export /g,'');
 function overview() {
@@ -23,7 +24,8 @@ test('selected-range bars update without querying or mutating seven-day map or h
  let hidden=false; const breakdown={closest:selector=>selector==='[hidden]'&&hidden?{}:null,querySelector:()=>({textContent:''}),querySelectorAll:()=>[],insertAdjacentHTML:(_,s)=>added+=s};
  c.document.querySelector=s=>{queried.push(s);return s==='.seven-day-volume-breakdown'?breakdown:null};c.setTimeout=()=>{};c.clearTimeout=()=>{};
  const b=vm.createContext({...c});vm.runInContext(strip(read('js/progress/muscle-breakdown-range-sync.js')),b);
- b.calculateSelectedVolume=()=>({window:{option:{label:'ALL'}},volume:new Map([['Chest',80]])});
+ b.formatSets=formatSets;
+ b.calculateSelectedVolume=()=>({window:{option:{label:'ALL'}},volume:new Map([['Chest',80]]),entries:[['Chest',80]]});
  b.syncBreakdownToSelectedRange();assert.ok(added.includes('80 sets'));assert.equal(nodes[0].dataset.completedSets,'10');assert.equal(root.innerHTML,initial);
  const first=added; b.syncBreakdownToSelectedRange(); assert.equal(added,first,'unchanged range must not append rows again');
  hidden=true; b.calculateSelectedVolume=()=>{throw Error('hidden panel must not calculate volume')}; b.syncBreakdownToSelectedRange(); assert.equal(added,first);
