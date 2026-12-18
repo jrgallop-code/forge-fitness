@@ -32,3 +32,32 @@ html[data-theme="elevate-light"] .food-sheet-card :is(.food-result,.food-saved-m
 html[data-theme="elevate-light"] .more-menu-group {background:#f7f8fa!important;border-color:#e1e5eb!important;border-radius:12px!important;}
 html[data-theme="elevate-light"] .bottom-nav {background:#fff!important;border-color:#e1e5eb!important;box-shadow:none!important;}
 html[data-theme="elevate-light"] .bottom-nav .nav-btn.active {background:transparent!important;color:#175bb5!important;}
+
+/* Light-only second pass: flatten the actual dashboard and Progress containers,
+   retain existing navigation footprint and reduce the visual size of the plus. */
+html[data-theme="elevate-light"] .dashboard.dashboard-command-insights :is(.metric-card,.dashboard-habit-card,.dashboard-weight-trend-card,.dashboard-seven-day-sets-card,.dashboard-muscle-card,.dashboard-nutrition-target-card,.dashboard-food-summary-card) {background:#fff!important;border:1px solid #e8ebef!important;border-radius:9px!important;box-shadow:none!important;}
+html[data-theme="elevate-light"] .dashboard-command-center :is(.dashboard-command-weekly,.dashboard-command-today-empty,.schedule-dashboard-card) {background:#fff!important;border-color:#e8ebef!important;box-shadow:none!important;}
+html[data-theme="elevate-light"] .dashboard-weekly-metric {background:transparent!important;box-shadow:none!important;border-color:#e8ebef!important;}
+html[data-theme="elevate-light"] .dashboard :is(.dashboard-habit-card,.metric-card) :is(h3,h4) {font-size:14px!important;letter-spacing:-.02em;}
+html[data-theme="elevate-light"] #content > .progress-page.section-card {background:#fff!important;border-color:transparent!important;border-radius:0!important;box-shadow:none!important;}
+html[data-theme="elevate-light"] #content > .progress-page :is(.section-card,.analytics-card,.training-summary-card,.weight-chart-card,.metric-card) {background:#fff!important;border-color:transparent!important;border-bottom-color:#e1e5eb!important;border-radius:4px!important;box-shadow:none!important;}
+html[data-theme="elevate-light"] #content > .progress-page :is(h2,h3) {letter-spacing:-.035em;font-weight:700;}
+html[data-theme="elevate-light"] :is(.progress-tabs,.training-progress-tabs,.measurement-view-tabs,.muscle-overview-toggle,.recovery-facing-toggle,.dashboard-weekly-toggle) {background:#fff!important;border-color:#e1e5eb!important;border-radius:8px!important;box-shadow:none!important;}
+html[data-theme="elevate-light"] :is(.progress-tab,.training-progress-tab,.measurement-view-tab,.muscle-overview-toggle button,.recovery-facing-toggle button,.dashboard-weekly-toggle button) {background:transparent!important;color:#5e6673!important;box-shadow:none!important;}
+html[data-theme="elevate-light"] :is(.progress-tab.active,.training-progress-tab.active,.measurement-view-tab.active,.muscle-overview-toggle button.active,.recovery-facing-toggle button.active,.dashboard-weekly-toggle button.active) {background:#e7f0ff!important;color:#175bb5!important;box-shadow:inset 0 -2px #3788fa!important;}
+html[data-theme="elevate-light"] .bottom-nav.ios-quick-log-nav-enabled {background:#fff!important;border-color:#e1e5eb!important;border-radius:12px!important;box-shadow:none!important;}
+html[data-theme="elevate-light"] .bottom-nav.ios-quick-log-nav-enabled.has-ios-tab-glass .nav-btn.active {background:#eef4ff!important;border-radius:8px!important;color:#175bb5!important;}
+html[data-theme="elevate-light"] .bottom-nav.ios-quick-log-nav-enabled .nav-btn .ios-tab-glass {background:transparent!important;box-shadow:none!important;}
+html[data-theme="elevate-light"] .bottom-nav.ios-quick-log-nav-enabled .nav-btn:not(.active) .nav-icon {color:#5e6673!important;}
+html[data-theme="elevate-light"] .bottom-nav.ios-quick-log-nav-enabled .nav-btn.active .nav-icon {color:#175bb5!important;}
+html[data-theme="elevate-light"] body > .ios-quick-log-nav > span {background:radial-gradient(circle,#3788fa 0 51%,transparent 52%)!important;color:#101114!important;border-color:transparent!important;box-shadow:none!important;font-size:36px!important;}
+html[data-theme="elevate-light"] .food-daily-summary {background:#fff!important;border-color:#e1e5eb!important;gap:16px!important;padding:16px!important;}
+html[data-theme="elevate-light"] .food-daily-summary .food-calorie-total {grid-template-columns:minmax(0,1fr) 84px!important;align-items:center!important;row-gap:6px!important;}
+html[data-theme="elevate-light"] .food-diary-ring:before {background:#fff!important;}
+html[data-theme="elevate-light"] .food-calorie-total .food-calorie-value strong {color:#101114!important;}
+html[data-theme="elevate-light"] .food-meal > summary {border-bottom-color:#e1e5eb!important;}
+html[data-theme="elevate-light"] .workout-live-discovery {background:#fff!important;border-color:transparent!important;box-shadow:none!important;}
+html[data-theme="elevate-light"] .workout-live-landing .workout-live-filter {background:#fff!important;border-color:#e1e5eb!important;box-shadow:none!important;}
+html[data-theme="elevate-light"] .workout-live-landing .workout-live-filter.active {background:#e7f0ff!important;border-color:#d5e5fc!important;}
+html[data-theme="elevate-light"] .workout-live-library-switcher {background:#fff!important;border-color:#e1e5eb!important;border-radius:8px!important;}
+html[data-theme="elevate-light"] .workout-live-library-switcher button[aria-selected="true"] {background:transparent!important;box-shadow:inset 0 -2px #3788fa!important;color:#175bb5!important;}

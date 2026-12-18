@@ -228,7 +228,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           # Build 742 was independently verified VALID and IN_BETA_TESTING.
           # Exact profile, certificate identity and pending-build guards still apply.
-          LEVEL_UP_VERIFIED_PRIOR_RUN: "50287870392-1"
+          LEVEL_UP_VERIFIED_PRIOR_RUN: "50293123457-1"
         run: |
           echo "SIGNING_DIR=$SIGNING_DIR" >> "$GITHUB_ENV"
           echo "SIGNING_STATE_PATH=$SIGNING_DIR/state.json" >> "$GITHUB_ENV"
