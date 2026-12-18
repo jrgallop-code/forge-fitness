@@ -128,7 +128,7 @@ async function fixture() {
     const email="user"+i+"@example.com",id="00000000-0000-4000-8000-"+String(i).padStart(12,"0");
     return {email,recipient_hash:await hash(email),status:i<200?"accepted":i<300?"unknown":"pending",provider_id:i<200?id:null};
   }));
-  const run={status:"blocked",error_message:"Send interrupted; some emails may have been accepted. Reconcile provider records manually. Do not retry.",segment_id:LEGACY_SOURCE,expected_count:422,created_at:"2026-12-18T14:00:00.000Z"};
+  const run={status:"blocked",error_message:"Send interrupted; some emails may have been accepted. Reconcile provider records manually. Do not retry.",segment_id:LEGACY_SOURCE,expected_count:422,created_at:"2026-12-18T14:00:00.000Z",updated_at:"2026-12-18T14:01:00.000Z"};
   const request_body=list.slice(200,300).map(r=>({subject:REACTIVATION_SUBJECT,to:[r.email],tags:[{name:"campaign",value:"reactivation_2026_12_18"}]}));
   const log={id:RECOVERY_LOG_ID,method:"POST",endpoint:"/emails/batch",response_status:429,request_body:JSON.stringify(request_body)};
   const history=list.slice(0,200).map(r=>({id:r.provider_id,subject:REACTIVATION_SUBJECT,to:[r.email]}));
@@ -139,6 +139,7 @@ test("recovery ledger permits exactly the known 200 accepted, 100 unknown, 122 p
   assert.equal(recoveryLedgerIsExact(run,list),true);
   assert.equal(recoveryLedgerIsExact({...run,expected_count:421},list),false);
   assert.equal(recoveryLedgerIsExact({...run,error_message:"recovery interrupted"},list),false);
+  assert.equal(recoveryLedgerIsExact({...run,updated_at:null},list),false);
   assert.equal(recoveryLedgerIsExact(run,[...list.slice(0,200),{...list[200],status:"accepted"},...list.slice(201)]),false);
 });
 test("recovery requires exact 429 log and exact unknown recipient hashes, rejects truncated or overlapping body",async()=>{
@@ -159,4 +160,22 @@ test("reconciliation requires every known provider ID and no history entry for a
 test("recovery send requires owner confirmation, exact log evidence and explicit count before any provider call",async()=>{
   const result=await reactivationCampaignRoute({request:req("/v1/admin/email/reactivation/recover-send",{method:"POST"}),env:{},user:{email:"owner@example.com"},isAdmin:true,json:(data,status)=>({data,status}),readJson:async()=>({confirmed:true,evidenceLogId:token,expectedCount:222})});
   assert.equal(result.status,400);
+});
+
+test("specific 429 rejection can have an exact empty object only with verified rate-limit response evidence",async()=>{
+  const {list,log}=await fixture(),unknown=list.slice(200,300);
+  const response_body={statusCode:429,message:"Too many requests: You have exceeded the rate limit, which is 10 requests per second."};
+  assert.equal(await assertRejectedBatch({...log,request_body:{},response_body},unknown),"rejected-before-body-logging");
+  assert.equal(await assertRejectedBatch({...log,request_body:"{}",response_body:JSON.stringify(response_body)},unknown),"rejected-before-body-logging");
+  for(const request_body of [null,undefined,"{",[],{to:"redacted"},'{"a":1}']) {
+    await assert.rejects(assertRejectedBatch({...log,request_body,response_body},unknown));
+  }
+  await assert.rejects(assertRejectedBatch({...log,request_body:{},response_body:{message:"Rate limited"}},unknown));
+  await assert.rejects(assertRejectedBatch({...log,request_body:{},response_body:{...response_body,statusCode:500}},unknown));
+  await assert.rejects(assertRejectedBatch({...log,id:token,request_body:{},response_body},unknown));
+  await assert.rejects(assertRejectedBatch({...log,request_body:{},response_body},unknown.slice(1)));
+});
+test("provider history refuses a second message to an already accepted recipient with an unrecognized provider ID",async()=>{
+  const {list,history}=await fixture();
+  await assert.rejects(assertProviderHistory([...history,{id:token,subject:REACTIVATION_SUBJECT,to:[list[0].email]}],list));
 });

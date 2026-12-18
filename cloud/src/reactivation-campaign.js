@@ -264,7 +264,8 @@ export function recoveryLedgerIsExact(run,ledger) {
     accepted.every(r=>UUID.test(String(r.provider_id||""))) &&
     [...unknown,...pending].every(r=>!r.provider_id) &&
     new Set(accepted.map(r=>r.provider_id)).size===200 &&
-    new Set(ledger.map(r=>r.recipient_hash)).size===422 && Number.isFinite(Date.parse(run.created_at||""));
+    new Set(ledger.map(r=>r.recipient_hash)).size===422 && Number.isFinite(Date.parse(run.created_at||"")) &&
+    Number.isFinite(Date.parse(run.updated_at||"")) && Date.parse(run.updated_at)>=Date.parse(run.created_at);
 }
 function parseBody(value) {
   if (typeof value==="string") { try {return JSON.parse(value);}catch{return null;} }
@@ -275,9 +276,31 @@ export async function assertRejectedBatch(log,unknown) {
   let endpoint=rawEndpoint;
   if(rawEndpoint.startsWith("https://")) {try{endpoint=new URL(rawEndpoint).pathname;}catch{endpoint="";}}
   const batch=parseBody(log?.request_body);
-  if(log?.id!==RECOVERY_LOG_ID||String(log?.method).toUpperCase()!=="POST"||endpoint!=="/emails/batch"||Number(log?.response_status)!==429||!Array.isArray(batch)||batch.length!==100)
+  if(log?.id!==RECOVERY_LOG_ID||String(log?.method).toUpperCase()!=="POST"||endpoint!=="/emails/batch"||Number(log?.response_status)!==429)
     throw fail("The specific rejected batch could not be verified. Recovery is blocked.",409);
   const expected=new Set(unknown.map(r=>r.recipient_hash));
+  if(unknown.length!==100||expected.size!==100)throw fail("The rejected recipient ledger is inconsistent.",409);
+  // This exact provider log records an empty object because its request was
+  // rate-limited before the email body was logged. Accept ONLY an actual empty
+  // JSON object with the known rate-limit response text, never a missing,
+  // malformed, truncated or nonempty invalid request body. The caller still
+  // independently reconciles ALL 200 acceptance IDs and email hashes and
+  // verifies no remaining recipient appears in provider history.
+  if(batch!==null&&typeof batch==="object"&&!Array.isArray(batch)&&Object.keys(batch).length===0) {
+    const response=parseBody(log.response_body);
+    const message=typeof response==="string"?response:typeof response?.message==="string"?response.message:
+      typeof response?.error?.message==="string"?response.error.message:
+      typeof response?.error==="string"?response.error:typeof log.response_body==="string"?log.response_body:"";
+    const exact=new Set([
+      "Too many requests: You have exceeded the rate limit, which is 10 requests per second.",
+      "You have exceeded the rate limit, which is 10 requests per second."
+    ]);
+    if(!exact.has(message.trim())||(response?.statusCode!=null&&Number(response.statusCode)!==429)||(response?.status!=null&&Number(response.status)!==429))
+      throw fail("The empty provider request body has no matching rate-limit response evidence. Recovery is blocked.",409);
+    return "rejected-before-body-logging";
+  }
+  if(!Array.isArray(batch)||batch.length!==100)
+    throw fail("The specific rejected batch could not be verified. Recovery is blocked.",409);
   const observed=new Set();
   for(const entry of batch) {
     if(entry?.subject!==REACTIVATION_SUBJECT || !Array.isArray(entry?.to)||entry.to.length!==1 ||
@@ -320,7 +343,10 @@ export async function assertProviderHistory(history,ledger) {
     if(acceptedById.has(message.id)) {
       if(message.subject!==REACTIVATION_SUBJECT||acceptedById.get(message.id)!==hash)
         throw fail("Provider acceptance IDs do not match the recipient ledger.",409);
+      if(found.has(message.id))throw fail("Provider history contains duplicate acceptance records.",409);
       found.add(message.id);
+    } else {
+      throw fail("Provider history contains an unrecognized campaign message. Recovery is blocked.",409);
     }
   }
   if(found.size!==acceptedById.size)throw fail("The 200 accepted provider messages could not be fully reconciled. Recovery is blocked.",409);
