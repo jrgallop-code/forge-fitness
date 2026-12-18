@@ -113,7 +113,7 @@ test('prompt and preview widget embed original Level Up logo and executable UI b
   const script=html.match(/<script>([\s\S]*?)<\/script>/)?.[1];assert(script);new vm.Script(script);
  }
  assert.match(PROMPTS_URI,/^ui:\/\/level-up\//);
- assert.match(PROMPTS_HTML,/Build workout/);assert.match(PROMPTS_HTML,/ui\/message/);
+ assert.match(PROMPTS_HTML,/Ask coach/);assert.match(PROMPTS_HTML,/ui\/message/);
  assert.match(UI_HTML,/Save draft/);assert.match(UI_HTML,/tools\/call/);
 });
 
