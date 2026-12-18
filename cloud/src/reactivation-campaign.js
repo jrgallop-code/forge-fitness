@@ -64,59 +64,53 @@ export function eligibleContacts(contacts, blockedEmails = new Set()) {
   }
   return {eligible, excluded};
 }
-// Original account announcement recipients only: the old token is a record of
-// prior-list inclusion, not consent. The owner must attest lawful promotional
-// permission explicitly when confirming the send, and we still suppress opt-outs.
+// Explicitly owner-confirmed original account mailing-list source. Membership
+// is not independently proof of permission: the send requires owner attestation.
 export function eligibleLegacyContacts(contacts, blockedEmails = new Set()) {
   const seen = new Set(), eligible = [];
-  const optedOut = new Set(contacts.filter(c => c?.unsubscribed_at != null).map(c => normalizeRecipient(c?.email)));
+  const optedOut = new Set(contacts.filter(c=>c?.unsubscribed_at!=null).map(c=>normalizeRecipient(c?.email)));
   for (const c of contacts) {
-    const email = normalizeRecipient(c?.email);
-    if (!isEmail(email) || !c?.user_id || c.beta_status !== "active"
-        || c.unsubscribed_at != null || !c.created_at
-        || normalizeRecipient(c.current_email) !== email || optedOut.has(email)
-        || blockedEmails.has(email) || seen.has(email)) continue;
+    const email=normalizeRecipient(c?.email);
+    if (!isEmail(email)||!c?.user_id||c.beta_status!=="active"||c.unsubscribed_at!=null
+        ||optedOut.has(email)||blockedEmails.has(email)||seen.has(email)) continue;
     seen.add(email);
     eligible.push({email,contactId:"legacy:"+c.user_id});
   }
   return {eligible,excluded:contacts.length-eligible.length};
 }
-async function getAudience(env, segmentId) {
-  const legacySource = segmentId === LEGACY_SOURCE;
-  if (!legacySource && !UUID.test(String(segmentId || ""))) throw fail("Select a valid, explicitly consented audience.");
-  let contacts, historicalSentCount = null, providerContacts = [];
+async function getAudience(env,segmentId) {
+  const legacySource=segmentId===LEGACY_SOURCE;
+  if (!legacySource&&!UUID.test(String(segmentId||""))) throw fail("Select a valid, explicitly consented audience.");
+  let contacts,historicalSentCount=null,historicalExpectedCount=null,historicalStatus=null,providerContacts=[];
   if (legacySource) {
-    const previous = await env.DB.prepare("SELECT status,recipient_count,sent_at FROM email_campaign_sends WHERE campaign_key=?").bind(LEGACY_CAMPAIGN).first();
-    if (previous?.status !== "sent" || !previous.sent_at || !(Number(previous.recipient_count)>0))
-      throw fail("The original campaign does not have a confirmed completed send record. Select a consented Resend segment instead.",409);
-    historicalSentCount = Number(previous.recipient_count);
-    // No account-wide fallback. Only recipients represented on the existing
-    // announcement list before its successfully recorded send was completed.
-    contacts = rows(await env.DB.prepare(`SELECT eut.user_id,eut.email,eut.created_at,eut.unsubscribed_at,
-      u.email AS current_email,u.beta_status FROM email_unsubscribe_tokens eut
-      JOIN users u ON u.id=eut.user_id WHERE eut.created_at<=?
-      ORDER BY eut.user_id LIMIT ?`).bind(previous.sent_at,MAX_AUDIENCE+1).all());
-    if (contacts.length>MAX_AUDIENCE) throw fail("Original audience exceeds the safe campaign limit.",409);
-    // Legacy recipients need not exist as provider marketing contacts. If a
-    // matching provider contact opted out, honor that independent suppression.
-    providerContacts = await listProvider(env,"/contacts");
+    const previous=await env.DB.prepare("SELECT status,recipient_count,sent_at FROM email_campaign_sends WHERE campaign_key=?").bind(LEGACY_CAMPAIGN).first();
+    historicalExpectedCount=previous ? Number(previous.recipient_count||0) : null;
+    historicalStatus=previous?.status||null;
+    historicalSentCount=historicalStatus==="sent" ? historicalExpectedCount : null;
+    // The same current active/nonempty account-email source as the original
+    // announcement. Prior campaign failure/partial acceptance does not narrow
+    // the independently owner-confirmed current subscriber audience.
+    contacts=rows(await env.DB.prepare(`SELECT u.id AS user_id,u.email,u.beta_status,eut.unsubscribed_at
+      FROM users u LEFT JOIN email_unsubscribe_tokens eut ON eut.user_id=u.id
+      WHERE u.beta_status='active' AND u.email IS NOT NULL AND trim(u.email)<>''
+      ORDER BY u.id LIMIT ?`).bind(MAX_AUDIENCE+1).all());
+    if(contacts.length>MAX_AUDIENCE) throw fail("Original audience exceeds the safe campaign limit.",409);
+    providerContacts=await listProvider(env,"/contacts");
   } else {
-    contacts = await listProvider(env,"/segments/"+segmentId+"/contacts",MAX_AUDIENCE);
+    contacts=await listProvider(env,"/segments/"+segmentId+"/contacts",MAX_AUDIENCE);
   }
   await wait(550);
-  const suppressed = await listProvider(env,"/suppressions");
-  const legacy = rows(await env.DB.prepare("SELECT email FROM email_unsubscribe_tokens WHERE unsubscribed_at IS NOT NULL").all());
-  const providerOptOuts = providerContacts.filter(c=>c.unsubscribed!==false);
-  const blockedEmails = new Set([...suppressed,...legacy,...providerOptOuts].map(c=>normalizeRecipient(c.email)).filter(Boolean));
-  const local = new Set(rows(await env.DB.prepare("SELECT recipient_hash FROM reactivation_marketing_suppressions").all()).map(r=>r.recipient_hash));
-  const filtered = legacySource ? eligibleLegacyContacts(contacts,blockedEmails) : eligibleContacts(contacts,blockedEmails);
-  const recipients = (await Promise.all(filtered.eligible.map(async c=>({...c,hash:await recipientHash(c.email)}))))
+  const suppressed=await listProvider(env,"/suppressions");
+  const legacy=rows(await env.DB.prepare("SELECT email FROM email_unsubscribe_tokens WHERE unsubscribed_at IS NOT NULL").all());
+  const providerOptOuts=providerContacts.filter(c=>c.unsubscribed!==false);
+  const blockedEmails=new Set([...suppressed,...legacy,...providerOptOuts].map(c=>normalizeRecipient(c.email)).filter(Boolean));
+  const local=new Set(rows(await env.DB.prepare("SELECT recipient_hash FROM reactivation_marketing_suppressions").all()).map(r=>r.recipient_hash));
+  const filtered=legacySource?eligibleLegacyContacts(contacts,blockedEmails):eligibleContacts(contacts,blockedEmails);
+  const recipients=(await Promise.all(filtered.eligible.map(async c=>({...c,hash:await recipientHash(c.email)}))))
     .filter(c=>!local.has(c.hash)).sort((a,b)=>a.hash.localeCompare(b.hash));
-  if (historicalSentCount!==null && recipients.length>historicalSentCount)
-    throw fail("Original list cannot be reconciled to the recorded prior send count. No campaign was sent.",409);
-  return { recipients, sourceType:legacySource?"legacy":"resend", historicalSentCount,
-    contactCount:contacts.length, excludedCount:contacts.length-recipients.length,
-    audienceFingerprint:await digest(segmentId+"\n"+recipients.map(c=>c.hash).join("\n")) };
+  return {recipients,sourceType:legacySource?"legacy":"resend",historicalSentCount,historicalExpectedCount,historicalStatus,
+    contactCount:contacts.length,excludedCount:contacts.length-recipients.length,
+    audienceFingerprint:await digest(segmentId+"\n"+recipients.map(c=>c.hash).join("\n"))};
 }
 async function metrics(env) {
   const run = await env.DB.prepare("SELECT segment_id,status,expected_count,created_at,updated_at,error_message FROM reactivation_campaign_runs WHERE campaign_key=?").bind(CAMPAIGN_KEY).first();
@@ -167,18 +161,31 @@ export async function publicReactivationRoute(request, env) {
     // Resend when an identity can be matched to the original address hash.
     try {
       let email = "", providerContactId = null;
-      if (recipient.contact_id.startsWith("legacy:")) {
-        const original = await env.DB.prepare("SELECT email FROM email_unsubscribe_tokens WHERE user_id=?").bind(recipient.contact_id.slice(7)).first();
-        email = normalizeRecipient(original?.email);
-      } else if (UUID.test(recipient.contact_id)) {
-        providerContactId = recipient.contact_id;
-        const contact = await requestProvider(env,"/contacts/"+providerContactId);
-        email = normalizeRecipient(contact?.email);
+      let legacyUserId=null;
+      if(recipient.contact_id.startsWith("legacy:")) {
+        legacyUserId=recipient.contact_id.slice(7);
+        const account=await env.DB.prepare(`SELECT u.email AS current_email,eut.email AS previous_email
+          FROM users u LEFT JOIN email_unsubscribe_tokens eut ON eut.user_id=u.id WHERE u.id=?`).bind(legacyUserId).first();
+        for(const candidate of [account?.current_email,account?.previous_email]) {
+          const normalized=normalizeRecipient(candidate);
+          if(isEmail(normalized)&&await recipientHash(normalized)===recipient.recipient_hash){email=normalized;break;}
+        }
+      } else if(UUID.test(recipient.contact_id)) {
+        providerContactId=recipient.contact_id;
+        const contact=await requestProvider(env,"/contacts/"+providerContactId);
+        email=normalizeRecipient(contact?.email);
       }
-      if (isEmail(email) && await recipientHash(email)===recipient.recipient_hash) {
-        await env.DB.prepare("UPDATE email_unsubscribe_tokens SET unsubscribed_at=COALESCE(unsubscribed_at,?) WHERE lower(trim(email))=?").bind(now(),email).run();
-        // Contact IDs are preferred. Legacy-only users may not have a provider
-        // contact record; in that case a 404 does not undo the local opt-out.
+      if(isEmail(email)&&await recipientHash(email)===recipient.recipient_hash) {
+        if(legacyUserId) {
+          const time=now();
+          // If a legacy token is missing, persist the opt-out only after
+          // verifying this exact email still belongs to the selected user.
+          await env.DB.prepare(`INSERT OR IGNORE INTO email_unsubscribe_tokens (token,user_id,email,created_at,unsubscribed_at)
+            SELECT ?,id,lower(trim(email)),?,? FROM users WHERE id=? AND lower(trim(email))=?`).bind(crypto.randomUUID(),time,time,legacyUserId,email).run();
+          await env.DB.prepare("UPDATE email_unsubscribe_tokens SET unsubscribed_at=COALESCE(unsubscribed_at,?) WHERE user_id=? OR lower(trim(email))=?").bind(time,legacyUserId,email).run();
+        } else {
+          await env.DB.prepare("UPDATE email_unsubscribe_tokens SET unsubscribed_at=COALESCE(unsubscribed_at,?) WHERE lower(trim(email))=?").bind(now(),email).run();
+        }
         await requestProvider(env,"/contacts/"+encodeURIComponent(providerContactId||email),{method:"PATCH",body:JSON.stringify({unsubscribed:true})});
       } else if (providerContactId) {
         // The contact address could have changed after delivery; do not
@@ -204,6 +211,19 @@ async function sendCampaign(env, audience, segmentId) {
     for (let i=0;i<recipients.length;i+=100) {
       await wait(550);
       const group=recipients.slice(i,i+100);
+      if(segmentId===LEGACY_SOURCE) {
+        const legacyNow=new Map(rows(await env.DB.prepare(`SELECT u.id AS user_id,u.email,u.beta_status,eut.unsubscribed_at
+          FROM users u LEFT JOIN email_unsubscribe_tokens eut ON eut.user_id=u.id
+          WHERE u.beta_status='active' AND u.email IS NOT NULL AND trim(u.email)<>''`).all()).map(c=>[c.user_id,c]));
+        if(group.some(c=>{const r=legacyNow.get(c.contactId.slice(7));return !r||r.unsubscribed_at!=null||normalizeRecipient(r.email)!==c.email;}))
+          throw fail("Original account audience changed; remaining batches were blocked.",409);
+        // New registrants get separate durable legacy unsubscribe tokens before
+        // the send, without adding raw emails to campaign tracking tables.
+        const time=now();
+        await env.DB.batch(group.map(c=>env.DB.prepare(`INSERT OR IGNORE INTO email_unsubscribe_tokens (token,user_id,email,created_at,unsubscribed_at)
+          SELECT ?,id,lower(trim(email)),?,NULL FROM users WHERE id=? AND beta_status='active' AND lower(trim(email))=?`)
+          .bind(crypto.randomUUID(),time,c.contactId.slice(7),c.email)));
+      }
       // Recheck local suppression just before sending; if it changed, stop the entire run.
       const suppressed=new Set(rows(await env.DB.prepare("SELECT recipient_hash FROM reactivation_marketing_suppressions").all()).map(r=>r.recipient_hash));
       const legacyOptOuts=new Set(rows(await env.DB.prepare("SELECT email FROM email_unsubscribe_tokens WHERE unsubscribed_at IS NOT NULL").all()).map(r=>normalizeRecipient(r.email)));
@@ -236,7 +256,7 @@ export async function reactivationCampaignRoute({request,env,user,isAdmin,json,r
   try {
     if (path===PREFIX && request.method==="GET") return json(await metrics(env),200,request,env);
     if (path===PREFIX+"/segments" && request.method==="GET") {
-      const segments=[{id:LEGACY_SOURCE,name:"Original account mailing list (previous announcement recipients)"}];
+      const segments=[{id:LEGACY_SOURCE,name:"Original account mailing list (active registered accounts)"}];
       let providerError=null;
       try {
         segments.push(...(await listProvider(env,"/segments",1000)).filter(s=>UUID.test(String(s?.id||"")) && typeof s.name==="string").map(s=>({id:s.id,name:s.name.slice(0,160)})));
@@ -254,7 +274,7 @@ export async function reactivationCampaignRoute({request,env,user,isAdmin,json,r
     const body=await readJson(request,4096);
     if(path===PREFIX+"/send" && (body?.confirmed!==true||!Number.isInteger(body.expectedCount)||body.expectedCount<1)) throw fail("Explicit consented audience and recipient-count confirmation are required.");
     const audience=await getAudience(env,body?.segmentId);
-    if(path===PREFIX+"/preview") return json({segmentId:body.segmentId,sourceType:audience.sourceType,historicalSentCount:audience.historicalSentCount,contactCount:audience.contactCount,eligibleCount:audience.recipients.length,excludedCount:audience.excludedCount,audienceFingerprint:audience.audienceFingerprint},200,request,env);
+    if(path===PREFIX+"/preview") return json({segmentId:body.segmentId,sourceType:audience.sourceType,historicalSentCount:audience.historicalSentCount,historicalExpectedCount:audience.historicalExpectedCount,historicalStatus:audience.historicalStatus,contactCount:audience.contactCount,eligibleCount:audience.recipients.length,excludedCount:audience.excludedCount,audienceFingerprint:audience.audienceFingerprint},200,request,env);
     if(audience.recipients.length!==body.expectedCount||audience.audienceFingerprint!==body.audienceFingerprint) throw fail("Audience changed or preview confirmation is missing. Preview again before launching.",409);
     return json(await sendCampaign(env,audience,body.segmentId),200,request,env);
   } catch(e) {

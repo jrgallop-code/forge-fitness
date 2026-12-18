@@ -60,32 +60,26 @@ test("send requires explicit audience confirmation and rejects absent segment",a
   assert.equal((await call({confirmed:true,expectedCount:10})).status,400);
 });
 
-test("original list excludes paused, changed, opted-out, duplicate and provider-suppressed addresses",()=>{
+test("original active list excludes paused, opted-out, duplicate and provider-suppressed addresses; new accounts included",()=>{
   const row=(user_id,email,fields={})=>({user_id,email,current_email:email,beta_status:"active",created_at:"2026-09-20",unsubscribed_at:null,...fields});
   const list=[
     row("google-one"," Original@EXAMPLE.com "),
     row("google-dupe","original@example.com"),
     row("apple:paused","paused@example.com",{beta_status:"paused"}),
-    row("email:changed","old@example.com",{current_email:"new@example.com"}),
+    row("email:new","new@example.com",{created_at:null}),
     row("email:out","optout@example.com",{unsubscribed_at:"2026-09-21"}),
     row("duplicate-out","OPTOUT@example.com"),
     row("provider-out","blocked@example.com"),
     row("invalid","invalid")
   ];
-  assert.deepEqual(eligibleLegacyContacts(list,new Set(["blocked@example.com"])),{eligible:[{email:"original@example.com",contactId:"legacy:google-one"}],excluded:7});
+  assert.deepEqual(eligibleLegacyContacts(list,new Set(["blocked@example.com"])),{eligible:[{email:"original@example.com",contactId:"legacy:google-one"},{email:"new@example.com",contactId:"legacy:email:new"}],excluded:6});
 });
-test("legacy requires a completed prior campaign and cannot fall back to all app users",async()=>{
-  const env={DB:{prepare(sql){assert.match(sql,/FROM email_campaign_sends/);return {bind(){return this},first:async()=>({status:"failed",recipient_count:30})}}}};
-  const result=await reactivationCampaignRoute({request:req("/v1/admin/email/reactivation/preview",{method:"POST"}),env,user:{email:"test@example.com"},isAdmin:true,json:(data,status)=>({data,status}),readJson:async()=>({segmentId:LEGACY_SOURCE})});
-  assert.equal(result.status,409);
-  assert.match(result.data.error,/confirmed completed send/);
-});
-test("legacy preview only queries original token records and respects provider contact opt-outs",async()=>{
+test("legacy preview uses the exact original active account source even if historical send failed, and respects opt-outs",async()=>{
   const originalFetch=globalThis.fetch;
-  const candidate=(user_id,email)=>({user_id,email,current_email:email,beta_status:"active",created_at:"2026-09-20",unsubscribed_at:null});
+  const candidate=(user_id,email)=>({user_id,email,beta_status:"active",unsubscribed_at:null});
   const candidates=[candidate("one","ok@example.com"),candidate("two","provider-out@example.com"),candidate("three","blocked@example.com"),candidate("four","local-legacy@example.com")];
-  const env={RESEND_API_KEY:"fake-test",DB:{prepare(sql){let values;return {bind(...args){values=args;return this},first:async()=>({status:"sent",recipient_count:4,sent_at:"2026-09-21"}),all:async()=>{
-    if(sql.includes("JOIN users")) {assert.match(sql,/FROM email_unsubscribe_tokens/);assert.equal(values[0],"2026-09-21");return {results:candidates};}
+  const env={RESEND_API_KEY:"fake-test",DB:{prepare(sql){let values;return {bind(...args){values=args;return this},first:async()=>({status:"failed",recipient_count:2,sent_at:null}),all:async()=>{
+    if(sql.includes("FROM users u LEFT JOIN")) {assert.match(sql,/u.beta_status='active'/);assert.match(sql,/trim\(u.email\)<>''/);assert.equal(values[0],1001);return {results:candidates};}
     if(sql.includes("email_unsubscribe_tokens"))return {results:[{email:" LOCAL-LEGACY@example.com "}]};
     if(sql.includes("reactivation_marketing_suppressions"))return {results:[]};
     throw new Error("unexpected query");
@@ -101,7 +95,8 @@ test("legacy preview only queries original token records and respects provider c
     const result=await reactivationCampaignRoute({request:req("/v1/admin/email/reactivation/preview",{method:"POST"}),env,user:{email:"test@example.com"},isAdmin:true,json:(data,status)=>({data,status}),readJson:async()=>({segmentId:LEGACY_SOURCE})});
     assert.equal(result.status,200);
     assert.equal(result.data.sourceType,"legacy");assert.equal(result.data.contactCount,4);assert.equal(result.data.eligibleCount,1);
-    assert.equal(result.data.excludedCount,3);assert.equal(result.data.historicalSentCount,4);
+    assert.equal(result.data.excludedCount,3);assert.equal(result.data.historicalSentCount,null);
+    assert.equal(result.data.historicalExpectedCount,2);assert.equal(result.data.historicalStatus,"failed");
     assert.match(result.data.audienceFingerprint,/^[0-9a-f]{64}$/);assert.equal(JSON.stringify(result.data).includes("@"),false);
   } finally {globalThis.fetch=originalFetch;}
 });
@@ -112,15 +107,17 @@ test("legacy opt-out syncs normalized original email across old duplicate tokens
   const writes=[];
   const env={RESEND_API_KEY:"fake-test",DB:{prepare(sql){let args;return {bind(...v){args=v;return this},first:async()=>{
     if(sql.includes("reactivation_campaign_recipients"))return {recipient_hash:hash,contact_id:"legacy:user"};
-    if(sql.includes("email_unsubscribe_tokens")){assert.equal(args[0],"user");return {email:" Old@Example.com "};}
+    if(sql.includes("email_unsubscribe_tokens")){assert.equal(args[0],"user");return {current_email:" Old@Example.com ",previous_email:null};}
     throw new Error("unexpected query");
   },run:async()=>{writes.push({sql,args});return {};}}}}};
   try{
     globalThis.fetch=async(url,options)=>{assert.equal(new URL(url).pathname,"/contacts/old%40example.com");assert.equal(options.method,"PATCH");assert.deepEqual(JSON.parse(options.body),{unsubscribed:true});return Response.json({id:token});};
     const result=await publicReactivationRoute(req("/email/reactivation-unsubscribe/"+token,{method:"POST"}),env);
     assert.equal(result.status,200);
-    assert.equal(writes.length,2);assert.equal(writes[0].args[0],hash);
-    assert.match(writes[1].sql,/lower\(trim\(email\)\)=\?/);
-    assert.equal(writes[1].args[1],"old@example.com");
+    assert.equal(writes.length,3);assert.equal(writes[0].args[0],hash);
+    assert.match(writes[1].sql,/INSERT OR IGNORE INTO email_unsubscribe_tokens/);
+    assert.equal(writes[1].args[3],"user");assert.equal(writes[1].args[4],"old@example.com");
+    assert.match(writes[2].sql,/lower\(trim\(email\)\)=\?/);
+    assert.equal(writes[2].args[1],"user");assert.equal(writes[2].args[2],"old@example.com");
   }finally{globalThis.fetch=originalFetch;}
 });
