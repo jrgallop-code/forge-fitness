@@ -56,7 +56,7 @@ export function initializeRoutineImporter(root = document) {
   // Approved ChatGPT drafts are saved directly to My Routines on entry to Workout.
   // Existing active routines and workout history are untouched.
   if (isIOSDraftImport()) void syncApprovedChatGPTDrafts({builtIns: builtInExercises}).then(result => {
-    if (result.added && workoutPage.isConnected) document.dispatchEvent(new CustomEvent("levelup:routine-saved", {detail:{planId: result.ids[0]}}));
+    if (result.added && workoutPage.isConnected) document.dispatchEvent(new CustomEvent("levelup:chatgpt-routines-synced", {detail:{planIds: result.ids}}));
   });
 }
 
