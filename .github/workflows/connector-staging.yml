@@ -1,91 +1,23 @@
-name: Level Up AI Coach staging
+name: Level Up AI Coach staging rollback
 on:
   push:
     branches: [feature/level-up-private-connector]
-    paths: ['connector/**', '.github/workflows/connector-staging.yml']
-  workflow_dispatch:
+    paths: ['.github/workflows/connector-staging.yml']
 permissions:
   contents: read
 concurrency:
   group: level-up-ai-coach-staging
   cancel-in-progress: false
 jobs:
-  verify:
+  rollback:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: connector
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: npm test && node rpc-test.mjs && node smoke.mjs && node login-test.mjs && node oauth-storage-test.mjs
-      - run: npx wrangler deploy --dry-run
-  deploy-staging:
-    needs: verify
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: connector
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Preserve exact active connector bindings
-        id: previous
+      - name: Restore known working private connector
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_AI_COACH_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: node preserve-active-bindings.mjs prepare
-      - name: Upload candidate without activating
-        id: upload
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_AI_COACH_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PREVIOUS: "98e28326-053f-4ea6-ad5b-b9e7b1add496"
         run: |
           set -euo pipefail
-          umask 077
-          if ! npx --yes wrangler@4.127.0 versions upload --keep-vars --config wrangler.staging.json > /tmp/connector-upload.log 2>&1; then
-            echo "Worker upload failed; private config and raw logs not printed."
-            exit 1
-          fi
-          version=$(sed -nE 's/.*Version ID: ([0-9a-f-]{36}).*/\1/p' /tmp/connector-upload.log | tail -1)
-          [[ "$version" =~ ^[0-9a-f-]{36}$ ]]
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "Candidate version: $version"
-      - name: Verify uploaded version retains all active bindings
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_AI_COACH_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          NEXT_VERSION: ${{ steps.upload.outputs.version }}
-        run: node preserve-active-bindings.mjs verify
-      - name: Activate verified staging version
-        id: activate
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_AI_COACH_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          VERSION: ${{ steps.upload.outputs.version }}
-        run: npx --yes wrangler@4.127.0 versions deploy "$VERSION@100%" --yes --config wrangler.staging.json
-      - name: Verify public HTTPS endpoint denies unauthenticated access
-        id: health
-        run: |
-          for i in 1 2 3 4 5 6; do
-            status=$(curl --max-time 15 -s -o /dev/null -w '%{http_code}' https://level-up-connect-staging.jrgallop.workers.dev/mcp || true)
-            if [ "$status" = 403 ] || [ "$status" = 401 ]; then echo "HTTPS reachable; unauthenticated access denied"; exit 0; fi
-            sleep 5
-          done
-          echo "Unexpected endpoint status: $status"; exit 1
-
-      - name: Restore previous connector version if health check fails
-        if: failure() && steps.activate.outcome == 'success' && steps.health.outcome == 'failure'
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_AI_COACH_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          PREVIOUS: ${{ steps.previous.outputs.version }}
-        run: npx --yes wrangler@4.127.0 versions deploy "$PREVIOUS@100%" --yes --config wrangler.staging.json
+          payload=$(jq -nc --arg v "$PREVIOUS" '{strategy:"percentage",versions:[{version_id:$v,percentage:100}]}')
+          curl --fail-with-body --silent --show-error --max-time 30 -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' --data "$payload" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/level-up-connect-staging/deployments" | jq -e '{success,errors,result:{versions:.result.versions}} | select(.success==true)'
