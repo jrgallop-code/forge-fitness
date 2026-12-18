@@ -1,4 +1,4 @@
-name: Level Up AI Coach welcome page release
+name: Level Up AI Coach free-text-first welcome release
 on:
   push:
     branches: [feature/level-up-private-connector]
