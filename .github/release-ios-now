@@ -53,3 +53,5 @@ App Store release candidate 1.0.8 — live subscriptions and referrals
 2026-12-18: Archive Finisher collection from public Explore; retain saved routines and existing nutrition UI.
 
 2026-12-18: Elevate v2 optional visual-only refinement; no changes to logger or navigation behavior.
+
+2026-12-18: Add optional Elevate Light appearance; preserve Elevate dark and existing layouts.

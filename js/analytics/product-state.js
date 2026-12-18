@@ -157,7 +157,7 @@ function appearanceState() {
         const stored = JSON.parse(localStorage.getItem(APPEARANCE_KEY) || "null");
         selected = String(stored?.theme || stored || "level-up");
     } catch {}
-    const valid = new Set(["system", "level-up", "arctic", "pure", "ocean", "midnight", "slate", "pulse", "elevate"]);
+    const valid = new Set(["system", "level-up", "arctic", "pure", "ocean", "midnight", "slate", "pulse", "elevate", "elevate-light"]);
     if (!valid.has(selected)) selected = "level-up";
     const effective = valid.has(document.documentElement.dataset.theme)
         ? document.documentElement.dataset.theme

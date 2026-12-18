@@ -479,3 +479,17 @@ html[data-theme="elevate"] body > .ios-quick-log-nav > span{background:var(--acc
 html[data-theme="elevate"] .dashboard-calorie-arc-value{filter:none!important}
 html[data-theme="elevate"] #workout-session-logger .session-set-row.completed{background:rgba(53,185,120,.09)!important}
 html[data-theme="elevate"] #workout-session-logger :is(.session-set-row,.session-warmup-row) input{border-radius:7px!important;font-variant-numeric:tabular-nums}
+
+/* Elevate Light: same blue brand accent, accessible ink on white. */
+html[data-theme="elevate-light"] {
+ --accent:#3788fa;--accent-dark:#2168cf;--accent-text:#175bb5;--accent-soft:rgba(55,136,250,.11);--accent-glow:transparent;--accent-contrast:#101114;
+ --bg:#ffffff;--surface:#f7f8fa;--surface-raised:#eef1f5;--card:#ffffff;--text:#16181c;--heading:#101114;--text-secondary:#353b45;--muted:#5e6673;
+ --line:#dce1e8;--card-border:#e1e5eb;--input-bg:#eef1f5;--nav-bg:#ffffff;--nav-border:#dce1e8;--body-background:#ffffff;--shadow:none;
+ --success:#35b978;--success-text:#147a43;--warning:#f59e0b;--warning-text:#895400;--danger:#ef4444;--danger-text:#b91c1c;
+ --activity-workout:var(--accent);--activity-weight:var(--success);--red:var(--accent);--red-dark:var(--accent-dark);--red-glow:var(--accent-glow);
+ --rir-0:#b93851;--rir-0-contrast:#fff;--rir-1:#7850b1;--rir-1-contrast:#fff;--rir-2:#2866b9;--rir-2-contrast:#fff;--rir-3:#247580;--rir-3-contrast:#fff;--rir-4:#596372;--rir-4-contrast:#fff;
+}
+.theme-preview-elevate-light{--preview-bg:#ffffff;--preview-surface:#f7f8fa;--preview-card:#eef1f5;--preview-text:#101114;--preview-muted:#5e6673;--preview-line:#dce1e8;--preview-accent:#3788fa}
+html[data-theme="elevate-light"] body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+html[data-theme="elevate-light"] :is(.section-card,.metric-card,.analytics-card,.session-exercise-card,.dashboard-habit-card,.weight-chart-card,.food-daily-summary,.food-meal,.seven-day-volume-map-card,.seven-day-volume-breakdown,.dashboard-command-weekly,.schedule-dashboard-card){border-color:var(--card-border)!important;border-radius:12px!important;box-shadow:none!important}
+html[data-theme="elevate-light"] #workout-session-logger .session-set-row.completed{background:rgba(53,185,120,.12)!important}

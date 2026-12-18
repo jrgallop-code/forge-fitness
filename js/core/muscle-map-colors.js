@@ -25,6 +25,7 @@ export const THEME_MUSCLE_MAP_DEFAULTS = {
     midnight: { recovery: "#00CFE8", sets: "#8B5CFF" },
     slate: { recovery: "#17BFA6", sets: "#72C7FF" },
     elevate: { recovery: "#3788FA", sets: "#35B978" },
+    "elevate-light": { recovery: "#3788FA", sets: "#35B978" },
     pulse: { recovery: "#FF3EB5", sets: "#8B5CFF" }
 };
 
@@ -39,13 +40,13 @@ export const SET_DISTRIBUTION_PALETTES = {
 };
 export function getSetDistributionPalette(theme = getAppearanceTheme()) {
     const effective = resolveAppearanceTheme(theme);
-    const key = ['pure', 'ocean'].includes(effective) ? 'arctic' : effective === 'slate' ? 'midnight' : effective;
+    const key = ['pure', 'ocean', 'elevate-light'].includes(effective) ? 'arctic' : effective === 'slate' ? 'midnight' : effective;
     return SET_DISTRIBUTION_PALETTES[key] || SET_DISTRIBUTION_PALETTES['level-up'];
 }
 export function getSetDistributionColor(intensity, theme = getAppearanceTheme()) {
     const palette = getSetDistributionPalette(theme);
     const amount = Math.max(0, Math.min(1, Number(intensity) || 0));
-    if (!amount) return ['arctic','pure','ocean'].includes(resolveAppearanceTheme(theme)) ? '#E2E8F0' : '#353D49';
+    if (!amount) return ['arctic','pure','ocean','elevate-light'].includes(resolveAppearanceTheme(theme)) ? '#E2E8F0' : '#353D49';
     const position = amount * (palette.length - 1);
     const index = Math.min(palette.length - 2, Math.floor(position));
     return mix(palette[index], palette[index + 1], position - index);

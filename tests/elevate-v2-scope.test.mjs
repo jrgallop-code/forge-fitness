@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('Elevate v2 is scoped to optional appearance and avoids layout changes',()=>{
- const css=read('css/ios-visual-refinement.css').split('/* Elevate visual experiment v2')[1];
+ const css=read('css/ios-visual-refinement.css').split('/* Elevate visual experiment v2')[1].split('/* Elevate Light inherits')[0];
  assert.ok(css);
  const rules=css.slice(css.indexOf('*/')+2).matchAll(/([^{}]+)\{([^{}]*)\}/g);
  let count=0;

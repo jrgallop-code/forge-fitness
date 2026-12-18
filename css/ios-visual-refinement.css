@@ -161,3 +161,114 @@ html[data-theme="elevate"] .food-meal > summary .food-meal-quick-add {
   background:var(--accent-soft)!important;
   color:var(--accent-text)!important;
 }
+
+/* Elevate Light inherits the same paint-only design. */
+
+html[data-theme="elevate-light"] {
+  --shadow:none;
+  --card-border:#e1e5eb;
+  --line:#dce1e8;
+  --nav-bg:#ffffff;
+}
+html[data-theme="elevate-light"] :is(.dashboard-command-header,.dashboard-welcome,.workout-live-hero,.more-compact-header,.food-log-heading) :is(h1,h2) {
+  color:var(--heading)!important;
+  letter-spacing:-.035em;
+  font-weight:700;
+}
+html[data-theme="elevate-light"] :is(.dashboard-command-header,.dashboard-welcome,.workout-live-hero,.workout-live-section-heading,.more-compact-header,.food-log-heading) :is(p,.eyebrow,.workout-live-kicker) {
+  color:var(--muted)!important;
+  letter-spacing:0;
+  font-weight:500;
+}
+html[data-theme="elevate-light"] :is(.dashboard-command-center .schedule-dashboard-card,.dashboard-command-weekly,.dashboard-habit-card,.dashboard-weight-trend-card,.dashboard-seven-day-sets-card,.dashboard-nutrition-target-card,.analytics-card,.weight-chart-card,.more-menu-group,.food-daily-summary,.food-meal) {
+  background:var(--card)!important;
+  border-color:var(--card-border)!important;
+  border-radius:12px!important;
+  box-shadow:none!important;
+}
+html[data-theme="elevate-light"] .dashboard.dashboard-command-insights .dashboard-food-summary-card {
+  background:var(--card)!important;
+  box-shadow:none!important;
+}
+html[data-theme="elevate-light"] :is(.dashboard-command-center,.dashboard-command-insights,.food-daily-summary,.workout-session-logger) :is(strong,b) {
+  font-variant-numeric:tabular-nums;
+}
+html[data-theme="elevate-light"] .bottom-nav {
+  background:var(--nav-bg)!important;
+  border-color:var(--line)!important;
+  box-shadow:none!important;
+}
+html[data-theme="elevate-light"] .bottom-nav .nav-btn:not(.active) {
+  color:var(--muted)!important;
+}
+html[data-theme="elevate-light"] .bottom-nav .nav-btn.active {
+  background:transparent!important;
+  color:var(--accent-text)!important;
+}
+html[data-theme="elevate-light"] .bottom-nav .nav-btn.active .nav-icon {
+  color:var(--accent-text)!important;
+}
+html[data-theme="elevate-light"] body > .ios-quick-log-nav > span {
+  background:var(--accent)!important;
+  color:var(--accent-contrast)!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+}
+html[data-theme="elevate-light"] :is(.primary-btn,.secondary-btn) {
+  border-radius:10px!important;
+  font-weight:650;
+  box-shadow:none!important;
+}
+html[data-theme="elevate-light"] .more-menu-group .more-menu-icon {
+  background:var(--surface-raised)!important;
+  border-color:transparent!important;
+  color:var(--accent-text)!important;
+}
+html[data-theme="elevate-light"] .more-menu-group > .more-menu-card {
+  border-bottom-color:var(--line)!important;
+}
+html[data-theme="elevate-light"] :is(.workout-live-filter,.workout-live-plan-row,.workout-live-library-switcher) {
+  border-color:var(--card-border)!important;
+  box-shadow:none!important;
+}
+html[data-theme="elevate-light"] .workout-live-row-copy > strong {
+  color:var(--heading)!important;
+  font-weight:650;
+  letter-spacing:-.012em;
+}
+html[data-theme="elevate-light"] .workout-live-row-copy > small {
+  color:var(--muted)!important;
+}
+html[data-theme="elevate-light"] .workout-live-section-heading h2 {
+  font-weight:700;
+  letter-spacing:-.025em;
+}
+html[data-theme="elevate-light"] .workout-live-section-heading button {
+  color:var(--accent-text)!important;
+}
+html[data-theme="elevate-light"] #workout-session-logger .session-set-header {
+  color:var(--muted)!important;
+  font-weight:600;
+  letter-spacing:0;
+}
+html[data-theme="elevate-light"] #workout-session-logger :is(.session-set-row,.session-warmup-row) input:not(:focus) {
+  background:var(--surface-raised)!important;
+  border-color:var(--line)!important;
+  border-radius:7px!important;
+  box-shadow:none!important;
+}
+html[data-theme="elevate-light"] #workout-session-logger .session-set-row:not(.completed) > strong {
+  font-weight:650;
+}
+html[data-theme="elevate-light"] .calories-tabs {
+  background:var(--surface)!important;
+  border-color:var(--line)!important;
+  box-shadow:none!important;
+}
+html[data-theme="elevate-light"] .food-diary-ring > b {
+  color:var(--heading)!important;
+}
+html[data-theme="elevate-light"] .food-meal > summary .food-meal-quick-add {
+  background:var(--accent-soft)!important;
+  color:var(--accent-text)!important;
+}
