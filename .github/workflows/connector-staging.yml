@@ -1,23 +1,58 @@
-name: Level Up AI Coach staging rollback
+name: Level Up connector read-only compatibility audit
 on:
   push:
     branches: [feature/level-up-private-connector]
     paths: ['.github/workflows/connector-staging.yml']
 permissions:
   contents: read
-concurrency:
-  group: level-up-ai-coach-staging
-  cancel-in-progress: false
 jobs:
-  rollback:
+  audit:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - name: Restore known working private connector
+      - name: Compare active runtime characteristics without disclosing source or secrets
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_AI_COACH_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          PREVIOUS: "98e28326-053f-4ea6-ad5b-b9e7b1add496"
         run: |
-          set -euo pipefail
-          payload=$(jq -nc --arg v "$PREVIOUS" '{strategy:"percentage",versions:[{version_id:$v,percentage:100}]}')
-          curl --fail-with-body --silent --show-error --max-time 30 -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' --data "$payload" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/level-up-connect-staging/deployments" | jq -e '{success,errors,result:{versions:.result.versions}} | select(.success==true)'
+          node --input-type=module <<'JS'
+          const {CLOUDFLARE_ACCOUNT_ID:a,CLOUDFLARE_API_TOKEN:t}=process.env;
+          const base='https://api.cloudflare.com/client/v4/accounts/'+a+'/workers/';
+          const headers={Authorization:'Bearer '+t};
+          const d=await fetch(base+'scripts/level-up-connect-staging/deployments',{headers});
+          if(!d.ok)throw Error('Deployment metadata lookup failed '+d.status);
+          const v=(await d.json()).result.deployments[0].versions[0].version_id;
+          console.log('Active version '+v);
+          const response=await fetch(base+'workers/level-up-connect-staging/versions/'+v+'?include=modules',{headers});
+          console.log('Version content response status: '+response.status);
+          if(!response.ok)process.exit(1);
+          const x=(await response.json()).result;
+          const modules=x.modules||x.resources?.modules||[];
+          console.log('Module count: '+modules.length);
+          const src=modules.map(m=>Buffer.from(m.content_base64||'','base64').toString('utf8')).join('\n');
+          console.log('Source bytes '+src.length);
+          const checks={
+            repoOAuthProvider: /makeProvider|OAuthProvider/.test(src),
+            standardOAuthD1: /oauthStorage/.test(src),
+            contextProps: /ctx\.props/.test(src),
+            grantCheck: /a\.nonce\s*=\s*\?/.test(src),
+            usersJoin: /JOIN users/.test(src),
+            levelUpToken: /levelUpToken/.test(src),
+            verifiedUser: /verifiedUser/.test(src),
+            pilotId: /PILOT_USER_ID/.test(src),
+            pilotEmail: /PILOT_EMAIL/.test(src),
+            liveFlag: /LIVE_ACCOUNT/.test(src),
+            betaStatus: /betaStatus/.test(src),
+            serviceBinding: /LEVEL_UP_API/.test(src),
+            literalCloudApi: /api\.leveluphypertrophy\.com/.test(src),
+            legacyTrainingTool: /training_summary/.test(src),
+            legacySaveTool: /save_draft/.test(src),
+            oldVersion: /version:\s*["']0\.1\.0["']/.test(src),
+            newBuildTool: /build_workout/.test(src),
+            customAuth: /authorization.*bearer/i.test(src),
+            oauthPropsScopes: /props\.scopes/.test(src),
+            apiHandlerObject: /apiHandler:\s*api/.test(src),
+          };
+          for(const [k,b] of Object.entries(checks))console.log(k+': '+b);
+          if(!src.length)process.exit(1);
+          JS
