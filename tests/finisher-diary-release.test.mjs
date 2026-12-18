@@ -9,12 +9,10 @@ test('all seven finishers have real exercises and correct tiers',()=>{
  const manifest=read('js/workouts/exercise-thumbnail-manifest.js');
  for(const p of finisherSeries){assert.equal(p.days.length,1);for(const ex of p.days[0].exercises){assert.ok(manifest.includes('"'+ex.id+'"'),ex.id);assert.ok(ex.sets>0);}}
 });
-test('finishers are registered in shared catalogue and visible in Explore',()=>{
- assert.match(read('js/workouts/workout-plans.js'),/presetPlans\.push\(plan\)/);
- assert.match(read('js/workouts/workout-series-browser.js'),/definitions\.unshift\(\["finisher","Finisher Series"/);
- assert.match(read('js/workouts/workout-landing-live.js'),/data-finisher-open/);
- assert.match(read('js/workouts/workout-library-separation.js'),/data-finisher-feature/);
- assert.match(read('js/workouts/workout-art-manifest.js'),/assets\/program-covers\/finisher-series\.webp/);
+test('Finisher collection is archived and not offered in Explore',()=>{
+ assert.doesNotMatch(read('js/workouts/workout-plans.js'),/import .*finisher-series/);
+ assert.doesNotMatch(read('js/workouts/workout-series-browser.js'),/definitions\.unshift\(\["finisher"/);
+ assert.doesNotMatch(read('js/workouts/workout-landing-live.js'),/data-finisher-open|data-finisher-feature/);
 });
 test('nutrition diary exposes direct meal add and resets old search',()=>{
  const food=read('js/nutrition/food-log.js'),css=read('css/food-log.css');
