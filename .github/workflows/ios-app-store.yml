@@ -13,6 +13,11 @@ permissions:
   contents: read
   actions: read
 
+# Keep the signing certificate valid until Apple has finished processing the IPA.
+concurrency:
+  group: ios-app-store-release
+  cancel-in-progress: false
+
 jobs:
   exercise-thumbnails:
     name: Prepare compact exercise images
@@ -74,9 +79,6 @@ jobs:
           if-no-files-found: ignore
 
   archive-and-upload:
-    concurrency:
-      group: ios-app-store-release
-      cancel-in-progress: false
     # Browser-setup flakes must not block a signed native release; thumbnails remain mandatory.
     needs: [exercise-thumbnails]
     name: Sign and upload to App Store Connect
@@ -224,8 +226,9 @@ jobs:
           # Find the current CI certificate from successful release runs; the
           # signing script verifies exact profile, identity and processing state.
           GITHUB_TOKEN: ${{ github.token }}
-          # Release 650 created signing assets but was cancelled before archive/upload. Resolve its exact profile, retaining all identity and pending-build checks.
-          LEVEL_UP_VERIFIED_PRIOR_RUN: "48875250181-1"
+          # Build 742 was independently verified VALID and IN_BETA_TESTING.
+          # Exact profile, certificate identity and pending-build guards still apply.
+          LEVEL_UP_VERIFIED_PRIOR_RUN: "50214177386-1"
         run: |
           echo "SIGNING_DIR=$SIGNING_DIR" >> "$GITHUB_ENV"
           echo "SIGNING_STATE_PATH=$SIGNING_DIR/state.json" >> "$GITHUB_ENV"
