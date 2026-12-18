@@ -116,3 +116,16 @@ test('prompt and preview widget embed original Level Up logo and executable UI b
  assert.match(PROMPTS_HTML,/Build workout/);assert.match(PROMPTS_HTML,/ui\/message/);
  assert.match(UI_HTML,/Save draft/);assert.match(UI_HTML,/tools\/call/);
 });
+
+import {decodeDraftMetadata} from './draft-metadata.js';
+test('approved title and description round-trip with legacy compatibility',async()=>{
+ const description='Build chest strength and size with progressive resistance.';
+ const preview=await call(db,who,'build_workout',{title:'Chest priority',description,...args});
+ assert.equal(preview.description,description);assert.equal(preview.draft.description,description);
+ const saved=await write(who,preview.draft);assert.equal(saved.description,description);
+ const rows=raw.prepare('SELECT body FROM ai_drafts WHERE user_id=?').all('a').map(decodeDraftMetadata);
+ assert(rows.some(x=>x.description===description&&x.title==='Chest priority'&&x.body===saved.body));
+ assert.equal(decodeDraftMetadata({body:'Day 1'}).body,'Day 1');
+ assert(previewPlan({title:'Test',...args}).description.length>0);
+ await assert.rejects(write(who,{...args,description:42}));
+});
