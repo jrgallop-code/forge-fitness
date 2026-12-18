@@ -8,9 +8,9 @@ assert(!actions.some(x=>x.prompt.includes('30 days')||x.prompt.includes('60 days
 const readOnly=coachActions([{label:'Nutrition and weight'}]);assert.equal(readOnly.length,2);assert(!readOnly.some(x=>x.label==='Training plan'));
 assert.equal(coachActions([]).length,0);
 const script=PROMPTS_HTML.match(/<script>([\s\S]*?)<\/script>/)[1];new vm.Script(script);
-assert(PROMPTS_HTML.includes('Level Up AI Coach'));assert(PROMPTS_HTML.includes('Build workout'));assert(PROMPTS_HTML.includes('Account connected'));assert(PROMPTS_HTML.includes('ui/message'));
+assert(PROMPTS_HTML.includes('Level Up AI Coach'));assert(PROMPTS_HTML.includes('Ask coach'));assert(PROMPTS_HTML.includes('Connected'));assert(PROMPTS_HTML.includes('alt="Level Up logo"'));assert(PROMPTS_HTML.includes('ui/message'));
 assert(PROMPTS_HTML.indexOf("const askForm=el('form',null,'askline')")<PROMPTS_HTML.indexOf("const prompts=el('div',null,'prompts')"));
-assert(PROMPTS_HTML.includes("el('details',null,'builder')"));assert(PROMPTS_HTML.includes('Optional workout builder'));
+assert(PROMPTS_HTML.includes("el('textarea')"));assert(!PROMPTS_HTML.includes('Optional workout builder'));
 const active={async fetch(req){if(req.headers.get('Authorization')!=='Bearer authorized')return new Response('Denied',{status:403});const m=await req.json();if(m.method==='resources/read')return Response.json({jsonrpc:'2.0',id:m.id,result:{contents:[{uri:PROMPTS_URI,text:'original',mimeType:'text/html;profile=mcp-app'}]}});if(m.method==='tools/list')return Response.json({jsonrpc:'2.0',id:m.id,result:{tools:[{name:'analysis_options',description:'old',_meta:{ui:{resourceUri:PROMPTS_URI}}}]}});if(m.params.name==='analysis_options')return Response.json({jsonrpc:'2.0',id:m.id,result:{content:[{type:'text',text:JSON.stringify({prompts:labels})}],structuredContent:{prompts:labels}}});return Response.json({unchanged:true});}};
 const w=makeCoachHomeWorker(active);
 const call=(method,params,authorized=true)=>w.fetch(new Request('https://example.com/mcp',{method:'POST',headers:authorized?{Authorization:'Bearer authorized'}:{},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})}),{},{});
