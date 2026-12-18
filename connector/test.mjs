@@ -84,3 +84,35 @@ test('indexed OAuth prefix scan returns only relevant unexpired keys, with curso
  assert.deepEqual(next.keys.map(k=>k.name),['grant:3']);assert.equal(next.list_complete,true);
  assert.match(reads[0],/key>=\? AND key<\?/);
 });
+
+import {canBuild,searchExercises} from './core.js';
+import {PROMPTS_HTML,PROMPTS_URI} from './prompts-ui.js';
+import {LOGO_DATA_URI} from './brand.js';
+import vm from 'node:vm';
+test('workout builder catalog exclusively returns built-in rep exercise IDs',async()=>{
+ const catalog=await call(db,who,'exercise_catalog',{});
+ assert.equal(Object.keys(catalog).length,327);
+ assert(Object.keys(catalog).every(canBuild));
+ const matches=searchExercises({query:'chest press',equipment:'Machine',limit:30});
+ assert(matches.total>0);
+ assert(matches.exercises.every(e=>canBuild(e.id)&&e.equipment==='Machine'));
+ assert.equal(searchExercises({query:'imaginary custom exercise'}).total,0);
+ assert(!canBuild('custom-chest-press'));
+ assert(!canBuild('wall-sit'));
+ const input={title:'Test',days:[[{id:'barbell-bench-press',sets:3,low:6,high:8}]]};
+ assert.equal((await call(db,who,'build_workout',input)).draft.days[0][0].id,'barbell-bench-press');
+ for(const item of [{id:'custom-chest-press',sets:3,low:6,high:8},{id:'wall-sit',sets:3,low:6,high:8},{id:'barbell-bench-press',name:'Spoofed name',sets:3,low:6,high:8}]){
+  await assert.rejects(call(db,who,'build_workout',{title:'Test',days:[[item]]}));
+  await assert.rejects(call(db,who,'save_draft',{days:[[item]]}));
+ }
+});
+test('prompt and preview widget embed original Level Up logo and executable UI bridge',()=>{
+ assert(LOGO_DATA_URI.startsWith('data:image/webp;base64,'));
+ for(const html of [PROMPTS_HTML,UI_HTML]){
+  assert(html.includes(LOGO_DATA_URI));assert.match(html,/ui\/initialize/);
+  const script=html.match(/<script>([\s\S]*?)<\/script>/)?.[1];assert(script);new vm.Script(script);
+ }
+ assert.match(PROMPTS_URI,/^ui:\/\/level-up\//);
+ assert.match(PROMPTS_HTML,/Build workout/);assert.match(PROMPTS_HTML,/ui\/message/);
+ assert.match(UI_HTML,/Save draft/);assert.match(UI_HTML,/tools\/call/);
+});

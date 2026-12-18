@@ -2,12 +2,26 @@ import catalog from './catalog.json' with {type:'json'};
 import meta from './exercise-meta.json' with {type:'json'};
 const known=id=>typeof id==='string' && Object.hasOwn(catalog,id);
 const int=(n,max)=>Number.isInteger(n)&&n>0&&n<=max;
+export const canBuild=id=>known(id)&&Object.hasOwn(meta,id)&&!id.startsWith('custom-')&&meta[id].trackingType==='reps';
+const builderCatalog=Object.fromEntries(Object.entries(catalog).filter(([id])=>canBuild(id)));
+export function searchExercises({query='',muscleGroup='',equipment='',limit=30}={}){
+ if(typeof query!=='string'||typeof muscleGroup!=='string'||typeof equipment!=='string'||query.length>120||muscleGroup.length>80||equipment.length>80||!int(limit,100))throw Error('Invalid search criteria');
+ const norm=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+ const words=norm(query).split(' ').filter(Boolean);
+ const items=Object.entries(builderCatalog).filter(([id,name])=>{
+  const m=meta[id],hay=norm([id,name,m.muscleGroup,m.equipment].join(' '));
+  return words.every(x=>hay.includes(x))&&(!muscleGroup||norm(m.muscleGroup)===norm(muscleGroup))&&(!equipment||norm(m.equipment)===norm(equipment));
+ }).map(([id,name])=>({id,name,muscleGroup:meta[id].muscleGroup,equipment:meta[id].equipment,imageUrl:meta[id].imageUrl||null}));
+ return {total:items.length,exercises:items.slice(0,limit),coverage:'Built-in rep-based Level Up exercises only. Custom exercises are not supported.'};
+}
 export function plan(days){
  if(!Array.isArray(days)||!int(days.length,7))throw Error();
  return days.map((d,i)=>{
   if(!Array.isArray(d)||!int(d.length,12))throw Error();
-  return ['Day '+(i+1),...d.map(({id,sets,low,high})=>{
-   if(!known(id)||meta[id]?.trackingType==='duration'||meta[id]?.trackingType==='notes'||!int(sets,10)||!int(low,50)||!int(high,50)||low>high)throw Error();
+  return ['Day '+(i+1),...d.map(item=>{
+   if(!item||typeof item!=='object'||Array.isArray(item)||Object.keys(item).some(k=>!['id','sets','low','high'].includes(k)))throw Error('Invalid exercise entry');
+   const {id,sets,low,high}=item;
+   if(!canBuild(id)||!int(sets,10)||!int(low,50)||!int(high,50)||low>high)throw Error('Select a built-in rep-based Level Up exercise and valid set/rep targets.');
    return catalog[id]+' - '+sets+'x'+low+'-'+high
   })].join('\n')
  }).join('\n\n')
@@ -69,11 +83,11 @@ export const analysisPrompts=[
  {label:'Strength progress',prompt:'Compare my comparable lifts over the last 60 days. Keep machine and equipment variants separate.'},
  {label:'Weekly muscle volume',prompt:'Show my completed working sets for each muscle group in the last 7 days.'},
  {label:'Nutrition and weight',prompt:'Summarize my last 30 days of nutrition and weigh-ins. Clearly flag incomplete or unavailable nutrition.'},
- {label:'Training plan',prompt:'Build a four-day 35-minute program using Level Up exercises and show me a preview before saving.'}
+ {label:'Training plan',prompt:'Build a four-day 35-minute program. Search the built-in Level Up exercise database first, then build and preview the workout. Do not invent exercises or save without my approval.'}
 ];
 export function previewPlan({title,days}){
  const body=plan(days);
- return {title:String(title||'Level Up workout plan').trim().slice(0,120),routines:days.map((d,i)=>({name:'Day '+(i+1),exercises:d.map(x=>({id:x.id,name:catalog[x.id],...x,muscleGroup:meta[x.id]?.muscleGroup||null,equipment:meta[x.id]?.equipment||null,imageUrl:meta[x.id]?.imageUrl||null})),workingSets:d.reduce((n,x)=>n+x.sets,0)})),body,status:'Preview only; not saved.'};
+ return {title:String(title||'Level Up workout plan').trim().slice(0,120),draft:{days},routines:days.map((d,i)=>({name:'Day '+(i+1),exercises:d.map(x=>({id:x.id,name:catalog[x.id],...x,muscleGroup:meta[x.id]?.muscleGroup||null,equipment:meta[x.id]?.equipment||null,imageUrl:meta[x.id]?.imageUrl||null})),workingSets:d.reduce((n,x)=>n+x.sets,0)})),body,status:'Preview only; not saved.'};
 }
 export const scopes=['training.read','nutrition.read','drafts.write'];
 export function check(a,env){
@@ -82,15 +96,18 @@ export function check(a,env){
 export const definitions=[
  ['training_summary','training.read','Read saved resistance workouts; default 60 days. Use 7, 14, 30 or 60 days; compare only comparable exercises.',{days:{type:'integer',enum:[7,14,30,60],default:60}}],
  ['nutrition_summary','nutrition.read','Read nutrition and bodyweight for 7, 14, 30 or 60 days (default 60). Do not infer missing nutrient values.',{days:{type:'integer',enum:[7,14,30,60],default:60}}],
- ['exercise_catalog','drafts.write','List exercise IDs for drafting.',{}],
- ['preview_plan','drafts.write','Preview an original Level Up exercise plan with thumbnails and working sets; does not save.',{title:{type:'string',maxLength:120},days:{type:'array',minItems:1,maxItems:7,items:{type:'array',minItems:1,maxItems:12,items:{type:'object',required:['id','sets','low','high'],additionalProperties:false,properties:{id:{type:'string'},sets:{type:'integer'},low:{type:'integer'},high:{type:'integer'}}}}}}],
+ ['exercise_catalog','drafts.write','List only supported built-in rep-based Level Up exercise IDs and names for workout construction. Never invent IDs or create custom exercises.',{}],
+ ['search_exercises','drafts.write','Search the validated built-in Level Up workout exercise database by name, muscle group or equipment. Use only these exercise IDs when building a workout. Optional filters; equipment and muscle group must match the catalog values.',{query:{type:'string',maxLength:120},muscleGroup:{type:'string',maxLength:80},equipment:{type:'string',maxLength:80},limit:{type:'integer',minimum:1,maximum:100,default:30}}],
+ ['build_workout','drafts.write','Build and preview a Level Up workout plan from exact built-in exercise IDs returned by search_exercises or exercise_catalog. Use user goals, days, equipment, time and experience to choose sets and rep ranges. This does not save or activate. Never use a custom or guessed exercise ID.',{title:{type:'string',maxLength:120},days:{type:'array',minItems:1,maxItems:7,items:{type:'array',minItems:1,maxItems:12,items:{type:'object',required:['id','sets','low','high'],additionalProperties:false,properties:{id:{type:'string'},sets:{type:'integer'},low:{type:'integer'},high:{type:'integer'}}}}}}],
  ['save_draft','drafts.write','Save an importable 7-day draft after user approval. Never activates it.',{days:{type:'array',minItems:1,maxItems:7,items:{type:'array',minItems:1,maxItems:12,items:{type:'object',required:['id','sets','low','high'],additionalProperties:false,properties:{id:{type:'string'},sets:{type:'integer'},low:{type:'integer'},high:{type:'integer'}}}}}}]
 ];
+definitions.push(['preview_plan','drafts.write','Compatibility alias for build_workout; preview only, no save.',definitions.find(d=>d[0]==='build_workout')[3]]);
 export async function call(db,props,name,args){
  const def=definitions.find(x=>x[0]===name);
  if(!props?.uid||!def||!props.scopes.includes(def[1])||Object.keys(args).some(k=>!(Object.hasOwn(def[3],k))))throw Error();
- if(name==='exercise_catalog')return catalog;
- if(name==='preview_plan')return previewPlan(args);
+ if(name==='exercise_catalog')return builderCatalog;
+ if(name==='search_exercises')return searchExercises(args);
+ if(name==='preview_plan'||name==='build_workout')return previewPlan(args);
  if(name==='training_summary')return history(await db.prepare('SELECT payload, updated_at FROM backups WHERE user_id=?').bind(props.uid).first(),Date.now(),selectedDays(args.days));
  if(name==='nutrition_summary')return nutritionHistory(await db.prepare('SELECT payload, updated_at FROM backups WHERE user_id=?').bind(props.uid).first(),Date.now(),selectedDays(args.days));
  const body=plan(args.days);

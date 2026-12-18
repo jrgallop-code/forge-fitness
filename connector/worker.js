@@ -4,6 +4,7 @@ import {oauthStorage} from "./oauth-storage.js";
 import OAuthProvider from '@cloudflare/workers-oauth-provider';
 import {check,definitions,scopes,call,analysisPrompts} from './core.js';
 import {UI_URI,UI_HTML} from './preview-ui.js';
+import {PROMPTS_URI,PROMPTS_HTML} from './prompts-ui.js';
 const deny=()=>new Response('Access denied',{status:403});
 const web={async fetch(req,env){
  const url=new URL(req.url),p=url.pathname;
@@ -57,24 +58,24 @@ const api={async fetch(req,env,ctx){
  const {method,id,params}=JSON.parse(raw);
  const reply=result=>Response.json({jsonrpc:'2.0',id,result},{headers:{'Cache-Control':'no-store'}});
  if(id===undefined)return new Response(null,{status:202});
- if(method==='initialize')return reply({protocolVersion:'2025-06-18',capabilities:{tools:{},resources:{},prompts:{}},serverInfo:{name:'level-up',version:'0.3.0'}});
+ if(method==='initialize')return reply({protocolVersion:'2025-06-18',capabilities:{tools:{},resources:{},prompts:{}},serverInfo:{name:'level-up',version:'0.4.0'}});
  if(method==='ping')return reply({});
- if(method==='resources/list')return reply({resources:props.scopes.includes('drafts.write')?[{uri:UI_URI,name:'Level Up plan preview',mimeType:'text/html;profile=mcp-app'}]:[]});
+ if(method==='resources/list')return reply({resources:[{uri:PROMPTS_URI,name:'Level Up AI Coach',mimeType:'text/html;profile=mcp-app'},...(props.scopes.includes('drafts.write')?[{uri:UI_URI,name:'Level Up plan preview',mimeType:'text/html;profile=mcp-app'}]:[])]});
  if(method==='resources/read'){
-  if(params?.uri!==UI_URI||!props.scopes.includes('drafts.write'))return Response.json({jsonrpc:'2.0',id,error:{code:-32602,message:'Unknown resource'}});
-  return reply({contents:[{uri:UI_URI,mimeType:'text/html;profile=mcp-app',text:UI_HTML,_meta:{ui:{prefersBorder:true,csp:{resourceDomains:['https://app.leveluphypertrophy.com']}}}}]});
+  if(params?.uri!==PROMPTS_URI&&(params?.uri!==UI_URI||!props.scopes.includes('drafts.write')))return Response.json({jsonrpc:'2.0',id,error:{code:-32602,message:'Unknown resource'}});
+  return reply({contents:[{uri:params.uri,mimeType:'text/html;profile=mcp-app',text:params.uri===PROMPTS_URI?PROMPTS_HTML:UI_HTML,_meta:{ui:{prefersBorder:true,csp:{resourceDomains:['https://app.leveluphypertrophy.com']}}}}]});
  }
  const suggestions=analysisPrompts.filter((p,i)=>i===3?props.scopes.includes('nutrition.read'):i===4?props.scopes.includes('drafts.write'):props.scopes.includes('training.read'));
  if(method==='prompts/list')return reply({prompts:suggestions.map(p=>({name:p.label.toLowerCase().replaceAll(' ','_'),description:p.prompt}))});
  if(method==='prompts/get'){const item=suggestions.find(p=>p.label.toLowerCase().replaceAll(' ','_')===params?.name);if(!item)return Response.json({jsonrpc:'2.0',id,error:{code:-32602,message:'Unknown prompt'}});return reply({messages:[{role:'user',content:{type:'text',text:item.prompt}}]});}
- if(method==='tools/list')return reply({tools:[...definitions.filter(d=>props.scopes.includes(d[1])).map(([name,scope,description,properties])=>({name,description,inputSchema:{type:'object',properties,required:['training_summary','nutrition_summary'].includes(name)?[]:Object.keys(properties),additionalProperties:false},annotations:{readOnlyHint:name!=='save_draft',destructiveHint:false,openWorldHint:false},_meta:{securitySchemes:[{type:'oauth2',scopes:[scope]}],...(name==='preview_plan'?{ui:{resourceUri:UI_URI}}:{})}})),{name:'analysis_options',description:'List suggested Level Up analysis prompts available under the granted scopes.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false}}]});
+ if(method==='tools/list')return reply({tools:[...definitions.filter(d=>props.scopes.includes(d[1])).map(([name,scope,description,properties])=>({name,description,inputSchema:{type:'object',properties,required:['training_summary','nutrition_summary','search_exercises'].includes(name)?[]:Object.keys(properties),additionalProperties:false},annotations:{readOnlyHint:name!=='save_draft',destructiveHint:false,openWorldHint:false},_meta:{securitySchemes:[{type:'oauth2',scopes:[scope]}],...(['preview_plan','build_workout'].includes(name)?{ui:{resourceUri:UI_URI}}:{})}})),{name:'analysis_options',description:'Open the branded Level Up AI Coach prompt menu and workout builder. Display this when a user asks what they can do or wants to start a workout plan.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false},_meta:{ui:{resourceUri:PROMPTS_URI}}}]});
  if(method==='tools/call'){
   try{
    let result;const args=params.arguments??{};
    if(params.name==='analysis_options'){if(Object.keys(args).length)throw Error();result={prompts:suggestions};}
    else if((env.PILOT_EMAIL||env.LIVE_ACCOUNT==='1')&&['training_summary','nutrition_summary'].includes(params.name)){const scope=params.name==='training_summary'?'training.read':'nutrition.read';if(!props.scopes.includes(scope)||Object.keys(args).some(k=>k!=='days')||(args.days!==undefined&&![7,14,30,60].includes(args.days)))throw Error();result=await getSummary(props.levelUpToken,env,props.uid,params.name,args,verified);}
    else result=await call(env.DB,props,params.name,args);
-   return reply({content:[{type:'text',text:JSON.stringify(result)}],...(params.name==='preview_plan'?{structuredContent:result}:{})});
+   return reply({content:[{type:'text',text:JSON.stringify(result)}],...(['preview_plan','build_workout','analysis_options','save_draft'].includes(params.name)?{structuredContent:result}:{})});
   }catch{return reply({isError:true,content:[{type:'text',text:'Check permissions, date range, exercise data and cloud backup availability.'}]})}
  }
  return Response.json({jsonrpc:'2.0',id,error:{code:-32601,message:'Unknown method'}})
