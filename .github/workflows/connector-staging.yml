@@ -1,4 +1,4 @@
-name: Level Up workout builder compatibility release
+name: Level Up iOS draft bridge release
 on:
   push:
     branches: [feature/level-up-private-connector]
@@ -33,8 +33,8 @@ jobs:
           import fs from 'node:fs';
           const {CLOUDFLARE_ACCOUNT_ID:a,CLOUDFLARE_API_TOKEN:t}=process.env;
           const state=JSON.parse(fs.readFileSync('/tmp/level-up-active-version.json'));
-          if(state.previous!=='98e28326-053f-4ea6-ad5b-b9e7b1add496')throw Error('Unexpected active version; no action.');
-          const r=await fetch('https://api.cloudflare.com/client/v4/accounts/'+a+'/workers/workers/level-up-connect-staging/versions/'+state.previous+'?include=modules',{headers:{Authorization:'Bearer '+t}});
+          if(state.previous!=='efb7a8b7-0e6b-4a5e-b716-154be1601818')throw Error('Unexpected active version; no action.');
+          const r=await fetch('https://api.cloudflare.com/client/v4/accounts/'+a+'/workers/workers/level-up-connect-staging/versions/'+'98e28326-053f-4ea6-ad5b-b9e7b1add496'+'?include=modules',{headers:{Authorization:'Bearer '+t}});
           if(!r.ok)throw Error('Active module lookup failed.');
           const x=(await r.json()).result;
           if(x.modules?.length!==1||!x.modules[0].content_base64)throw Error('Unexpected module layout.');
@@ -50,7 +50,7 @@ jobs:
           node --input-type=module <<'JS'
           import assert from 'node:assert/strict';import {makeCompatibilityWorker} from './compat-router.js';
           const names=['exercise_catalog','save_draft'];
-          const legacy={async fetch(req){if(req.headers.get('Authorization')!=='Bearer test')return new Response('Denied',{status:403});const m=await req.json();let result;
+          const legacy={async fetch(req){if(req.headers.get('Authorization')!=='Bearer test')return new Response('Denied',{status:403});if(new URL(req.url).pathname==='/drafts'){assert.equal(req.headers.get('Origin'),'https://leveluphypertrophy.com');return Response.json([{body:'Day 1\nDumbbell Bench Press - 3x8-12',created:'2026-12-18'}]);}const m=await req.json();let result;
           if(m.method==='tools/list')result={tools:names.map(name=>({name}))};
           else if(m.method==='tools/call'&&m.params.name==='exercise_catalog')result={content:[{type:'text',text:JSON.stringify({'dumbbell-bench-press':'Dumbbell Bench Press'})}]};
           else throw Error('Unexpected call');
@@ -63,7 +63,22 @@ jobs:
           const args={title:'Test preview',days:[[{id:'dumbbell-bench-press',sets:3,low:8,high:12}]]};
           const out=(await (await invoke('tools/call',{name:'build_workout',arguments:args})).json()).result;assert.equal(out.structuredContent.routines[0].exercises[0].id,'dumbbell-bench-press');
           args.days[0][0].id='custom-exercise';assert((await (await invoke('tools/call',{name:'build_workout',arguments:args})).json()).result.isError);
-          console.log('Authorization, tool listing, valid preview and custom exercise rejection passed.');
+          const draftRequest=(origin,auth,method='GET')=>worker.fetch(new Request('https://example.com/ios-drafts',{method,headers:{Origin:origin,...(auth?{Authorization:auth}:{})}}),{},{});
+          assert.equal((await draftRequest('https://wrong.example','Bearer test')).status,403);
+          assert.equal((await draftRequest('capacitor://localhost',null)).status,403);
+          assert.equal((await draftRequest('capacitor://localhost','Bearer wrong')).status,403);
+          assert.equal((await draftRequest('capacitor://localhost',null,'OPTIONS')).status,204);
+          const saved=await draftRequest('capacitor://localhost','Bearer test');assert.equal(saved.headers.get('Access-Control-Allow-Origin'),'capacitor://localhost');assert.equal((await saved.json()).drafts.length,1);
+          console.log('Authorization, workout preview, custom exercise rejection and iOS draft bridge passed.');
+          JS
+      - name: Check public thumbnail asset availability
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const m=JSON.parse(fs.readFileSync('exercise-meta.json'));
+          const ids=['incline-dumbbell-press','pec-deck','lat-pulldown','lateral-raise','leg-press','romanian-deadlift','incline-dumbbell-curl','seated-leg-curl','dumbbell-bench-press','cable-fly','chest-supported-row','tricep-pushdown','machine-chest-press','leg-extension','seated-cable-row','cable-lateral-raise'];
+          const checks=await Promise.all(ids.map(async id=>{try{const r=await fetch(m[id].imageUrl,{method:'HEAD',signal:AbortSignal.timeout(12000)});return r.ok&&r.headers.get('content-type')?.startsWith('image/')}catch{return false}}));
+          console.log('Actual Level Up thumbnail URLs returning images: '+checks.filter(Boolean).length+'/'+ids.length);
           JS
       - name: Upload candidate without activating
         id: upload
