@@ -12,7 +12,7 @@ mappings = json.loads(re.search(rb'EXERCISE_THUMBNAILS\s*=\s*(\{.*\})\s*;', mani
 assert len(mappings) == 347, 'Incomplete source manifest'
 files = {manifest_path, *(file for variants in mappings.values() for file in variants.values())}
 # Verify the Finisher Series artwork is also present and byte-identical in the signed IPA.
-files.update(['assets/program-covers/finisher-series.webp','js/workouts/finisher-series.js','js/workouts/workout-plans.js','js/workouts/workout-series-browser.js','js/workouts/workout-landing-live.js','js/workouts/workout-library-separation.js','js/workouts/workout-art-manifest.js','js/nutrition/food-log.js','css/food-log.css','js/core/appearance-theme.js','css/appearance-themes.css','index.html'])
+files.update(['assets/program-covers/finisher-series.webp','js/workouts/finisher-series.js','js/workouts/workout-plans.js','js/workouts/workout-series-browser.js','js/workouts/workout-landing-live.js','js/workouts/workout-library-separation.js','js/workouts/workout-art-manifest.js','js/nutrition/food-log.js','css/food-log.css','js/core/appearance-theme.js','css/appearance-themes.css','css/ios-visual-refinement.css','index.html'])
 with zipfile.ZipFile(sys.argv[1]) as archive:
     candidates = [name for name in archive.namelist() if name.startswith('Payload/') and name.endswith('/public/' + manifest_path)]
     assert len(candidates) == 1, f'Expected one native manifest, found {candidates}'
