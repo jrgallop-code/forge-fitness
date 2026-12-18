@@ -3,7 +3,8 @@ import { openProgramDetails } from "./program-details-editor.js";
 import { isStaticHold } from "./static-holds.js";
 import { applyImportExerciseDefaults } from "./routine-import-defaults.js";
 import { openCustomExerciseForImport } from "./workouts.js?v=saved-plan-edit-2";
-import { getAllExercises } from "./exercise-library.js?v=exercise-library-catalogue-2";
+import { getAllExercises, exercises as builtInExercises } from "./exercise-library.js?v=exercise-library-catalogue-2";
+import { syncApprovedChatGPTDrafts } from "./approved-chatgpt-routines.js?v=approved-routines-1";
 import { parseRoutineText, suggestWorkoutType } from "./routine-import-parser.js?v=exercise-match-1";
 import { formatSetCredits, getWeeklyPlanVolume } from "./plan-muscle-volume.js?v=plan-volume-shared-1";
 import { extractSharedWorkoutCode, getSharedWorkoutStats, importSharedWorkoutPackage, resolveSharedWorkoutFromText } from "./workout-sharing.js?v=ios-share-workout-2";
@@ -52,6 +53,11 @@ export function initializeRoutineImporter(root = document) {
   workoutPage.addEventListener("click", event => handleClick(event, workoutPage));
   workoutPage.addEventListener("change", event => handleChange(event, workoutPage));
   workoutPage.addEventListener("input", event => handleInput(event, workoutPage));
+  // Approved ChatGPT drafts are saved directly to My Routines on entry to Workout.
+  // Existing active routines and workout history are untouched.
+  if (isIOSDraftImport()) void syncApprovedChatGPTDrafts({builtIns: builtInExercises}).then(result => {
+    if (result.added && workoutPage.isConnected) document.dispatchEvent(new CustomEvent("levelup:routine-saved", {detail:{planId: result.ids[0]}}));
+  });
 }
 
 function ensureStyles() {
