@@ -1,4 +1,4 @@
-name: Level Up workout description release
+name: Level Up app-aligned analytics release
 on:
   push:
     branches: [feature/level-up-private-connector]
@@ -21,7 +21,7 @@ jobs:
         with:
           node-version: 24
       - run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: npm test && node rpc-test.mjs
+      - run: npm test && node rpc-test.mjs && node app-metrics-test.mjs
       - name: Preserve working active authentication and bindings
         id: previous
         env:
@@ -41,11 +41,10 @@ jobs:
           const src=Buffer.from(x.modules[0].content_base64,'base64');
           if(!src.includes('save_draft')||!src.includes('exercise_catalog'))throw Error('Unexpected active code.');
           fs.writeFileSync('active-connector.js',src,{mode:0o600});
-          const c=JSON.parse(fs.readFileSync('wrangler.staging.json'));c.main='active-connector.js';
+          const c=JSON.parse(fs.readFileSync('wrangler.staging.json'));c.main='metrics-worker.js';
           fs.writeFileSync('wrangler.staging.json',JSON.stringify(c),{mode:0o600});
           console.log('Exact active module retrieved in temporary runner; contents will not be logged or published.');
           JS
-          node patch-active-description.mjs active-connector.js
           node --check active-connector.js
       - name: Validate access control and preview without a production write
         run: |
