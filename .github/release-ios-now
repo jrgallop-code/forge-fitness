@@ -29,3 +29,5 @@ TestFlight: anchor exercise overflow menu and align rest timer beside it on expa
 TestFlight: recover verified CI signing certificate when ancillary checks fail; keep pending-upload and protected-certificate safeguards.
 
 TestFlight: compact machine icon and real-time completed set, volume, and muscle-credit summary.
+
+TestFlight: restore Add to Workout in calculated warm-up suggestions and keep warm-up rows synchronized with the active session.

@@ -12,8 +12,17 @@ function readActiveWorkout() {
     }
 }
 
-function saveActiveWorkout(active) {
+function saveActiveWorkout(active, card) {
     if (!active) return;
+    // Keep the core logger’s in-memory session in sync as well as storage.
+    // Otherwise its next set completion can overwrite newly added warm-ups.
+    const live = card?.closest("#workout-session-logger")?.__levelUpSession;
+    const index = Number(card?.dataset.exerciseIndex);
+    const saved = active.exercises?.[index];
+    const target = live?.exercises?.[index];
+    if (live?.id === active.id && saved && target && (saved.exerciseId || saved.id) === (target.exerciseId || target.id)) {
+        target.warmupSets = (saved.warmupSets || []).map(set => ({ ...set }));
+    }
     active.updatedAt = new Date().toISOString();
     localStorage.setItem(ACTIVE_WORKOUT_STORAGE_KEY, JSON.stringify(active));
 }
@@ -141,7 +150,8 @@ function parseWarmupSuggestions(panel) {
 function getWarmupState(card) {
     const active = readActiveWorkout();
     const exerciseIndex = Number(card?.dataset.exerciseIndex);
-    const state = active?.exercises?.[exerciseIndex];
+    const live = card?.closest("#workout-session-logger")?.__levelUpSession;
+    const state = !live || live.id === active?.id ? active?.exercises?.[exerciseIndex] : null;
     return { active, exerciseIndex, state };
 }
 
@@ -150,7 +160,7 @@ function saveWarmupValue(card, warmupIndex, field, value) {
     const set = state?.warmupSets?.[warmupIndex];
     if (!active || !set) return;
     set[field] = value;
-    saveActiveWorkout(active);
+    saveActiveWorkout(active, card);
     card.dataset.warmupRowsSignature = getWarmupRowsSignature(state.warmupSets);
 }
 
@@ -213,7 +223,8 @@ function renderWarmupRows(card) {
             const latestSet = latest?.warmupSets?.[warmupIndex];
             if (!active || !latestSet) return;
             latestSet.completed = !latestSet.completed;
-            saveActiveWorkout(active);
+            saveActiveWorkout(active, card);
+            card.dataset.warmupRowsSignature = getWarmupRowsSignature(latest.warmupSets);
             row.classList.toggle("completed", latestSet.completed);
             const button = row.querySelector(".complete-warmup-btn");
             button?.setAttribute("aria-label", latestSet.completed ? "Warm-up set completed" : "Complete warm-up set");
@@ -231,13 +242,13 @@ function renderWarmupRows(card) {
                 current.active.restTimer = null;
             }
             current.state.warmupSets.splice(warmupIndex, 1);
-            saveActiveWorkout(current.active);
+            saveActiveWorkout(current.active, card);
             renderWarmupRows(card);
         });
     });
 }
 
-function enhanceWarmupPanel(panel) {
+export function enhanceWarmupPanel(panel) {
     const card = panel.closest(".session-exercise-card");
     if (!card || card.dataset.trackingType !== "reps") return;
 
@@ -252,12 +263,12 @@ function enhanceWarmupPanel(panel) {
         return;
     }
 
+    const actions = panel.querySelector(".warmup-panel-actions");
+    if (!actions || actions.querySelector(".warmup-add-to-workout")) return;
+
     if (optional) {
         optional.innerHTML = "<b>Do all, some, or none.</b> Add them to the workout if you want to log them as warm-up sets.";
     }
-
-    const actions = panel.querySelector(".warmup-panel-actions");
-    if (!actions || actions.querySelector(".warmup-add-to-workout")) return;
 
     const { state } = getWarmupState(card);
     const logged = Array.isArray(state?.warmupSets) ? state.warmupSets : [];
@@ -280,7 +291,7 @@ function enhanceWarmupPanel(panel) {
         }
 
         current.state.warmupSets = warmups;
-        saveActiveWorkout(current.active);
+        saveActiveWorkout(current.active, card);
         renderWarmupRows(card);
         panel.hidden = true;
         const warmupButton = card.querySelector(".exercise-warmup-btn");
@@ -303,7 +314,7 @@ function enhanceWarmupPanel(panel) {
             if (!current.active || !current.state || !existing.length) return;
             if (existing.some(set => set?.completed) && !window.confirm("Remove the logged warm-up sets for this exercise?")) return;
             current.state.warmupSets = [];
-            saveActiveWorkout(current.active);
+            saveActiveWorkout(current.active, card);
             renderWarmupRows(card);
             panel.hidden = true;
             card.querySelector(".exercise-warmup-btn")?.setAttribute("aria-expanded", "false");

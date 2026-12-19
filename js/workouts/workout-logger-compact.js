@@ -1,3 +1,4 @@
+import { enhanceWarmupPanel } from "./logger-ui-cleanup.js?v=thumbnail-logger-1-stable-placement-warmup-add-1";
 import { exerciseThumbnail } from './exercise-thumbnails.js';
 import { renderProgressionPrompts } from './progression-prompt-v2.js?v=pinned-header-1';
 import { effectiveRestSetting, restOptions } from './exercise-rest-settings.js';
@@ -220,6 +221,9 @@ function renderWarmupCalculator(panel, workingLoad, exerciseType, source) {
   };
   panel.querySelector('.warmup-close-btn')?.addEventListener('click', hide);
   panel.querySelector('.warmup-done-btn')?.addEventListener('click', hide);
+  // Rendering suggestions replaces the panel's children, not the panel itself.
+  // Enhance synchronously rather than depending on a full-logger observer.
+  enhanceWarmupPanel(panel);
 }
 
 // Presentation-only state: survives a logger rerender (Add Set, equipment change)
@@ -582,6 +586,7 @@ function enhanceLogger(logger) {
       warmupPanel.hidden = !opening;
       warmupButton.setAttribute('aria-expanded', String(opening));
       if (!opening) return;
+      if (card.dataset.exerciseCollapsed === 'true') setExerciseExpanded(card, true);
 
       const exerciseType = getExerciseById(exerciseId)?.type === 'isolation'
         ? 'isolation'
