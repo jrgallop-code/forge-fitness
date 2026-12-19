@@ -23,3 +23,5 @@ Retry TestFlight: align machine profile packaging assertion with stable action-g
 TestFlight: collapsed active workout cards, set progress counts and automatic next exercise on completion.
 
 TestFlight: compact exercise typography, wrap full titles, align cardio and lifting thumbnails, and fit set columns.
+
+TestFlight: anchor exercise overflow menu and align rest timer beside it on expansion.

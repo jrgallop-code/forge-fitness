@@ -38,12 +38,12 @@ try {
     const metrics=await page.evaluate(()=>{
       const rect=e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};};
       const cards=[...document.querySelectorAll('.session-exercise-card')];
-      const open=cards[3];
+      const closed=cards[1],open=cards[3];
       const title=open.querySelector('h4'),position=open.querySelector('.logger-exercise-position'),actions=open.querySelector('.compact-exercise-actions');
       const row=open.querySelector('.session-set-row');
       const rowItems=[...row.children].map(rect);
       const heads=[...open.querySelector('.session-set-header').children].map(e=>rect(e));
-      return {thumbs:cards.map(c=>rect(c.querySelector('.logger-guide-thumbnail'))),cardRects:cards.map(rect),title:rect(title),position:rect(position),actions:rect(actions),row:rect(row),rowItems,heads,font:getComputedStyle(title).fontSize,header:rect(open.querySelector('.compact-exercise-header'))};
+      return {thumbs:cards.map(c=>rect(c.querySelector('.logger-guide-thumbnail'))),cardRects:cards.map(rect),title:rect(title),position:rect(position),menu:rect(open.querySelector('.exercise-more-btn')),closedMenu:rect(closed.querySelector('.exercise-more-btn')),closedHeader:rect(closed.querySelector('.compact-exercise-header')),timer:rect(open.querySelector('.exercise-timer-btn')),machine:rect(open.querySelector('.logger-machine-profile-btn')),row:rect(row),rowItems,heads,font:getComputedStyle(title).fontSize,header:rect(open.querySelector('.compact-exercise-header'))};
     });
     for(const thumb of metrics.thumbs) {
       assert.ok(Math.abs(thumb.left-metrics.thumbs[0].left)<1,`thumbnail x differs at ${width}px`);
@@ -51,7 +51,12 @@ try {
     }
     assert.equal(metrics.font,'16px',`exercise title font at ${width}px`);
     assert.ok(metrics.title.bottom<=metrics.position.top+0.5,`title and position overlap at ${width}px`);
-    assert.ok(metrics.position.bottom<=metrics.actions.top+0.5,`title and actions overlap at ${width}px`);
+    assert.ok(Math.abs(metrics.menu.left-metrics.closedMenu.left)<1,`menu shifts horizontally at ${width}px`);
+    assert.ok(Math.abs((metrics.menu.top-metrics.header.top)-(metrics.closedMenu.top-metrics.closedHeader.top))<1,`menu shifts vertically at ${width}px`);
+    assert.ok(Math.abs(metrics.timer.top-metrics.menu.top)<1,`timer not aligned at ${width}px`);
+    assert.ok(metrics.menu.left-metrics.timer.right>=0 && metrics.menu.left-metrics.timer.right<=9,`timer not beside menu at ${width}px`);
+    assert.ok(metrics.title.right<=metrics.timer.left+0.5 && metrics.position.right<=metrics.timer.left+0.5,`title overlaps controls at ${width}px`);
+    assert.ok(metrics.position.bottom<=metrics.machine.top+0.5,`machine overlaps title at ${width}px`);
     assert.ok(metrics.header.right<=width+1,`header overflows ${width}px`);
     for(let i=0;i<metrics.rowItems.length;i++){
       const b=metrics.rowItems[i];

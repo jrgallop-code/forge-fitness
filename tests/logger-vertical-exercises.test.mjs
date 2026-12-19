@@ -83,3 +83,14 @@ test('workout headers use compact full titles, consistent thumbnails and a separ
  assert.match(css,/padding-inline: 0 !important;/);
  assert.match(css,/grid-template-columns: 34px minmax\(0,1fr\) minmax\(52px,76px\)/);
 });
+
+test('strength overflow remains anchored with rest timer beside it, without reparenting controls',()=>{
+ const css=read('css/logger-swipe-navigation.css');
+ assert.match(css,/grid-template-areas: "thumb title menu disclosure"/);
+ assert.match(css,/grid-template-areas: "thumb title timer menu disclosure"/);
+ assert.match(css,/grid-template-areas: "thumb title timer menu disclosure" "\. machine machine machine machine"/);
+ assert.match(css,/display: contents !important;/);
+ assert.match(css,/grid-area: menu;/);
+ assert.match(css,/grid-area: timer;/);
+ assert.match(css,/grid-area: machine;/);
+});

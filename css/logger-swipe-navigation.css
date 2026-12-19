@@ -277,3 +277,55 @@
     gap: 4px !important;
   }
 }
+
+/* Keep overflow and disclosure anchored to the top-right in either state.
+   Flatten only the visual action wrapper; its DOM ownership remains unchanged. */
+#workout-session-logger[data-exercise-layout="scroll"] .session-exercise-card[data-exercise-collapsed] > .compact-exercise-header:has(> .compact-exercise-actions > .exercise-more-btn) {
+  grid-template-columns: 44px minmax(0,1fr) 32px auto;
+  grid-template-areas: "thumb title menu disclosure";
+  grid-template-rows: minmax(44px,auto);
+}
+#workout-session-logger[data-exercise-layout="scroll"] .session-exercise-card[data-exercise-collapsed="false"] > .compact-exercise-header:has(> .compact-exercise-actions > .exercise-more-btn) {
+  grid-template-columns: 44px minmax(0,1fr) 32px 32px auto;
+  grid-template-areas: "thumb title timer menu disclosure";
+}
+#workout-session-logger[data-exercise-layout="scroll"] .session-exercise-card[data-exercise-collapsed="false"] > .compact-exercise-header:has(> .compact-exercise-actions > .exercise-more-btn):has(> .compact-exercise-actions > .logger-machine-profile-btn) {
+  grid-template-areas: "thumb title timer menu disclosure" ". machine machine machine machine";
+  grid-template-rows: minmax(44px,auto) auto;
+}
+#workout-session-logger[data-exercise-layout="scroll"] .session-exercise-card[data-exercise-collapsed="true"] > .compact-exercise-header:has(> .compact-exercise-actions > .exercise-more-btn):not(:has(> .logger-guide-thumbnail)) {
+  grid-template-columns: minmax(0,1fr) 32px auto;
+  grid-template-areas: "title menu disclosure";
+}
+#workout-session-logger[data-exercise-layout="scroll"] .session-exercise-card[data-exercise-collapsed="false"] > .compact-exercise-header:has(> .compact-exercise-actions > .exercise-more-btn):not(:has(> .logger-guide-thumbnail)) {
+  grid-template-columns: minmax(0,1fr) 32px 32px auto;
+  grid-template-areas: "title timer menu disclosure";
+}
+#workout-session-logger[data-exercise-layout="scroll"] .session-exercise-card[data-exercise-collapsed="false"] > .compact-exercise-header:has(> .compact-exercise-actions > .exercise-more-btn):not(:has(> .logger-guide-thumbnail)):has(> .compact-exercise-actions > .logger-machine-profile-btn) {
+  grid-template-areas: "title timer menu disclosure" "machine machine machine machine";
+}
+#workout-session-logger[data-exercise-layout="scroll"] .session-exercise-card[data-exercise-collapsed] > .compact-exercise-header:has(> .compact-exercise-actions > .exercise-more-btn) > .compact-exercise-actions {
+  display: contents !important;
+}
+#workout-session-logger[data-exercise-layout="scroll"] .session-exercise-card[data-exercise-collapsed] > .compact-exercise-header:has(> .compact-exercise-actions > .exercise-more-btn) > .compact-exercise-actions > :is(.exercise-timer-btn,.exercise-more-btn) {
+  align-self: start;
+  justify-self: end;
+  width: 32px !important;
+  min-width: 32px !important;
+  height: 32px !important;
+  margin: 6px 0 0 !important;
+  box-sizing: border-box;
+}
+#workout-session-logger[data-exercise-layout="scroll"] .session-exercise-card[data-exercise-collapsed] > .compact-exercise-header:has(> .compact-exercise-actions > .exercise-more-btn) > .compact-exercise-actions > .exercise-more-btn {
+  grid-area: menu;
+}
+#workout-session-logger[data-exercise-layout="scroll"] .session-exercise-card[data-exercise-collapsed="false"] > .compact-exercise-header:has(> .compact-exercise-actions > .exercise-more-btn) > .compact-exercise-actions > .exercise-timer-btn {
+  grid-area: timer;
+}
+#workout-session-logger[data-exercise-layout="scroll"] .session-exercise-card[data-exercise-collapsed="false"] > .compact-exercise-header:has(> .compact-exercise-actions > .exercise-more-btn) > .compact-exercise-actions > .logger-machine-profile-btn {
+  grid-area: machine;
+  justify-self: start;
+}
+#workout-session-logger[data-exercise-layout="scroll"] .session-exercise-card[data-exercise-collapsed] > .compact-exercise-header:has(> .compact-exercise-actions > .exercise-more-btn) > .logger-exercise-collapse-toggle {
+  align-self: start;
+}
