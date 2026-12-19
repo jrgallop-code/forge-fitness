@@ -154,7 +154,7 @@ export function getWorkoutSessions() {
 }
 
 
-export function openWorkoutLogger(plan, preferredDayIndex = 0) {
+export function openWorkoutLogger(plan, preferredDayIndex = 0, { startImmediately = false } = {}) {
     if (!allowProgramAction(plan)) return;
 
     const active =
@@ -180,7 +180,8 @@ export function openWorkoutLogger(plan, preferredDayIndex = 0) {
         plan,
         session: null,
         editingSessionId: null,
-        preferredDayIndex
+        preferredDayIndex,
+        startImmediately
     });
 
 }
@@ -334,7 +335,8 @@ function renderWorkoutLogger({
     plan,
     session,
     editingSessionId,
-    preferredDayIndex = 0
+    preferredDayIndex = 0,
+    startImmediately = false
 }) {
 
     if (isCircuit(plan)) ensureCircuitStyles();
@@ -500,6 +502,12 @@ function renderWorkoutLogger({
             );
     }
 
+
+    if (startImmediately && !session && !editingSessionId) {
+        // Use the same Begin handler, including mixed circuit-day setup.
+        logger.querySelector("#begin-session-btn")?.click();
+        if (!logger.isConnected) return;
+    }
 
     updateTimerDisplays();
 
