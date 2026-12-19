@@ -1,0 +1,31 @@
+name: Workout logger layout check
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - ios/capacitor-app-store
+    paths:
+      - tests/logger-layout.browser.mjs
+      - css/logger-swipe-navigation.css
+      - .github/workflows/logger-layout-check.yml
+permissions:
+  contents: read
+jobs:
+  layout:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm install --no-save --package-lock=false playwright@1.56.1
+      - run: npx playwright install --with-deps firefox
+      - run: node tests/logger-layout.browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: logger-layout
+          path: logger-layout.png
+          if-no-files-found: ignore

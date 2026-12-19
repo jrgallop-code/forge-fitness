@@ -5,7 +5,22 @@ import { firefox } from 'playwright';
 const read = p => readFile(new URL('../'+p, import.meta.url),'utf8');
 const index = await read('index.html');
 const paths = [...index.matchAll(/href="(css\/[^"?]+\.css)(?:\?[^"]*)?"/g)].map(m=>m[1]);
-const styles = await Promise.all([...paths,'css/workout-mode.css','css/machine-profile.css'].map(read));
+// Like the app's browser, tolerate stale optional stylesheet links, but
+// fail immediately if a stylesheet needed by this geometry test is absent.
+const required = new Set([
+  'css/styles.css','css/workout-logger-compact.css','css/logger-swipe-navigation.css',
+  'css/logger-compact-polish.css','css/logger-complete-label.css',
+  'css/session-exercise-actions.css','css/appearance-themes.css',
+  'css/elevate-light-ui.css','css/workout-mode.css','css/machine-profile.css'
+]);
+const styles = (await Promise.all([...paths,'css/workout-mode.css','css/machine-profile.css'].map(async path => {
+  try { return await read(path); }
+  catch (error) {
+    if (error.code !== 'ENOENT' || required.has(path)) throw error;
+    console.warn('Ignoring stale optional stylesheet link:',path);
+    return null;
+  }
+}))).filter(Boolean);
 const title = 'Chest-Supported Incline Dumbbell Row With Neutral Grip';
 const thumbnail = '<button class="logger-form-guide-btn logger-guide-thumbnail" aria-label="Form guide"><span>↗</span></button>';
 const toggle = '<button class="logger-exercise-collapse-toggle"><span class="logger-exercise-set-count">0/3</span><span class="logger-exercise-chevron"></span></button>';
