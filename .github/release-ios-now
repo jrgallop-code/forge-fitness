@@ -5,3 +5,5 @@ TestFlight: video review refinements — consistent Elevate Light capsule, statu
 TestFlight: create selected day session before rendering the logger; remove intermediate setup flash and use Elevate Light blue workout controls.
 
 TestFlight: stable Elevate Light native scroll surface, matching Lock Screen Live Activity palette, explicit local timer intent authentication policy.
+
+TestFlight: direct Dashboard Weight Trend navigation, prevent competing click handlers and remove Weight destination scroll jump.
