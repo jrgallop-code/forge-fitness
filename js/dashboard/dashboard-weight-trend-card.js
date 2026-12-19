@@ -145,11 +145,15 @@ function queueRender() {
     });
 }
 
+// Claim this deep link before generic dashboard click handlers can open
+// the default Lifting overview and then switch to Weight.
 document.addEventListener("click", event => {
-    if (event.target.closest("[data-dashboard-weight-trend-open]")) {
-        openWeightProgress();
-    }
-});
+    const trigger = event.target.closest?.("[data-dashboard-weight-trend-open]");
+    if (!trigger || !trigger.isConnected) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    openWeightProgress();
+}, true);
 
 const content = document.getElementById("content");
 if (content) {
