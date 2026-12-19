@@ -39,3 +39,5 @@ TestFlight: tap existing workout summary day cards to open the selected training
 TestFlight: start selected workout immediately from the day card, skipping the Begin Workout screen while preserving active session protection.
 
 TestFlight: Elevate Light only — Obsidian capsule bottom navigation with white surface, charcoal icons and blue selected tab; retain native navigation and Quick Log.
+
+TestFlight: Elevate Light bottom-docked rest timer, minimize and resume workout strip, and recognizable weight-stack machine icon.
