@@ -1,3 +1,5 @@
 Retry release after verified build 775 processing; preserve original signing attempt profile 2026-12-19
 
 TestFlight: video review refinements — consistent Elevate Light capsule, status-bar backing, dock clearance and stable single countdown display.
+
+TestFlight: create selected day session before rendering the logger; remove intermediate setup flash and use Elevate Light blue workout controls.
