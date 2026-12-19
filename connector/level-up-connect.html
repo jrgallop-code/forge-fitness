@@ -1,0 +1,93 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=referrer content=no-referrer>
+<title>Connect Level Up</title>
+<style>body{background:#101012;color:white;max-width:440px;margin:8vh auto;padding:20px;font:17px/1.5 system-ui}button,textarea{display:block;width:100%;padding:14px;margin:14px 0;border:0;border-radius:12px;font:inherit}button{background:#ce1024;color:white}textarea{box-sizing:border-box;height:220px}</style>
+<h1>Level Up · ChatGPT</h1><p id="info">Checking your Level Up session…</p><main></main>
+<script type=module>
+const info=document.querySelector('#info'),main=document.querySelector('main'),query=decodeURIComponent(location.hash.slice(1));
+history.replaceState(null,'',location.pathname);
+let token;
+try { token=sessionStorage.getItem('lu-connect-once');sessionStorage.removeItem('lu-connect-once');token=token } catch {}
+function signIn(){
+ main.replaceChildren();
+ info.textContent='Sign in with the account you use in Level Up. You’ll review access before sharing anything.';
+ const status=document.createElement('p');status.role='status';
+ const google=document.createElement('div');
+ main.append(google);
+ const apple=document.createElement('button');
+ apple.textContent='Continue with Apple';apple.disabled=true;
+ apple.style.cssText='background:black;border:1px solid #777';
+ main.append(apple,status);
+ const api='https://api.leveluphypertrophy.com/v1/';
+ let busy=false;
+ async function exchange(provider,body){
+  if(busy)return;
+  busy=true;
+  try{
+   status.textContent='Signing in…';
+   const res=await fetch(api+'session/'+provider+'/existing',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),redirect:'error'});
+   if(!res.ok)throw Error();
+   token=(await res.json()).token;
+   if(!token)throw Error();
+   await request('verify');
+   sessionStorage.setItem('lu-connect-once',token);
+   history.replaceState(null,'',location.pathname+'#'+encodeURIComponent(query));
+   location.reload();
+  }catch{token=null;status.textContent='Could not connect. Use the same sign-in method as your Level Up pilot account.'}
+  finally{busy=false}
+ }
+ function sdk(src){return new Promise((resolve,reject)=>{
+  const script=document.createElement('script');script.src=src;script.onload=resolve;script.onerror=reject;document.head.append(script)
+ })}
+ sdk('https://accounts.google.com/gsi/client').then(()=>{
+  const id=window.google.accounts.id;
+  id.initialize({client_id:'969450620287-gh455asc7c3lh67j7llq6f55rdpla0j3.apps.googleusercontent.com',callback:r=>exchange('google',{credential:r.credential}),auto_select:false});
+  id.renderButton(google,{theme:'filled_black',size:'large',text:'continue_with',width:Math.min(main.clientWidth,400)});
+ }).catch(()=>google.textContent='Google sign-in unavailable. Reload to retry.');
+ const hex=b=>Array.from(new Uint8Array(b),n=>n.toString(16).padStart(2,'0')).join('');
+ Promise.all([sdk('https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js'),fetch(api+'coach/apple-web/config').then(r=>r.json())]).then(async ([,cfg])=>{
+  if(!cfg.enabled||cfg.redirectURI!=='https://leveluphypertrophy.com/coach-join.html')throw Error();
+  async function prepare(){
+   const nonce=hex(crypto.getRandomValues(new Uint8Array(32))),state=crypto.randomUUID();
+   const digest=hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(nonce)));
+   window.AppleID.auth.init({clientId:cfg.clientId,redirectURI:cfg.redirectURI,scope:'name email',state,nonce:digest,usePopup:true});
+   apple.disabled=false;
+   apple.onclick=async()=>{
+    apple.disabled=true;
+    try{
+     const result=await window.AppleID.auth.signIn();
+     const a=result.authorization||result.detail?.authorization;
+     if(a?.state!==state||!a.id_token||!a.code)throw Error();
+     await exchange('apple',{identityToken:a.id_token,authorizationCode:a.code,nonce});
+    }catch{status.textContent='Apple sign-in was cancelled or could not be verified.'}
+    if(apple.isConnected)await prepare();
+   };
+  }
+  await prepare();
+ }).catch(()=>apple.textContent='Apple sign-in unavailable');
+}
+async function request(path){
+ const res=await fetch('https://level-up-connect-staging.jrgallop.workers.dev/'+path,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({query}),redirect:'error'});
+ if(!res.ok)throw Error();
+ return res.json()
+}
+function failure(){main.replaceChildren();info.textContent='Sign in to Level Up in this browser and reopen the connection. Only the pilot account is enabled.'}
+function button(label,fn){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{b.disabled=true;fn().catch(failure)};main.append(b)}
+async function review(){
+ const drafts=query?null:await request('drafts');
+ if(query)await request('verify');
+ main.replaceChildren();
+ if(query){
+ const scopes=new URLSearchParams(query).get('scope').split(' ');
+ info.textContent='Allow ChatGPT to '+scopes.map(s=>({'training.read':'read 28 days of completed exercises, reps and weights from your cloud backup','nutrition.read':'read 56 days of daily nutrition totals and bodyweight','drafts.write':'save program drafts for seven days without changing your active plan'})[s]||'request unknown access').join(' and ')+'? Only continue if you started this in ChatGPT. Return to this page to disconnect.';
+ button('Allow access',async()=>{const r=await request('approve');location.replace(r.url)});
+ button('Cancel',async()=>location.replace('/'))
+ }else{
+ info.textContent='Copy a draft into Workout → Import Routine, review the matches and save. Drafts expire after seven days.';
+ for(const {body} of drafts){const t=document.createElement('textarea');t.readOnly=true;t.value=body;main.append(t)}
+ button('Disconnect ChatGPT',async()=>{await request('disconnect');main.replaceChildren();info.textContent='Disconnected.'})
+ }
+}
+if(window.top!==window.self)failure();
+else if(token)review().catch(()=>{token=null;signIn()});
+else signIn();
+</script>

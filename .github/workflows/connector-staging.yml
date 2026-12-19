@@ -1,0 +1,132 @@
+name: Pause Level Up AI Coach for 24 hours
+on:
+  push:
+    branches: [feature/level-up-private-connector]
+    paths: ['.github/workflows/connector-staging.yml']
+permissions:
+  contents: read
+concurrency:
+  group: level-up-ai-coach-staging
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: connector
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm test && node rpc-test.mjs && node app-metrics-test.mjs && node published-metric-test.mjs && node coach-home-test.mjs
+      - name: Preserve working active authentication and bindings
+        id: previous
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_AI_COACH_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          node preserve-active-bindings.mjs prepare
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const {CLOUDFLARE_ACCOUNT_ID:a,CLOUDFLARE_API_TOKEN:t}=process.env;
+          const state=JSON.parse(fs.readFileSync('/tmp/level-up-active-version.json'));
+          if(!/^[0-9a-f-]{36}$/.test(state.previous))throw Error('Unexpected active version; no action.');
+          const r=await fetch('https://api.cloudflare.com/client/v4/accounts/'+a+'/workers/workers/level-up-connect-staging/versions/'+state.previous+'?include=modules',{headers:{Authorization:'Bearer '+t}});
+          if(!r.ok)throw Error('Active module lookup failed.');
+          const x=(await r.json()).result;
+          if(x.modules?.length!==1||!x.modules[0].content_base64)throw Error('Unexpected module layout.');
+          const src=Buffer.from(x.modules[0].content_base64,'base64');
+          if(!src.includes('save_draft')||!src.includes('exercise_catalog'))throw Error('Unexpected active code.');
+          fs.writeFileSync('active-connector.js',src,{mode:0o600});
+          const c=JSON.parse(fs.readFileSync('wrangler.staging.json'));c.main='temporary-pause-worker.js';
+          fs.writeFileSync('pause-until.js','export default '+(Date.now()+24*60*60*1000)+';\n');
+          fs.writeFileSync('wrangler.staging.json',JSON.stringify(c),{mode:0o600});
+          console.log('Exact active module retrieved in temporary runner; contents will not be logged or published.');
+          JS
+          node --check active-connector.js
+      - name: Validate access control and preview without a production write
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';import {makeCompatibilityWorker} from './compat-router.js';
+          const names=['exercise_catalog','save_draft'];
+          const legacy={async fetch(req){if(req.headers.get('Authorization')!=='Bearer test')return new Response('Denied',{status:403});if(new URL(req.url).pathname==='/drafts'){assert.equal(req.headers.get('Origin'),'https://leveluphypertrophy.com');return Response.json([{body:'Day 1\nDumbbell Bench Press - 3x8-12',created:'2026-12-18',title:'Chest Session',description:'A concise chest session.'}]);}const m=await req.json();let result;
+          if(m.method==='tools/list')result={tools:names.map(name=>({name}))};
+          else if(m.method==='tools/call'&&m.params.name==='exercise_catalog')result={content:[{type:'text',text:JSON.stringify({'dumbbell-bench-press':'Dumbbell Bench Press'})}]};
+          else throw Error('Unexpected call');
+          return Response.json({jsonrpc:'2.0',id:m.id,result});}};
+          const worker=makeCompatibilityWorker(legacy);
+          const invoke=(method,params,authorized=true)=>worker.fetch(new Request('https://example.com/mcp',{method:'POST',headers:authorized?{Authorization:'Bearer test'}:{},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})}),{},{});
+          assert.equal((await invoke('tools/list',{},false)).status,403);
+          assert.equal((await invoke('tools/call',{name:'build_workout',arguments:{}},false)).status,403);
+          const tools=(await (await invoke('tools/list',{})).json()).result.tools;assert(tools.some(x=>x.name==='build_workout'));
+          const args={title:'Test preview',description:'A concise chest session.',days:[[{id:'dumbbell-bench-press',sets:3,low:8,high:12}]]};
+          const out=(await (await invoke('tools/call',{name:'build_workout',arguments:args})).json()).result;assert.equal(out.structuredContent.routines[0].exercises[0].id,'dumbbell-bench-press');assert.equal(out.structuredContent.draft.description,args.description);
+          args.days[0][0].id='custom-exercise';assert((await (await invoke('tools/call',{name:'build_workout',arguments:args})).json()).result.isError);
+          const draftRequest=(origin,auth,method='GET')=>worker.fetch(new Request('https://example.com/ios-drafts',{method,headers:{Origin:origin,...(auth?{Authorization:auth}:{})}}),{},{});
+          assert.equal((await draftRequest('https://wrong.example','Bearer test')).status,403);
+          assert.equal((await draftRequest('capacitor://localhost',null)).status,403);
+          assert.equal((await draftRequest('capacitor://localhost','Bearer wrong')).status,403);
+          assert.equal((await draftRequest('capacitor://localhost',null,'OPTIONS')).status,204);
+          const saved=await draftRequest('capacitor://localhost','Bearer test');assert.equal(saved.headers.get('Access-Control-Allow-Origin'),'capacitor://localhost');const drafts=(await saved.json()).drafts;assert.equal(drafts.length,1);assert.equal(drafts[0].description,'A concise chest session.');
+          console.log('Authorization, workout preview, custom exercise rejection and iOS draft bridge passed.');
+          JS
+      - name: Check public thumbnail asset availability
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const m=JSON.parse(fs.readFileSync('exercise-meta.json'));
+          const ids=['incline-dumbbell-press','pec-deck','lat-pulldown','lateral-raise','leg-press','romanian-deadlift','incline-dumbbell-curl','seated-leg-curl','dumbbell-bench-press','cable-fly','chest-supported-row','tricep-pushdown','machine-chest-press','leg-extension','seated-cable-row','cable-lateral-raise'];
+          const checks=await Promise.all(ids.map(async id=>{try{const r=await fetch(m[id].imageUrl,{method:'HEAD',signal:AbortSignal.timeout(12000)});return r.ok&&r.headers.get('content-type')?.startsWith('image/')}catch{return false}}));
+          console.log('Actual Level Up thumbnail URLs returning images: '+checks.filter(Boolean).length+'/'+ids.length);
+          JS
+      - name: Upload candidate without activating
+        id: upload
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_AI_COACH_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          umask 077
+          if ! npx --yes wrangler@4.127.0 versions upload --keep-vars --config wrangler.staging.json >/tmp/connector-upload.log 2>&1; then
+            echo "Upload failed; no changes to active worker. Private source not printed."
+            exit 1
+          fi
+          version=$(sed -nE 's/.*Version ID: ([0-9a-f-]{36}).*/\1/p' /tmp/connector-upload.log | tail -1)
+          [[ "$version" =~ ^[0-9a-f-]{36}$ ]]
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Candidate version: $version"
+      - name: Verify exact binding preservation
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_AI_COACH_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          NEXT_VERSION: ${{ steps.upload.outputs.version }}
+        run: node preserve-active-bindings.mjs verify
+      - name: Activate candidate
+        id: activation
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_AI_COACH_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          VERSION: ${{ steps.upload.outputs.version }}
+        run: |
+          payload=$(jq -nc --arg v "$VERSION" '{strategy:"percentage",versions:[{version_id:$v,percentage:100}]}')
+          curl -fsS -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' --data "$payload" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/level-up-connect-staging/deployments" | jq -e '{success,result:{versions:.result.versions}}|select(.success==true)'
+      - name: Confirm connector is paused
+        id: health
+        run: |
+          for i in 1 2 3 4 5; do
+            s=$(curl -s --max-time 12 -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' --data '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"build_workout","arguments":{}}}' https://level-up-connect-staging.jrgallop.workers.dev/mcp || true)
+            if [[ "$s" == 503 ]]; then echo "Connector paused; production API not called."; exit 0; fi
+            sleep 3
+          done
+          exit 1
+      - name: Roll back on health failure
+        if: failure() && steps.activation.outcome == 'success' && steps.health.outcome == 'failure'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_AI_COACH_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PREVIOUS: ${{ steps.previous.outputs.version }}
+        run: |
+          payload=$(jq -nc --arg v "$PREVIOUS" '{strategy:"percentage",versions:[{version_id:$v,percentage:100}]}')
+          curl -fsS -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' --data "$payload" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/level-up-connect-staging/deployments" | jq -e '{success,result:{versions:.result.versions}}|select(.success==true)'

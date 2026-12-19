@@ -131,9 +131,9 @@ async function handleRequest(request, env, ctx) {
         return unsubscribeEmailRecipient(emailUnsubscribeMatch[1], request, env);
     }
 
-    if (url.pathname === "/v1/session/google" && request.method === "POST") {
+    if (["/v1/session/google", "/v1/session/google/existing"].includes(url.pathname) && request.method === "POST") {
         const body = await readJson(request, 64 * 1024);
-        return createGoogleSession(body, request, env);
+        return createGoogleSession(body, request, env, url.pathname.endsWith("/existing"));
     }
     if (url.pathname === "/v1/coach/apple-web/config" && request.method === "GET") {
         const clientId = String(env.APPLE_WEB_CLIENT_ID || "").trim();
@@ -594,7 +594,7 @@ function workoutShareLanding(rawCode) {
     });
 }
 
-async function createGoogleSession(body, request, env) {
+async function createGoogleSession(body, request, env, existingOnly = false) {
     const credential = typeof body?.credential === "string" ? body.credential : "";
     if (!credential || credential.length > 10000) return json({ error: "Google sign-in credential is required." }, 400, request, env);
 
@@ -607,6 +607,10 @@ async function createGoogleSession(body, request, env) {
 
     const email = normalizeEmail(profile.email);
     const existing = await env.DB.prepare("SELECT id FROM users WHERE email = ?").bind(email).first();
+    if (existingOnly) {
+        if (!existing?.id) return json({ error: "Use your existing Level Up account." }, 404, request, env);
+        return issueSession(existing.id, { id: existing.id, email, display_name: profile.name, avatar_url: profile.picture }, request, env, { platform: "pwa" });
+    }
     const userId = existing?.id || profile.sub;
     const now = new Date().toISOString();
     const metadata = authClientMetadata(body, request);
