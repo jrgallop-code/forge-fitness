@@ -452,7 +452,11 @@ function syncBanner(force = false) {
     renderElevateRestDock(banner, active, timer, logger);
     return;
   }
-  banner.classList.remove("elevate-rest-dock");
+  if (banner.classList.contains("elevate-rest-dock")) {
+    banner.classList.remove("elevate-rest-dock", "dock-outside");
+    document.body.classList.remove("elevate-dock-visible");
+    lastTimerSignature = "";
+  }
 
   if (!active || !timer) {
     banner.hidden = true;
