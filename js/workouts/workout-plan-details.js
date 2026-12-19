@@ -384,13 +384,13 @@ function renderDay(day, index) {
     const supersets = overviewSupersets(exercises);
 
     return `
-        <section class="plan-detail-day" data-plan-day-index="${index}">
+        <section class="plan-detail-day" data-plan-day-index="${index}" style="cursor:pointer">
             <div class="plan-detail-day-heading">
                 <div>
                     <span>DAY ${index + 1}</span>
                     <h3>${escapeHtml(day?.name || `Day ${index + 1}`)}</h3>
                 </div>
-                <strong>${exercises.length} ${exercises.length === 1 ? "exercise" : "exercises"}</strong>
+                <strong>${exercises.length} ${exercises.length === 1 ? "exercise" : "exercises"} <button type="button" data-start-plan-day="${index}" aria-label="Start ${escapeHtml(day?.name || `Day ${index + 1}`)} workout" style="background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:6px 8px"><span aria-hidden="true">›</span></button></strong>
             </div>
 
             <div class="plan-detail-exercise-list">
@@ -525,9 +525,30 @@ function showPlanDetails({ plan, type, card }) {
     screen.querySelectorAll(".plan-detail-art img, .plan-detail-related img").forEach(img => img.addEventListener("error", () => img.hidden = true, { once: true }));
     screen.querySelectorAll("[data-related-plan]").forEach(button => button.addEventListener("click", () => { const item = related[Number(button.dataset.relatedPlan)]; if (item) showPlanDetails(item); }));
 
+    let openingDay = false;
     screen.addEventListener("click", event => {
         const trigger = event.target.closest("[data-exercise-guide]");
-        if (trigger) showExerciseGuide(screen, trigger.dataset.exerciseGuide);
+        if (trigger) {
+            showExerciseGuide(screen, trigger.dataset.exerciseGuide);
+            return;
+        }
+        const dayCard = event.target.closest("[data-plan-day-index]");
+        if (!dayCard || openingDay || screen.hidden) return;
+        if (event.target.closest("button, a, input, select, textarea") && !event.target.closest("[data-start-plan-day]")) return;
+        const index = Number(dayCard.dataset.planDayIndex);
+        if (!Number.isInteger(index) || !days[index]?.exercises?.length) return;
+        openingDay = true;
+        closePlanDetails();
+        requestAnimationFrame(() => {
+            openWorkoutLogger(plan);
+            const logger = document.getElementById("workout-session-logger");
+            const select = logger?.querySelector("#session-day-select");
+            const begin = logger?.querySelector("#begin-session-btn");
+            // If the user kept an active workout, its day is locked and Begin is absent.
+            if (!select || select.disabled || !begin) return;
+            select.value = String(index);
+            if (select.value === String(index)) begin.click();
+        });
     });
 
     screen.querySelector(".plan-detail-back")?.addEventListener("click", closePlanDetails);
