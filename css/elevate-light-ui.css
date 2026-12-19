@@ -73,30 +73,3 @@ html[data-theme="elevate-light"] .bottom-nav.ios-quick-log-nav-enabled.has-ios-t
 html[data-theme="elevate-light"] .bottom-nav .nav-btn.active .nav-icon {color:#175bb5!important;}
 html[data-theme="elevate-light"] .bottom-nav.ios-quick-log-nav-enabled > .nav-btn > span:not(.ios-tab-glass) {font-weight:600;letter-spacing:-.02em!important;}
 
-/* Bottom-docked rest presentation. The timer authority remains unchanged. */
-html[data-theme="elevate-light"] #level-up-rest-alarm-banner.elevate-rest-dock {
-  top:auto!important;bottom:0!important;left:0!important;right:0!important;
-  width:100%!important;max-width:none!important;margin:0!important;
-  box-sizing:border-box;padding:0 12px env(safe-area-inset-bottom)!important;
-  border:0!important;border-top:1px solid #e1e5eb!important;border-radius:0!important;
-  background:#fff!important;color:#101114!important;box-shadow:0 -3px 12px #1011140d!important;
-  z-index:31000!important;backdrop-filter:none!important;
-}
-html[data-theme="elevate-light"] body:not(.elevate-dock-visible) #level-up-rest-alarm-banner.elevate-rest-dock {display:none!important;}
-html[data-theme="elevate-light"] #level-up-rest-alarm-banner.elevate-rest-dock.dock-outside {bottom:calc(88px + env(safe-area-inset-bottom))!important;padding-bottom:0!important;}
-html[data-theme="elevate-light"] .elevate-rest-dock .dock-progress {height:3px;background:#e7edf5;margin:0 -12px;}
-html[data-theme="elevate-light"] .elevate-rest-dock .dock-progress i {display:block;height:3px;background:#3788fa;}
-html[data-theme="elevate-light"] .elevate-rest-dock .dock-row {display:flex;align-items:center;gap:6px;min-height:66px;}
-html[data-theme="elevate-light"] .elevate-rest-dock .dock-clock {flex:1;min-width:0;display:grid;gap:2px;}
-html[data-theme="elevate-light"] .elevate-rest-dock small {font-size:11px;color:#5e6673;font-weight:600;}
-html[data-theme="elevate-light"] .elevate-rest-dock .dock-clock strong {font-size:27px;line-height:1;font-variant-numeric:tabular-nums;}
-html[data-theme="elevate-light"] .elevate-rest-dock .dock-row button {min-height:44px;padding:0 10px;border:0;border-radius:8px;background:#eef1f5;color:#101114;font:600 13px/1 system-ui;white-space:nowrap;}
-html[data-theme="elevate-light"] .elevate-rest-dock .dock-row button.dock-primary {background:#175bb5;color:white;}
-html[data-theme="elevate-light"] .elevate-rest-dock .dock-resume {display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:58px;padding:8px 0;border:0;background:none;color:#101114;text-align:left;}
-html[data-theme="elevate-light"] .elevate-rest-dock .dock-resume span {display:grid;gap:3px;min-width:0;}
-html[data-theme="elevate-light"] .elevate-rest-dock .dock-resume strong {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-html[data-theme="elevate-light"] .elevate-rest-dock .dock-resume b {color:#175bb5;white-space:nowrap;font-variant-numeric:tabular-nums;}
-html[data-theme="elevate-light"] .inline-rest-timer {display:none!important;}
-html[data-theme="elevate-light"] body.elevate-dock-visible #levelup-workout-mode-content {padding-bottom:170px!important;}
-html[data-theme="elevate-light"] body.elevate-dock-visible:not(.levelup-workout-mode-active) {padding-bottom:calc(160px + env(safe-area-inset-bottom));}
-html[data-theme="elevate-light"] body:has(#workout-session-logger :is(input,textarea,select):focus) #level-up-rest-alarm-banner.elevate-rest-dock {display:none!important;}
