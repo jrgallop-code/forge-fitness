@@ -65,7 +65,6 @@ html[data-theme="elevate-light"] .workout-live-library-switcher button[aria-sele
 /* Elevate Light: Obsidian capsule silhouette, light Hevy-inspired paint.
    Preserve native grid, safe-area positioning, tab hit targets and Quick Log. */
 html[data-theme="elevate-light"] .bottom-nav {border-radius:999px!important;background:#fff!important;border:1px solid #e1e5eb!important;box-shadow:0 3px 14px rgba(16,17,20,.08)!important;}
-html[data-theme="elevate-light"] .bottom-nav.ios-quick-log-nav-enabled {padding:6px 3px!important;}
 html[data-theme="elevate-light"] .bottom-nav .nav-btn {border-radius:999px!important;}
 html[data-theme="elevate-light"] .bottom-nav .nav-btn:not(.active),
 html[data-theme="elevate-light"] .bottom-nav.ios-quick-log-nav-enabled .nav-btn:not(.active) .nav-icon {color:#30343b!important;}
