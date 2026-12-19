@@ -79,7 +79,7 @@ function polishExerciseHeader(card, index, total) {
     }
 
     const thumbnail = card.querySelector('.logger-guide-thumbnail');
-    if (thumbnail && thumbnail.parentElement !== header) header.insertBefore(thumbnail, title);
+    if (thumbnail && (thumbnail.parentElement !== header || thumbnail.nextElementSibling !== title)) header.insertBefore(thumbnail, title);
     const position = title.querySelector(".logger-exercise-position");
     const text=`Exercise ${index + 1} of ${total}`;if(position&&position.textContent!==text)position.textContent=text;
 
@@ -97,7 +97,7 @@ function polishExerciseHeader(card, index, total) {
     }
 
     const actions = header.querySelector(".compact-exercise-actions");
-    const formGuide = card.querySelector(".logger-form-guide-btn");
+    const formGuide = card.querySelector(".logger-form-guide-btn:not(.logger-machine-profile-btn)");
     const warmup = card.querySelector(".exercise-warmup-btn");
     const timer = actions?.querySelector(".exercise-timer-btn");
     if (formGuide && !formGuide.classList.contains('logger-guide-thumbnail') && actions && formGuide.parentElement !== actions) {
@@ -352,7 +352,7 @@ const observer = new MutationObserver(mutations => {
         [...mutation.addedNodes].some(node =>
             node.nodeType === 1 && (
                 node.id === "workout-session-logger" ||
-                node.matches?.(".session-exercise-card,.session-set-row,.exercise-warmup-panel,.session-warmup-row,.compact-exercise-header,.logger-form-guide-btn,.exercise-carousel-controls") ||
+                node.matches?.(".session-exercise-card,.session-set-row,.exercise-warmup-panel,.session-warmup-row,.compact-exercise-header,.logger-guide-thumbnail,.exercise-carousel-controls") ||
                 node.querySelector?.("#workout-session-logger")
             )
         )

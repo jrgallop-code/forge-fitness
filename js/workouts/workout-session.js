@@ -11,7 +11,7 @@ import { captureSetSong, finishSongCaptures, clearSetSong, watchMusicSession } f
 import { createResumedWorkout, resumeProgressionHistory } from "./workout-resume.js?v=resume-workout-1";
 import { getBadgeWeeklyTarget } from '../goals/lifting-goals-engine.js';
 import "./exercise-library-expansion.js?v=exercise-library-expansion-1";
-import "./machine-profile-ui.js?v=machine-profile-sheet-ios-1";
+import "./machine-profile-ui.js?v=machine-profile-sheet-ios-1-stable-placement";
 
 import {
     getExerciseById

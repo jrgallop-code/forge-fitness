@@ -51,6 +51,11 @@ function addMachineButton(logger, card) {
     const exercise = getExerciseById(exerciseId);
     if (!supportsEquipmentProfiles(exercise)) return;
 
+    // The machine selector belongs to the action group, never alongside the
+    // guide thumbnail. Moving it relative to the thumbnail made the observer
+    // alternate between the two parents on every animation frame.
+    const actions = card.querySelector(".compact-exercise-actions");
+    if (!actions) return;
     let button = card.querySelector(".logger-machine-profile-btn");
     if (!button) {
         button = document.createElement("button");
@@ -65,22 +70,13 @@ function addMachineButton(logger, card) {
         card.dataset.equipmentProfileId || "default"
     );
     button.classList.toggle("has-machine-profile", profile.id !== "default");
-    button.setAttribute(
-        "aria-label",
-        profile.id === "default"
-            ? `Identify the machine used for ${exercise?.name || "this exercise"}`
-            : `Machine: ${profile.name}. Tap to change.`
-    );
-    button.title = profile.name;
+    const label = profile.id === "default"
+        ? `Identify the machine used for ${exercise?.name || "this exercise"}`
+        : `Machine: ${profile.name}. Tap to change.`;
+    if (button.getAttribute("aria-label") !== label) button.setAttribute("aria-label", label);
+    if (button.title !== profile.name) button.title = profile.name;
 
-    const formButton = card.querySelector(".logger-form-guide-btn:not(.logger-machine-profile-btn)");
-    const actions = card.querySelector(".compact-exercise-actions");
-    if (formButton?.parentElement && formButton.nextElementSibling !== button) {
-        formButton.insertAdjacentElement("afterend", button);
-    }
-    else if (actions && button.parentElement !== actions) {
-        actions.prepend(button);
-    }
+    if (button.parentElement !== actions) actions.prepend(button);
 }
 
 
@@ -270,8 +266,8 @@ const observer = new MutationObserver(mutations => {
         [...mutation.addedNodes].some(node =>
             node.nodeType === Node.ELEMENT_NODE &&
             (
-                node.matches?.("#workout-session-logger, .session-exercise-card, .logger-form-guide-btn") ||
-                node.querySelector?.("#workout-session-logger, .session-exercise-card, .logger-form-guide-btn")
+                node.matches?.("#workout-session-logger, .session-exercise-card, .compact-exercise-actions") ||
+                node.querySelector?.("#workout-session-logger, .session-exercise-card, .compact-exercise-actions")
             )
         )
     );

@@ -15,3 +15,5 @@ TestFlight: all progression prompts at first render; tappable exercise thumbnail
 TestFlight: pinned workout timer and Finish; prevent duplicate duration and progression DOM writes.
 
 TestFlight: eliminate self-triggering logger menu redraws and polling; single shared workout timer.
+
+TestFlight: fix machine button oscillating between thumbnail and action group; stable exercise header.
