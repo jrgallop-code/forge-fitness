@@ -188,6 +188,11 @@ async function createSigningAssets() {
     // Run 50440122617: signed upload succeeded and verify-testflight
     // independently reported build 768 VALID and IN_BETA_TESTING.
     // Overall workflow failed only on an ancillary layout test.
+    // Build 775 was uploaded by attempt 1; attempt 2 retried verification only.
+    // Apple confirmed VALID / IN_BETA_TESTING on 2026-12-19 at 19:57 UTC.
+    // Use the original signing attempt's profile, not the verification attempt.
+    const verifiedRelease775 = '50510682558-1';
+    if (!verifiedRuns.includes(verifiedRelease775)) verifiedRuns.unshift(verifiedRelease775);
     const verifiedRelease768 = '50440122617-1';
     if (!verifiedRuns.includes(verifiedRelease768)) verifiedRuns.unshift(verifiedRelease768);
     if (verifiedRuns.length) {
