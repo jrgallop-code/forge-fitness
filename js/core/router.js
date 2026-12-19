@@ -217,7 +217,8 @@ export function navigate(page, { tab = null } = {}) {
                 loadVisible(initialTab);
                 routeRoot.addEventListener("levelup:progress-tab-selected", event => loadVisible(event.detail.name));
                 if (tab === "steps") routeDestination = routeRoot.querySelector(".progress-tabs");
-                if (tab === "weight") routeDestination = routeRoot.querySelector("#weight-progress");
+                // Weight deep links start at the top of the already-selected Weight page.
+                // Do not scroll the newly rendered panel into view and shift the header.
                 if (muscleMode) routeDestination = initializeMuscleOverviewDestination(muscleMode);
                 break;
             }
@@ -247,8 +248,8 @@ export function navigate(page, { tab = null } = {}) {
         content.innerHTML = `<section class="section-card"><h2>Page could not load</h2><p class="section-description">The page hit an initialization error. Navigation is still available below.</p></section>`;
     }
     finally {
-        finishRouteChange(routeDestination);
         safeInitialize("Normal screen Pro", () => mountNormalScreenPro(content,page));
+        finishRouteChange(routeDestination);
         const duration = Math.round(performance.now() - navigationStartedAt);
         const timings = window.__levelUpNavigationTimings ||= [];
         timings.push({ page, duration, at: Date.now() });
