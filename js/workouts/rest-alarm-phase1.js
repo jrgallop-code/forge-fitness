@@ -358,6 +358,20 @@ function ensureBanner() {
     if (action === "next") startNextSet();
     if (action === "alerts") await requestAlerts();
     if (action === "toggle-size") banner.classList.toggle("is-minimized");
+    if (action === "dock-minimize") {
+      document.querySelector('.nav-btn[data-page="dashboard"], .nav-btn[data-page="home"]')?.click();
+      if (document.getElementById("workout-session-logger")) {
+        const mode = document.getElementById("levelup-workout-mode");
+        if (mode && !mode.hidden) document.dispatchEvent(new KeyboardEvent("keydown", {key:"Escape"}));
+      }
+    }
+    if (action === "dock-resume") {
+      document.querySelector('.nav-btn[data-page="workout"]')?.click();
+      if (!document.getElementById("workout-session-logger")) openActiveWorkout();
+      const current = getActive();
+      const next = current && getNextSet(current);
+      if (next) requestAnimationFrame(() => document.querySelector(`.session-exercise-card[data-exercise-index="${next.exerciseIndex}"] .session-set-row[data-set-index="${next.setIndex}"]`)?.scrollIntoView({block:"center"}));
+    }
 
     syncBanner(true);
   });
@@ -389,11 +403,56 @@ function getNotificationPermission() {
   return "Notification" in window ? Notification.permission : "unsupported";
 }
 
+function renderElevateRestDock(banner, active, timer, logger) {
+  const inLogger = Boolean(logger && !logger.dataset.editingSessionId && !logger.closest("#levelup-workout-mode")?.hidden);
+  const ms = remainingMs(timer);
+  const running = Boolean(timer && timer.status !== "finished" && ms > 0);
+  const show = Boolean(active && (!inLogger || running));
+  if (banner.hidden === show) banner.hidden = !show;
+  banner.classList.add("elevate-rest-dock");
+  banner.classList.remove("is-minimized", "is-complete", "is-ending", "is-final-seconds");
+  banner.classList.toggle("dock-outside", !inLogger);
+  const body = document.body;
+  body.classList.toggle("elevate-dock-visible", show);
+  if (!show) { lastTimerSignature = ""; return; }
+  const label = running ? formatCountdown(ms) : "Resume";
+  const paused = timer?.status === "paused";
+  const signature = ["dock", active.id, inLogger, running, paused, label, active.trainingDayName || active.planName].join("|");
+  if (signature !== lastTimerSignature) {
+    lastTimerSignature = signature;
+    banner.innerHTML = inLogger ? `
+      <div class="dock-progress"><i></i></div>
+      <div class="dock-row">
+        <div class="dock-clock"><small>${paused ? "Rest paused" : "Rest timer"}</small><strong>${label}</strong></div>
+        <button type="button" data-rest-action="minus15">−15s</button>
+        <button type="button" data-rest-action="plus15">+15s</button>
+        <button type="button" data-rest-action="skip" class="dock-primary">Skip</button>
+        <button type="button" data-rest-action="dock-minimize" aria-label="Minimize workout">⌄</button>
+      </div>` : `
+      <div class="dock-progress"><i></i></div>
+      <button type="button" class="dock-resume" data-rest-action="dock-resume">
+        <span><strong>${escapeHtml(active.trainingDayName || active.planName || "Workout")}</strong><small>Workout in progress</small></span>
+        <b>${label} ↑</b>
+      </button>`;
+  }
+  const fraction = running ? Math.min(1, ms / Math.max(1000, (Number(timer.durationSeconds) || 1) * 1000)) : 0;
+  const progress = banner.querySelector(".dock-progress i");
+  if (progress) {
+    const width = Math.round(fraction * 1000) / 10 + "%";
+    if (progress.style.width !== width) progress.style.width = width;
+  }
+}
+
 function syncBanner(force = false) {
   const banner = ensureBanner();
   const logger = document.getElementById("workout-session-logger");
   const active = getActive();
   const timer = active?.restTimer;
+  if (document.documentElement.dataset.theme === "elevate-light") {
+    renderElevateRestDock(banner, active, timer, logger);
+    return;
+  }
+  banner.classList.remove("elevate-rest-dock");
 
   if (!active || !timer) {
     banner.hidden = true;
