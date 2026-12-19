@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { firefox } from 'playwright';
+const read=p=>readFile(new URL('../'+p,import.meta.url),'utf8');
+const helper=(await read('js/workouts/logger-set-entry-focus.js')).replace(/export function/g,'function');
+const core=await read('js/workouts/workout-session.js');
+const hook=core.slice(core.indexOf('    if (!editingSessionId && !isCircuit(session) && !logger.__levelUpSetScrollBound)'),core.indexOf('    let draftTimer = null;'));
+assert.ok(hook.includes('__levelUpContinueSetEntry'));
+const browser=await firefox.launch({headless:true});
+try{
+ const page=await browser.newPage({viewport:{width:393,height:700}});
+ const row=i=>`<div class="session-set-row" data-set-index="${i}"><input class="session-weight" type="number" inputmode="decimal" value="30"><input class="session-reps" type="number" inputmode="numeric" value="10"><button class="complete-set-btn">✓</button></div>`;
+ await page.setContent(`<section id="levelup-workout-mode" style="height:620px;overflow-y:auto"><section id="workout-session-logger"><header class="logger-compact-workout-header" style="height:100px"></header><article class="session-exercise-card" data-tracking-type="reps">${[0,1,2].map(row).join('')}</article></section></section>`);
+ await page.addScriptTag({content:helper+'\nconst logger=document.querySelector("#workout-session-logger");const editingSessionId=null;const session={};const isCircuit=()=>false;\n'+hook+`\nfor(const row of logger.querySelectorAll(".session-set-row")){row.querySelector("button").addEventListener("click",()=>{if(row.dataset.invalid==="true")return;row.classList.toggle("completed");if(row.classList.contains("completed"))logger.__levelUpContinueSetEntry(row);});}`});
+ const rows=page.locator('.session-set-row');
+ await rows.nth(0).locator('.session-reps').focus();
+ await rows.nth(0).locator('button').click();
+ assert.equal(await page.evaluate(()=>document.activeElement.closest('.session-set-row')?.dataset.setIndex),'1');
+ assert.equal(await page.evaluate(()=>document.activeElement.className),'session-weight');
+ await rows.nth(1).evaluate(row=>row.dataset.invalid='true');
+ await rows.nth(1).locator('button').click();
+ assert.equal(await page.evaluate(()=>document.activeElement.closest('.session-set-row')?.dataset.setIndex),'1');
+ assert.equal(await page.evaluate(()=>document.activeElement.className),'session-weight');
+ await rows.nth(1).evaluate(row=>delete row.dataset.invalid);
+ await rows.nth(1).locator('button').click();
+ assert.equal(await page.evaluate(()=>document.activeElement.closest('.session-set-row')?.dataset.setIndex),'2');
+ assert.equal(await page.evaluate(()=>document.activeElement.className),'session-weight');
+ assert.equal(await rows.nth(0).evaluate(r=>r.classList.contains('completed')),true);
+ assert.equal(await rows.nth(1).evaluate(r=>r.classList.contains('completed')),true);
+ console.log('Trusted checkmark click keeps focus in numeric inputs and moves only after valid completion.');
+}finally{await browser.close();}

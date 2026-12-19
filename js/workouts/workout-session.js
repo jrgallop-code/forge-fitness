@@ -1,3 +1,4 @@
+import { isSetEntryField, focusNextWorkingSet, revealWorkingSetField } from "./logger-set-entry-focus.js?v=next-set-keyboard-1";
 import { allowProgramAction } from "./program-access.js";
 import { recordedSetDefaults } from "./recorded-set-defaults.js";
 import { plannedSessionFields, sessionTargetState } from './routine-builder-model.js';
@@ -1073,8 +1074,8 @@ function bindSessionInputs({
 }) {
 
     watchMusicSession(session);
-    // Capture the row before a completion tap blurs the numeric keyboard. Restore
-    // its position only for this interaction, never during user scrolling.
+    // Capture the completion tap while the numeric field still has focus.
+    // Preserve keyboard focus and hand it to the next set on a successful log.
     if (!editingSessionId && !isCircuit(session) && !logger.__levelUpSetScrollBound) {
         logger.__levelUpSetScrollBound = true;
         let anchor = null;
@@ -1087,11 +1088,35 @@ function bindSessionInputs({
             const mode = logger.closest("#levelup-workout-mode");
             if (!row || !mode) { cancel(); return; }
             const input = document.activeElement;
-            anchor = { row, mode, top: row.getBoundingClientRect().top,
-                input: input?.matches(".session-weight,.session-reps") && logger.contains(input) ? input : null,
-                at: performance.now() };
+            const entryField = isSetEntryField(input, row) ? input : null;
+            anchor = { row, mode, top: row.getBoundingClientRect().top, input: entryField, at: performance.now() };
             generation++;
+            // Touch WebKit may otherwise focus the checkmark and dismiss the IME.
+            // Cancelling pointerdown preserves the trusted click (no synthetic click).
+            if (entryField && event.isPrimary !== false && event.button === 0 && event.cancelable) event.preventDefault();
         }, true);
+        logger.__levelUpContinueSetEntry = row => {
+            const saved = anchor;
+            const input = saved?.row === row && performance.now() - saved.at <= 1000 ? saved.input : document.activeElement;
+            if (!isSetEntryField(input, row)) return false;
+            const target = focusNextWorkingSet(row, input);
+            if (!target) return false;
+            // Focus has already moved synchronously inside the validated checkmark click.
+            // Stop the completed-row scroll restore and reveal only the new field.
+            cancel();
+            const token = generation;
+            const mode = logger.closest("#levelup-workout-mode");
+            const header = logger.querySelector(".logger-compact-workout-header");
+            const reveal = () => {
+                if (generation !== token || document.activeElement !== target) return;
+                revealWorkingSetField(target, mode, header);
+            };
+            reveal();
+            requestAnimationFrame(reveal);
+            // The inline rest timer may mount after the click. Do not refocus.
+            setTimeout(reveal, 120);
+            return true;
+        };
         // Prevent the completion control stealing focus from a numeric field.
         logger.addEventListener("mousedown", event => {
             if (anchor?.input && event.target.closest(".complete-set-btn")) event.preventDefault();
@@ -1376,6 +1401,7 @@ function bindSessionInputs({
                                         : "Complete Set";
                                 session.currentExerciseIndex = exerciseIndex;
                                 session.currentSetIndex = setIndex;
+                                if (set.completed && !editingSessionId) logger.__levelUpContinueSetEntry?.(row);
                                 persist();
 
                                 if (set.completed && !editingSessionId) {
