@@ -372,7 +372,7 @@ function renderDay(day, index) {
     const supersets = overviewSupersets(exercises);
 
     return `
-        <section class="plan-detail-day" data-plan-day-index="${index}">
+        <section class="plan-detail-day" data-plan-day-index="${index}" style="cursor:pointer">
             <div class="plan-detail-day-heading">
                 <div>
                     <span>DAY ${index + 1}${day.trainingContext === "circuit" ? " · CIRCUIT" : ""}</span>
@@ -673,11 +673,36 @@ function showPlanDetails({ plan, type, card, previewHost }) {
         applyGlassLock(screen.querySelector("[data-program-pro-lock]"), "Premium workout programs", `<div style="padding:18px"><h3>Day 1 · Workout preview</h3>${Array.from({length:5},(_,i)=>`<div style="display:flex;gap:12px;align-items:center;margin:14px 0"><div style="width:46px;height:46px;border-radius:9px;background:var(--muted)"></div><div style="flex:1"><div style="height:12px;background:var(--muted);width:${65+i*4}%;border-radius:6px"></div><div style="height:9px;background:var(--muted);width:40%;margin-top:8px;border-radius:5px"></div></div></div>`).join("")}</div>`);
     } else if (!enhancePlanDetails(screen)) initializeDayCarousel(screen, days.length);
 
+    let openingDay = false;
+    if (!locked) screen.querySelectorAll("[data-plan-day-index]").forEach(dayCard => {
+        const index = Number(dayCard.dataset.planDayIndex);
+        if (!days[index]?.exercises?.length) return;
+        const heading = dayCard.querySelector(".plan-detail-day-heading");
+        if (!heading) return;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.startPlanDay = String(index);
+        button.setAttribute("aria-label", "Start " + (days[index].name || "Day " + (index + 1)));
+        button.textContent = "›";
+        button.style.cssText = "background:none;border:0;color:inherit;font:inherit;font-size:22px;cursor:pointer;padding:4px 8px";
+        heading.querySelector("strong")?.append(button);
+    });
     screen.addEventListener("click", event => {
         const similar=event.target.closest("[data-similar-plan]");
         if(similar){const target=Array.from(page.querySelectorAll(".catalogue-plan-card[data-plan-id],.preset-plan-card[data-plan-id]")).find(el=>el.dataset.planId===similar.dataset.similarPlan);const next=getPresetPlan(similar.dataset.similarPlan);if(next&&target)showPlanDetails({plan:next,type:"template",card:target});return;}
         const trigger = event.target.closest("[data-exercise-guide]");
-        if (trigger) showExerciseGuide(screen, trigger.dataset.exerciseGuide, { restoreScroll: true, focusGuideStart: true, preserveViewport: true });
+        if (trigger) {
+            showExerciseGuide(screen, trigger.dataset.exerciseGuide, { restoreScroll: true, focusGuideStart: true, preserveViewport: true });
+            return;
+        }
+        const dayCard = event.target.closest("[data-plan-day-index]");
+        if (!dayCard || locked || openingDay || screen.hidden) return;
+        if (event.target.closest("button, a, input, select, textarea") && !event.target.closest("[data-start-plan-day]")) return;
+        const index = Number(dayCard.dataset.planDayIndex);
+        if (!Number.isInteger(index) || !days[index]?.exercises?.length || !allowProgramAction(plan)) return;
+        openingDay = true;
+        closePlanDetails();
+        requestAnimationFrame(() => openWorkoutLogger(plan, index));
     });
 
     screen.querySelector(".plan-detail-back")?.addEventListener("click", () => closePlanDetails(true));
