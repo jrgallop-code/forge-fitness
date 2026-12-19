@@ -1,4 +1,4 @@
-name: Level Up AI Coach streamlined logo welcome release
+name: Pause Level Up AI Coach for 24 hours
 on:
   push:
     branches: [feature/level-up-private-connector]
@@ -41,7 +41,8 @@ jobs:
           const src=Buffer.from(x.modules[0].content_base64,'base64');
           if(!src.includes('save_draft')||!src.includes('exercise_catalog'))throw Error('Unexpected active code.');
           fs.writeFileSync('active-connector.js',src,{mode:0o600});
-          const c=JSON.parse(fs.readFileSync('wrangler.staging.json'));c.main='coach-home-worker.js';
+          const c=JSON.parse(fs.readFileSync('wrangler.staging.json'));c.main='temporary-pause-worker.js';
+          fs.writeFileSync('pause-until.js','export default '+(Date.now()+24*60*60*1000)+';\n');
           fs.writeFileSync('wrangler.staging.json',JSON.stringify(c),{mode:0o600});
           console.log('Exact active module retrieved in temporary runner; contents will not be logged or published.');
           JS
@@ -111,12 +112,12 @@ jobs:
         run: |
           payload=$(jq -nc --arg v "$VERSION" '{strategy:"percentage",versions:[{version_id:$v,percentage:100}]}')
           curl -fsS -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' --data "$payload" "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/level-up-connect-staging/deployments" | jq -e '{success,result:{versions:.result.versions}}|select(.success==true)'
-      - name: Confirm unauthenticated requests denied
+      - name: Confirm connector is paused
         id: health
         run: |
           for i in 1 2 3 4 5; do
             s=$(curl -s --max-time 12 -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' --data '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"build_workout","arguments":{}}}' https://level-up-connect-staging.jrgallop.workers.dev/mcp || true)
-            if [[ "$s" == 401 || "$s" == 403 ]]; then echo "Unauthenticated workout request denied."; exit 0; fi
+            if [[ "$s" == 503 ]]; then echo "Connector paused; production API not called."; exit 0; fi
             sleep 3
           done
           exit 1
