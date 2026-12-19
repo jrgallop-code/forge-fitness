@@ -37,3 +37,5 @@ TestFlight: keep the numeric keyboard open and focus the next incomplete working
 TestFlight: tap existing workout summary day cards to open the selected training day; preserve exercises and active workout safeguards.
 
 TestFlight: start selected workout immediately from the day card, skipping the Begin Workout screen while preserving active session protection.
+
+TestFlight: Elevate Light only — Obsidian capsule bottom navigation with white surface, charcoal icons and blue selected tab; retain native navigation and Quick Log.
