@@ -731,29 +731,33 @@ function updateCardioTimerCard(card) {
     const alarmStatus = panel.querySelector(".cardio-alarm-inline-status b");
     const alarmButton = panel.querySelector(".cardio-alarm-open");
 
-    if (display) display.textContent = formatTimer(elapsed);
+    const elapsedText = formatTimer(elapsed);
+    if (display && display.textContent !== elapsedText) display.textContent = elapsedText;
     if (start) {
-        start.hidden = Boolean(state.running);
-        start.textContent = elapsed > 0 ? "Resume" : "Start";
+        if (start.hidden !== Boolean(state.running)) start.hidden = Boolean(state.running);
+        const label = elapsed > 0 ? "Resume" : "Start";
+        if (start.textContent !== label) start.textContent = label;
     }
-    if (pause) pause.hidden = !state.running;
-    if (durationInput) durationInput.disabled = Boolean(state.running);
+    if (pause && pause.hidden !== !state.running) pause.hidden = !state.running;
+    if (durationInput && durationInput.disabled !== Boolean(state.running)) durationInput.disabled = Boolean(state.running);
     if (state.running) syncDurationInput(card, elapsed);
 
     if (alarmStatus) {
+        let label;
         if (!state.alarmMinutes) {
-            alarmStatus.textContent = "Alarm off";
+            label = "Alarm off";
         }
         else if (state.alarmFired) {
-            alarmStatus.textContent = `${state.alarmMinutes} min · complete`;
+            label = `${state.alarmMinutes} min · complete`;
         }
         else if (state.running) {
             const remaining = Math.max(0, state.alarmMinutes * 60000 - elapsed);
-            alarmStatus.textContent = `${state.alarmMinutes} min · ${formatCountdown(remaining)} left`;
+            label = `${state.alarmMinutes} min · ${formatCountdown(remaining)} left`;
         }
         else {
-            alarmStatus.textContent = `Alarm ${state.alarmMinutes} min`;
+            label = `Alarm ${state.alarmMinutes} min`;
         }
+        if (alarmStatus.textContent !== label) alarmStatus.textContent = label;
     }
 
     panel.classList.toggle("has-alarm", Boolean(state.alarmMinutes));

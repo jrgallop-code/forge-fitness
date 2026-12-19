@@ -51,20 +51,20 @@ const PLAN_STORAGE_KEY =
     "forge_workout_plans";
 
 
-let workoutClockInterval = null;
-let restClockInterval = null;
-let runtimeInitialized = false;
+// Older cache-busted imports can instantiate this module more than once.
+// Keep the real workout clock and listener ownership shared per app window.
+const runtime = window.__levelUpWorkoutClockRuntime ??= { interval: null, initialized: false };
 
 
 export function initializeWorkoutRuntime() {
 
-    if (runtimeInitialized) {
+    if (runtime.initialized) {
         resumeRuntimeTimers();
         return;
     }
 
 
-    runtimeInitialized = true;
+    runtime.initialized = true;
 
     document.addEventListener(
         "visibilitychange",
@@ -1627,10 +1627,8 @@ function clearActiveWorkout() {
     localStorage.removeItem(
         ACTIVE_WORKOUT_STORAGE_KEY
     );
-    clearInterval(workoutClockInterval);
-    clearInterval(restClockInterval);
-    workoutClockInterval = null;
-    restClockInterval = null;
+    clearInterval(runtime.interval);
+    runtime.interval = null;
 
 }
 
@@ -1811,18 +1809,16 @@ function dismissRestTimer() {
 
 function resumeRuntimeTimers() {
 
-    clearInterval(workoutClockInterval);
-    clearInterval(restClockInterval);
+    clearInterval(runtime.interval);
+    runtime.interval = null;
 
     if (!getActiveWorkout()) {
         return;
     }
 
-    workoutClockInterval =
-        setInterval(updateTimerDisplays, 1000);
-    restClockInterval =
-        setInterval(checkRestTimerExpiry, 500);
-    updateTimerDisplays();
+    // The rest-timer tick already refreshes the elapsed workout clock.
+    // One timer loop, rather than overlapping timers in multiple modules.
+    runtime.interval = setInterval(checkRestTimerExpiry, 500);
     checkRestTimerExpiry();
 
 }

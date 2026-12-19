@@ -594,9 +594,21 @@ function mount() {
   renderPrompt(logger, active);
 }
 
-function scheduleMount() { requestAnimationFrame(mount); }
+let mountFrame = 0;
+function scheduleMount() {
+  if (mountFrame) return;
+  mountFrame = requestAnimationFrame(() => { mountFrame = 0; mount(); });
+}
 
-observer = new MutationObserver(scheduleMount);
+const warmupLoggerSelector = '#workout-session-logger,.session-exercise-card,.session-set-row,.session-completion-actions';
+observer = new MutationObserver(records => {
+  if (records.some(record => [...record.addedNodes].some(node =>
+    node.nodeType === 1 && (node.matches?.(warmupLoggerSelector) || node.querySelector?.(warmupLoggerSelector))))) scheduleMount();
+});
+// A set completion is an explicit state change that can dismiss the warm-up prompt.
+document.addEventListener("click", event => {
+  if (event.target.closest?.(".complete-set-btn")) scheduleMount();
+});
 observer.observe(document.documentElement, { childList: true, subtree: true });
 document.addEventListener("click", event => {
   if (event.target.closest?.("#begin-session-btn, [data-schedule-start], .active-workout-banner, [data-active-workout-banner], .nav-btn")) {

@@ -525,5 +525,9 @@ document.addEventListener("input", event => {
 
 normalizeActiveDropDrafts();
 normalizeStoredSessionDropDrafts();
-new MutationObserver(enhance).observe(document.body, { childList: true, subtree: true });
+const dropRowSelector = '#workout-session-logger,.session-set-row';
+new MutationObserver(records => {
+    if (records.some(record => [...record.addedNodes].some(node =>
+        node.nodeType === 1 && (node.matches?.(dropRowSelector) || node.querySelector?.(dropRowSelector))))) enhance();
+}).observe(document.body, { childList: true, subtree: true });
 enhance();

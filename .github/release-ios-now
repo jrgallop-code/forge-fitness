@@ -13,3 +13,5 @@ TestFlight: continuous vertical workout logger with existing exercise controls a
 TestFlight: all progression prompts at first render; tappable exercise thumbnails; faster guide video startup.
 
 TestFlight: pinned workout timer and Finish; prevent duplicate duration and progression DOM writes.
+
+TestFlight: eliminate self-triggering logger menu redraws and polling; single shared workout timer.

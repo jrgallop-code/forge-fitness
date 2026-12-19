@@ -61,14 +61,21 @@ function labelSmartSwapButtons() {
   });
 }
 
-const observer = new MutationObserver(() => requestAnimationFrame(labelSmartSwapButtons));
+let labelFrame = 0;
+function queueLabels() {
+  if (labelFrame) return;
+  labelFrame = requestAnimationFrame(() => { labelFrame = 0; labelSmartSwapButtons(); });
+}
+const swapSelector = '#workout-session-logger,.session-inline-swap,.logger-exercise-tools,.exercise-warmup-btn';
+const observer = new MutationObserver(records => {
+  if (records.some(record => [...record.addedNodes].some(node =>
+    node.nodeType === 1 && (node.matches?.(swapSelector) || node.querySelector?.(swapSelector))))) queueLabels();
+});
 observer.observe(document.body, { childList: true, subtree: true });
 
 document.addEventListener('click', event => {
   if (event.target.closest('[data-page="workout"], .nav-workout, #begin-session-btn, .exercise-carousel-controls, .logger-exercise-strip')) {
-    setTimeout(labelSmartSwapButtons, 0);
-    setTimeout(labelSmartSwapButtons, 100);
-    setTimeout(labelSmartSwapButtons, 400);
+    queueLabels();
   }
 });
 

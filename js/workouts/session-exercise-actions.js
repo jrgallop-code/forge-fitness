@@ -908,7 +908,17 @@ function createSupersetButton(card, logger, heading) {
   return button;
 }
 
-function ensureExerciseOverflow(card) {
+function setLabel(node, value) {
+  if (node && node.textContent !== value) node.textContent = value;
+}
+function setHidden(node, value) {
+  if (node && node.hidden !== value) node.hidden = value;
+}
+function setAttributeIfChanged(node, name, value) {
+  if (node && node.getAttribute(name) !== value) node.setAttribute(name, value);
+}
+
+function ensureExerciseOverflow(card, active = readActiveWorkout()) {
   if (!card || card.dataset.trackingType === 'notes') return;
   const header = card.querySelector('.compact-exercise-header');
   const headerActions = header?.querySelector('.compact-exercise-actions');
@@ -930,8 +940,8 @@ function ensureExerciseOverflow(card) {
     menu.hidden = true;
     header.appendChild(menu);
   }
-  menu.setAttribute('role', 'dialog');
-  menu.setAttribute('aria-label', 'Exercise actions');
+  setAttributeIfChanged(menu, 'role', 'dialog');
+  setAttributeIfChanged(menu, 'aria-label', 'Exercise actions');
 
   let actions = menu.querySelector('.session-overflow-actions');
   if (!actions) {
@@ -973,7 +983,7 @@ function ensureExerciseOverflow(card) {
   Object.entries(sources).forEach(([name, source]) => {
     const action = actions.querySelector(`[data-session-overflow-action="${name}"]`);
     if (!action) return;
-    action.hidden = !source;
+    setHidden(action, !source);
     source?.classList.add('session-overflow-source');
   });
   card.querySelectorAll('.logger-exercise-tools').forEach(tools => {
@@ -982,33 +992,34 @@ function ensureExerciseOverflow(card) {
 
   const supersetAction = actions.querySelector('[data-session-overflow-action="superset"] span');
   const warmupAction = actions.querySelector('[data-session-overflow-action="warmup"] span');
-  if (supersetAction) supersetAction.textContent = sources.superset?.textContent?.trim() || 'Superset';
-  if (warmupAction) warmupAction.textContent = sources.warmup?.getAttribute('aria-expanded') === 'true' ? 'Hide Warm-up' : 'Warm-up';
+  setLabel(supersetAction, sources.superset?.textContent?.trim() || 'Superset');
+  setLabel(warmupAction, sources.warmup?.getAttribute('aria-expanded') === 'true' ? 'Hide Warm-up' : 'Warm-up');
   const noteAction = actions.querySelector('[data-session-overflow-action="note"]');
   const noteValue = card.querySelector('.session-rep-notes')?.value?.trim() || '';
   if (noteAction) {
-    noteAction.hidden = card.dataset.trackingType === 'notes' || !card.querySelector('.session-note-preview');
+    setHidden(noteAction, card.dataset.trackingType === 'notes' || !card.querySelector('.session-note-preview'));
     const label = noteAction.querySelector('span');
-    if (label) label.textContent = noteValue ? 'Edit Note' : 'Add Note';
+    setLabel(label, noteValue ? 'Edit Note' : 'Add Note');
   }
   const reorderAction = actions.querySelector('[data-session-overflow-action="reorder"]');
-  if (reorderAction) reorderAction.hidden = editingSavedWorkout || (getSessionDay(readActiveWorkout())?.exercises?.length || 0) < 2;
+  setHidden(reorderAction, editingSavedWorkout || (getSessionDay(active)?.exercises?.length || 0) < 2);
   const removeAction = actions.querySelector('[data-session-overflow-action="remove"]');
   if (removeAction) {
-    removeAction.hidden = !editingSavedWorkout && !readActiveWorkout();
+    setHidden(removeAction, !editingSavedWorkout && !active);
     const detail = removeAction.querySelector('small');
-    if (detail) detail.textContent = editingSavedWorkout ? 'Remove from this saved workout' : 'Remove from this session only';
+    setLabel(detail, editingSavedWorkout ? 'Remove from this saved workout' : 'Remove from this session only');
   }
 
-  trigger.textContent = '•••';
-  trigger.setAttribute('aria-label', 'Open exercise actions');
-  trigger.setAttribute('aria-haspopup', 'dialog');
-  trigger.setAttribute('aria-expanded', String(!menu.hidden));
+  setLabel(trigger, '•••');
+  setAttributeIfChanged(trigger, 'aria-label', 'Open exercise actions');
+  setAttributeIfChanged(trigger, 'aria-haspopup', 'dialog');
+  setAttributeIfChanged(trigger, 'aria-expanded', String(!menu.hidden));
   if (trigger.dataset.exerciseOverflowBound !== 'true') {
     trigger.dataset.exerciseOverflowBound = 'true';
     trigger.addEventListener('click', event => {
       event.stopPropagation();
       const opening = menu.hidden;
+      if (opening) ensureExerciseOverflow(card);
       card.closest('#workout-session-logger')?.querySelectorAll('.exercise-options-popover, .exercise-timer-popover').forEach(other => {
         if (other !== menu) other.hidden = true;
       });
@@ -1021,14 +1032,13 @@ function ensureExerciseOverflow(card) {
   }
 }
 
-function ensureInlineActions(card, logger) {
+function ensureInlineActions(card, logger, active) {
   const liftingActions = card.querySelector('.compact-exercise-actions');
   const liftingHeading = card.querySelector('.compact-exercise-header h4');
   if (liftingActions && liftingHeading) {
-    const active = readActiveWorkout();
     const group = getSessionDay(active)?.exercises?.[Number(card.dataset.exerciseIndex)]?.supersetGroup;
-    if (group) card.dataset.supersetGroup = group;
-    else delete card.dataset.supersetGroup;
+    if (group && card.dataset.supersetGroup !== group) card.dataset.supersetGroup = group;
+    else if (!group && card.dataset.supersetGroup) delete card.dataset.supersetGroup;
 
     if (!card.querySelector('.session-inline-swap')) {
       const button = createSwapButton(card, logger, liftingHeading);
@@ -1051,7 +1061,6 @@ function ensureInlineActions(card, logger) {
     if (supersetButton && supersetButton.textContent !== supersetLabel) {
       supersetButton.textContent = supersetLabel;
     }
-    ensureExerciseOverflow(card);
     return;
   }
 
@@ -1074,9 +1083,10 @@ function enhanceActiveLogger() {
   const logger = document.getElementById('workout-session-logger');
   if (!logger) return;
   const editingSavedWorkout = Boolean(logger.dataset.editingSessionId);
+  const active = editingSavedWorkout ? null : readActiveWorkout();
   logger.querySelectorAll('.session-exercise-card').forEach(card => {
-    if (!editingSavedWorkout) ensureInlineActions(card, logger);
-    ensureExerciseOverflow(card);
+    if (!editingSavedWorkout) ensureInlineActions(card, logger, active);
+    ensureExerciseOverflow(card, active);
   });
   const container = logger.querySelector('#session-exercises');
   const completion = container?.querySelector('.session-completion-actions');
@@ -1090,13 +1100,23 @@ function enhanceActiveLogger() {
   }
 }
 
+// Text changes (including the live timer) must never schedule another
+// exercise-menu pass. Only actual logger/card/control insertions matter.
+const structuralSelector = '#workout-session-logger,.session-exercise-card,.compact-exercise-header,.compact-exercise-actions,.exercise-warmup-btn,.logger-exercise-tools,.session-completion-actions';
+function hasLoggerStructure(records) {
+  return records.some(record => [...record.addedNodes].some(node =>
+    node.nodeType === 1 && (node.matches?.(structuralSelector) || node.querySelector?.(structuralSelector))));
+}
 let enhanceFrame = 0;
-const observer = new MutationObserver(() => {
+function queueEnhancement() {
   if (enhanceFrame) return;
   enhanceFrame = requestAnimationFrame(() => {
     enhanceFrame = 0;
     enhanceActiveLogger();
   });
+}
+const observer = new MutationObserver(records => {
+  if (hasLoggerStructure(records)) queueEnhancement();
 });
 observer.observe(document.body, { childList: true, subtree: true });
 
@@ -1138,14 +1158,8 @@ document.addEventListener('click', event => {
   }
 
   if (event.target.closest('#begin-session-btn, [data-page="workout"], .nav-workout')) {
-    setTimeout(enhanceActiveLogger, 0);
-    setTimeout(enhanceActiveLogger, 100);
-    setTimeout(enhanceActiveLogger, 400);
+    queueEnhancement();
   }
 });
-
-window.setInterval(() => {
-  if (document.getElementById('workout-session-logger')) enhanceActiveLogger();
-}, 500);
 
 enhanceActiveLogger();
