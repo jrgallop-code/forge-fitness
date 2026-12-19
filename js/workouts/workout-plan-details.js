@@ -702,7 +702,7 @@ function showPlanDetails({ plan, type, card, previewHost }) {
         if (!Number.isInteger(index) || !days[index]?.exercises?.length || !allowProgramAction(plan)) return;
         openingDay = true;
         closePlanDetails();
-        requestAnimationFrame(() => openWorkoutLogger(plan, index, { startImmediately: true }));
+        openWorkoutLogger(plan, index, { startImmediately: true });
     });
 
     screen.querySelector(".plan-detail-back")?.addEventListener("click", () => closePlanDetails(true));
