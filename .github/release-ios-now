@@ -17,3 +17,5 @@ TestFlight: pinned workout timer and Finish; prevent duplicate duration and prog
 TestFlight: eliminate self-triggering logger menu redraws and polling; single shared workout timer.
 
 TestFlight: fix machine button oscillating between thumbnail and action group; stable exercise header.
+
+Retry TestFlight: align machine profile packaging assertion with stable action-group placement.

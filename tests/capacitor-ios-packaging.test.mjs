@@ -138,9 +138,10 @@ test("native iOS packages machine profiles without location lookup", async () =>
     assert.doesNotMatch(profileUi, /navigator\.geolocation/);
     assert.match(profileUi, /GoodLife Penhorn/);
     assert.match(profileStyles, /machine-profile-sheet/);
-    assert.match(profileUi, /formButton\.nextElementSibling !== button/);
+    assert.match(profileUi, /if \(button\.parentElement !== actions\) actions\.prepend\(button\)/);
+    assert.doesNotMatch(profileUi, /formButton\.insertAdjacentElement/);
     assert.match(profileUi, /observer\.observe\(document\.body/);
-    assert.match(profileUi, /#workout-session-logger, \.session-exercise-card, \.logger-form-guide-btn/);
+    assert.match(profileUi, /#workout-session-logger, \.session-exercise-card, \.compact-exercise-actions/);
     assert.match(iosFixStyles, /machine-profile-open \.bottom-nav/);
     assert.match(iosFixStyles, /z-index: 40000/);
     assert.match(iosFixStyles, /position: sticky/);
