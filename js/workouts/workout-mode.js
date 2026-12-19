@@ -4,7 +4,7 @@ function ensureWorkoutModeStyles() {
   if (document.querySelector('link[data-workout-mode-styles]')) return;
   const link = document.createElement('link');
   link.rel = 'stylesheet';
-  link.href = 'css/workout-mode.css?v=vertical-exercises-1';
+  link.href = 'css/workout-mode.css?v=pinned-header-1';
   link.dataset.workoutModeStyles = 'true';
   document.head.appendChild(link);
 }

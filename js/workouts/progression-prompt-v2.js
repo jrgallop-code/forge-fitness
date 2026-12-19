@@ -161,7 +161,7 @@ function syncPreviousDisplay(card, source) {
   card.querySelectorAll('.session-set-row').forEach((row, index) => {
     const previousSet = sets[index];
     const value = row.querySelector('.previous-set-value');
-    if (value) value.textContent = formatPreviousSet(previousSet);
+    if (value) { const text = formatPreviousSet(previousSet); if (value.textContent !== text) value.textContent = text; }
     const weight = row.querySelector('.session-weight');
     const reps = row.querySelector('.session-reps');
     if (weight) setCanonicalUnitPlaceholder(weight, row.dataset?.routineTargetWeight || previousSet?.weight || 'Weight');
@@ -243,14 +243,14 @@ function renderBodyweightTopRangePrompt(card, prompt, completedSets, repRange, s
   if (zeroRirSets.length > 1) {
     applyRepGoalPlaceholders(card, completedSets.map(set => Number(set.reps)), currentAddedWeight || null);
     prompt.classList.add('progression-prompt-down');
-    prompt.innerHTML = `
+    setPromptMarkup(prompt, `
       <span class="progression-arrow">↺</span>
       <div>
         <strong>Repeat this progression</strong>
         <p>Multiple sets reached <b>0 RIR</b>.</p>
         <small>Keep the same reps and resistance while aiming for 1–3 good reps in reserve.</small>
       </div>
-    `;
+    `);
     showPrompt(prompt, source, exerciseId);
     return true;
   }
@@ -265,7 +265,7 @@ function renderBodyweightTopRangePrompt(card, prompt, completedSets, repRange, s
 
   applyRepGoalPlaceholders(card, progression.repGoals, currentAddedWeight || null);
   prompt.classList.remove('progression-prompt-down');
-  prompt.innerHTML = `
+  setPromptMarkup(prompt, `
     <span class="progression-arrow">↑</span>
     <div>
       <strong>${finalSetAtFailure ? 'Progress available' : 'Choose your bodyweight progression'}</strong>
@@ -275,7 +275,7 @@ function renderBodyweightTopRangePrompt(card, prompt, completedSets, repRange, s
       <p><b>Add reps:</b> ${currentLoadCopy} and aim for <b>${progression.repGoals.map(formatLoad).join(' / ')} reps</b>.</p>
       <small>Added resistance is optional. Gray rep values show the more-reps option.</small>
     </div>
-  `;
+  `);
   showPrompt(prompt, source, exerciseId);
   return true;
 }
@@ -292,10 +292,20 @@ function ensurePrompt(card) {
   return prompt;
 }
 
+// Do not replace unchanged prompt nodes: repeated focus/set events otherwise
+// invalidate the exercise layout and can make the scroll surface flash.
+const promptMarkup = new WeakMap();
+function setPromptMarkup(prompt, markup) {
+  if (promptMarkup.get(prompt) === markup && (markup === '' || prompt.childElementCount)) return;
+  if (markup === '' && !prompt.hasChildNodes()) { promptMarkup.set(prompt, markup); return; }
+  prompt.innerHTML = markup;
+  promptMarkup.set(prompt, markup);
+}
+
 function hidePrompt(prompt) {
   prompt.hidden = true;
   prompt.classList.remove('progression-prompt-down');
-  prompt.innerHTML = '';
+  setPromptMarkup(prompt, '');
 }
 
 function showPrompt(prompt, source, exerciseId) {
@@ -362,13 +372,13 @@ function renderLiveSetPrompt(card, prompt, repRange, exerciseId) {
     if (reps && !reps.value) reps.placeholder = String(target.reps);
   });
   prompt.classList.toggle('progression-prompt-down', target.belowTarget);
-  prompt.innerHTML = `
+  setPromptMarkup(prompt, `
     <span class="progression-arrow">${target.belowTarget ? '↓' : '↺'}</span>
     <div>
       <strong>${remaining.length ? (target.belowTarget ? 'Consider a lighter load' : `Continue at ${load}`) : 'Working sets complete'}</strong>
       <p>${remaining.length ? `Aim for <b>${load} × ${target.reps} reps</b> next set.` : 'Your completed sets will guide your next workout.'}</p>
       <small>${target.belowTarget ? `Your latest set was below the ${repRange.lower}–${repRange.upper} rep target.` : target.atTop ? 'Top of the rep range reached. Keep this weight today; weight increases are assessed for your next workout.' : 'Repeat the weight and reps from your latest completed set.'}</small>
-    </div>`;
+    </div>`);
   prompt.hidden = false;
   return true;
 }
@@ -386,7 +396,7 @@ function renderLiveBelowTargetPrompt(card, prompt, repRange, exerciseId, source)
   if (!reduction) return false;
 
   prompt.classList.add('progression-prompt-down');
-  prompt.innerHTML = `
+  setPromptMarkup(prompt, `
     <span class="progression-arrow">↓</span>
     <div>
       <strong>Consider a lighter load</strong>
@@ -394,7 +404,7 @@ function renderLiveBelowTargetPrompt(card, prompt, repRange, exerciseId, source)
       <p><b>Try about ${formatLoad(reduction.suggestedLoad)} lb</b> for your remaining sets.</p>
       <small>Use the lighter load if it helps you get back into range.</small>
     </div>
-  `;
+  `);
   showPrompt(prompt, source, exerciseId);
   return true;
 }
@@ -489,14 +499,14 @@ function renderCard(card, history) {
         if (input && !input.value && mixed[index]) setCanonicalUnitPlaceholder(input, mixed[index].weight);
       });
       prompt.classList.remove('progression-prompt-down');
-      prompt.innerHTML = `
+      setPromptMarkup(prompt, `
         <span class="progression-arrow">↑</span>
         <div>
           <strong>Build reps this session</strong>
           <p>${mixed ? `Aim for <b>${mixed.map(target => `${formatUnitMass(target.weight, 1, UNIT_KINDS.LIFTING_WEIGHT)} × ${target.reps}`).join(' / ')}</b>.` : `${loadCopy}aim for <b>${goals.map(formatLoad).join(' / ')} reps</b>.`}</p>
           <small>${mixed ? `Move lighter sets that reached the top of the range to your heavier working weight and restart at ${repRange.lower} reps.` : isBodyweight ? `Preserve reps already above ${formatLoad(repRange.upper)} and add one rep to sets still building.` : `Add one rep to each set, capped at ${formatLoad(repRange.upper)}.`} Gray field values show each set goal.</small>
         </div>
-      `;
+      `);
       showPrompt(prompt, source, exerciseId);
       return;
     }
@@ -513,7 +523,7 @@ function renderCard(card, history) {
 
     applyProgressionPlaceholders(card, reduction.suggestedLoad, repRange.lower);
     prompt.classList.add('progression-prompt-down');
-    prompt.innerHTML = `
+    setPromptMarkup(prompt, `
       <span class="progression-arrow">↓</span>
       <div>
         <strong>Use a lighter load this session</strong>
@@ -521,7 +531,7 @@ function renderCard(card, history) {
         <p><b>Try about ${formatLoad(reduction.suggestedLoad)} lb today.</b></p>
         <small>A slightly lighter load can help you get back into range.</small>
       </div>
-    `;
+    `);
     showPrompt(prompt, source, exerciseId);
     return;
   }
@@ -552,14 +562,14 @@ function renderCard(card, history) {
   if (multipleFailureSets) {
     applyRepGoalPlaceholders(card, completedSets.map(set => Number(set.reps)), currentWeight);
     prompt.classList.add('progression-prompt-down');
-    prompt.innerHTML = `
+    setPromptMarkup(prompt, `
       <span class="progression-arrow">↺</span>
       <div>
         <strong>Repeat this weight</strong>
         <p>Multiple sets reached <b>0 RIR</b>.</p>
         <small>Aim to keep 1–3 good reps in reserve.</small>
       </div>
-    `;
+    `);
     showPrompt(prompt, source, exerciseId);
     return;
   }
@@ -575,7 +585,7 @@ function renderCard(card, history) {
   applyProgressionPlaceholders(card, suggestedLoad, repRange.lower);
 
   prompt.classList.remove('progression-prompt-down');
-  prompt.innerHTML = `
+  setPromptMarkup(prompt, `
     <span class="progression-arrow">↑</span>
     <div>
       <strong>${finalSetAtFailure ? 'Progress available' : 'Increase weight this session'}</strong>
@@ -584,7 +594,7 @@ function renderCard(card, history) {
       <p><b>Try ${formatUnitMass(suggestedLoad, 1, UNIT_KINDS.LIFTING_WEIGHT)} today.</b></p>
       <small>${skippedSetNote}Start at ${formatLoad(repRange.lower)} reps per set and build toward ${formatLoad(repRange.upper)} reps.</small>
     </div>
-  `;
+  `);
   showPrompt(prompt, source, exerciseId);
 }
 

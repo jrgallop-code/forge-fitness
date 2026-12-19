@@ -1,5 +1,5 @@
 import { exerciseThumbnail } from './exercise-thumbnails.js';
-import { renderProgressionPrompts } from './progression-prompt-v2.js?v=vertical-prompt-first-paint-1';
+import { renderProgressionPrompts } from './progression-prompt-v2.js?v=pinned-header-1';
 import { effectiveRestSetting, restOptions } from './exercise-rest-settings.js';
 import { isCircuit, readCircuitSessions } from './circuit-history.js';
 import { resumeProgressionHistory } from "./workout-resume.js?v=resume-workout-1";

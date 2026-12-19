@@ -1,8 +1,4 @@
-import './workout-mode.js?v=vertical-exercises-1';
-
 const ACTIVE_WORKOUT_STORAGE_KEY = "level_up_active_workout";
-
-let durationObserver = null;
 
 function readActiveWorkout() {
     try {
@@ -13,7 +9,7 @@ function readActiveWorkout() {
     }
 }
 
-function compactDurationText(value) {
+export function compactDurationText(value) {
     const parts = String(value || "").trim().split(":");
     if (parts.length !== 3) return String(value || "");
 
@@ -32,16 +28,6 @@ function compactDurationDisplay(display) {
     if (!display) return;
     const compact = compactDurationText(display.textContent);
     if (compact && display.textContent !== compact) display.textContent = compact;
-}
-
-function observeDuration(display) {
-    if (!display || display.dataset.compactDurationObserved === "true") return;
-    display.dataset.compactDurationObserved = "true";
-    compactDurationDisplay(display);
-
-    durationObserver?.disconnect();
-    durationObserver = new MutationObserver(() => compactDurationDisplay(display));
-    durationObserver.observe(display, { childList: true, characterData: true, subtree: true });
 }
 
 function formatWorkoutDate(value) {
@@ -68,7 +54,8 @@ function syncMetadata(logger) {
         "Training day";
     const dateValue = date?.value || active?.date || "";
 
-    line.textContent = `${dayName} · ${formatWorkoutDate(dateValue)}`;
+    const text = `${dayName} · ${formatWorkoutDate(dateValue)}`;
+    if (line.textContent !== text) line.textContent = text;
 }
 
 function bindDetailsToggle(logger, button, fields) {
@@ -87,7 +74,7 @@ function bindDetailsToggle(logger, button, fields) {
     logger.querySelector("#session-day-select")?.addEventListener("change", () => syncMetadata(logger));
 }
 
-function ensureCompactHeader(logger) {
+export function ensureCompactHeader(logger) {
     if (!logger) return;
     const active = logger.__levelUpSession || readActiveWorkout();
     if (!active) return;
@@ -115,7 +102,7 @@ function ensureCompactHeader(logger) {
                 <button class="logger-compact-edit-details" type="button" aria-expanded="false">Edit</button>
             </div>
         `;
-        exercises.insertAdjacentElement("beforebegin", header);
+        logger.prepend(header);
         header.querySelector(".logger-list-finish")?.addEventListener("click", () => logger.querySelector("#save-session-btn")?.click());
     }
 
@@ -126,17 +113,17 @@ function ensureCompactHeader(logger) {
     const pause = timerActions.querySelector("#pause-workout-timer");
     const resume = timerActions.querySelector("#resume-workout-timer");
     if (pause) {
-        pause.textContent = "Ⅱ";
+        if (pause.textContent !== "Ⅱ") pause.textContent = "Ⅱ";
         pause.setAttribute("aria-label", "Pause workout timer");
         pause.setAttribute("title", "Pause workout timer");
     }
     if (resume) {
-        resume.textContent = "▶";
+        if (resume.textContent !== "▶") resume.textContent = "▶";
         resume.setAttribute("aria-label", "Resume workout timer");
         resume.setAttribute("title", "Resume workout timer");
     }
 
-    observeDuration(display);
+    compactDurationDisplay(display);
     syncMetadata(logger);
     bindDetailsToggle(logger, header.querySelector(".logger-compact-edit-details"), fields);
 }

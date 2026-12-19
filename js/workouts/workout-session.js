@@ -18,7 +18,8 @@ import {
 }
 from "./exercise-library.js?v=exercise-library-catalogue-2";
 import { classifyWorkoutSource } from "./workout-source.js?v=workout-source-stats-1";
-import { openWorkoutMode } from "./workout-mode.js?v=native-navigation-stability-1";
+import { openWorkoutMode } from "./workout-mode.js?v=pinned-header-1";
+import { ensureCompactHeader, compactDurationText } from "./logger-compact-header.js?v=pinned-header-1";
 import {
     UNIT_KINDS,
     canonicalInputValue,
@@ -354,7 +355,7 @@ function renderWorkoutLogger({
     const previousScroll = preserveScroll ? previousMode.scrollTop : 0;
     const viewportTop = preserveScroll ? previousMode.getBoundingClientRect().top : 0;
     const previousAnchor = preserveScroll ? [...previousLogger.querySelectorAll(".session-exercise-card")].find(card =>
-        !card.hidden && card.getBoundingClientRect().bottom > viewportTop + 100) : null;
+        !card.hidden && card.getBoundingClientRect().bottom > (previousLogger.querySelector('.logger-compact-workout-header')?.getBoundingClientRect().bottom || viewportTop + 100)) : null;
     const anchorIndex = previousAnchor?.dataset.exerciseIndex;
     const anchorId = previousAnchor?.dataset.exerciseId;
     const anchorOffset = previousAnchor ? previousAnchor.getBoundingClientRect().top - viewportTop : null;
@@ -737,6 +738,8 @@ function renderSessionExercises({
     // a completed workout being edited. Completed edits are only written back
     // when the user presses Update Saved Workout.
     logger.__levelUpSession = session;
+    // Build the header in the same render as the logger, before scroll restoration.
+    ensureCompactHeader(logger);
     logger.__levelUpPlan = plan;
     logger.__levelUpEquipmentContext = {
         plan,
@@ -1846,7 +1849,8 @@ function updateTimerDisplays() {
     const durationDisplay =
         document.getElementById("workout-duration-display");
     if (durationDisplay) {
-        if (durationDisplay.textContent !== duration) durationDisplay.textContent = duration;
+        const text = durationDisplay.closest('.logger-compact-workout-header') ? compactDurationText(duration) : duration;
+        if (durationDisplay.textContent !== text) durationDisplay.textContent = text;
     }
 
     const pause =

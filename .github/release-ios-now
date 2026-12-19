@@ -11,3 +11,5 @@ TestFlight: isolate nutrition layout in food-log stylesheet; retain theme safety
 TestFlight: continuous vertical workout logger with existing exercise controls and sticky Finish.
 
 TestFlight: all progression prompts at first render; tappable exercise thumbnails; faster guide video startup.
+
+TestFlight: pinned workout timer and Finish; prevent duplicate duration and progression DOM writes.

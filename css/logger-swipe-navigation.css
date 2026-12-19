@@ -3,7 +3,7 @@
   touch-action: pan-y;
 }
 #workout-session-logger[data-exercise-layout="scroll"] .session-exercise-card {
-  scroll-margin-top: 100px;
+  scroll-margin-top: 8px;
 }
 #workout-session-logger[data-exercise-layout="scroll"] .session-list-add-exercise {
   display: block;
@@ -16,13 +16,46 @@
   border: 1px solid var(--accent);
   font-weight: 800;
 }
-#levelup-workout-mode #workout-session-logger[data-exercise-layout="scroll"] .logger-compact-workout-header {
-  position: sticky;
-  top: env(safe-area-inset-top, 0px);
-  z-index: 8;
-  padding: 9px 8px;
-  background: var(--card, var(--surface, #111115));
+/* The workout shell remains the only scroll container. The header is outside
+   normal scrolling geometry, with an equally sized reservation in the logger. */
+#levelup-workout-mode {
+  --logger-pinned-height: 86px;
+  scroll-padding-top: calc(var(--logger-pinned-height) + env(safe-area-inset-top, 0px) + 8px);
+}
+#levelup-workout-mode #workout-session-logger.logger-compact-session-header {
+  padding-top: var(--logger-pinned-height) !important;
+}
+#levelup-workout-mode #workout-session-logger.logger-compact-session-header .logger-compact-workout-header {
+  box-sizing: border-box;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  max-width: 760px;
+  height: calc(var(--logger-pinned-height) + env(safe-area-inset-top, 0px));
+  z-index: 60;
+  margin: 0 auto;
+  padding: calc(7px + env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) 7px max(12px, env(safe-area-inset-left, 0px));
+  grid-template-rows: 44px 20px;
+  gap: 6px;
+  background: var(--bg, #111115);
   border-bottom: 1px solid var(--line);
+}
+#levelup-workout-mode .logger-compact-time-group #workout-duration-display {
+  min-width: 8ch;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#levelup-workout-mode .logger-compact-time-group .workout-timer-actions button[hidden] {
+  display: none !important;
+}
+#levelup-workout-mode .logger-compact-meta-row .logger-compact-edit-details {
+  min-height: 20px;
+  padding-block: 0;
+}
+#levelup-workout-mode:has(.exercise-guide-screen:not([hidden])) .logger-compact-workout-header {
+  visibility: hidden;
 }
 #workout-session-logger[data-exercise-layout="scroll"] .logger-list-finish {
   min-height: 38px;
