@@ -3,3 +3,5 @@ Retry release after verified build 775 processing; preserve original signing att
 TestFlight: video review refinements — consistent Elevate Light capsule, status-bar backing, dock clearance and stable single countdown display.
 
 TestFlight: create selected day session before rendering the logger; remove intermediate setup flash and use Elevate Light blue workout controls.
+
+TestFlight: stable Elevate Light native scroll surface, matching Lock Screen Live Activity palette, explicit local timer intent authentication policy.
