@@ -22,6 +22,8 @@ struct TimerPalette {
 
     static func forTheme(_ theme: String) -> TimerPalette {
         switch theme {
+        case "elevate-light":
+            return .init(background: .white, raised: Color(red: 0.93, green: 0.95, blue: 0.97), heading: Color(red: 0.063, green: 0.067, blue: 0.078), muted: Color(red: 0.37, green: 0.40, blue: 0.45), accent: Color(red: 0.09, green: 0.36, blue: 0.71), accentContrast: .white)
         case "arctic":
             return .init(background: Color(red: 0.95, green: 0.97, blue: 0.99), raised: .white, heading: Color(red: 0.04, green: 0.09, blue: 0.17), muted: Color(red: 0.32, green: 0.38, blue: 0.48), accent: Color(red: 0.09, green: 0.41, blue: 0.88), accentContrast: .white)
         case "pure":
@@ -192,7 +194,10 @@ struct LevelUpTimerLiveActivity: Widget {
             .activityBackgroundTint(palette.background)
             .activitySystemActionForegroundColor(palette.heading)
         } dynamicIsland: { context in
-            let palette = TimerPalette.forTheme(context.attributes.theme)
+            // Dynamic Island always has a black system background; retain blue accent with readable light text.
+            let palette = context.attributes.theme == "elevate-light"
+                ? TimerPalette(background: .black, raised: Color.white.opacity(0.13), heading: .white, muted: Color.white.opacity(0.72), accent: Color(red: 0.33, green: 0.62, blue: 1), accentContrast: .black)
+                : TimerPalette.forTheme(context.attributes.theme)
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     HStack(spacing: 6) {
