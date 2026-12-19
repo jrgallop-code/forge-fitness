@@ -1,3 +1,6 @@
+import { requestAnalytics } from "./analytics-request-cache.js?v=1";
+import { renderOwnerProductInsights } from "./product-insights.js?v=lean-1";
+
 const API_URL = "https://api.leveluphypertrophy.com";
 const SESSION_KEY = "level_up_owner_session";
 
@@ -41,13 +44,13 @@ async function loadAnalytics(days) {
     status.className = "admin-analytics-status";
     status.textContent = "Updating the dashboard…";
     try {
-        const response = await fetch(`${API_URL}/v1/admin/analytics?days=${days}`, { headers: { Authorization: `Bearer ${token}` } });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || "Analytics could not be loaded.");
+        const data = await requestAnalytics(`/v1/admin/analytics?days=${days}`, token);
+        if (!content.isConnected || token !== sessionToken()) return;
         content.innerHTML = renderAnalytics(data);
         bindEmailDelivery(content);
         bindUserDirectory(content);
         content.hidden = false;
+        renderOwnerProductInsights(data.productInsights || null);
         status.hidden = true;
     } catch (error) {
         content.hidden = true;

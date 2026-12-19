@@ -2,8 +2,8 @@ import { renderCommunityAdmin } from "./community-admin.js?v=1";
 import { renderWebsiteTraffic } from "./website-traffic.js?v=1";
 import { renderInstagram, initializeInstagram } from './instagram.js?v=drafts-20261028';
 import { renderFeatureRequests, initializeFeatureRequests } from "./feature-requests.js?v=owner-feature-review-1";
-import { renderAdminAnalytics, initializeAdminAnalytics } from "./admin-analytics.js?v=account-id-1";
-import { initializeOwnerProductInsights } from "./product-insights.js?v=user-demographics-2";
+import { renderAdminAnalytics, initializeAdminAnalytics } from "./admin-analytics.js?v=lean-1";
+import { clearAnalyticsCache } from "./analytics-request-cache.js?v=1";
 import { initializeDailyUserQuery } from "./daily-user-query.js?v=daily-engagement-1";
 
 const API_URL = "https://api.leveluphypertrophy.com";
@@ -138,7 +138,6 @@ function showDashboard(user) {
   if (target) target.innerHTML = renderAdminAnalytics();
   document.getElementById("admin-analytics-back")?.remove();
   initializeAdminAnalytics();
-  initializeOwnerProductInsights();
   initializeDailyUserQuery();
   const features = document.getElementById("owner-features-root");
   let featuresInitialized = false;
@@ -176,6 +175,7 @@ function showDashboard(user) {
 
 async function signOut() {
   try { await api("/v1/session", { method: "DELETE" }); } catch {}
+  clearAnalyticsCache();
   clearSession();
   renderLogin("Signed out. Sign in with the owner account to continue.");
   initializeGoogleButton();

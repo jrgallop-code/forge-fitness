@@ -1,3 +1,6 @@
+import { requestAnalytics } from "./analytics-request-cache.js?v=1";
+import { renderOwnerProductInsights } from "./product-insights.js?v=lean-1";
+
 const API_URL = "https://api.leveluphypertrophy.com";
 const SESSION_KEY = "level_up_owner_session";
 
@@ -19,7 +22,7 @@ function statPeople(label, people, metric, tone = "users", emptyMessage = "No ma
 
 export function renderAdminAnalytics() {
     return `<section class="admin-analytics-page">
-        <div class="admin-analytics-head"><div><span class="eyebrow">LEVEL UP · OWNER VIEW</span><h2>Stats & Analytics</h2><p>See how people are using Level Up and whether training is sticking.</p></div><select id="admin-analytics-range" aria-label="Analytics date range"><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last 12 months</option></select></div>
+        <div class="admin-analytics-head"><div><span class="eyebrow">LEVEL UP · OWNER VIEW</span><h2>Stats & Analytics</h2><p>See how people are using Level Up and whether training is sticking.</p></div><div><select id="admin-analytics-range" aria-label="Analytics date range"><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last 12 months</option></select> <button type="button" id="admin-analytics-refresh" class="owner-primary">Refresh</button><small style="display:block;margin-top:6px">Reports reuse results for up to 5 minutes.</small></div></div>
         <div id="admin-analytics-status" class="admin-analytics-status">Loading your dashboard…</div>
         <div id="admin-analytics-content" hidden></div>
     </section>`;
@@ -29,10 +32,13 @@ export function initializeAdminAnalytics() {
     ensureUsageStyles();
     const range = document.getElementById("admin-analytics-range");
     range?.addEventListener("change", () => loadAnalytics(Number(range.value)));
+    document.getElementById("admin-analytics-refresh")?.addEventListener("click", () => loadAnalytics(Number(range?.value || 30)));
     loadAnalytics(Number(range?.value || 30));
 }
 
+let analyticsSequence = 0;
 async function loadAnalytics(days) {
+    const sequence = ++analyticsSequence;
     const status = document.getElementById("admin-analytics-status");
     const content = document.getElementById("admin-analytics-content");
     const token = sessionToken();
@@ -41,15 +47,16 @@ async function loadAnalytics(days) {
     status.className = "admin-analytics-status";
     status.textContent = "Updating the dashboard…";
     try {
-        const response = await fetch(`${API_URL}/v1/admin/analytics?days=${days}`, { headers: { Authorization: `Bearer ${token}` } });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || "Analytics could not be loaded.");
+        const data = await requestAnalytics(`/v1/admin/analytics?days=${days}`, token);
+        if (sequence !== analyticsSequence || !content.isConnected || token !== sessionToken()) return;
         content.innerHTML = renderAnalytics(data);
         bindEmailDelivery(content);
         bindUserDirectory(content);
         content.hidden = false;
+        renderOwnerProductInsights(data.productInsights || null);
         status.hidden = true;
     } catch (error) {
+        if (sequence !== analyticsSequence || !content.isConnected || token !== sessionToken()) return;
         content.hidden = true;
         status.hidden = false;
         status.textContent = error.message;
@@ -318,19 +325,21 @@ function bindUserDirectory(content) {
     });
 }
 
+let historySequence = 0;
 async function loadUserHistory(content, userId) {
+    const sequence = ++historySequence;
     const target = content.querySelector(".admin-user-history");
     if (!target || !userId) return;
     target.hidden = false;
     target.innerHTML = `<p class="admin-analytics-empty">Loading complete activity history…</p>`;
     try {
         const days = Number(document.getElementById("admin-analytics-range")?.value || 30);
-        const response = await fetch(`${API_URL}/v1/admin/analytics?days=${days}&user=${encodeURIComponent(userId)}`, { headers: { Authorization: `Bearer ${sessionToken()}` } });
-        const payload = await response.json();
-        if (!response.ok) throw new Error(payload.error || "User history could not be loaded.");
+        const payload = await requestAnalytics(`/v1/admin/analytics?days=${days}&user=${encodeURIComponent(userId)}`, sessionToken());
+        if (!target.isConnected || target.hidden || sequence !== historySequence) return;
         target.innerHTML = renderUserHistory(payload.selectedUserHistory);
         target.scrollIntoView({ behavior: "smooth", block: "nearest" });
     } catch (error) {
+        if (!target.isConnected || target.hidden || sequence !== historySequence) return;
         target.innerHTML = `<p class="admin-analytics-empty">${escapeHtml(error.message)}</p>`;
     }
 }

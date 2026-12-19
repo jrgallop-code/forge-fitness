@@ -1,5 +1,3 @@
-const API_URL = "https://api.leveluphypertrophy.com";
-const SESSION_KEY = "level_up_owner_session";
 const STYLE_HREF = "./product-insights.css?v=owner-product-insights-1";
 
 const THEME_LABELS = {
@@ -13,59 +11,13 @@ const THEME_LABELS = {
     pulse: "Pulse"
 };
 
-let cachedInsights = null;
-let observer = null;
-let refreshTimer = 0;
-let initialized = false;
+// The dashboard already receives product insights in its main report.
+// Older cached entrypoints can still import this initializer. New entrypoints render directly.
+export function initializeOwnerProductInsights() { ensureStyles(); }
 
-export function initializeOwnerProductInsights() {
+export function renderOwnerProductInsights(insights) {
     ensureStyles();
-    if (initialized) {
-        scheduleRefresh(80);
-        return;
-    }
-    initialized = true;
-
-    const range = document.getElementById("admin-analytics-range");
-    range?.addEventListener("change", () => scheduleRefresh(120));
-
-    const content = document.getElementById("admin-analytics-content");
-    if (content) {
-        observer = new MutationObserver(() => {
-            if (
-                cachedInsights &&
-                !content.querySelector(".owner-product-insights") &&
-                content.querySelector(".admin-analytics-kpis")
-            ) renderProductInsights(cachedInsights);
-        });
-        observer.observe(content, { childList: true });
-    }
-
-    scheduleRefresh(180);
-}
-
-function scheduleRefresh(delay = 0) {
-    window.clearTimeout(refreshTimer);
-    refreshTimer = window.setTimeout(() => void loadProductInsights(), Math.max(0, delay));
-}
-
-async function loadProductInsights() {
-    const token = sessionToken();
-    if (!token) return;
-    const range = document.getElementById("admin-analytics-range");
-    const days = Math.max(7, Math.min(365, Number(range?.value) || 30));
-
-    try {
-        const response = await fetch(`${API_URL}/v1/admin/analytics?days=${days}`, {
-            headers: { Authorization: `Bearer ${token}` }
-        });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || "Product insights could not be loaded.");
-        cachedInsights = data.productInsights || null;
-        renderProductInsights(cachedInsights);
-    } catch (error) {
-        renderProductInsights({ error: error.message });
-    }
+    renderProductInsights(insights);
 }
 
 function renderProductInsights(insights) {
@@ -218,11 +170,6 @@ function number(value) {
 
 function titleCase(value) {
     return String(value || "").replace(/[-_]+/g, " ").replace(/\b\w/g, letter => letter.toUpperCase());
-}
-
-function sessionToken() {
-    try { return JSON.parse(localStorage.getItem(SESSION_KEY) || "null")?.token || ""; }
-    catch { return ""; }
 }
 
 function ensureStyles() {

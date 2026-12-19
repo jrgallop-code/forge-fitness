@@ -1,4 +1,4 @@
-const API_URL = "https://api.leveluphypertrophy.com";
+import { requestAnalytics } from "./analytics-request-cache.js?v=1";
 const SESSION_KEY = "level_up_owner_session";
 const PANEL_ID = "admin-daily-user-query";
 let selectedDate = localToday();
@@ -10,19 +10,21 @@ let todayPayload = null;
 export function initializeDailyUserQuery() {
   ensureStyles();
   attachPanel();
-  // Keep the lookup outside the dashboard content replaced by range refreshes.
-  void loadSelectedDay();
+  // Day-by-day queries scan historical records; load only when requested.
 }
 
 function attachPanel() {
   const grid = document.querySelector(".admin-analytics-page");
   if (!grid || document.getElementById(PANEL_ID)) return;
-  const panel = document.createElement("section");
+  selectedDate = localToday();
+  todayPayload = null;
+  const panel = document.createElement("details");
   panel.id = PANEL_ID;
   panel.className = "admin-analytics-card admin-analytics-wide admin-daily-user-query";
-  panel.innerHTML = panelShell("Choose a date to see its users.");
-  grid.querySelector("#admin-analytics-content")?.before(panel);
+  panel.innerHTML = `<summary>Daily activity by user · weight, food and workouts</summary>` + panelShell("Choose a date to see its users.");
+  grid.appendChild(panel);
   bindPanel(panel);
+  panel.addEventListener("toggle", () => { if (panel.open) void loadSelectedDay(); });
 
 }
 
@@ -53,11 +55,7 @@ function bindPanel(panel) {
 }
 
 async function fetchDay(date, token) {
-  const response = await fetch(API_URL + "/v1/admin/daily-activity?date=" + encodeURIComponent(date), {
-    headers: { Authorization: "Bearer " + token }, cache: "no-store"
-  });
-  const payload = await response.json();
-  if (!response.ok) throw new Error(payload.error || "Daily users could not be loaded.");
+  const payload = await requestAnalytics("/v1/admin/daily-activity?date=" + encodeURIComponent(date), token);
   const day = payload.selectedDay;
   if (!day || day.date !== date || !("activeUsers" in day)) throw new Error("Activity service did not return the requested date.");
   return day;
@@ -78,7 +76,7 @@ async function loadSelectedDay() {
   const panel = document.getElementById(PANEL_ID);
   const target = panel?.querySelector(".admin-daily-user-results");
   const token = sessionToken();
-  if (!panel || !target || !token) return;
+  if (!panel || !panel.open || !target || !token) return;
   const sequence = ++requestSequence;
   const date = selectedDate;
   const today = localToday();

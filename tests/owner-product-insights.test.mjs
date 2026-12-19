@@ -41,12 +41,13 @@ test("cloud stores product state and exposes owner-only insight aggregates", asy
 
 test("owner console renders program and appearance insight cards", async () => {
   const [app, insights, styles] = await Promise.all([
-    read("admin/app.js"),
+    read("admin/admin-analytics-account-update.js"),
     read("admin/product-insights.js"),
     read("admin/product-insights.css")
   ]);
 
-  assert.match(app, /initializeOwnerProductInsights/);
+  assert.match(app, /renderOwnerProductInsights\(data\.productInsights/);
+  assert.doesNotMatch(insights, /fetch\(/);
   assert.match(insights, /Most used programs/);
   assert.match(insights, /Theme preferences/);
   assert.match(insights, /Recent program choices/);
