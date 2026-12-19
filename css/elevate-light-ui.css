@@ -73,3 +73,8 @@ html[data-theme="elevate-light"] .bottom-nav.ios-quick-log-nav-enabled.has-ios-t
 html[data-theme="elevate-light"] .bottom-nav .nav-btn.active .nav-icon {color:#175bb5!important;}
 html[data-theme="elevate-light"] .bottom-nav.ios-quick-log-nav-enabled > .nav-btn > span:not(.ios-tab-glass) {font-weight:600;letter-spacing:-.02em!important;}
 
+
+/* Keep initial and active workout action colors consistent before compact enhancements. */
+html[data-theme="elevate-light"] #workout-session-logger :is(#begin-session-btn,#save-session-btn,.logger-list-finish) {background:#175bb5!important;border-color:#175bb5!important;color:#fff!important;box-shadow:none!important;}
+html[data-theme="elevate-light"] #workout-session-logger :is(#pause-workout-timer,#resume-workout-timer,.logger-compact-edit-details,.complete-set-btn:not(.completed)) {background:#eef4ff!important;border-color:#e1e5eb!important;color:#175bb5!important;box-shadow:none!important;}
+html[data-theme="elevate-light"] #workout-session-logger .session-set-row.completed .complete-set-btn {background:#e8f6ed!important;border-color:#c7e9d2!important;color:#18703a!important;}
