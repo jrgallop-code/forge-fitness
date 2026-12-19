@@ -35,3 +35,5 @@ TestFlight: restore Add to Workout in calculated warm-up suggestions and keep wa
 TestFlight: keep the numeric keyboard open and focus the next incomplete working set on a successful completion tap.
 
 TestFlight: tap existing workout summary day cards to open the selected training day; preserve exercises and active workout safeguards.
+
+TestFlight: start selected workout immediately from the day card, skipping the Begin Workout screen while preserving active session protection.
