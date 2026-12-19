@@ -95,6 +95,7 @@ function setRowCompletion(row, set, completed) {
     row.classList.toggle("completed", completed);
     const button = row.querySelector(".complete-set-btn");
     if (button) button.textContent = completed ? "✓ Completed" : "Complete Set";
+    row.closest("#workout-session-logger")?.__levelUpRefreshExercise?.(row.closest(".session-exercise-card"));
 }
 
 function goToExercise(logger, targetIndex) {
@@ -410,6 +411,7 @@ function handleClick(event) {
         "rest"
     );
     if (next) setTimeout(() => goToExercise(logger, next.exerciseIndex), 0);
+    else logger.__levelUpAdvanceExercise?.(card);
 }
 
 function handleInput(event) {

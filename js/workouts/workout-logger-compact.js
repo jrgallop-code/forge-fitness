@@ -222,17 +222,86 @@ function renderWarmupCalculator(panel, workingLoad, exerciseType, source) {
   panel.querySelector('.warmup-done-btn')?.addEventListener('click', hide);
 }
 
+// Presentation-only state: survives a logger rerender (Add Set, equipment change)
+// without writing to the workout or making new sessions inherit old expansion.
+let expansionSessionId = null;
+const expandedExercises = new Set();
+function exerciseKey(card) { return `${card.dataset.exerciseIndex}:${card.dataset.exerciseId || ''}`; }
+function workingSetProgress(card) {
+  const rows = [...card.querySelectorAll('.session-set-row')];
+  return { total: rows.length, done: rows.filter(row => row.classList.contains('completed')).length };
+}
+function hasFinishedExercise(card) {
+  const {total, done} = workingSetProgress(card);
+  return total > 0 && done === total &&
+    !card.querySelector('.drop-set-row:not(.completed)');
+}
+function exerciseHeader(card) {
+  let header = card.querySelector('.compact-exercise-header, .cardio-session-action-header');
+  if (!header && card.dataset.trackingType === 'notes') {
+    const heading = card.querySelector('h4');
+    if (!heading) return null;
+    header = document.createElement('div');
+    header.className = 'cardio-session-action-header';
+    heading.before(header);
+    const thumbnail = card.querySelector('.logger-guide-thumbnail');
+    if (thumbnail) header.appendChild(thumbnail);
+    header.appendChild(heading);
+  }
+  return header;
+}
+function refreshExerciseSummary(card) {
+  const button = card.querySelector('.logger-exercise-collapse-toggle');
+  if (!button) return;
+  const {total, done} = workingSetProgress(card);
+  const collapsed = card.dataset.exerciseCollapsed === 'true';
+  const count = button.querySelector('.logger-exercise-set-count');
+  const label = total ? `${done}/${total}` : 'Cardio';
+  if (count && count.textContent !== label) count.textContent = label;
+  const ariaExpanded = String(!collapsed);
+  if (button.getAttribute('aria-expanded') !== ariaExpanded) button.setAttribute('aria-expanded', ariaExpanded);
+  const ariaLabel = `${collapsed ? 'Expand' : 'Collapse'} ${card.querySelector('h4')?.textContent || 'exercise'}${total ? `, ${done} of ${total} sets completed` : ''}`;
+  if (button.getAttribute('aria-label') !== ariaLabel) button.setAttribute('aria-label', ariaLabel);
+  card.classList.toggle('logger-exercise-all-sets-complete', hasFinishedExercise(card));
+}
+function setExerciseExpanded(card, expanded) {
+  if (!card) return;
+  const value = String(!expanded);
+  if (card.dataset.exerciseCollapsed !== value) card.dataset.exerciseCollapsed = value;
+  if (expanded) expandedExercises.add(exerciseKey(card)); else expandedExercises.delete(exerciseKey(card));
+  refreshExerciseSummary(card);
+}
 function setupExerciseList(logger) {
   const container = logger.querySelector('#session-exercises');
   const cards = [...(container?.querySelectorAll('.session-exercise-card') || [])];
   if (!container || !cards.length) return;
-
   logger.dataset.exerciseLayout = 'scroll';
   container.querySelector('.exercise-carousel-controls')?.remove();
   container.querySelector('.logger-exercise-strip')?.remove();
-  // Keep all existing input/card nodes mounted. Scrolling never changes the
-  // logged exercise or writes to storage; set entry already owns that state.
-  cards.forEach(card => { card.hidden = false; });
+  const collapsible = Boolean(logger.__levelUpSession && !logger.dataset.editingSessionId);
+  const sessionId = collapsible ? logger.__levelUpSession.id : null;
+  if (collapsible && expansionSessionId !== sessionId) {
+    expansionSessionId = sessionId;
+    expandedExercises.clear();
+  }
+  cards.forEach(card => {
+    if (card.hidden) card.hidden = false;
+    if (!collapsible) return;
+    const header = exerciseHeader(card);
+    if (!header) return;
+    const thumbnail = card.querySelector('.logger-guide-thumbnail');
+    const headingSlot = header.querySelector('.logger-exercise-title, h4');
+    if (thumbnail && headingSlot && thumbnail.parentElement !== header) header.insertBefore(thumbnail, headingSlot);
+    let button = header.querySelector('.logger-exercise-collapse-toggle');
+    if (!button) {
+      button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'logger-exercise-collapse-toggle';
+      button.innerHTML = '<span class="logger-exercise-set-count"></span><span class="logger-exercise-chevron" aria-hidden="true"></span>';
+      header.appendChild(button);
+      setExerciseExpanded(card, expandedExercises.has(exerciseKey(card)));
+    } else refreshExerciseSummary(card);
+  });
   const markCurrent = (card, latest) => {
     if (!card) return;
     logger.dataset.carouselExerciseIndex = String(latest.indexOf(card));
@@ -250,21 +319,57 @@ function setupExerciseList(logger) {
     };
     container.addEventListener('pointerdown', focusCard, true);
     container.addEventListener('focusin', focusCard);
+    container.addEventListener('click', event => {
+      const drop = event.target.closest?.('.drop-set-complete');
+      if (drop) {
+        const card = drop.closest('.session-exercise-card');
+        const wasCompleted = drop.closest('.drop-set-row')?.classList.contains('completed');
+        queueMicrotask(() => {
+          if (!card?.isConnected) return;
+          refreshExerciseSummary(card);
+          if (!wasCompleted) logger.__levelUpAdvanceExercise?.(card);
+        });
+        return;
+      }
+      const header = event.target.closest?.('.compact-exercise-header, .cardio-session-action-header');
+      const card = header?.closest('.session-exercise-card');
+      if (!card?.querySelector('.logger-exercise-collapse-toggle')) return;
+      if (event.target.closest('button,input,select,textarea,a,[role="dialog"],.exercise-timer-popover,.exercise-options-popover') && !event.target.closest('.logger-exercise-collapse-toggle')) return;
+      // Tapping the title or the explicit toggle expands/collapses; the image
+      // remains a separate, independently clickable form guide.
+      logger.__levelUpCancelSetScrollRestore?.();
+      markCurrent(card, [...container.querySelectorAll('.session-exercise-card')]);
+      setExerciseExpanded(card, card.dataset.exerciseCollapsed === 'true');
+    });
   }
-
-  // Superset/circuit actions can still navigate explicitly, without hiding cards.
+  logger.__levelUpRefreshExercise = card => refreshExerciseSummary(card);
   logger.__levelUpShowExercise = requestedIndex => {
     const latest = [...container.querySelectorAll('.session-exercise-card')];
     const index = Math.max(0, Math.min(Number(requestedIndex) || 0, latest.length - 1));
-    if (!latest[index]) return;
-    markCurrent(latest[index], latest);
+    const target = latest[index];
+    if (!target) return;
+    logger.__levelUpCancelSetScrollRestore?.();
+    if (target.querySelector('.logger-exercise-collapse-toggle')) setExerciseExpanded(target, true);
+    markCurrent(target, latest);
     const mode = logger.closest('#levelup-workout-mode');
     const header = logger.querySelector('.logger-compact-workout-header');
     if (mode) {
       const offset = header?.getBoundingClientRect().height || 0;
-      mode.scrollTop += latest[index].getBoundingClientRect().top - mode.getBoundingClientRect().top - offset - 12;
-    } else latest[index].scrollIntoView({ block: 'start', behavior: 'auto' });
+      mode.scrollTop += target.getBoundingClientRect().top - mode.getBoundingClientRect().top - offset - 12;
+    } else target.scrollIntoView({ block: 'start', behavior: 'auto' });
+    target.querySelector('.logger-exercise-collapse-toggle')?.focus({preventScroll:true});
     logger.dispatchEvent(new CustomEvent('levelup:exercise-changed'));
+  };
+  logger.__levelUpAdvanceExercise = card => {
+    refreshExerciseSummary(card);
+    if (!collapsible || !card.querySelector('.logger-exercise-collapse-toggle') || !hasFinishedExercise(card)) return;
+    const latest = [...container.querySelectorAll('.session-exercise-card')];
+    const index = latest.indexOf(card);
+    const nextIndex = latest.findIndex((item, i) => i > index && !hasFinishedExercise(item));
+    if (nextIndex < 0) return; // Leave the final exercise open for review.
+    logger.__levelUpCancelSetScrollRestore?.();
+    setExerciseExpanded(card, false);
+    logger.__levelUpShowExercise(nextIndex);
   };
 }
 

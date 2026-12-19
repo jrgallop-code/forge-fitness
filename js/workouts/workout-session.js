@@ -1080,6 +1080,7 @@ function bindSessionInputs({
         let generation = 0;
         let startY = null;
         const cancel = () => { generation++; anchor = null; };
+        logger.__levelUpCancelSetScrollRestore = cancel;
         logger.addEventListener("pointerdown", event => {
             const row = event.target.closest(".complete-set-btn")?.closest(".session-set-row");
             const mode = logger.closest("#levelup-workout-mode");
@@ -1106,7 +1107,7 @@ function bindSessionInputs({
             const token = generation;
             const restore = () => {
                 if (token !== generation || !saved.row.isConnected || !saved.mode.isConnected ||
-                    saved.row.closest(".session-exercise-card")?.hidden) return;
+                    (saved.row.closest(".session-exercise-card")?.hidden || saved.row.closest(".session-exercise-card")?.dataset.exerciseCollapsed === "true")) return;
                 const delta = saved.row.getBoundingClientRect().top - saved.top;
                 if (Math.abs(delta) > 1) saved.mode.scrollTop += delta;
             };
@@ -1380,7 +1381,12 @@ function bindSessionInputs({
                                     startRestTimer(
                                         getSelectedRestSeconds(logger)
                                     );
+                                    // Wait until the existing set/timer handlers finish.
+                                    queueMicrotask(() => {
+                                        if (card.isConnected && row.classList.contains('completed')) logger.__levelUpAdvanceExercise?.(card);
+                                    });
                                 }
+                                logger.__levelUpRefreshExercise?.(card);
                             }
                         );
 

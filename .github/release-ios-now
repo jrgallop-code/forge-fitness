@@ -19,3 +19,5 @@ TestFlight: eliminate self-triggering logger menu redraws and polling; single sh
 TestFlight: fix machine button oscillating between thumbnail and action group; stable exercise header.
 
 Retry TestFlight: align machine profile packaging assertion with stable action-group placement.
+
+TestFlight: collapsed active workout cards, set progress counts and automatic next exercise on completion.

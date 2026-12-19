@@ -90,3 +90,52 @@
 #workout-session-logger .logger-guide-thumbnail:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 #workout-session-logger .logger-exercise-title h4 { white-space: normal; overflow: visible; text-overflow: clip; }
 #workout-session-logger .cardio-session-card:has(> .logger-guide-thumbnail) > h4 { display:inline-block; vertical-align:middle; max-width:calc(100% - 55px); margin:0 0 0 8px; }
+
+/* Keep exercise cards mounted for set-entry, rest timers and guide actions.
+   Only the body is collapsed; the exercise title and its controls remain. */
+#workout-session-logger[data-exercise-layout="scroll"] .session-exercise-card[data-exercise-collapsed="true"] > :not(.compact-exercise-header,.cardio-session-action-header) {
+  display: none !important;
+}
+#workout-session-logger[data-exercise-layout="scroll"] .session-exercise-card[data-exercise-collapsed="true"] {
+  padding-block: 10px !important;
+  margin-bottom: 0;
+  border-bottom: 1px solid var(--line) !important;
+}
+#workout-session-logger .session-exercise-card[data-exercise-collapsed="true"] :is(.logger-machine-profile-btn,.exercise-timer-btn) {
+  display: none !important;
+}
+#workout-session-logger .session-exercise-card[data-exercise-collapsed="true"] .logger-exercise-position { display: none; }
+#workout-session-logger .session-exercise-card[data-exercise-collapsed] :is(.compact-exercise-header,.cardio-session-action-header) {
+  cursor: pointer;
+  min-height: 48px;
+}
+#workout-session-logger .logger-exercise-collapse-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 4px;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted, var(--text));
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+#workout-session-logger .logger-exercise-collapse-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+#workout-session-logger .logger-exercise-chevron {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(-135deg);
+}
+#workout-session-logger [data-exercise-collapsed="true"] .logger-exercise-chevron { transform: rotate(45deg); }
+#workout-session-logger .logger-exercise-all-sets-complete .logger-exercise-set-count { color: var(--accent-text, var(--accent)); }
+#workout-session-logger .cardio-session-action-header { display: flex; align-items: center; gap: 8px; }
+#workout-session-logger .cardio-session-action-header h4 { flex: 1; min-width: 0; margin: 0; }
