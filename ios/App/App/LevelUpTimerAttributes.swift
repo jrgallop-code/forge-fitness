@@ -221,6 +221,7 @@ enum LevelUpTimerStateStore {
 struct AdjustLevelUpTimerIntent: LiveActivityIntent {
     static var title: LocalizedStringResource = "Adjust Level Up rest timer"
     static var openAppWhenRun = false
+    static var authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed
     @Parameter(title: "Timer ID") var timerID: String
     @Parameter(title: "Seconds") var seconds: Int
 
@@ -240,6 +241,7 @@ struct AdjustLevelUpTimerIntent: LiveActivityIntent {
 struct ToggleLevelUpTimerIntent: LiveActivityIntent {
     static var title: LocalizedStringResource = "Pause or resume Level Up rest timer"
     static var openAppWhenRun = false
+    static var authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed
     @Parameter(title: "Timer ID") var timerID: String
 
     init() {}
@@ -255,6 +257,7 @@ struct ToggleLevelUpTimerIntent: LiveActivityIntent {
 struct SkipLevelUpTimerIntent: LiveActivityIntent {
     static var title: LocalizedStringResource = "Skip Level Up rest timer"
     static var openAppWhenRun = false
+    static var authenticationPolicy: IntentAuthenticationPolicy = .alwaysAllowed
     @Parameter(title: "Timer ID") var timerID: String
 
     init() {}
