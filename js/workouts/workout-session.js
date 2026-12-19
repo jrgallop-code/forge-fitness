@@ -176,12 +176,25 @@ export function openWorkoutLogger(plan, preferredDayIndex = 0, { startImmediatel
     }
 
 
+    if (startImmediately) {
+        const index = Number(preferredDayIndex);
+        const day = plan?.days?.[index];
+        if (!Number.isInteger(index) || !day?.exercises?.length) return;
+        // Create the active session before mounting any logger markup. This
+        // avoids rendering the Begin screen or its controls even for one frame.
+        const activePlan = !isCircuit(plan) && day.trainingContext === "circuit"
+            ? {...plan, trainingContext:"circuit", circuitId:plan.id + ":day:" + index, rounds:day.rounds, circuitRestSeconds:day.circuitRestSeconds}
+            : plan;
+        const session = createActiveSession(activePlan, null, index);
+        renderWorkoutLogger({plan:activePlan, session, editingSessionId:null});
+        return;
+    }
+
     renderWorkoutLogger({
         plan,
         session: null,
         editingSessionId: null,
-        preferredDayIndex,
-        startImmediately
+        preferredDayIndex
     });
 
 }
@@ -335,8 +348,7 @@ function renderWorkoutLogger({
     plan,
     session,
     editingSessionId,
-    preferredDayIndex = 0,
-    startImmediately = false
+    preferredDayIndex = 0
 }) {
 
     if (isCircuit(plan)) ensureCircuitStyles();
@@ -503,12 +515,6 @@ function renderWorkoutLogger({
     }
 
 
-    if (startImmediately && !session && !editingSessionId) {
-        // Use the same Begin handler, including mixed circuit-day setup.
-        logger.querySelector("#begin-session-btn")?.click();
-        if (!logger.isConnected) return;
-    }
-
     updateTimerDisplays();
 
     if (editingSessionId) {
@@ -546,12 +552,12 @@ function renderWorkoutLogger({
 }
 
 
-function createActiveSession(plan, logger) {
+function createActiveSession(plan, logger, preferredDayIndex = 0) {
 
     const dayIndex =
         Number(
-            logger.querySelector("#session-day-select")?.value ||
-            0
+            logger?.querySelector("#session-day-select")?.value ??
+            preferredDayIndex
         );
 
     const day =
@@ -565,7 +571,7 @@ function createActiveSession(plan, logger) {
         status:
             "in_progress",
         date:
-            logger.querySelector("#session-date")?.value ||
+            logger?.querySelector("#session-date")?.value ||
             getLocalDateValue(),
         planId:
             plan.id,
