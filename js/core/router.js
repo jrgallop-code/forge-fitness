@@ -54,10 +54,13 @@ function beginRouteChange(content) {
     ++navigationEpoch;
     const root = document.scrollingElement || document.documentElement;
     const previousScrollBehavior = root.style.scrollBehavior;
+    const nativeElevate = document.documentElement.classList.contains("levelup-native-ios") && document.documentElement.dataset.theme === "elevate-light";
+    const appScroll = nativeElevate ? document.getElementById("app") : null;
 
     document.documentElement.classList.add("levelup-route-changing");
     content.setAttribute("aria-busy", "true");
     root.style.scrollBehavior = "auto";
+    if (appScroll && appScroll.scrollTop !== 0) appScroll.scrollTop = 0;
     root.scrollTop = 0;
     document.documentElement.scrollTop = 0;
     document.body.scrollTop = 0;
@@ -68,6 +71,7 @@ function beginRouteChange(content) {
         document.documentElement.scrollTop = 0;
         document.body.scrollTop = 0;
         window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+        if (appScroll && appScroll.scrollTop !== 0) appScroll.scrollTop = 0;
         destination?.scrollIntoView({ block: "start", behavior: "auto" });
         content.removeAttribute("aria-busy");
         document.documentElement.classList.remove("levelup-route-changing");
