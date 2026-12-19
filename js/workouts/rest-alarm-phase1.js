@@ -417,7 +417,7 @@ function renderElevateRestDock(banner, active, timer, logger) {
   if (!show) { lastTimerSignature = ""; return; }
   const label = running ? formatCountdown(ms) : "Resume";
   const paused = timer?.status === "paused";
-  const signature = ["dock", active.id, inLogger, running, paused, label, active.trainingDayName || active.planName].join("|");
+  const signature = ["dock", active.id, inLogger, running, paused, active.trainingDayName || active.planName].join("|");
   if (signature !== lastTimerSignature) {
     lastTimerSignature = signature;
     banner.innerHTML = inLogger ? `
@@ -435,6 +435,11 @@ function renderElevateRestDock(banner, active, timer, logger) {
         <b>${label} ↑</b>
       </button>`;
   }
+  // Keep controls mounted while the clock ticks; replacing them every second
+  // can lose taps or keyboard focus on WKWebView.
+  const clock = banner.querySelector(inLogger ? ".dock-clock strong" : ".dock-resume b");
+  const clockText = inLogger ? label : label + " ↑";
+  if (clock && clock.textContent !== clockText) clock.textContent = clockText;
   const fraction = running ? Math.min(1, ms / Math.max(1000, (Number(timer.durationSeconds) || 1) * 1000)) : 0;
   const progress = banner.querySelector(".dock-progress i");
   if (progress) {
