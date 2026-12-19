@@ -25,3 +25,5 @@ TestFlight: collapsed active workout cards, set progress counts and automatic ne
 TestFlight: compact exercise typography, wrap full titles, align cardio and lifting thumbnails, and fit set columns.
 
 TestFlight: anchor exercise overflow menu and align rest timer beside it on expansion.
+
+TestFlight: recover verified CI signing certificate when ancillary checks fail; keep pending-upload and protected-certificate safeguards.

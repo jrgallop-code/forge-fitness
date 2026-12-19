@@ -64,3 +64,11 @@ test("App Store signing refuses unsafe bulk certificate rotation", () => {
   assert.doesNotMatch(signingScript, /for\s*\(const item of distributionCertificates\)/);
   assert.match(signingScript, /certificate = await api/);
 });
+
+test("signing recovery recognizes a verified upload even if another workflow job failed", () => {
+  assert.match(signingScript, /j\.name === 'verify-testflight' && j\.status === 'completed' && j\.conclusion === 'success'/);
+  assert.match(signingScript, /uploadedAndVerified = signing\?\.conclusion === 'success' && uploads\.some\(s => s\.conclusion === 'success'\) && verifiedTestFlight/);
+  assert.match(signingScript, /if \(uploadedAndVerified \|\| abandonedWithoutUpload\)/);
+  assert.match(signingScript, /if \(pending\.length\)/);
+  assert.match(signingScript, /!\['2PQXW64273', '4VZXM6R4DW'\]\.includes\(item\.id\)/);
+});

@@ -144,8 +144,9 @@ async function createSigningAssets() {
         if (run.conclusion === 'success' && String(run.id) !== process.env.GITHUB_RUN_ID) verifiedRuns.push(`${run.id}-${run.run_attempt || 1}`);
       }
     }
-    // Recover a CI certificate stranded by a failed or cancelled release only
-    // when its exact profile exists and the upload step never ran.
+    // A release may have an unrelated failing check even though Apple has
+    // processed its upload successfully. Also recover abandoned signing runs
+    // only when the upload step never ran. Exact profile checks remain below.
     if (process.env.GITHUB_TOKEN && process.env.GITHUB_REPOSITORY) {
       const base = `https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/actions`;
       const headers = { Authorization: `Bearer ${process.env.GITHUB_TOKEN}`, Accept: 'application/vnd.github+json' };
@@ -160,10 +161,13 @@ async function createSigningAssets() {
           const steps = job?.steps || [];
           const signing = steps.find(s => s.name === 'Create temporary App Store signing assets');
           const uploads = steps.filter(s => /upload.*app store|upload.*testflight|upload.*transporter/i.test(s.name) && !/error|log|artifact/i.test(s.name));
-          if (signing?.conclusion === 'success' && uploads.length && uploads.every(s => s.conclusion === 'skipped')) {
+          const verifiedTestFlight = jobs.some(j => j.name === 'verify-testflight' && j.status === 'completed' && j.conclusion === 'success');
+          const uploadedAndVerified = signing?.conclusion === 'success' && uploads.some(s => s.conclusion === 'success') && verifiedTestFlight;
+          const abandonedWithoutUpload = signing?.conclusion === 'success' && uploads.length && uploads.every(s => s.conclusion === 'skipped');
+          if (uploadedAndVerified || abandonedWithoutUpload) {
             const label = `${run.id}-${run.run_attempt || 1}`;
             if (!verifiedRuns.includes(label)) verifiedRuns.unshift(label);
-            console.log('Verified abandoned signing run with no upload:', label);
+            console.log(uploadedAndVerified ? 'Verified completed TestFlight upload despite another failed job:' : 'Verified abandoned signing run with no upload:', label);
           }
         }
       }
@@ -181,6 +185,11 @@ async function createSigningAssets() {
     if (!verifiedRuns.includes(verifiedRelease679)) verifiedRuns.unshift(verifiedRelease679);
     const verifiedRelease578 = '47393312605-1';
     if (!verifiedRuns.includes(verifiedRelease578)) verifiedRuns.unshift(verifiedRelease578);
+    // Run 50440122617: signed upload succeeded and verify-testflight
+    // independently reported build 768 VALID and IN_BETA_TESTING.
+    // Overall workflow failed only on an ancillary layout test.
+    const verifiedRelease768 = '50440122617-1';
+    if (!verifiedRuns.includes(verifiedRelease768)) verifiedRuns.unshift(verifiedRelease768);
     if (verifiedRuns.length) {
       const inventory = await api('/certificates?filter%5BcertificateType%5D=DISTRIBUTION&limit=200');
       const active = new Map((inventory?.data || []).map(item => [item.id, item]));
@@ -238,6 +247,7 @@ async function createSigningAssets() {
     const existing = await api('/certificates?filter%5BcertificateType%5D=DISTRIBUTION&limit=200');
     const selected = (existing?.data || []).find(item =>
       item.id === selectedCertificateId &&
+      !['2PQXW64273', '4VZXM6R4DW'].includes(item.id) &&
       item.attributes?.certificateType === 'DISTRIBUTION' &&
       // Apple's displayName is not guaranteed to equal the certificate owner;
       // the exact verified Level Up provisioning profile already establishes
