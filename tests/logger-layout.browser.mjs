@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { firefox } from 'playwright';
+
+const read = p => readFile(new URL('../'+p, import.meta.url),'utf8');
+const index = await read('index.html');
+const paths = [...index.matchAll(/href="(css\/[^"?]+\.css)(?:\?[^"]*)?"/g)].map(m=>m[1]);
+const styles = await Promise.all([...paths,'css/workout-mode.css','css/machine-profile.css'].map(read));
+const title = 'Chest-Supported Incline Dumbbell Row With Neutral Grip';
+const thumbnail = '<button class="logger-form-guide-btn logger-guide-thumbnail" aria-label="Form guide"><span>↗</span></button>';
+const toggle = '<button class="logger-exercise-collapse-toggle"><span class="logger-exercise-set-count">0/3</span><span class="logger-exercise-chevron"></span></button>';
+const card = (cardio,collapsed) => {
+ const header = cardio ? `<div class="cardio-session-action-header">${thumbnail}<h4>Indoor Rower</h4><button class="session-inline-swap">Smart Swap</button>${toggle}</div>` : `<div class="compact-exercise-header">${thumbnail}<div class="logger-exercise-title"><h4>${title}</h4><small class="logger-exercise-position">Exercise 3 of 7</small></div><div class="compact-exercise-actions"><button class="logger-form-guide-btn logger-machine-profile-btn">Machine</button><button class="exercise-timer-btn">◷</button><button class="exercise-more-btn">•••</button></div>${toggle}</div>`;
+ return `<article class="session-exercise-card ${cardio?'cardio-session-card':''}" data-exercise-collapsed="${collapsed}" data-tracking-type="${cardio?'notes':'reps'}">${header}<p class="session-target">Target: 3 sets × 10–12 reps</p>${cardio?'':`<div class="session-set-header"><span>Set</span><span>Previous</span><span>LBS</span><span>Reps</span><span>✓</span><span>−</span></div><div class="session-set-row"><button class="drop-set-menu-trigger">1<span class="set-rir-superscript">RIR 2</span></button><span class="previous-set-value">157.5 lb × 15 reps with drop set</span><input class="session-weight" value="157.5"><input class="session-reps" placeholder="10-12"><button class="complete-set-btn">✓</button><button class="logger-remove-set-btn">−</button></div>`}</article>`;
+};
+
+const browser = await firefox.launch({headless:true});
+try {
+  for (const width of [320,375,393,430]) {
+    const page=await browser.newPage({viewport:{width,height:844}});
+    await page.setContent(`<html data-theme="elevate-light" data-theme-mode="light" class="level-up-installed-pwa"><body class="levelup-workout-mode-active"><section id="levelup-workout-mode"><div id="levelup-workout-mode-content" class="workout-page levelup-workout-mode-page"><section id="workout-session-logger" class="plan-builder workout-session-logger" data-exercise-layout="scroll"><div id="session-exercises">${card(true,true)}${card(false,true)}${card(true,false)}${card(false,false)}</div></section></div></section></body></html>`);
+    for(const content of styles) await page.addStyleTag({content});
+    const metrics=await page.evaluate(()=>{
+      const rect=e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};};
+      const cards=[...document.querySelectorAll('.session-exercise-card')];
+      const open=cards[3];
+      const title=open.querySelector('h4'),position=open.querySelector('.logger-exercise-position'),actions=open.querySelector('.compact-exercise-actions');
+      const row=open.querySelector('.session-set-row');
+      const rowItems=[...row.children].map(rect);
+      const heads=[...open.querySelector('.session-set-header').children].map(e=>rect(e));
+      return {thumbs:cards.map(c=>rect(c.querySelector('.logger-guide-thumbnail'))),cardRects:cards.map(rect),title:rect(title),position:rect(position),actions:rect(actions),row:rect(row),rowItems,heads,font:getComputedStyle(title).fontSize,header:rect(open.querySelector('.compact-exercise-header'))};
+    });
+    for(const thumb of metrics.thumbs) {
+      assert.ok(Math.abs(thumb.left-metrics.thumbs[0].left)<1,`thumbnail x differs at ${width}px`);
+      assert.ok(Math.abs(thumb.width-44)<1,`thumbnail size differs at ${width}px`);
+    }
+    assert.equal(metrics.font,'16px',`exercise title font at ${width}px`);
+    assert.ok(metrics.title.bottom<=metrics.position.top+0.5,`title and position overlap at ${width}px`);
+    assert.ok(metrics.position.bottom<=metrics.actions.top+0.5,`title and actions overlap at ${width}px`);
+    assert.ok(metrics.header.right<=width+1,`header overflows ${width}px`);
+    for(let i=0;i<metrics.rowItems.length;i++){
+      const b=metrics.rowItems[i];
+      assert.ok(b.left>=metrics.row.left-1&&b.right<=metrics.row.right+1,`set cell spills at ${width}px`);
+      if(i)assert.ok(metrics.rowItems[i-1].right<=b.left+0.5,`set cells overlap at ${width}px`);
+    }
+    if(width===393)await page.screenshot({path:'logger-layout.png'});
+    console.log(`Logger header and sets fit at ${width}px; all thumbnails aligned.`);
+    await page.close();
+  }
+} finally { await browser.close(); }

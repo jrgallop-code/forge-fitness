@@ -88,7 +88,7 @@
   overflow: hidden;
 }
 #workout-session-logger .logger-guide-thumbnail:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-#workout-session-logger .logger-exercise-title h4 { white-space: normal; overflow: visible; text-overflow: clip; }
+
 #workout-session-logger .cardio-session-card:has(> .logger-guide-thumbnail) > h4 { display:inline-block; vertical-align:middle; max-width:calc(100% - 55px); margin:0 0 0 8px; }
 
 /* Keep exercise cards mounted for set-entry, rest timers and guide actions.
@@ -139,3 +139,141 @@
 #workout-session-logger .logger-exercise-all-sets-complete .logger-exercise-set-count { color: var(--accent-text, var(--accent)); }
 #workout-session-logger .cardio-session-action-header { display: flex; align-items: center; gap: 8px; }
 #workout-session-logger .cardio-session-action-header h4 { flex: 1; min-width: 0; margin: 0; }
+
+/* A single header geometry for both resistance and cardio cards.
+   Titles never share a constrained line with the expanded equipment controls. */
+#workout-session-logger[data-exercise-layout="scroll"] .session-exercise-card[data-exercise-collapsed] {
+  box-sizing: border-box;
+  padding-inline: 0 !important;
+  padding-block: 10px !important;
+  margin: 0 !important;
+  border-inline-width: 0 !important;
+  border-top-width: 0 !important;
+  border-bottom: 1px solid var(--line) !important;
+}
+#workout-session-logger[data-exercise-layout="scroll"] .session-exercise-card[data-exercise-collapsed] > :is(.compact-exercise-header,.cardio-session-action-header) {
+  display: grid;
+  grid-template-columns: 44px minmax(0,1fr) auto auto;
+  grid-template-areas: "thumb title actions disclosure";
+  align-items: center;
+  justify-content: stretch;
+  gap: 6px 8px;
+  margin: 0 0 4px;
+  padding: 0 2px;
+  min-height: 44px;
+  box-sizing: border-box;
+}
+#workout-session-logger[data-exercise-layout="scroll"] .session-exercise-card[data-exercise-collapsed="false"] > :is(.compact-exercise-header,.cardio-session-action-header) {
+  grid-template-columns: 44px minmax(0,1fr) auto;
+  grid-template-areas: "thumb title disclosure" "thumb actions actions";
+  align-items: center;
+}
+#workout-session-logger[data-exercise-layout="scroll"] .session-exercise-card[data-exercise-collapsed] > :is(.compact-exercise-header,.cardio-session-action-header):not(:has(> .logger-guide-thumbnail)) {
+  grid-template-columns: minmax(0,1fr) auto auto;
+  grid-template-areas: "title actions disclosure";
+}
+#workout-session-logger[data-exercise-layout="scroll"] .session-exercise-card[data-exercise-collapsed="false"] > :is(.compact-exercise-header,.cardio-session-action-header):not(:has(> .logger-guide-thumbnail)) {
+  grid-template-columns: minmax(0,1fr) auto;
+  grid-template-areas: "title disclosure" "actions actions";
+}
+#workout-session-logger[data-exercise-layout="scroll"] .session-exercise-card[data-exercise-collapsed] > :is(.compact-exercise-header,.cardio-session-action-header) > .logger-guide-thumbnail {
+  grid-area: thumb;
+  align-self: start;
+  width: 44px !important;
+  min-width: 44px !important;
+  height: 44px;
+  min-height: 44px;
+  box-sizing: border-box;
+}
+#workout-session-logger[data-exercise-layout="scroll"] .logger-guide-thumbnail .routine-thumbnail {
+  width: 100% !important;
+  height: 100% !important;
+}
+#workout-session-logger[data-exercise-layout="scroll"] :is(.compact-exercise-header > .logger-exercise-title,.compact-exercise-header > h4,.cardio-session-action-header > h4) {
+  grid-area: title;
+  min-width: 0;
+  overflow: visible;
+  align-self: center;
+}
+#workout-session-logger[data-exercise-layout="scroll"] .session-exercise-card :is(.logger-exercise-title h4,.compact-exercise-header > h4,.cardio-session-action-header > h4) {
+  display: block !important;
+  font-size: 16px !important;
+  font-weight: 650 !important;
+  line-height: 1.25 !important;
+  letter-spacing: -.012em !important;
+  margin: 0 !important;
+  min-width: 0;
+  max-height: none !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  -webkit-line-clamp: unset !important;
+  line-clamp: none !important;
+}
+#workout-session-logger[data-exercise-layout="scroll"] .session-exercise-card .logger-exercise-position {
+  display: block;
+  margin-top: 3px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: .01em;
+}
+#workout-session-logger[data-exercise-layout="scroll"] .session-exercise-card[data-exercise-collapsed="true"] .logger-exercise-position { display: none; }
+#workout-session-logger[data-exercise-layout="scroll"] .session-exercise-card[data-exercise-collapsed] > :is(.compact-exercise-header,.cardio-session-action-header) > :is(.compact-exercise-actions,.session-inline-swap) {
+  grid-area: actions;
+  justify-self: start;
+  margin: 0;
+  min-width: 0;
+}
+#workout-session-logger[data-exercise-layout="scroll"] .session-exercise-card[data-exercise-collapsed] > :is(.compact-exercise-header,.cardio-session-action-header) > .logger-exercise-collapse-toggle {
+  grid-area: disclosure;
+  justify-self: end;
+  min-width: 44px;
+  white-space: nowrap;
+}
+#workout-session-logger[data-exercise-layout="scroll"] .session-exercise-card[data-exercise-collapsed="true"] > :is(.compact-exercise-header,.cardio-session-action-header) {
+  margin-bottom: 0;
+}
+/* Align set headings and editable cells to identical, shrinkable tracks.
+   Previous performance wraps instead of spilling into the current set. */
+#workout-session-logger[data-exercise-layout="scroll"] :is(.session-set-header,.session-set-row,.session-warmup-row) {
+  display: grid;
+  grid-template-columns: 34px minmax(0,1fr) minmax(52px,76px) minmax(44px,60px) 32px 32px !important;
+  gap: 5px !important;
+  padding-inline: 0 !important;
+  width: 100%;
+  box-sizing: border-box;
+}
+#workout-session-logger[data-exercise-layout="scroll"] :is(.session-set-header,.session-set-row,.session-warmup-row) > * {
+  min-width: 0;
+  box-sizing: border-box;
+}
+#workout-session-logger[data-exercise-layout="scroll"] :is(.session-set-row,.session-warmup-row) .previous-set-value {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  overflow: hidden;
+  line-height: 1.3;
+  padding-inline: 2px;
+}
+#workout-session-logger[data-exercise-layout="scroll"] .session-set-header > span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+  text-align: center;
+  justify-self: center;
+}
+#workout-session-logger[data-exercise-layout="scroll"] .session-set-header > span:nth-child(2) { text-align: left; justify-self: start; }
+#workout-session-logger[data-exercise-layout="scroll"] :is(.complete-set-btn,.complete-warmup-btn,.logger-remove-set-btn) {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  justify-self: stretch;
+}
+#workout-session-logger[data-exercise-layout="scroll"] .drop-set-menu-trigger .set-rir-superscript { right: -2px; }
+@media (max-width: 380px) {
+  #workout-session-logger[data-exercise-layout="scroll"] :is(.session-set-header,.session-set-row,.session-warmup-row) {
+    grid-template-columns: 32px minmax(0,1fr) minmax(50px,68px) minmax(42px,56px) 30px 30px !important;
+    gap: 4px !important;
+  }
+}

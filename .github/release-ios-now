@@ -21,3 +21,5 @@ TestFlight: fix machine button oscillating between thumbnail and action group; s
 Retry TestFlight: align machine profile packaging assertion with stable action-group placement.
 
 TestFlight: collapsed active workout cards, set progress counts and automatic next exercise on completion.
+
+TestFlight: compact exercise typography, wrap full titles, align cardio and lifting thumbnails, and fit set columns.

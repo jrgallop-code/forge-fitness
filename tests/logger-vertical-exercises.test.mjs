@@ -73,3 +73,13 @@ test('iOS entrypoint uses one vertical navigation path and retains existing work
  assert.match(read('js/workouts/logger-compact-header.js'),/logger\.querySelector\("#save-session-btn"\)\?\.click\(\)/);
  assert.match(read('js/workouts/workout-session.js'),/anchorOffset/);
 });
+
+test('workout headers use compact full titles, consistent thumbnails and a separate expanded action row',()=>{
+ const css=read('css/logger-swipe-navigation.css');
+ assert.match(css,/grid-template-areas: "thumb title disclosure" "thumb actions actions"/);
+ assert.match(css,/grid-template-areas: "thumb title actions disclosure"/);
+ assert.match(css,/font-size: 16px !important;/);
+ assert.match(css,/-webkit-line-clamp: unset !important;/);
+ assert.match(css,/padding-inline: 0 !important;/);
+ assert.match(css,/grid-template-columns: 34px minmax\(0,1fr\) minmax\(52px,76px\)/);
+});
