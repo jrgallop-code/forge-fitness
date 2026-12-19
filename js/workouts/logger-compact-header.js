@@ -1,4 +1,4 @@
-import './workout-mode.js?v=native-navigation-stability-1';
+import './workout-mode.js?v=vertical-exercises-1';
 
 const ACTIVE_WORKOUT_STORAGE_KEY = "level_up_active_workout";
 
@@ -108,6 +108,7 @@ function ensureCompactHeader(logger) {
         header.innerHTML = `
             <div class="logger-compact-time-row">
                 <div class="logger-compact-time-group"></div>
+                ${logger.dataset.editingSessionId ? "" : '<button type="button" class="logger-list-finish primary-btn">Finish</button>'}
             </div>
             <div class="logger-compact-meta-row">
                 <span class="logger-compact-day-date"></span>
@@ -115,6 +116,7 @@ function ensureCompactHeader(logger) {
             </div>
         `;
         exercises.insertAdjacentElement("beforebegin", header);
+        header.querySelector(".logger-list-finish")?.addEventListener("click", () => logger.querySelector("#save-session-btn")?.click());
     }
 
     const timeGroup = header.querySelector(".logger-compact-time-group");

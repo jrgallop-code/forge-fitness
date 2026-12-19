@@ -352,6 +352,12 @@ function renderWorkoutLogger({
     const previousMode = previousLogger?.closest("#levelup-workout-mode");
     const preserveScroll = Boolean(!editingSessionId && session?.id && previousLogger?.__levelUpSession?.id === session.id && previousMode);
     const previousScroll = preserveScroll ? previousMode.scrollTop : 0;
+    const viewportTop = preserveScroll ? previousMode.getBoundingClientRect().top : 0;
+    const previousAnchor = preserveScroll ? [...previousLogger.querySelectorAll(".session-exercise-card")].find(card =>
+        !card.hidden && card.getBoundingClientRect().bottom > viewportTop + 100) : null;
+    const anchorIndex = previousAnchor?.dataset.exerciseIndex;
+    const anchorId = previousAnchor?.dataset.exerciseId;
+    const anchorOffset = previousAnchor ? previousAnchor.getBoundingClientRect().top - viewportTop : null;
     previousLogger?.remove();
 
 
@@ -510,6 +516,14 @@ function renderWorkoutLogger({
     const workoutMode = logger.closest("#levelup-workout-mode");
     if (workoutMode) {
         workoutMode.scrollTop = previousScroll;
+        if (preserveScroll) requestAnimationFrame(() => {
+            if (!logger.isConnected) return;
+            const anchor = [...logger.querySelectorAll(".session-exercise-card")].find(card =>
+                card.dataset.exerciseIndex === anchorIndex && card.dataset.exerciseId === anchorId);
+            if (anchor && anchorOffset !== null) {
+                workoutMode.scrollTop += anchor.getBoundingClientRect().top - workoutMode.getBoundingClientRect().top - anchorOffset;
+            } else workoutMode.scrollTop = previousScroll;
+        });
     }
     else {
         logger.scrollIntoView({

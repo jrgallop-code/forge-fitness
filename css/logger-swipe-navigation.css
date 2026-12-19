@@ -1,39 +1,39 @@
-#workout-session-logger .exercise-carousel-controls.swipe-only-carousel-controls {
+/* Level Up's continuous workout logger. Existing cards, set inputs and theme tokens remain intact. */
+#workout-session-logger[data-exercise-layout="scroll"] #session-exercises {
+  touch-action: pan-y;
+}
+#workout-session-logger[data-exercise-layout="scroll"] .session-exercise-card {
+  scroll-margin-top: 100px;
+}
+#workout-session-logger[data-exercise-layout="scroll"] .session-list-add-exercise {
   display: block;
-  margin: 4px 0 8px;
+  width: 100%;
+  min-height: 44px;
+  margin: 14px 0 0;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--accent-contrast, #fff);
+  border: 1px solid var(--accent);
+  font-weight: 800;
+}
+#levelup-workout-mode #workout-session-logger[data-exercise-layout="scroll"] .logger-compact-workout-header {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 8;
+  padding: 9px 8px;
+  background: var(--card, var(--surface, #111115));
+  border-bottom: 1px solid var(--line);
+}
+#workout-session-logger[data-exercise-layout="scroll"] .logger-list-finish {
+  min-height: 38px;
+  padding: 7px 15px;
+  border-radius: 9px;
+  font-size: 13px;
+}
+#workout-session-logger:not([data-exercise-layout="scroll"]) .logger-list-finish {
+  display: none;
 }
 
-#workout-session-logger .exercise-carousel-controls.swipe-only-carousel-controls .exercise-carousel-prev,
-#workout-session-logger .exercise-carousel-controls.swipe-only-carousel-controls .exercise-carousel-next {
-  display: none !important;
-}
-
-#workout-session-logger .exercise-carousel-controls.swipe-only-carousel-controls .exercise-carousel-position {
-  display: grid;
-  gap: 2px;
-  text-align: center;
-}
-
-#workout-session-logger .active-exercise-card[data-swipe-direction="next"] {
-  animation: swipe-card-next 160ms ease-out;
-}
-
-#workout-session-logger .active-exercise-card[data-swipe-direction="previous"] {
-  animation: swipe-card-previous 160ms ease-out;
-}
-
-@keyframes swipe-card-next {
-  from { opacity: .35; transform: translateX(12px); }
-  to { opacity: 1; transform: translateX(0); }
-}
-
-@keyframes swipe-card-previous {
-  from { opacity: .35; transform: translateX(-12px); }
-  to { opacity: 1; transform: translateX(0); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  #workout-session-logger .active-exercise-card[data-swipe-direction] {
-    animation: none;
-  }
+#workout-session-logger[data-exercise-layout="scroll"] .active-exercise-card {
+  animation: none;
 }

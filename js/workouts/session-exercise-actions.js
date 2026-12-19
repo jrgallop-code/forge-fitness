@@ -1078,20 +1078,16 @@ function enhanceActiveLogger() {
     if (!editingSavedWorkout) ensureInlineActions(card, logger);
     ensureExerciseOverflow(card);
   });
-  logger.querySelectorAll('.session-exercise-card:not([data-tracking-type="notes"])').forEach(card => {
-    if (card.querySelector('.session-add-exercise-btn')) return;
-    const addSet = card.querySelector('.compact-add-set-btn');
-    if (!addSet) return;
+  const container = logger.querySelector('#session-exercises');
+  const completion = container?.querySelector('.session-completion-actions');
+  if (completion && logger.querySelector('.session-exercise-card') && !container.querySelector('.session-list-add-exercise')) {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'session-add-exercise-btn';
+    button.className = 'session-add-exercise-btn session-list-add-exercise primary-btn';
     button.textContent = '+ Add Exercise';
     button.addEventListener('click', () => openAddExerciseSheet(logger));
-    const actions = document.createElement('div');
-    actions.className = 'session-exercise-add-actions';
-    addSet.parentNode.insertBefore(actions, addSet);
-    actions.append(addSet, button);
-  });
+    completion.insertAdjacentElement('beforebegin', button);
+  }
 }
 
 let enhanceFrame = 0;

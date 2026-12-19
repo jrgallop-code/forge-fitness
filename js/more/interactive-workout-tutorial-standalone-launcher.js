@@ -17,7 +17,7 @@ const PROTECTED_STORAGE_KEYS = [
 ];
 
 const STEPS = [
-    { target: "#begin-session-btn", title: "Start logging the workout", body: "Confirm the Training Day and Workout Date, then tap Begin Workout. This starts the timer and opens the exercise-by-exercise logger." },
+    { target: "#begin-session-btn", title: "Start logging the workout", body: "Confirm the Training Day and Workout Date, then tap Begin Workout. This starts the timer and opens the scrollable workout logger." },
     { target: `${PRIMARY_SELECTOR} .logger-form-guide-btn`, title: "Use the Form Guide", body: "Tap Form Guide whenever you want a technique refresher. It opens the exercise guide and returns you to the same workout when you are done." },
     { target: `${PRIMARY_SELECTOR} .exercise-warmup-btn`, title: "Show your warm-up sets", body: "Tap Warm-up to reveal the suggested warm-up sets. They stay separate from your programmed working sets." },
     { target: `${PRIMARY_SELECTOR} .complete-warmup-btn`, title: "Complete a warm-up", body: "After the warm-up, tap the completion control on that row. Level Up marks it complete and continues the normal rest flow." },
@@ -26,7 +26,7 @@ const STEPS = [
     { target: `${PRIMARY_SELECTOR} .session-set-row[data-set-index="0"] .drop-set-menu-trigger`, title: "Add a drop set", body: "Tap the set action to add a lighter Drop Set row, then enter the weight and reps you perform." },
     { target: `${PRIMARY_SELECTOR} .session-inline-swap`, title: "Swap an exercise for today", body: "Tap Swap when equipment is busy or you need another movement. Smart Swap ranks alternatives with a similar training purpose." },
     { target: `${FIRST_CARD_SELECTOR} .compact-add-set-btn`, title: "Add another working set", body: "Tap Add Set when you intentionally need one additional working set. The new row uses the same Weight, Reps and Complete workflow." },
-    { target: `${FIRST_CARD_SELECTOR} .session-add-exercise-btn`, title: "Add an exercise", body: "Tap Add Exercise to open the exercise library without leaving the session, then choose the movement you want to add." },
+    { target: `#workout-session-logger .session-add-exercise-btn`, title: "Add an exercise", body: "Tap Add Exercise to open the exercise library without leaving the session, then choose the movement you want to add." },
     { target: "#save-session-btn", title: "Complete the workout", body: "At the end of a normal workout, Complete Workout saves the session to history and updates Progress. In this tutorial, tapping it finishes practice without saving a fake workout." }
 ];
 
@@ -187,7 +187,7 @@ function handleClickCapture(event) {
         window.setTimeout(() => setStep(9), 200);
         return;
     }
-    if (event.target.closest?.(`${FIRST_CARD_SELECTOR} .session-add-exercise-btn`)) {
+    if (event.target.closest?.(`#workout-session-logger .session-add-exercise-btn`)) {
         flow = "add-opening";
         hideGuide();
         window.setTimeout(reconcileFlow, 100);

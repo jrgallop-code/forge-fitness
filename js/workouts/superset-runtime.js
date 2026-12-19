@@ -104,26 +104,14 @@ function goToExercise(logger, targetIndex) {
     const targetCard = cards.find(card => Number(card.dataset.exerciseIndex) === targetIndex);
     if (!targetCard) return;
 
-    let current = Number(logger.dataset.carouselExerciseIndex);
-    if (!Number.isFinite(current)) current = cards.findIndex(card => !card.hidden);
-    if (!Number.isFinite(current) || current < 0) current = 0;
-
     const targetPosition = cards.indexOf(targetCard);
-    const next = logger.querySelector(".exercise-carousel-next");
-    const previous = logger.querySelector(".exercise-carousel-prev");
-
-    if (next && previous && targetPosition !== current) {
-        const nav = targetPosition > current ? next : previous;
-        const steps = Math.abs(targetPosition - current);
-        for (let i = 0; i < steps; i += 1) nav.click();
+    if (typeof logger.__levelUpShowExercise === "function") {
+        logger.__levelUpShowExercise(targetPosition);
         return;
     }
-
-    logger.dataset.carouselExerciseIndex = String(targetPosition);
-    cards.forEach((card, index) => {
-        card.hidden = index !== targetPosition;
-        card.classList.toggle("active-exercise-card", index === targetPosition);
-    });
+    // The logger may still be enhancing after a rerender. Never hide another exercise.
+    cards.forEach(card => { card.hidden = false; });
+    targetCard.scrollIntoView({block:"start", behavior:"auto"});
 }
 
 function showCue(logger, html, tone = "next") {

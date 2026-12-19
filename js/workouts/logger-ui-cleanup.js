@@ -106,77 +106,9 @@ function polishExerciseHeader(card, index, total) {
     tools.classList.toggle("only-overflow-sources", !tools.querySelector(":scope > :not(.session-overflow-source)"));
 }
 
-function setupExerciseStrip(logger) {
-    const container = logger.querySelector("#session-exercises");
-    const controls = container?.querySelector(".exercise-carousel-controls");
-    const cards = [...(container?.querySelectorAll(".session-exercise-card") || [])];
-    if (!container || !controls || cards.length < 2) return;
-
-    let strip = container.querySelector(".logger-exercise-strip");
-    if (!strip) {
-        strip = document.createElement("div");
-        strip.className = "logger-exercise-strip";
-        strip.setAttribute("role", "tablist");
-        strip.setAttribute("aria-label", "Workout exercises");
-        controls.insertAdjacentElement("afterend", strip);
-
-        strip.addEventListener("click", event => {
-            const tab = event.target.closest("button[data-exercise-tab-index]");
-            if (!tab) return;
-            const target = Number(tab.dataset.exerciseTabIndex);
-            let current = Number(logger.dataset.carouselExerciseIndex) || 0;
-            const next = controls.querySelector(".exercise-carousel-next");
-            const previous = controls.querySelector(".exercise-carousel-prev");
-
-            if(typeof logger.__levelUpShowExercise==='function'){logger.__levelUpShowExercise(target);updateExerciseStrip(logger,true);return;}
-            while (current < target && next && !next.disabled) {
-                next.click();
-                current += 1;
-            }
-            while (current > target && previous && !previous.disabled) {
-                previous.click();
-                current -= 1;
-            }
-            requestAnimationFrame(() => updateExerciseStrip(logger, true));
-        });
-
-        logger.addEventListener('levelup:exercise-changed',()=>updateExerciseStrip(logger,true));
-    }
-
-    const signature = cards.map(card => card.querySelector("h4")?.textContent?.trim() || "Exercise").join("|");
-    if (strip.dataset.signature !== signature) {
-        strip.dataset.signature = signature;
-        strip.innerHTML = cards.map((card, index) => {
-            const name = card.querySelector("h4")?.textContent?.trim() || `Exercise ${index + 1}`;
-            return `
-                <button type="button" role="tab" data-exercise-tab-index="${index}" aria-selected="false">
-                    <span>${index + 1}</span>
-                    <strong>${escapeHtml(name)}</strong>
-                </button>
-            `;
-        }).join("");
-    }
-
+function polishExerciseList(logger) {
+    const cards = [...logger.querySelectorAll('#session-exercises .session-exercise-card')];
     cards.forEach((card, index) => polishExerciseHeader(card, index, cards.length));
-    updateExerciseStrip(logger, false);
-}
-
-function updateExerciseStrip(logger, centerActive = false) {
-    const strip = logger.querySelector(".logger-exercise-strip");
-    if (!strip) return;
-    const current = Number(logger.dataset.carouselExerciseIndex) || 0;
-    strip.querySelectorAll("button[data-exercise-tab-index]").forEach(button => {
-        const active = Number(button.dataset.exerciseTabIndex) === current;
-        button.classList.toggle("active", active);
-        button.setAttribute("aria-selected", String(active));
-        if (active && centerActive && strip.dataset.centeredIndex !== String(current)) {
-            strip.dataset.centeredIndex=String(current);
-            // Center only the horizontal strip; scrollIntoView also moves vertical ancestors.
-            const stripBox = strip.getBoundingClientRect();
-            const buttonBox = button.getBoundingClientRect();
-            strip.scrollTo({ left: strip.scrollLeft + buttonBox.left - stripBox.left - (strip.clientWidth - buttonBox.width) / 2, behavior: "smooth" });
-        }
-    });
 }
 
 function parseSuggestionNumber(value) {
@@ -399,7 +331,7 @@ function scanLogger() {
     removeRirQuestionnaires(logger);
     tidyCompleteButtons(logger);
     logger.querySelectorAll(".cardio-session-card").forEach(enhanceCardioNotes);
-    setupExerciseStrip(logger);
+    polishExerciseList(logger);
     enhanceWarmupLogging(logger);
 }
 

@@ -1,0 +1,40 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import vm from "node:vm";
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+
+test('continuous logger leaves all exercise cards visible and supports explicit superset jumps',()=>{
+ const source=read('js/workouts/workout-logger-compact.js');
+ const start=source.indexOf('function setupExerciseList(');
+ const end=source.indexOf('function createEffortGuide()',start);
+ const setup=vm.runInNewContext(source.slice(start,end)+'\nsetupExerciseList',{CustomEvent:class {constructor(type){this.type=type;}}});
+ const makeCard=i=>{const classes=new Set();return {hidden:i>0,dataset:{exerciseIndex:String(i)},classList:{contains:k=>classes.has(k),toggle:(k,on)=>on?classes.add(k):classes.delete(k)},getBoundingClientRect:()=>({top:120+400*i})};};
+ const cards=[makeCard(0),makeCard(1),makeCard(2)];
+ const listeners={}; const mode={scrollTop:0,getBoundingClientRect:()=>({top:0})};
+ let removed=0,dispatched=0;
+ const container={dataset:{},querySelectorAll:()=>cards,querySelector:()=>({remove:()=>removed++}),addEventListener:(type,fn)=>{listeners[type]=fn;}};
+ const logger={dataset:{},__levelUpSession:{currentExerciseIndex:1},querySelector:s=>s==='#session-exercises'?container:{getBoundingClientRect:()=>({height:80})},closest:()=>mode,dispatchEvent:()=>dispatched++};
+ setup(logger);
+ assert.equal(logger.dataset.exerciseLayout,'scroll');
+ assert.ok(cards.every(c=>!c.hidden));
+ assert.ok(cards[1].classList.contains('active-exercise-card'));
+ assert.equal(mode.scrollTop,0,'setup must not reposition the workout');
+ listeners.pointerdown({target:{closest:()=>cards[2]}});
+ assert.ok(cards[2].classList.contains('active-exercise-card'));
+ assert.equal(mode.scrollTop,0,'manual interaction must not scroll');
+ logger.__levelUpShowExercise(0);
+ assert.ok(cards.every(c=>!c.hidden));
+ assert.equal(mode.scrollTop,28);
+ assert.equal(dispatched,1);
+ assert.equal(removed,2);
+});
+test('iOS entrypoint uses one vertical navigation path and retains existing workout actions',()=>{
+ const html=read('index.html');
+ assert.doesNotMatch(html,/src="js\/workouts\/logger-swipe-navigation\.js/);
+ assert.match(html,/workout-logger-compact\.js\?v=vertical-exercises-1/);
+ assert.match(read('js/workouts/superset-runtime.js'),/logger\.__levelUpShowExercise\(targetPosition\)/);
+ assert.match(read('js/workouts/session-exercise-actions.js'),/completion\.insertAdjacentElement\('beforebegin', button\)/);
+ assert.match(read('js/workouts/logger-compact-header.js'),/logger\.querySelector\("#save-session-btn"\)\?\.click\(\)/);
+ assert.match(read('js/workouts/workout-session.js'),/anchorOffset/);
+});

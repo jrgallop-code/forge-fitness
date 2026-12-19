@@ -220,91 +220,50 @@ function renderWarmupCalculator(panel, workingLoad, exerciseType, source) {
   panel.querySelector('.warmup-done-btn')?.addEventListener('click', hide);
 }
 
-function setupExerciseCarousel(logger) {
+function setupExerciseList(logger) {
   const container = logger.querySelector('#session-exercises');
   const cards = [...(container?.querySelectorAll('.session-exercise-card') || [])];
   if (!container || !cards.length) return;
 
-  let controls = container.querySelector('.exercise-carousel-controls');
-  if (!controls) {
-    controls = document.createElement('div');
-    controls.className = 'exercise-carousel-controls';
-    controls.innerHTML = `
-      <button class="exercise-carousel-prev secondary-btn" type="button" aria-label="Show previous exercise">← Previous</button>
-      <div class="exercise-carousel-position" aria-live="polite"></div>
-      <button class="exercise-carousel-next primary-btn" type="button" aria-label="Show next exercise">Next →</button>
-    `;
-    cards[0].insertAdjacentElement('beforebegin', controls);
+  logger.dataset.exerciseLayout = 'scroll';
+  container.querySelector('.exercise-carousel-controls')?.remove();
+  container.querySelector('.logger-exercise-strip')?.remove();
+  // Keep all existing input/card nodes mounted. Scrolling never changes the
+  // logged exercise or writes to storage; set entry already owns that state.
+  cards.forEach(card => { card.hidden = false; });
+  const markCurrent = (card, latest) => {
+    if (!card) return;
+    logger.dataset.carouselExerciseIndex = String(latest.indexOf(card));
+    latest.forEach(item => item.classList.toggle('active-exercise-card', item === card));
+  };
+  if (!cards.some(card => card.classList.contains('active-exercise-card'))) {
+    const index = Number(logger.__levelUpSession?.currentExerciseIndex) || 0;
+    markCurrent(cards.find(card => Number(card.dataset.exerciseIndex) === index) || cards[0], cards);
+  }
+  if (container.dataset.scrollExerciseBound !== 'true') {
+    container.dataset.scrollExerciseBound = 'true';
+    const focusCard = event => {
+      const card = event.target.closest?.('.session-exercise-card');
+      if (card) markCurrent(card, [...container.querySelectorAll('.session-exercise-card')]);
+    };
+    container.addEventListener('pointerdown', focusCard, true);
+    container.addEventListener('focusin', focusCard);
   }
 
-  const showExercise = requestedIndex => {
-    const latestCards = [...container.querySelectorAll('.session-exercise-card')];
-    if (!latestCards.length) return;
-
-    const index = Math.max(0, Math.min(Number(requestedIndex) || 0, latestCards.length - 1));
-    if(Number(logger.dataset.carouselExerciseIndex)===index&&latestCards[index].classList.contains('active-exercise-card')&&latestCards.every((card,i)=>card.hidden===(i!==index)))return;
-    logger.dataset.carouselExerciseIndex = String(index);
-
-    latestCards.forEach((card, cardIndex) => {
-      card.hidden = cardIndex !== index;
-      card.classList.toggle('active-exercise-card', cardIndex === index);
-    });
-
-    const currentControls = container.querySelector('.exercise-carousel-controls');
-    const position = currentControls?.querySelector('.exercise-carousel-position');
-    if (position) {
-      position.innerHTML = `<strong>Exercise ${index + 1} of ${latestCards.length}</strong><small>Swipe right for next</small>`;
-    }
-
-    const previousButton = currentControls?.querySelector('.exercise-carousel-prev');
-    const nextButton = currentControls?.querySelector('.exercise-carousel-next');
-    if (previousButton) previousButton.disabled = index === 0;
-    if (nextButton) nextButton.disabled = index === latestCards.length - 1;
-
-    if (!logger.dataset.editingSessionId) {
-      const active = getActive();
-      if (active) {
-        const nextIndex=Number(latestCards[index].dataset.exerciseIndex)||index;
-        if(active.currentExerciseIndex!==nextIndex){active.currentExerciseIndex=nextIndex;saveActive(active);}
-      }
-    }
+  // Superset/circuit actions can still navigate explicitly, without hiding cards.
+  logger.__levelUpShowExercise = requestedIndex => {
+    const latest = [...container.querySelectorAll('.session-exercise-card')];
+    const index = Math.max(0, Math.min(Number(requestedIndex) || 0, latest.length - 1));
+    if (!latest[index]) return;
+    markCurrent(latest[index], latest);
+    const mode = logger.closest('#levelup-workout-mode');
+    const header = logger.querySelector('.logger-compact-workout-header');
+    if (mode) {
+      const offset = header?.getBoundingClientRect().height || 0;
+      mode.scrollTop += latest[index].getBoundingClientRect().top - mode.getBoundingClientRect().top - offset - 12;
+    } else latest[index].scrollIntoView({ block: 'start', behavior: 'auto' });
     logger.dispatchEvent(new CustomEvent('levelup:exercise-changed'));
   };
-  logger.__levelUpShowExercise=showExercise;
-
-  const savedIndex = Number(logger.dataset.carouselExerciseIndex);
-  const activeIndex = Number(getActive()?.currentExerciseIndex);
-  showExercise(Number.isFinite(savedIndex) ? savedIndex : (Number.isFinite(activeIndex) ? activeIndex : 0));
-
-  if (container.dataset.exerciseCarouselBound === 'true') return;
-  container.dataset.exerciseCarouselBound = 'true';
-
-  container.addEventListener('click', event => {
-    const current = Number(logger.dataset.carouselExerciseIndex) || 0;
-    if (event.target.closest('.exercise-carousel-next')) showExercise(current + 1);
-    if (event.target.closest('.exercise-carousel-prev')) showExercise(current - 1);
-  });
-
-  let swipeStart = null;
-  container.addEventListener('pointerdown', event => {
-    if (event.pointerType !== 'touch' || event.target.closest('button, input, select, textarea, label')) return;
-    swipeStart = { x: event.clientX, y: event.clientY };
-  });
-
-  container.addEventListener('pointerup', event => {
-    if (!swipeStart || event.pointerType !== 'touch') return;
-    const deltaX = event.clientX - swipeStart.x;
-    const deltaY = event.clientY - swipeStart.y;
-    swipeStart = null;
-    if (Math.abs(deltaX) < 55 || Math.abs(deltaX) <= Math.abs(deltaY)) return;
-
-    const current = Number(logger.dataset.carouselExerciseIndex) || 0;
-    showExercise(deltaX > 0 ? current + 1 : current - 1);
-  });
-
-  container.addEventListener('pointercancel', () => {
-    swipeStart = null;
-  });
 }
 
 function createEffortGuide() {
@@ -450,7 +409,7 @@ function enhanceLogger(logger) {
   );
 
   if (!initialEnhancement && !unenhancedCards.length) {
-    setupExerciseCarousel(logger);
+    setupExerciseList(logger);
     return;
   }
 
@@ -675,7 +634,7 @@ function enhanceLogger(logger) {
     });
   }
 
-  setupExerciseCarousel(logger);
+  setupExerciseList(logger);
 }
 
 function updateAddSetLabel(card, exerciseId) {
