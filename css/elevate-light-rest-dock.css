@@ -24,4 +24,30 @@ html[data-theme="elevate-light"] .elevate-rest-dock .dock-resume b {color:#175bb
 html[data-theme="elevate-light"] .inline-rest-timer {display:none!important;}
 html[data-theme="elevate-light"] body.elevate-dock-visible #levelup-workout-mode-content {padding-bottom:170px!important;}
 html[data-theme="elevate-light"] body.elevate-dock-visible:not(.levelup-workout-mode-active) {padding-bottom:calc(160px + env(safe-area-inset-bottom));}
-html[data-theme="elevate-light"] body:has(#workout-session-logger :is(input,textarea,select):focus) #level-up-rest-alarm-banner.elevate-rest-dock {display:none!important;}
+html[data-theme="elevate-light"] body:has(#workout-session-logger :is(input,textarea,select):focus) #level-up-rest-alarm-banner.elevate-rest-dock:not(.dock-outside) {visibility:hidden!important;pointer-events:none!important;}
+
+/* Keep the capsule and its selected state consistent across native tabs. */
+html[data-theme="elevate-light"].levelup-native-ios body .bottom-nav.ios-quick-log-nav-enabled {
+  border-radius:999px!important;background:#fff!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  overflow:hidden!important;
+}
+html[data-theme="elevate-light"].levelup-native-ios body .bottom-nav.ios-quick-log-nav-enabled .nav-btn {
+  border-radius:999px!important;box-shadow:none!important;
+}
+html[data-theme="elevate-light"].levelup-native-ios body .bottom-nav.ios-quick-log-nav-enabled .nav-btn.active {
+  background:#eef4ff!important;border-radius:999px!important;color:#175bb5!important;
+}
+html[data-theme="elevate-light"].levelup-native-ios body .bottom-nav .ios-tab-glass {visibility:hidden!important;}
+/* Opaque status-bar backing prevents dashboard/chart text showing through the
+   Dynamic Island during document scrolling without intercepting gestures. */
+html[data-theme="elevate-light"].levelup-native-ios body::after {
+  content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);
+  background:#fff;z-index:30002;pointer-events:none;
+}
+html[data-theme="elevate-light"].levelup-native-ios body.elevate-dock-visible #app:has(>#content>.progress-page) {
+  padding-bottom:calc(170px + env(safe-area-inset-bottom))!important;
+}
+html[data-theme="elevate-light"] body.levelup-workout-mode-active.elevate-dock-visible #levelup-workout-mode {
+  scroll-padding-bottom:190px;
+}
