@@ -94,6 +94,10 @@ function syncVisibleTimer() {
   if (active?.restTimer && banner) banner.hidden = false;
 
   if (!logger) return;
+  if (document.documentElement.dataset.theme === "elevate-light") {
+    // CSS hides existing inline lines; avoid fighting the warm-up visibility observer.
+    return;
+  }
 
   const ms=remainingMs(active?.restTimer);
   const line=active?.restTimer&&active.restTimer.status!=='finished'&&ms>0?ensureTimerLine(logger,active):null;
