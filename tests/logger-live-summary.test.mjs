@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const source=read('js/workouts/logger-live-summary.js');
+const volume=read('js/workouts/volume-calculator.js').replace(/^import .*$/gm,'').replace(/export function/g,'function');
+const fragment=source.slice(source.indexOf('export function completedWorkoutMetrics'),source.indexOf('function anatomy')).replace('export function','function');
+const calculate=vm.runInNewContext(volume+'\n'+fragment+'\ncompletedWorkoutMetrics',{isStaticHold:()=>false,getExerciseImpacts:e=>new Map([[e.muscleGroup,1],['Triceps',.5]])});
+test('live totals use only completed working sets, with normal volume and fractional muscle credits',()=>{
+ const workout={exercises:[{exerciseId:'dumbbell-bench-press',muscleGroup:'Chest',sets:[{completed:true,weight:30,reps:10,dropSets:[{weight:20,reps:5}]},{completed:false,weight:30,reps:10},{completed:true,weight:10,reps:5,isWarmup:true}]},{trackingType:'notes',sets:[{completed:true,weight:40,reps:5}]}]};
+ let result=calculate(workout);
+ assert.equal(result.sets,1);
+ assert.equal(result.volume,800);
+ assert.equal(result.muscles.get('Chest'),1);
+ assert.equal(result.muscles.get('Triceps'),.5);
+ workout.exercises[0].sets[1].completed=true;
+ result=calculate(workout);
+ assert.equal(result.sets,2);
+ assert.equal(result.volume,1400);
+ workout.exercises[0].sets[0].completed=false;
+ result=calculate(workout);
+ assert.equal(result.sets,1);
+ assert.equal(result.volume,600);
+});
+test('live summary reuses canonical set palette and only updates when completed set data changes',()=>{
+ assert.match(source,/getSetBandColor\(muscles.get/);
+ assert.match(source,/if\(key===state.key\)return/);
+ assert.doesNotMatch(source,/setInterval|MutationObserver|fetch\(/);
+ assert.match(read('js/workouts/workout-session.js'),/refreshLiveWorkoutSummary\(logger, session\)/);
+ assert.match(read('js/workouts/superset-runtime.js'),/refreshLiveWorkoutSummary\(logger, active\)/);
+});

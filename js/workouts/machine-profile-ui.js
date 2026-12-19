@@ -61,7 +61,7 @@ function addMachineButton(logger, card) {
         button = document.createElement("button");
         button.type = "button";
         button.className = "logger-form-guide-btn logger-machine-profile-btn";
-        button.textContent = "Machine";
+        button.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V3h12v6M3 21h16M5 5h10M16 3h4v8m-3 0h6m-3 0v3M9 13h5v3H9zm2.5 3v5M6 8v10m2-6H5m13 2v7"/></svg>';
         button.addEventListener("click", () => openMachineSheet(logger, card));
     }
 

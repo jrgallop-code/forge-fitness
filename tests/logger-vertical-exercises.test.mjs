@@ -88,7 +88,7 @@ test('strength overflow remains anchored with rest timer beside it, without repa
  const css=read('css/logger-swipe-navigation.css');
  assert.match(css,/grid-template-areas: "thumb title menu disclosure"/);
  assert.match(css,/grid-template-areas: "thumb title timer menu disclosure"/);
- assert.match(css,/grid-template-areas: "thumb title timer menu disclosure" "\. machine machine machine machine"/);
+ assert.match(css,/grid-template-areas: "thumb title machine timer menu disclosure"/);
  assert.match(css,/display: contents !important;/);
  assert.match(css,/grid-area: menu;/);
  assert.match(css,/grid-area: timer;/);

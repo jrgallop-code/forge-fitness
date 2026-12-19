@@ -11,7 +11,7 @@ import { captureSetSong, finishSongCaptures, clearSetSong, watchMusicSession } f
 import { createResumedWorkout, resumeProgressionHistory } from "./workout-resume.js?v=resume-workout-1";
 import { getBadgeWeeklyTarget } from '../goals/lifting-goals-engine.js';
 import "./exercise-library-expansion.js?v=exercise-library-expansion-1";
-import "./machine-profile-ui.js?v=machine-profile-sheet-ios-1-stable-placement";
+import "./machine-profile-ui.js?v=machine-profile-sheet-ios-1-stable-placement-icon-1";
 
 import {
     getExerciseById
@@ -19,7 +19,8 @@ import {
 from "./exercise-library.js?v=exercise-library-catalogue-2";
 import { classifyWorkoutSource } from "./workout-source.js?v=workout-source-stats-1";
 import { openWorkoutMode } from "./workout-mode.js?v=pinned-header-1";
-import { ensureCompactHeader, compactDurationText } from "./logger-compact-header.js?v=pinned-header-1";
+import { ensureCompactHeader, compactDurationText } from "./logger-compact-header.js?v=pinned-header-1-live-summary-1";
+import { refreshLiveWorkoutSummary } from "./logger-live-summary.js?v=live-summary-1";
 import {
     UNIT_KINDS,
     canonicalInputValue,
@@ -1624,6 +1625,8 @@ function saveActiveWorkout(session) {
         ACTIVE_WORKOUT_STORAGE_KEY,
         JSON.stringify(session)
     );
+    const logger = document.getElementById("workout-session-logger");
+    if (logger?.__levelUpSession?.id === session.id) refreshLiveWorkoutSummary(logger, session);
 
 }
 

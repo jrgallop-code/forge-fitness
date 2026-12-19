@@ -1,0 +1,87 @@
+import { calculateWorkoutVolume } from "./volume-calculator.js?v=two-dumbbells-1";
+import { getExerciseImpacts, formatSetCredits } from "./plan-muscle-volume.js?v=recap-muscle-credits-1";
+import { getAnatomyConfig } from "../core/anatomy-profile.js?v=female-recovery-parity-1";
+import { getSetBandColor, setBandStyle, renderSetRangeLegend } from "../core/muscle-map-colors.js?v=set-spectrum-1";
+import { formatMass, UNIT_KINDS } from "../core/unit-system.js?v=granular-units-1";
+
+const states = new WeakMap();
+const escapeHtml = value => String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+// Exactly the completed working sets; warmups and unconfirmed planned
+// values never contribute. The standard calculator handles drops and dumbbells.
+export function completedWorkoutMetrics(session) {
+    const exercises = (session?.exercises || []).filter(exercise => exercise.trackingType !== "notes").map(exercise => ({
+        ...exercise,
+        sets: (exercise.sets || []).filter(set => set.completed === true && !set.isWarmup && !set.warmup && set.type !== "warmup" &&
+            (Number(set.durationSeconds)>0 || (Number(set.reps)>0 && set.weight!=null && Number(set.weight)>=0)))
+    }));
+    const sets = exercises.reduce((total,exercise)=>total+exercise.sets.length,0);
+    const muscles = new Map();
+    for (const exercise of exercises) {
+        if (!exercise.sets.length || exercise.type === "cardio") continue;
+        getExerciseImpacts(exercise).forEach((credit, muscle) => muscles.set(muscle,(muscles.get(muscle)||0)+credit*exercise.sets.length));
+    }
+    return {sets, volume:calculateWorkoutVolume({exercises}), muscles};
+}
+function anatomy(side) {
+    const {asset,regions,viewBox,imageX}=getAnatomyConfig(side);
+    return `<svg viewBox="${viewBox}" aria-hidden="true" xmlns:xlink="http://www.w3.org/1999/xlink"><image href="${asset}" xlink:href="${asset}" x="${imageX}" y="0" width="960" height="1920" preserveAspectRatio="xMidYMid meet"/>${Object.entries(regions).flatMap(([group,ids])=>ids.map(id=>`<use href="${asset}#${id}" xlink:href="${asset}#${id}" data-live-muscle="${escapeHtml(group)}"/>`)).join("")}</svg>`;
+}
+function paintMap(root,muscles) {
+    root.querySelectorAll("[data-live-muscle]").forEach(node=>{
+        const color=getSetBandColor(muscles.get(node.dataset.liveMuscle)||0);
+        if(node.dataset.liveColor!==color) {
+            node.dataset.liveColor=color;
+            node.style.setProperty("fill",color,"important");
+            node.style.setProperty("stroke",color,"important");
+        }
+    });
+}
+function updateDialog(dialog,metrics) {
+    paintMap(dialog,metrics.muscles);
+    const rows=[...metrics.muscles].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+    const markup=rows.map(([muscle,sets])=>`<div class="logger-live-muscle-row"><strong>${escapeHtml(muscle)}</strong><span>${formatSetCredits(sets)}</span><i><b style="${setBandStyle(sets)};width:${Math.min(100,sets/13*100)}%"></b></i></div>`).join("") || '<p>No muscle sets completed yet.</p>';
+    const list=dialog.querySelector(".logger-live-breakdown");
+    if(list.__markup!==markup){list.__markup=markup;list.innerHTML=markup;}
+}
+function openBreakdown(state) {
+    if(state.dialog?.open)return;
+    const dialog=document.createElement("dialog");
+    dialog.className="logger-live-muscle-dialog";
+    dialog.setAttribute("aria-label","Sets per muscle group");
+    dialog.innerHTML=`<header><h2>Sets per muscle group</h2><button type="button" class="logger-live-close" aria-label="Close">×</button></header><div class="logger-live-anatomy-pair">${anatomy("front")}${anatomy("back")}</div>${renderSetRangeLegend()}<div class="logger-live-breakdown"></div>`;
+    document.body.append(dialog);
+    state.dialog=dialog;
+    updateDialog(dialog,state.metrics);
+    dialog.querySelector(".logger-live-close").addEventListener("click",()=>dialog.close());
+    dialog.addEventListener("close",()=>{dialog.remove();state.dialog=null;state.button.focus();},{once:true});
+    dialog.showModal();
+}
+
+export function refreshLiveWorkoutSummary(logger,session=logger?.__levelUpSession) {
+    if(!logger||!session||logger.dataset.editingSessionId)return;
+    const header=logger.querySelector(".logger-compact-workout-header");
+    if(!header)return;
+    let state=states.get(header);
+    if(!state){
+        const row=document.createElement("div");
+        row.className="logger-live-summary";
+        row.innerHTML=`<div class="logger-live-metric"><small>Volume</small><strong data-live-volume>0</strong></div><div class="logger-live-metric"><small>Sets completed</small><strong data-live-sets>0</strong></div><button type="button" class="logger-live-map-button" aria-label="Show sets per muscle group">${anatomy("front")}${anatomy("back")}</button>`;
+        header.append(row);
+        state={row,button:row.querySelector("button"),sessionId:session.id,metrics:null,key:null,dialog:null};
+        state.button.addEventListener("click",()=>openBreakdown(state));
+        states.set(header,state);
+    }
+    // Fingerprint the logged values only, so clock/rest updates do not repaint.
+    const key=JSON.stringify([session.id, ...((session.exercises||[]).map(e=>[e.exerciseId,e.trackingType,e.type,e.muscleGroup,(e.sets||[]).filter(s=>s.completed===true).map(s=>[s.weight,s.reps,s.durationSeconds,s.isWarmup,s.warmup,s.type,s.dropSets])]))]);
+    if(key===state.key)return;
+    state.key=key;
+    const metrics=completedWorkoutMetrics(session);
+    state.metrics=metrics;
+    const volume=state.row.querySelector("[data-live-volume]"),sets=state.row.querySelector("[data-live-sets]");
+    const value=formatMass(metrics.volume,0,UNIT_KINDS.LIFTING_WEIGHT);
+    if(volume.textContent!==value)volume.textContent=value;
+    if(sets.textContent!==String(metrics.sets))sets.textContent=String(metrics.sets);
+    paintMap(state.row,metrics.muscles);
+    if(state.dialog?.open)updateDialog(state.dialog,metrics);
+}

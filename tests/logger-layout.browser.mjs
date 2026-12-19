@@ -25,7 +25,7 @@ const title = 'Chest-Supported Incline Dumbbell Row With Neutral Grip';
 const thumbnail = '<button class="logger-form-guide-btn logger-guide-thumbnail" aria-label="Form guide"><span>↗</span></button>';
 const toggle = '<button class="logger-exercise-collapse-toggle"><span class="logger-exercise-set-count">0/3</span><span class="logger-exercise-chevron"></span></button>';
 const card = (cardio,collapsed) => {
- const header = cardio ? `<div class="cardio-session-action-header">${thumbnail}<h4>Indoor Rower</h4><button class="session-inline-swap">Smart Swap</button>${toggle}</div>` : `<div class="compact-exercise-header">${thumbnail}<div class="logger-exercise-title"><h4>${title}</h4><small class="logger-exercise-position">Exercise 3 of 7</small></div><div class="compact-exercise-actions"><button class="logger-form-guide-btn logger-machine-profile-btn">Machine</button><button class="exercise-timer-btn">◷</button><button class="exercise-more-btn">•••</button></div>${toggle}</div>`;
+ const header = cardio ? `<div class="cardio-session-action-header">${thumbnail}<h4>Indoor Rower</h4><button class="session-inline-swap">Smart Swap</button>${toggle}</div>` : `<div class="compact-exercise-header">${thumbnail}<div class="logger-exercise-title"><h4>${title}</h4><small class="logger-exercise-position">Exercise 3 of 7</small></div><div class="compact-exercise-actions"><button class="logger-form-guide-btn logger-machine-profile-btn"><svg viewBox="0 0 24 24"><path d="M4 21V3h12"/></svg></button><button class="exercise-timer-btn">◷</button><button class="exercise-more-btn">•••</button></div>${toggle}</div>`;
  return `<article class="session-exercise-card ${cardio?'cardio-session-card':''}" data-exercise-collapsed="${collapsed}" data-tracking-type="${cardio?'notes':'reps'}">${header}<p class="session-target">Target: 3 sets × 10–12 reps</p>${cardio?'':`<div class="session-set-header"><span>Set</span><span>Previous</span><span>LBS</span><span>Reps</span><span>✓</span><span>−</span></div><div class="session-set-row"><button class="drop-set-menu-trigger">1<span class="set-rir-superscript">RIR 2</span></button><span class="previous-set-value">157.5 lb × 15 reps with drop set</span><input class="session-weight" value="157.5"><input class="session-reps" placeholder="10-12"><button class="complete-set-btn">✓</button><button class="logger-remove-set-btn">−</button></div>`}</article>`;
 };
 
@@ -33,7 +33,7 @@ const browser = await firefox.launch({headless:true});
 try {
   for (const width of [320,375,393,430]) {
     const page=await browser.newPage({viewport:{width,height:844}});
-    await page.setContent(`<html data-theme="elevate-light" data-theme-mode="light" class="level-up-installed-pwa"><body class="levelup-workout-mode-active"><section id="levelup-workout-mode"><div id="levelup-workout-mode-content" class="workout-page levelup-workout-mode-page"><section id="workout-session-logger" class="plan-builder workout-session-logger" data-exercise-layout="scroll"><div id="session-exercises">${card(true,true)}${card(false,true)}${card(true,false)}${card(false,false)}</div></section></div></section></body></html>`);
+    await page.setContent(`<html data-theme="elevate-light" data-theme-mode="light" class="level-up-installed-pwa"><body class="levelup-workout-mode-active"><section id="levelup-workout-mode"><div id="levelup-workout-mode-content" class="workout-page levelup-workout-mode-page"><section id="workout-session-logger" class="plan-builder workout-session-logger logger-compact-session-header" data-exercise-layout="scroll"><section class="logger-compact-workout-header"><div class="logger-compact-time-row"><span>0:33</span><button>Finish</button></div><div class="logger-compact-meta-row">Training day</div><div class="logger-live-summary"><div class="logger-live-metric"><small>Volume</small><strong>12,345 lb</strong></div><div class="logger-live-metric"><small>Sets completed</small><strong>12</strong></div><button class="logger-live-map-button"><svg viewBox="0 0 24 48"></svg><svg viewBox="0 0 24 48"></svg></button></div></section><div id="session-exercises">${card(true,true)}${card(false,true)}${card(true,false)}${card(false,false)}</div></section></div></section></body></html>`);
     for(const content of styles) await page.addStyleTag({content});
     const metrics=await page.evaluate(()=>{
       const rect=e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};};
@@ -43,20 +43,25 @@ try {
       const row=open.querySelector('.session-set-row');
       const rowItems=[...row.children].map(rect);
       const heads=[...open.querySelector('.session-set-header').children].map(e=>rect(e));
-      return {thumbs:cards.map(c=>rect(c.querySelector('.logger-guide-thumbnail'))),cardRects:cards.map(rect),title:rect(title),position:rect(position),menu:rect(open.querySelector('.exercise-more-btn')),closedMenu:rect(closed.querySelector('.exercise-more-btn')),closedHeader:rect(closed.querySelector('.compact-exercise-header')),timer:rect(open.querySelector('.exercise-timer-btn')),machine:rect(open.querySelector('.logger-machine-profile-btn')),row:rect(row),rowItems,heads,font:getComputedStyle(title).fontSize,header:rect(open.querySelector('.compact-exercise-header'))};
+      const summary=document.querySelector('.logger-live-summary'),pinned=document.querySelector('.logger-compact-workout-header');
+      return {summary:rect(summary),pinned:rect(pinned),summaryCells:[...summary.children].map(rect),thumbs:cards.map(c=>rect(c.querySelector('.logger-guide-thumbnail'))),cardRects:cards.map(rect),title:rect(title),position:rect(position),menu:rect(open.querySelector('.exercise-more-btn')),closedMenu:rect(closed.querySelector('.exercise-more-btn')),closedHeader:rect(closed.querySelector('.compact-exercise-header')),timer:rect(open.querySelector('.exercise-timer-btn')),machine:rect(open.querySelector('.logger-machine-profile-btn')),row:rect(row),rowItems,heads,font:getComputedStyle(title).fontSize,header:rect(open.querySelector('.compact-exercise-header'))};
     });
     for(const thumb of metrics.thumbs) {
       assert.ok(Math.abs(thumb.left-metrics.thumbs[0].left)<1,`thumbnail x differs at ${width}px`);
       assert.ok(Math.abs(thumb.width-44)<1,`thumbnail size differs at ${width}px`);
     }
+    assert.ok(metrics.summary.bottom<=metrics.pinned.bottom+1,`summary spills from pinned header at ${width}px`);
+    for(let i=1;i<metrics.summaryCells.length;i++)assert.ok(metrics.summaryCells[i-1].right<=metrics.summaryCells[i].left+0.5,`summary cells overlap at ${width}px`);
     assert.equal(metrics.font,'16px',`exercise title font at ${width}px`);
     assert.ok(metrics.title.bottom<=metrics.position.top+0.5,`title and position overlap at ${width}px`);
     assert.ok(Math.abs(metrics.menu.left-metrics.closedMenu.left)<1,`menu shifts horizontally at ${width}px`);
     assert.ok(Math.abs((metrics.menu.top-metrics.header.top)-(metrics.closedMenu.top-metrics.closedHeader.top))<1,`menu shifts vertically at ${width}px`);
     assert.ok(Math.abs(metrics.timer.top-metrics.menu.top)<1,`timer not aligned at ${width}px`);
     assert.ok(metrics.menu.left-metrics.timer.right>=0 && metrics.menu.left-metrics.timer.right<=9,`timer not beside menu at ${width}px`);
-    assert.ok(metrics.title.right<=metrics.timer.left+0.5 && metrics.position.right<=metrics.timer.left+0.5,`title overlaps controls at ${width}px`);
-    assert.ok(metrics.position.bottom<=metrics.machine.top+0.5,`machine overlaps title at ${width}px`);
+    assert.ok(metrics.title.right<=metrics.machine.left+0.5 && metrics.position.right<=metrics.machine.left+0.5,`title overlaps controls at ${width}px`);
+    assert.ok(Math.abs(metrics.machine.top-metrics.timer.top)<1,`machine not beside timer at ${width}px`);
+    assert.ok(Math.abs(metrics.machine.width-metrics.timer.width)<1 && Math.abs(metrics.machine.height-metrics.timer.height)<1,`machine size differs at ${width}px`);
+    assert.ok(metrics.timer.left-metrics.machine.right>=0 && metrics.timer.left-metrics.machine.right<=9,`machine gap at ${width}px`);
     assert.ok(metrics.header.right<=width+1,`header overflows ${width}px`);
     for(let i=0;i<metrics.rowItems.length;i++){
       const b=metrics.rowItems[i];

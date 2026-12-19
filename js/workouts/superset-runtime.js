@@ -1,3 +1,4 @@
+import { refreshLiveWorkoutSummary } from "./logger-live-summary.js?v=live-summary-1";
 import { normalizeRest } from './routine-builder-model.js';
 import { canonicalInputValue } from '../core/unit-system.js?v=granular-units-1';
 import { isCircuit, circuitRoundTransition, tagCircuitSession } from './circuit-history.js';
@@ -22,6 +23,8 @@ function saveActive(active) {
     tagCircuitSession(active);
     active.updatedAt = new Date().toISOString();
     localStorage.setItem(ACTIVE_WORKOUT_STORAGE_KEY, JSON.stringify(active));
+    const logger = document.getElementById("workout-session-logger");
+    if (logger?.__levelUpSession?.id === active.id) refreshLiveWorkoutSummary(logger, active);
 }
 
 function getDay(active) {

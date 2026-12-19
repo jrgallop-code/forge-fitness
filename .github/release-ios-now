@@ -27,3 +27,5 @@ TestFlight: compact exercise typography, wrap full titles, align cardio and lift
 TestFlight: anchor exercise overflow menu and align rest timer beside it on expansion.
 
 TestFlight: recover verified CI signing certificate when ancillary checks fail; keep pending-upload and protected-certificate safeguards.
+
+TestFlight: compact machine icon and real-time completed set, volume, and muscle-credit summary.
