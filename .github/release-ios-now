@@ -33,3 +33,5 @@ TestFlight: compact machine icon and real-time completed set, volume, and muscle
 TestFlight: restore Add to Workout in calculated warm-up suggestions and keep warm-up rows synchronized with the active session.
 
 TestFlight: keep the numeric keyboard open and focus the next incomplete working set on a successful completion tap.
+
+TestFlight: tap existing workout summary day cards to open the selected training day; preserve exercises and active workout safeguards.
