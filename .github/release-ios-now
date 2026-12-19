@@ -41,3 +41,5 @@ TestFlight: start selected workout immediately from the day card, skipping the B
 TestFlight: Elevate Light only — Obsidian capsule bottom navigation with white surface, charcoal icons and blue selected tab; retain native navigation and Quick Log.
 
 TestFlight: Elevate Light bottom-docked rest timer, minimize and resume workout strip, and recognizable weight-stack machine icon.
+
+TestFlight: correct packaging guard failure by preserving navigation hit targets and separating Elevate Light rest dock CSS.
