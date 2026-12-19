@@ -1,3 +1,4 @@
+import { getExerciseThumbnailSrc } from './exercise-thumbnails.js';
 import { getAllExercises } from "./exercise-library.js?v=exercise-library-guides-1";
 import { expandedExercises } from "./exercise-library-expansion.js?v=exercise-library-expansion-video-1";
 import { getFormGuideVideo } from "./exercise-guide-video-resolver.js?v=uploaded-form-videos-2";
@@ -119,7 +120,6 @@ function createVideoCard(exerciseId, config) {
     }
 
     const video = document.createElement("video");
-    video.src = config.src;
     video.muted = true;
     video.defaultMuted = true;
     video.loop = true;
@@ -135,6 +135,12 @@ function createVideoCard(exerciseId, config) {
     video.setAttribute("disablepictureinpicture", "");
     video.removeAttribute("controls");
     video.setAttribute("aria-label", `${exerciseId.replaceAll("-", " ")} form demonstration`);
+    const poster = getExerciseThumbnailSrc({id:exerciseId});
+    if (poster) video.poster = poster;
+    const status = figure.querySelector('.exercise-guide-video-label span');
+    if (status) status.textContent = 'Loading video…';
+    video.addEventListener('playing', () => { if(status) status.textContent = 'Looping example'; });
+    video.addEventListener('waiting', () => { if(status) status.textContent = 'Buffering…'; });
 
     const resumePlayback = () => {
         if (!video.isConnected) return;
@@ -171,6 +177,8 @@ function createVideoCard(exerciseId, config) {
     video.addEventListener("error", handleVideoError);
 
     figure.appendChild(video);
+    // Set the URL after the autoplay/inline attributes and listeners are ready.
+    video.src = config.src;
     return figure;
 }
 
@@ -227,19 +235,20 @@ function queueGuideRefresh() {
     });
 }
 
+// Start the selected clip as soon as its guide is inserted, without waiting
+// for a later animation frame or reacting to unrelated workout/timer mutations.
 const observer = new MutationObserver(mutations => {
-    if (!mutations.some(mutation =>
-        mutation.addedNodes.length || mutation.target.closest?.(".exercise-guide-screen")
-    )) return;
-    queueGuideRefresh();
+    const screens = new Set();
+    for (const mutation of mutations) for (const node of mutation.addedNodes) {
+        if (!(node instanceof Element)) continue;
+        if (node.matches(".exercise-guide-screen")) screens.add(node);
+        node.querySelectorAll(".exercise-guide-screen").forEach(screen => screens.add(screen));
+    }
+    screens.forEach(enhanceGuide);
 });
+observer.observe(document.documentElement, {childList:true, subtree:true});
 
-observer.observe(document.documentElement, {
-    childList: true,
-    subtree: true
-});
-
-document.addEventListener("levelup:open-exercise-guide", queueGuideRefresh);
+document.addEventListener("levelup:open-exercise-guide", () => queueMicrotask(() => enhanceGuides(document)));
 function refreshForProfileChange() {
     failedVideos.clear();
     queueGuideRefresh();

@@ -109,12 +109,16 @@ function findExercisePerformance(session, exerciseId, equipmentProfileId = 'defa
     : null;
 }
 
-function findPreviousPerformance(exerciseId, equipmentProfileId = 'default', excludedSessionId = null) {
-  const sessions = resumeProgressionHistory(readJson(SESSION_STORAGE_KEY, []), readJson(ACTIVE_WORKOUT_STORAGE_KEY, null));
-  if (!Array.isArray(sessions)) return null;
+function prepareHistory(excludedSessionId) {
   const active = readJson(ACTIVE_WORKOUT_STORAGE_KEY, null);
+  const sessions = resumeProgressionHistory(readJson(SESSION_STORAGE_KEY, []), active);
+  return { active, ordered: Array.isArray(sessions) ? [...sessions].filter(item => item?.id !== excludedSessionId && item?.adaptiveGuidance?.isDeload !== true).sort(compareSessionsNewest) : [] };
+}
+
+function findPreviousPerformance(exerciseId, equipmentProfileId = 'default', excludedSessionId = null, history = prepareHistory(excludedSessionId)) {
+  const { active, ordered } = history;
   const current = active?.exercises?.find(item => item.exerciseId === exerciseId && (item.equipmentProfileId || 'default') === equipmentProfileId);
-  for (const session of [...sessions].filter(item => item?.id !== excludedSessionId && item?.adaptiveGuidance?.isDeload !== true).sort(compareSessionsNewest)) {
+  for (const session of ordered) {
     const performance = findExercisePerformance(session, exerciseId, equipmentProfileId);
     if (current && exerciseContext(active, current) !== exerciseContext(session, performance)) continue;
     if (hasValidPerformance(performance)) return { session, performance };
@@ -395,7 +399,7 @@ function renderLiveBelowTargetPrompt(card, prompt, repRange, exerciseId, source)
   return true;
 }
 
-function renderCard(card) {
+function renderCard(card, history) {
   const logger = card.closest('#workout-session-logger');
   if (!logger) return;
   if (logger.dataset.trainingContext === 'circuit') {
@@ -410,7 +414,7 @@ function renderCard(card) {
   const tracksAddedBodyweightLoad = isWeightedBodyweightEquipment(exercise?.equipment);
   const excludedSessionId = logger.dataset.editingSessionId || null;
   const equipmentProfileId = card.dataset.equipmentProfileId || 'default';
-  const source = findPreviousPerformance(exerciseId, equipmentProfileId, excludedSessionId);
+  const source = findPreviousPerformance(exerciseId, equipmentProfileId, excludedSessionId, history);
   syncPreviousDisplay(card, source);
 
   if (card.dataset.trackingType !== 'reps') return;
@@ -420,7 +424,7 @@ function renderCard(card) {
     return;
   }
 
-  const active = readJson(ACTIVE_WORKOUT_STORAGE_KEY, null);
+  const active = history?.active ?? readJson(ACTIVE_WORKOUT_STORAGE_KEY, null);
   if (!active) {
     hidePrompt(prompt);
     return;
@@ -584,41 +588,59 @@ function renderCard(card) {
   showPrompt(prompt, source, exerciseId);
 }
 
-function refreshLogger(logger) {
- if(!logger?.isConnected)return;
- const cards=[...logger.querySelectorAll('.session-exercise-card')];
- const visible=cards.find(c=>!c.hidden&&c.classList.contains('active-exercise-card'))||cards.find(c=>!c.hidden);
- if(visible)renderCard(visible);
-}
-const pending=new WeakMap();
-function queueRefresh(logger,delay=100){if(!logger)return;clearTimeout(pending.get(logger));pending.set(logger,setTimeout(()=>{pending.delete(logger);refreshLogger(logger)},delay));}
-function bindLogger(logger){
- if(!logger||logger.dataset.progressionV2Bound==='true')return;
- logger.dataset.progressionV2Bound='true';
- logger.addEventListener('input',e=>{if(e.target.matches('.session-weight,.session-reps')&&e.target.closest('.session-set-row.completed'))queueRefresh(logger,250)});
- logger.addEventListener('focusout',e=>{if(e.target.matches('.session-weight,.session-reps'))queueRefresh(logger)});
- logger.addEventListener('click',e=>{if(e.target.closest('.complete-set-btn,.exercise-carousel-next,.exercise-carousel-prev,[data-exercise-tab-index]'))queueRefresh(logger,80)});
- logger.addEventListener('levelup:exercise-changed',()=>queueRefresh(logger,0));
- logger.addEventListener('levelup:equipment-profile-selected',()=>queueRefresh(logger));
- logger.addEventListener('levelup:set-rir-changed',()=>queueRefresh(logger));
- new MutationObserver(()=>queueRefresh(logger,0)).observe(logger,{attributes:true,attributeFilter:['data-carousel-exercise-index']});
-}
-function scan(){const logger=document.getElementById('workout-session-logger');if(!logger)return;bindLogger(logger);queueRefresh(logger,0);}
+const initialized = new WeakSet();
+const queued = new WeakMap();
 
+// The full vertical workout is visible, so initialise every card before paint.
+// One history sort per render; subsequent set actions refresh only that exercise.
+export function renderProgressionPrompts(logger, { card = null, initialOnly = false } = {}) {
+  if (!logger?.isConnected) return;
+  const cards = (card ? [card] : [...logger.querySelectorAll('.session-exercise-card')])
+    .filter(item => !initialOnly || !initialized.has(item));
+  if (!cards.length) return;
+  const history = prepareHistory(logger.dataset.editingSessionId || null);
+  cards.forEach(item => { renderCard(item, history); initialized.add(item); });
+}
+
+function queueRefresh(logger, card = null) {
+  if (!logger) return;
+  const pending = queued.get(logger);
+  if (pending) { if (!card) pending.all = true; else pending.cards.add(card); return; }
+  const state = { all: !card, cards: new Set(card ? [card] : []) };
+  queued.set(logger, state);
+  queueMicrotask(() => {
+    queued.delete(logger);
+    if (!logger.isConnected) return;
+    if (state.all) renderProgressionPrompts(logger);
+    else state.cards.forEach(item => { if (item.isConnected) renderProgressionPrompts(logger, {card:item}); });
+  });
+}
+function bindLogger(logger) {
+  if (!logger || logger.dataset.progressionV2Bound === 'true') return;
+  logger.dataset.progressionV2Bound = 'true';
+  const cardFor = event => event.target.closest?.('.session-exercise-card');
+  const detailCard = event => logger.querySelector(`.session-exercise-card[data-exercise-index="${Number(event.detail?.exerciseIndex)}"]`);
+  logger.addEventListener('input', e => {
+    if (e.target.matches('.session-weight,.session-reps') && e.target.closest('.session-set-row.completed')) queueRefresh(logger,cardFor(e));
+  });
+  logger.addEventListener('focusout', e => { if (e.target.matches('.session-weight,.session-reps')) queueRefresh(logger,cardFor(e)); });
+  logger.addEventListener('click', e => { if (e.target.closest('.complete-set-btn')) queueRefresh(logger,cardFor(e)); });
+  logger.addEventListener('levelup:equipment-profile-selected', e => queueRefresh(logger,detailCard(e)));
+  logger.addEventListener('levelup:set-rir-changed', e => queueRefresh(logger,detailCard(e)));
+}
+function scan(initialOnly = true) {
+  const logger = document.getElementById('workout-session-logger');
+  if (!logger) return;
+  bindLogger(logger);
+  renderProgressionPrompts(logger, {initialOnly});
+}
 const observer = new MutationObserver(mutations => {
-  const needsRefresh = mutations.some(mutation =>
-    [...mutation.addedNodes].some(node =>
-      node.nodeType === 1 && (
-        node.id === 'workout-session-logger' ||
-        node.matches?.('.session-exercise-card') ||
-        node.querySelector?.('#workout-session-logger, .session-exercise-card')
-      )
-    )
-  );
-  if (needsRefresh) setTimeout(scan, 20);
+  if (mutations.some(mutation => [...mutation.addedNodes].some(node =>
+    node.nodeType === 1 && (node.id === 'workout-session-logger' ||
+      node.matches?.('.session-exercise-card') || node.querySelector?.('#workout-session-logger, .session-exercise-card'))
+  ))) scan();
 });
-
-window.addEventListener(PROGRESSIVE_OVERLOAD_EVENT, scan);
-window.addEventListener("storage", event => { if (event.key === PROGRESSIVE_OVERLOAD_KEY || event.key === null) scan(); });
+window.addEventListener(PROGRESSIVE_OVERLOAD_EVENT, () => scan(false));
+window.addEventListener('storage', event => { if (event.key === PROGRESSIVE_OVERLOAD_KEY || event.key === SESSION_STORAGE_KEY || event.key === null) scan(false); });
 observer.observe(document.body, { childList: true, subtree: true });
 scan();

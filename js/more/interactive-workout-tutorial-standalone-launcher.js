@@ -18,7 +18,7 @@ const PROTECTED_STORAGE_KEYS = [
 
 const STEPS = [
     { target: "#begin-session-btn", title: "Start logging the workout", body: "Confirm the Training Day and Workout Date, then tap Begin Workout. This starts the timer and opens the scrollable workout logger." },
-    { target: `${PRIMARY_SELECTOR} .logger-form-guide-btn`, title: "Use the Form Guide", body: "Tap Form Guide whenever you want a technique refresher. It opens the exercise guide and returns you to the same workout when you are done." },
+    { target: `${PRIMARY_SELECTOR} .logger-form-guide-btn`, title: "Use the Form Guide", body: "Tap the exercise thumbnail whenever you want a technique refresher. It opens the exercise guide and returns you to the same workout when you are done." },
     { target: `${PRIMARY_SELECTOR} .exercise-warmup-btn`, title: "Show your warm-up sets", body: "Tap Warm-up to reveal the suggested warm-up sets. They stay separate from your programmed working sets." },
     { target: `${PRIMARY_SELECTOR} .complete-warmup-btn`, title: "Complete a warm-up", body: "After the warm-up, tap the completion control on that row. Level Up marks it complete and continues the normal rest flow." },
     { target: `${PRIMARY_SELECTOR} .plate-calculator-trigger`, title: "Use the plate calculator", body: "The plate calculator reads the active barbell weight and shows what to load on each side of the bar." },

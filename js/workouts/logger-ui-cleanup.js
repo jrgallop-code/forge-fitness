@@ -78,6 +78,8 @@ function polishExerciseHeader(card, index, total) {
         title.insertAdjacentHTML("beforeend", '<small class="logger-exercise-position"></small>');
     }
 
+    const thumbnail = card.querySelector('.logger-guide-thumbnail');
+    if (thumbnail && thumbnail.parentElement !== header) header.insertBefore(thumbnail, title);
     const position = title.querySelector(".logger-exercise-position");
     const text=`Exercise ${index + 1} of ${total}`;if(position&&position.textContent!==text)position.textContent=text;
 
@@ -98,7 +100,7 @@ function polishExerciseHeader(card, index, total) {
     const formGuide = card.querySelector(".logger-form-guide-btn");
     const warmup = card.querySelector(".exercise-warmup-btn");
     const timer = actions?.querySelector(".exercise-timer-btn");
-    if (formGuide && actions && formGuide.parentElement !== actions) {
+    if (formGuide && !formGuide.classList.contains('logger-guide-thumbnail') && actions && formGuide.parentElement !== actions) {
         if (timer) actions.insertBefore(formGuide, timer);
         else actions.prepend(formGuide);
     }

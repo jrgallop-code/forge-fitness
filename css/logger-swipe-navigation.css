@@ -37,3 +37,23 @@
 #workout-session-logger[data-exercise-layout="scroll"] .active-exercise-card {
   animation: none;
 }
+
+/* Native Level Up thumbnail action; retains the existing form guide handler. */
+#workout-session-logger .logger-guide-thumbnail {
+  display: inline-grid !important;
+  place-items: center;
+  flex: 0 0 46px;
+  width: 46px !important;
+  height: 46px;
+  min-height: 46px;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface, var(--card));
+  color: var(--accent);
+  overflow: hidden;
+}
+#workout-session-logger .logger-guide-thumbnail:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#workout-session-logger .logger-exercise-title h4 { white-space: normal; overflow: visible; text-overflow: clip; }
+#workout-session-logger .cardio-session-card:has(> .logger-guide-thumbnail) > h4 { display:inline-block; vertical-align:middle; max-width:calc(100% - 55px); margin:0 0 0 8px; }

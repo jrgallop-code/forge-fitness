@@ -1,3 +1,5 @@
+import { exerciseThumbnail } from './exercise-thumbnails.js';
+import { renderProgressionPrompts } from './progression-prompt-v2.js?v=vertical-prompt-first-paint-1';
 import { effectiveRestSetting, restOptions } from './exercise-rest-settings.js';
 import { isCircuit, readCircuitSessions } from './circuit-history.js';
 import { resumeProgressionHistory } from "./workout-resume.js?v=resume-workout-1";
@@ -368,13 +370,15 @@ function enhanceLoggerFormGuides(logger) {
 
       const exerciseIndex = Number(card.dataset.exerciseIndex);
       const exerciseId = card.dataset.exerciseId || `exercise-${exerciseIndex}`;
-      const anchor = card.querySelector('.compact-exercise-header') || card.querySelector('h4');
-      if (!anchor || !getExerciseById(exerciseId)) return;
+      const heading = card.querySelector('h4');
+      const exercise = getExerciseById(exerciseId);
+      if (!heading || !exercise) return;
 
       const button = document.createElement('button');
       button.type = 'button';
-      button.className = 'logger-form-guide-btn';
-      button.textContent = 'Form Guide';
+      button.className = 'logger-form-guide-btn logger-guide-thumbnail';
+      button.innerHTML = exerciseThumbnail(exercise);
+      button.title = 'Open form guide';
       button.setAttribute('aria-label', `Open form guide for ${getExerciseById(exerciseId)?.name || 'exercise'}`);
 
       button.addEventListener('click', () => {
@@ -390,7 +394,8 @@ function enhanceLoggerFormGuides(logger) {
         );
       });
 
-      anchor.insertAdjacentElement('afterend', button);
+      // The heading is moved into the compact title later in this render.
+      heading.insertAdjacentElement('beforebegin', button);
     });
 }
 
@@ -410,6 +415,7 @@ function enhanceLogger(logger) {
 
   if (!initialEnhancement && !unenhancedCards.length) {
     setupExerciseList(logger);
+    renderProgressionPrompts(logger, {initialOnly:true});
     return;
   }
 
@@ -635,6 +641,7 @@ function enhanceLogger(logger) {
   }
 
   setupExerciseList(logger);
+  renderProgressionPrompts(logger, {initialOnly:true});
 }
 
 function updateAddSetLabel(card, exerciseId) {
