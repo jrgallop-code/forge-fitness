@@ -7,3 +7,5 @@ TestFlight: create selected day session before rendering the logger; remove inte
 TestFlight: stable Elevate Light native scroll surface, matching Lock Screen Live Activity palette, explicit local timer intent authentication policy.
 
 TestFlight: direct Dashboard Weight Trend navigation, prevent competing click handlers and remove Weight destination scroll jump.
+
+TestFlight: guarantee navigation cleanup in finally, retain direct Weight route and satisfy packaging regression guard.
