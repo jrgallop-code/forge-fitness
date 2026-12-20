@@ -5,7 +5,7 @@ let queued = false;
 function applyWeightCarouselFix() {
     queued = false;
     const panel = document.getElementById("weight-progress");
-    if (!panel || panel.hidden) return;
+    if (!panel || panel.hidden || panel.dataset.compactLayout === "weight-only-1") return;
     initializeWeightProgressCompact();
 }
 
@@ -26,8 +26,7 @@ if (content) {
 
 document.addEventListener("click", event => {
     if (event.target?.closest?.('.nav-btn[data-page="progress"], #weight-tab')) {
-        window.setTimeout(schedule, 0);
-        window.setTimeout(schedule, 120);
+        schedule();
     }
 }, true);
 
