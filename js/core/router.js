@@ -99,6 +99,7 @@ export function navigate(page, { tab = null } = {}) {
     membershipRoute={page,tab};
     const content = document.getElementById("content");
     if (!content) return;
+    document.getElementById("exercise-strength-chart-v2")?.__exerciseViewport?.dispose();
     disposeWeightCarbsChartV3();
     content.__workoutLandingAbort?.abort?.();
     content.__workoutLandingPolishAbort?.abort?.();
