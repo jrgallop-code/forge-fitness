@@ -304,7 +304,20 @@ function initializeStartingWeightCalibration() {
   document.addEventListener('click', handleClick);
   decorateLogger();
 
-  observer = new MutationObserver(() => decorateLogger());
+  let scheduled = false;
+  observer = new MutationObserver(records => {
+    if (scheduled || !document.getElementById('workout-session-logger')) return;
+    const relevant = node => {
+      const el = node?.nodeType === 1 ? node : node?.parentElement;
+      return Boolean(el?.closest?.('#workout-session-logger') || el?.querySelector?.('#workout-session-logger'));
+    };
+    if (!records.some(record => relevant(record.target) || [...record.addedNodes].some(relevant))) return;
+    scheduled = true;
+    requestAnimationFrame(() => {
+      scheduled = false;
+      decorateLogger();
+    });
+  });
   observer.observe(document.body, { childList: true, subtree: true });
 }
 
