@@ -12,6 +12,7 @@ export const APPEARANCE_THEMES = [
     { id: "midnight", name: "Midnight", description: "Ink navy · Electric blue", mode: "dark" },
     { id: "slate", name: "Slate", description: "Graphite · Steel blue", mode: "dark" },
     { id: "elevate", name: "Elevate", description: "Charcoal · Electric blue", mode: "dark" },
+    { id: "elevate-dark", name: "Elevate Dark", description: "Near-black · Silver · Electric blue", mode: "dark" },
     { id: "elevate-light", name: "Elevate Light", description: "White · Electric blue", mode: "light" },
     { id: "pulse", name: "Pulse", description: "Deep plum · Hot pink", mode: "dark" }
 ];
@@ -27,6 +28,7 @@ const THEME_COLORS = {
     slate: "#0d1117",
     elevate: "#101114",
     "elevate-light": "#ffffff",
+    "elevate-dark": "#0b0b0d",
     pulse: "#120912"
 };
 
