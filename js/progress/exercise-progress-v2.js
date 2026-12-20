@@ -1,3 +1,4 @@
+import { mountExerciseChart } from "./exercise-chart-viewport.js";
 import { measureProgress } from "./progress-diagnostics.js";
 import { exerciseThumbnail } from "../workouts/exercise-thumbnails.js";
 import { exerciseContext, eligibleStrengthSet } from "../workouts/strength-context.js";
@@ -70,6 +71,14 @@ function bindControls() {
         if (selectedEquipment === "all") selectedMachineView = "combined";
         renderExerciseProgressV2();
     });
+    const metricControls = document.querySelector(".exercise-metric-controls");
+    if (metricControls && !metricControls.querySelector("select")) {
+        const picker = document.createElement("select");
+        picker.id = "exercise-metric-picker"; picker.setAttribute("aria-label", "Exercise progress metric");
+        picker.innerHTML = '<option value="volume">Session Volume</option><option value="strength">Estimated 1RM</option><option value="weight">Weight &amp; reps</option>';
+        picker.addEventListener("change", () => { selectedMetric = picker.value; renderExerciseProgressV2(); });
+        metricControls.prepend(picker); metricControls.classList.add("ep-compact-metric");
+    }
     document.querySelectorAll("[data-exercise-metric]").forEach(button => bindOnce(button, "click", () => {
         selectedMetric = button.dataset.exerciseMetric;
         renderExerciseProgressV2();
@@ -107,10 +116,12 @@ function renderVisibleExerciseProgress() {
     const hold = isStaticHold(select.value);
     document.querySelectorAll('[data-exercise-metric]').forEach(button => {
         const metric = button.dataset.exerciseMetric;
-        button.hidden = hold && metric !== 'strength';
+        button.hidden = true;
         button.textContent = hold ? ({volume:'Total time', strength:'Best hold', weight:'Added weight'}[metric]) : ({volume:'Session Volume', strength:'Estimated 1RM', weight:'Weight & reps'}[metric]);
     });
-    if (hold) { document.getElementById("exercise-context-record")?.remove(); document.getElementById("exercise-strength-context")?.remove(); renderHoldProgress(host, history, select.value); return; }
+    const metricPicker = document.getElementById("exercise-metric-picker");
+    if(metricPicker){metricPicker.options[1].textContent=hold?"Best hold":"Estimated 1RM";metricPicker.value=hold?"strength":selectedMetric;metricPicker.disabled=hold;}
+    if (hold) { host.__exerciseViewport?.dispose(); host.__exerciseViewport=null; document.getElementById("exercise-context-record")?.remove(); document.getElementById("exercise-strength-context")?.remove(); renderHoldProgress(host, history, select.value); return; }
     document.getElementById('hold-progress-filter')?.remove();
     history.previousElementSibling?.classList.remove('hold-best-history');
     document.getElementById('exercise-volume-comparison')?.classList.remove('hold-progress-summary');
@@ -132,6 +143,7 @@ function renderVisibleExerciseProgress() {
     updateControls(hasMachineBreakdown);
 
     if (hasMachineBreakdown && selectedMachineView === "compare") {
+        host.__exerciseViewport?.dispose(); host.__exerciseViewport=null;
         const records = filterRange(allRecords.filter(record => record.profileId !== "default"));
         renderNormalizedEquipmentSummary(records, comparisonProfiles);
         renderNormalizedMachineChart(host, records, comparisonProfiles);
@@ -141,6 +153,7 @@ function renderVisibleExerciseProgress() {
     }
 
     if (hasMachineBreakdown && selectedMachineView === "separate") {
+        host.__exerciseViewport?.dispose(); host.__exerciseViewport=null;
         const records = filterRange(allRecords);
         renderEquipmentSummary(records, profiles);
         renderSeparateMachineCharts(host, records, profiles);
@@ -154,7 +167,7 @@ function renderVisibleExerciseProgress() {
         : allRecords.filter(record => record.profileId === selectedEquipment);
     const records = filterRange(equipmentRecords);
     renderComparison(equipmentRecords);
-    renderSvgChart(host, records);
+    renderSvgChart(host, equipmentRecords);
     renderEquipmentLegend(
         selectedEquipment === "all" && hasMachineBreakdown
             ? []
@@ -357,10 +370,14 @@ function validDrops(set) {
 }
 function dropReps(set) { return validDrops(set).reduce((sum, drop) => sum + Number(drop.reps), 0); }
 function estimateOneRepMax(set) { return Number(set.weight) * (1 + Number(set.reps) / 30); }
+let sessionsRaw = null, sessionsCache = [];
 function getSessions() {
     try {
-        const parsed = JSON.parse(localStorage.getItem(SESSION_STORAGE_KEY) || "[]");
-        return Array.isArray(parsed) ? parsed : [];
+        const raw = localStorage.getItem(SESSION_STORAGE_KEY) || "[]";
+        if(raw===sessionsRaw)return sessionsCache;
+        const parsed = JSON.parse(raw);
+        sessionsRaw=raw; sessionsCache=Array.isArray(parsed)?parsed:[];
+        return sessionsCache;
     } catch { return []; }
 }
 function compareRecords(a, b) { return `${a.date || ""}|${a.completedAt || ""}`.localeCompare(`${b.date || ""}|${b.completedAt || ""}`); }
@@ -499,10 +516,10 @@ function renderHistory(container, records) {
         container.innerHTML = '<p class="empty-state">No completed weighted working sets in this timeframe.</p>';
         return;
     }
-    container.innerHTML = [...records].reverse().map((record, reverseIndex) => {
-        const originalIndex = records.length - 1 - reverseIndex;
-        const previous = records.slice(0, originalIndex).reverse()
-            .find(item => item.profileId === record.profileId) || null;
+    const prior = new Map(), previousByRecord = new Map();
+    for(const record of records){previousByRecord.set(record,prior.get(record.profileId)||null);prior.set(record.profileId,record);}
+    container.innerHTML = [...records].reverse().map(record => {
+        const previous = previousByRecord.get(record);
         return selectedMetric === "volume" ? `
             <div class="exercise-history-row"><span>${formatDate(record.date)}</span><strong>${formatVolume(record.sessionVolume)}</strong>
             <span class="exercise-history-change ${previous ? changeToneClass(record.sessionVolume - previous.sessionVolume) : ""}">${previous ? signedPercent((record.sessionVolume - previous.sessionVolume) / previous.sessionVolume * 100) : "Baseline"}</span><span>${escapeHtml(record.profileName)}</span><span>${record.completedSets}</span></div>` : `
@@ -659,48 +676,15 @@ function renderSeparateMachineCharts(host, records, profiles) {
 function renderSvgChart(host, records) {
     const isVolume = selectedMetric === "volume";
     const valueFor = record => isVolume ? displayVolume(record.sessionVolume) : displayMass(rawMetricValue(record), 1, UNIT_KINDS.LIFTING_WEIGHT);
-    const values = records.map(valueFor).filter(Number.isFinite);
-    const width = Math.max(320, Math.round(host.clientWidth || 700));
-    const height = width <= 520 ? 280 : 310;
-    const padding = { top: 38, right: 18, bottom: 42, left: 56 };
-    const axisLabel = `${isVolume ? "Session Volume" : selectedMetric === "weight" ? "Working weight" : "Estimated 1RM"} (${massUnit(UNIT_KINDS.LIFTING_WEIGHT)})`;
-    host.setAttribute("aria-label", `${axisLabel} across logged sessions`);
-    if (!values.length) {
-        host.innerHTML = `<svg viewBox="0 0 ${width} ${height}" width="100%" height="${height}" role="img" aria-label="No exercise progress data"><text x="${padding.left}" y="20" fill="var(--accent-text)" font-size="10" font-weight="800" letter-spacing="1.2">${axisLabel.toUpperCase()}</text><line x1="${padding.left}" y1="${padding.top}" x2="${width - padding.right}" y2="${padding.top}" stroke="var(--line)"/><line x1="${padding.left}" y1="${height - padding.bottom}" x2="${width - padding.right}" y2="${height - padding.bottom}" stroke="var(--line)"/><text x="${width / 2}" y="${height / 2}" text-anchor="middle" fill="var(--muted)" font-size="12">${selectedMetric !== "volume" && selectedStrengthContext !== "all" ? `No ${selectedStrengthContext} strength sets recorded` : "No completed weighted sets to plot"}</text></svg>`;
-        return;
-    }
-    const minValue = Math.min(...values);
-    const maxValue = Math.max(...values);
-    const spread = Math.max(isVolume ? 100 : 5, maxValue - minValue);
-    const step = isVolume ? niceStep(spread / 4) : 5;
-    let axisMin = Math.max(0, Math.floor((minValue - spread * .12) / step) * step);
-    let axisMax = Math.ceil((maxValue + spread * .12) / step) * step;
-    if (axisMax <= axisMin) axisMax = axisMin + step * 2;
-    const chartWidth = width - padding.left - padding.right;
-    const chartHeight = height - padding.top - padding.bottom;
-    const coords = records.map((record, index) => {
-        const value = valueFor(record);
-        return { ...record, value, x: records.length === 1 ? padding.left + chartWidth / 2 : padding.left + index / (records.length - 1) * chartWidth, y: padding.top + (axisMax - value) / (axisMax - axisMin) * chartHeight };
+    const label = isVolume ? "Session Volume" : selectedMetric === "weight" ? "Weight & reps" : "Estimated 1RM";
+    const unit = massUnit(UNIT_KINDS.LIFTING_WEIGHT);
+    const max = key => records.reduce((best,r)=>Math.max(best,Number(r[key])||0),0);
+    mountExerciseChart(host,{
+        records,valueFor,label,key:[selectedExerciseId,selectedMetric,selectedEquipment,selectedStrengthContext,unit].join("|"),
+        formatValue:value=>Number(value).toLocaleString(undefined,{maximumFractionDigits:1})+" "+unit,
+        detailFor:record=>isVolume?formatVolume(record.sessionVolume)+" · "+record.completedSets+" sets":selectedMetric==="weight"?formatSet(record.weightSet):formatMass(record.estimatedOneRepMax,1)+" · "+formatSet(record.bestSet),
+        personalRecords:records.length?[["Max Weight",formatMass(max("heaviestWeight"),1)],["Estimated 1RM",formatMass(max("estimatedOneRepMax"),1)],["Session Volume",formatVolume(max("sessionVolume"))]]:[]
     });
-    const ticks = Array.from({ length: 3 }, (_, index) => axisMin + (axisMax - axisMin) * index / 2);
-    const linePoints = coords.map(point => `${point.x},${point.y}`).join(" ");
-    const areaPoints = `${coords[0].x},${height - padding.bottom} ${linePoints} ${coords.at(-1).x},${height - padding.bottom}`;
-    host.innerHTML = `<svg viewBox="0 0 ${width} ${height}" width="100%" height="${height}" role="img" aria-label="${axisLabel} progress">
-        <defs>
-            <linearGradient id="exercise-progress-accent-fill" x1="0" y1="${padding.top}" x2="0" y2="${height - padding.bottom}" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="var(--accent)" stop-opacity=".28"/>
-                <stop offset="56%" stop-color="var(--accent-dark)" stop-opacity=".13"/>
-                <stop offset="100%" stop-color="var(--accent-dark)" stop-opacity="0"/>
-            </linearGradient>
-            <filter id="exercise-progress-accent-glow" x="-20%" y="-35%" width="140%" height="170%">
-                <feDropShadow dx="0" dy="0" stdDeviation="3" flood-color="var(--accent)" flood-opacity=".3"/>
-            </filter>
-        </defs>
-        <text x="${padding.left}" y="20" fill="var(--accent-text)" font-size="10" font-weight="800" letter-spacing="1.2">${axisLabel.toUpperCase()}</text>
-        ${ticks.map(tick => { const y = padding.top + (axisMax - tick) / (axisMax - axisMin) * chartHeight; return `<line x1="${padding.left}" y1="${y}" x2="${width - padding.right}" y2="${y}" stroke="var(--line)"/><text x="${padding.left - 8}" y="${y + 4}" text-anchor="end" fill="var(--muted)" font-size="10">${formatAxis(tick)}</text>`; }).join("")}
-        ${coords.length > 1 ? `<polygon points="${areaPoints}" fill="url(#exercise-progress-accent-fill)"/>` : ""}
-        <polyline points="${linePoints}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" filter="url(#exercise-progress-accent-glow)"/>
-        ${coords.map((point, index) => { const show = coords.length <= 8 || index === 0 || index === coords.length - 1 || index % Math.ceil(coords.length / 6) === 0; const latest = index === coords.length - 1; return `${latest ? `<circle cx="${point.x}" cy="${point.y}" r="8" fill="var(--accent)" fill-opacity=".18"/>` : ""}<circle cx="${point.x}" cy="${point.y}" r="${latest ? 4 : 3}" fill="${latest ? "var(--accent)" : "var(--accent-dark)"}" stroke="var(--card)" stroke-width="2"><title>${formatDate(point.date)}: ${isVolume ? formatVolume(point.sessionVolume) : (selectedMetric === "weight" ? formatSet(point.weightSet) : formatMass(point.estimatedOneRepMax, 1))}</title></circle>${show ? `<text x="${point.x}" y="${height - 16}" text-anchor="middle" fill="var(--muted)" font-size="10">${formatShortDate(point.date)}</text>` : ""}`; }).join("")}</svg>`;
 }
 
 function displayVolume(value) { return displayMass(value, 0, UNIT_KINDS.LIFTING_WEIGHT); }
