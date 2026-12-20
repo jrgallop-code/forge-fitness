@@ -326,7 +326,7 @@ function drawChart(canvas, entries, trendSeries, goalWeight, window, totalEntrie
     context.fillText(massUnit(), 8, 14);
 }
 
-function enhanceWeightChart() {
+export function enhanceWeightChart() {
     queued = false;
     const legacyCanvas = document.getElementById("weight-chart");
     if (!legacyCanvas || legacyCanvas.closest("#weight-progress")?.hidden) return;
@@ -337,9 +337,6 @@ function enhanceWeightChart() {
     const activePhase = readActiveNutritionPhase();
     const selectedRange = readSelectedRange(activePhase);
     const window = chartWindow(selectedRange, entries, activePhase);
-    const trendSeries = calculateTrendWeightSeries(entries);
-    const visibleEntries = filterWindow(entries, window);
-    const visibleTrend = filterWindow(trendSeries, window);
     ensureRangeControls(legacyCanvas, selectedRange, activePhase);
 
     let canvas = document.getElementById("weight-trend-chart");
@@ -354,8 +351,13 @@ function enhanceWeightChart() {
 
     const card = legacyCanvas.closest(".weight-chart-card");
     const goal = readGoalWeight();
-    const key = JSON.stringify([entries, selectedRange, window.startDate, window.endDate, goal, massUnit(), document.documentElement.dataset.theme, canvas.clientWidth, canvas.clientHeight, devicePixelRatio]);
+    const width = canvas.clientWidth;
+    if (!width) return;
+    const key = JSON.stringify([entries, selectedRange, window.startDate, window.endDate, goal, massUnit(), document.documentElement.dataset.theme, width, devicePixelRatio]);
     if (canvas.__levelUpWeightDrawKey === key) return;
+    const trendSeries = calculateTrendWeightSeries(entries);
+    const visibleEntries = filterWindow(entries, window);
+    const visibleTrend = filterWindow(trendSeries, window);
     updatePeriodSummary(card, visibleTrend);
     drawChart(canvas, visibleEntries, visibleTrend, goal, window, entries.length);
     canvas.__levelUpWeightDrawKey = key;
@@ -383,6 +385,8 @@ if (content) new MutationObserver(records => {
 }).observe(content, { childList: true, subtree: true });
 window.addEventListener("levelup:weight-updated", schedule);
 window.addEventListener("levelup:appearance-changed", schedule);
+window.addEventListener("levelup:appearance-change", schedule);
+document.addEventListener("levelup:progress-tab-selected", event => { if (event.detail?.name === "weight") enhanceWeightChart(); });
 window.addEventListener("resize", schedule, { passive: true });
 window.addEventListener("pageshow", schedule);
 window.addEventListener("levelup:nutrition-updated", schedule);
@@ -390,8 +394,7 @@ window.addEventListener("levelup:nutrition-phase-updated", schedule);
 
 document.addEventListener("click", event => {
     if (event.target.closest?.("#save-weight-btn, .remove-weight-entry, #weight-tab, [data-page='progress']")) {
-        window.setTimeout(schedule, 60);
-        window.setTimeout(schedule, 220);
+        schedule();
     }
 }, true);
 
