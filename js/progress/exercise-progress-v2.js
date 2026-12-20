@@ -86,6 +86,7 @@ function renderExerciseProgressV2() {
     const history = document.getElementById("exercise-history-body");
     if (!host || !select || !history) return;
     installProgressExercisePicker(select);
+    installCompactExerciseLayout(host);
     const hold = isStaticHold(select.value);
     document.querySelectorAll('[data-exercise-metric]').forEach(button => {
         const metric = button.dataset.exerciseMetric;
@@ -314,7 +315,7 @@ function updateControls(hasMachineBreakdown = false) {
         note.textContent = "Each machine starts at 0%. Compare improvement—not the displayed weight.";
     }
     else if (hasMachineBreakdown && selectedMachineView === "separate") {
-        note.textContent = "Each card uses only workouts logged on that machine.";
+        note.textContent = "Each line uses only workouts logged on that machine.";
     }
     else if (hasMachineBreakdown) {
         note.textContent = "Combined view connects every workout without differentiating machines.";
@@ -453,10 +454,10 @@ function renderEquipmentLegend(profiles, message = "") {
 
 function renderMultiEquipmentStrengthChart(host, records, profiles) {
     const width = Math.max(320, Math.round(host.clientWidth || 700));
-    const height = width <= 520 ? 280 : 310;
-    const padding = { top: 38, right: 18, bottom: 42, left: 56 };
+    const height = host.closest(".exercise-compact-layout") ? 190 : width <= 520 ? 280 : 310;
+    const padding = host.closest(".exercise-compact-layout") ? { top: 24, right: 22, bottom: 28, left: 40 } : { top: 38, right: 18, bottom: 42, left: 56 };
     const values = records.map(record => displayMass(rawMetricValue(record), 1, UNIT_KINDS.LIFTING_WEIGHT));
-    const axisLabel = `Estimated 1RM (${massUnit(UNIT_KINDS.LIFTING_WEIGHT)})`;
+    const axisLabel = `${selectedMetric === "volume" ? "Session Volume" : selectedMetric === "weight" ? "Working weight" : "Estimated 1RM"} (${massUnit(UNIT_KINDS.LIFTING_WEIGHT)})`;
     if (!values.length) {
         host.innerHTML = `<svg viewBox="0 0 ${width} ${height}" width="100%" height="${height}" role="img" aria-label="No exercise progress data"><text x="${width / 2}" y="${height / 2}" text-anchor="middle" fill="var(--muted)" font-size="12">No completed weighted sets to plot</text></svg>`;
         return;
@@ -500,11 +501,12 @@ function metricValue(record) {
 
 function renderNormalizedMachineChart(host, records, profiles) {
     const width = Math.max(320, Math.round(host.clientWidth || 700));
-    const height = width <= 520 ? 280 : 310;
-    const padding = { top: 38, right: 18, bottom: 42, left: 56 };
+    const height = host.closest(".exercise-compact-layout") ? 190 : width <= 520 ? 280 : 310;
+    const padding = host.closest(".exercise-compact-layout") ? { top: 24, right: 22, bottom: 28, left: 40 } : { top: 38, right: 18, bottom: 42, left: 56 };
     const orderedKeys = [...new Set(records.map(record => `${record.date}|${record.completedAt}`))].sort();
     const series = profiles.map(profile => {
         const profileRecords = records.filter(record => record.profileId === profile.id);
+        if (!profileRecords.length) return { profile, points: [] };
         const baseline = metricValue(profileRecords[0]);
         return {
             profile,
@@ -545,6 +547,7 @@ function renderNormalizedMachineChart(host, records, profiles) {
 }
 
 function renderSeparateMachineCharts(host, records, profiles) {
+    if (host.closest(".exercise-compact-layout")) return renderMultiEquipmentStrengthChart(host, records, profiles);
     host.setAttribute("aria-label", "Raw progress separated by machine");
     host.innerHTML = `<div class="machine-small-multiples">${profiles.map((profile, profileIndex) => {
         const points = records.filter(record => record.profileId === profile.id);
@@ -589,8 +592,8 @@ function renderSvgChart(host, records) {
     const valueFor = record => isVolume ? displayVolume(record.sessionVolume) : displayMass(rawMetricValue(record), 1, UNIT_KINDS.LIFTING_WEIGHT);
     const values = records.map(valueFor).filter(Number.isFinite);
     const width = Math.max(320, Math.round(host.clientWidth || 700));
-    const height = width <= 520 ? 280 : 310;
-    const padding = { top: 38, right: 18, bottom: 42, left: 56 };
+    const height = host.closest(".exercise-compact-layout") ? 190 : width <= 520 ? 280 : 310;
+    const padding = host.closest(".exercise-compact-layout") ? { top: 24, right: 22, bottom: 28, left: 40 } : { top: 38, right: 18, bottom: 42, left: 56 };
     const axisLabel = `${isVolume ? "Session Volume" : selectedMetric === "weight" ? "Working weight" : "Estimated 1RM"} (${massUnit(UNIT_KINDS.LIFTING_WEIGHT)})`;
     host.setAttribute("aria-label", `${axisLabel} across logged sessions`);
     if (!values.length) {
@@ -629,6 +632,52 @@ function renderSvgChart(host, records) {
         ${coords.length > 1 ? `<polygon points="${areaPoints}" fill="url(#exercise-progress-accent-fill)"/>` : ""}
         <polyline points="${linePoints}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" filter="url(#exercise-progress-accent-glow)"/>
         ${coords.map((point, index) => { const show = coords.length <= 8 || index === 0 || index === coords.length - 1 || index % Math.ceil(coords.length / 6) === 0; const latest = index === coords.length - 1; return `${latest ? `<circle cx="${point.x}" cy="${point.y}" r="8" fill="var(--accent)" fill-opacity=".18"/>` : ""}<circle cx="${point.x}" cy="${point.y}" r="${latest ? 4 : 3}" fill="${latest ? "var(--accent)" : "var(--accent-dark)"}" stroke="var(--card)" stroke-width="2"><title>${formatDate(point.date)}: ${isVolume ? formatVolume(point.sessionVolume) : (selectedMetric === "weight" ? formatSet(point.weightSet) : formatMass(point.estimatedOneRepMax, 1))}</title></circle>${show ? `<text x="${point.x}" y="${height - 16}" text-anchor="middle" fill="var(--muted)" font-size="10">${formatShortDate(point.date)}</text>` : ""}`; }).join("")}</svg>`;
+}
+
+function installCompactExerciseLayout(host) {
+    const card = host.closest(".analytics-card");
+    if (!card) return;
+    const theme = document.documentElement.dataset.theme || "";
+    const compact = document.documentElement.dataset.themeMode === "light" && /^(elevate|elevate-light|traverse|ocean|arctic|pure)$/.test(theme);
+    card.classList.toggle("exercise-compact-layout", compact);
+    const metrics = card.querySelector(".exercise-metric-controls");
+    const note = card.querySelector("#exercise-progress-note");
+    const machines = card.querySelector("#exercise-machine-view-controls");
+    const legend = card.querySelector("#exercise-equipment-legend");
+    if (compact) {
+        if (metrics && metrics.previousElementSibling !== legend) (legend || host).after(metrics);
+        if (note && note.previousElementSibling !== metrics) (metrics || legend || host).after(note);
+    } else {
+        if (metrics && machines && metrics.nextElementSibling !== machines) machines.before(metrics);
+        if (note && note.nextElementSibling !== host) host.before(note);
+    }
+    if (!document.getElementById("exercise-compact-layout-style")) {
+        const style = document.createElement("style");
+        style.id = "exercise-compact-layout-style";
+        style.textContent = `
+            .exercise-compact-layout{padding:12px 16px!important;background:transparent!important;border:0!important;box-shadow:none!important;min-width:0}
+            .exercise-compact-layout #exercise-strength-chart-v2{height:auto!important;min-height:0!important;margin:4px 0!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important}
+            .exercise-compact-layout #exercise-strength-chart-v2::after{display:none!important}
+            .exercise-compact-layout #exercise-strength-chart-v2 svg{display:block;width:100%;max-height:190px}
+            .exercise-compact-layout #exercise-strength-chart-v2 svg polygon{display:none}
+            .exercise-compact-layout #exercise-strength-chart-v2 svg polyline{stroke-width:2;filter:none}
+            .exercise-compact-layout #exercise-strength-chart-v2 svg circle{r:2.5;stroke-width:0}
+            .exercise-compact-layout #exercise-strength-chart-v2 svg circle[fill-opacity]{display:none}
+            .exercise-compact-layout #exercise-strength-chart-v2 svg line{opacity:.55}
+            .exercise-compact-layout .exercise-metric-controls,.exercise-compact-layout .exercise-machine-view-controls:not([hidden]){display:flex!important;flex-wrap:nowrap!important;overflow-x:auto;gap:6px;padding:3px 0;scrollbar-width:none}
+            .exercise-compact-layout .exercise-metric-controls button,.exercise-compact-layout .exercise-machine-view-controls button{flex:0 0 auto!important;white-space:nowrap;min-height:32px!important;padding:6px 12px!important;border-radius:20px!important;font-size:11px!important;box-shadow:none!important}
+            .exercise-compact-layout .exercise-metric-controls button[hidden],.exercise-compact-layout .exercise-machine-view-controls button[hidden]{display:none!important}
+            .exercise-compact-layout .exercise-volume-comparison{display:flex!important;flex-wrap:wrap;gap:6px 14px;margin:6px 0!important}
+            .exercise-compact-layout .exercise-volume-stat{min-width:0!important;flex:1 1 75px;padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
+            .exercise-compact-layout .exercise-volume-stat>span{min-height:0!important;font-size:10px!important}
+            .exercise-compact-layout .exercise-volume-stat>strong{font-size:16px!important}
+            .exercise-compact-layout .exercise-volume-stat.is-summary:first-child{flex-basis:100%}
+            .exercise-compact-layout .exercise-volume-stat.is-summary:first-child>strong{font-size:28px!important}
+            .exercise-compact-layout .exercise-progress-baseline,.exercise-compact-layout .exercise-volume-detail{flex-basis:100%;background:none!important;border:0!important;padding:0!important;margin:2px 0!important;font-size:11px}
+            .exercise-compact-layout .exercise-chart-note{font-size:11px!important;margin:6px 0!important}
+        `;
+        document.head.appendChild(style);
+    }
 }
 
 function displayVolume(value) { return displayMass(value, 0, UNIT_KINDS.LIFTING_WEIGHT); }
