@@ -44,6 +44,10 @@ function styles(){
  .ep-records h4{margin:0 0 8px;font-size:16px}
  .ep-records div{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
  .ep-records span{color:var(--muted)}
+ .ep-detail-tabs{display:flex;border-bottom:1px solid var(--line);margin:8px 0 14px}.ep-detail-tabs button{flex:1;background:transparent;color:var(--muted);border:0;border-bottom:2px solid transparent;min-height:44px;font-weight:650}.ep-detail-tabs button[aria-selected=true]{color:var(--accent);border-bottom-color:var(--accent)}
+ .exercise-metric-controls.ep-metric-strip{display:flex;gap:3px;padding:4px;border-radius:12px;background:var(--surface-raised,var(--card));margin:12px 0}.ep-metric-strip button{flex:1;min-width:0;min-height:38px;font-size:12px;padding:4px;border:0;background:transparent;border-radius:9px;color:var(--text)}.ep-metric-strip button[aria-pressed=true]{background:var(--accent);color:var(--accent-contrast,#fff)}.ep-metric-strip button[hidden]{display:none!important}
+ #lifting-progress:has(.training-progress-view[data-view="exercises"]:not([hidden])) .training-analytics-range-control{display:none!important}
+ .training-progress-view[data-view="exercises"] .analytics-card[hidden]{display:none!important}
  `;document.head.append(s);
 }
 export function mountExerciseChart(host,{records,valueFor,formatValue,detailFor,label,key,personalRecords=[],groupFor=null,groupNames={},normalize=false,recordsTitle="Personal Records"}){
