@@ -163,7 +163,10 @@ async function createSigningAssets() {
           const uploads = steps.filter(s => /upload.*app store|upload.*testflight|upload.*transporter/i.test(s.name) && !/error|log|artifact/i.test(s.name));
           const verifiedTestFlight = jobs.some(j => j.name === 'verify-testflight' && j.status === 'completed' && j.conclusion === 'success');
           const uploadedAndVerified = signing?.conclusion === 'success' && uploads.some(s => s.conclusion === 'success') && verifiedTestFlight;
-          const abandonedWithoutUpload = signing?.conclusion === 'success' && uploads.length && uploads.every(s => s.conclusion === 'skipped');
+          const abandonedWithoutUpload = signing?.conclusion === 'success' && uploads.length && uploads.every(s =>
+            s.conclusion === 'skipped' ||
+            (run.conclusion === 'cancelled' && job?.conclusion === 'cancelled' && s.conclusion == null && !s.started_at)
+          );
           if (uploadedAndVerified || abandonedWithoutUpload) {
             const label = `${run.id}-${run.run_attempt || 1}`;
             if (!verifiedRuns.includes(label)) verifiedRuns.unshift(label);
