@@ -1,0 +1,251 @@
+/* Elevate Dark test skin: same layout and dock as Elevate Light, dark palette only. */
+html[data-theme="elevate-dark"] {
+ --accent:#3788fa;--accent-dark:#2168cf;--accent-text:#79b3ff;--accent-soft:rgba(55,136,250,.11);--accent-glow:transparent;--accent-contrast:#101114;
+ --bg:#0b0b0d;--surface:#19191d;--surface-raised:#242429;--card:#0b0b0d;--text:#f5f5f7;--heading:#f5f5f7;--text-secondary:#c8c9cf;--muted:#a5a7b0;
+ --line:#303038;--card-border:#303038;--input-bg:#242429;--nav-bg:#0b0b0d;--nav-border:#303038;--body-background:#0b0b0d;--shadow:none;
+ --success:#35b978;--success-text:#75dfa7;--warning:#f59e0b;--warning-text:#f6bd5a;--danger:#ef4444;--danger-text:#ff737b;
+ --activity-workout:var(--accent);--activity-weight:var(--success);--red:var(--accent);--red-dark:var(--accent-dark);--red-glow:var(--accent-glow);
+ --rir-0:#b93851;--rir-0-contrast:#fff;--rir-1:#7850b1;--rir-1-contrast:#fff;--rir-2:#2866b9;--rir-2-contrast:#fff;--rir-3:#247580;--rir-3-contrast:#fff;--rir-4:#596372;--rir-4-contrast:#fff;
+}
+.theme-preview-elevate-dark{--preview-bg:#0b0b0d;--preview-surface:#19191d;--preview-card:#242429;--preview-text:#f5f5f7;--preview-muted:#a5a7b0;--preview-line:#303038;--preview-accent:#3788fa}
+html[data-theme="elevate-dark"] body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+html[data-theme="elevate-dark"] :is(.section-card,.metric-card,.analytics-card,.session-exercise-card,.dashboard-habit-card,.weight-chart-card,.food-daily-summary,.food-meal,.seven-day-volume-map-card,.seven-day-volume-breakdown,.dashboard-command-weekly,.schedule-dashboard-card){border-color:var(--card-border)!important;border-radius:12px!important;box-shadow:none!important}
+html[data-theme="elevate-dark"] #workout-session-logger .session-set-row.completed{background:rgba(53,185,120,.12)!important}
+
+/* Elevate Light experimental UI, isolated from all other appearances.
+   Existing DOM, event handlers, navigation geometry and workout input targets stay intact. */
+html[data-theme="elevate-dark"] body { background:#0b0b0d!important; }
+html[data-theme="elevate-dark"] :is(.dashboard-command-header,.workout-live-hero,.more-compact-header,.food-log-heading) :is(h1,h2) {font-size:clamp(27px,7vw,32px)!important;font-weight:750;letter-spacing:-.045em;line-height:1.12;}
+html[data-theme="elevate-dark"] :is(.dashboard-command-header,.workout-live-hero,.more-compact-header,.food-log-heading) :is(.eyebrow,.workout-live-kicker) {font-size:11px!important;text-transform:none;letter-spacing:0!important;color:var(--muted)!important;}
+html[data-theme="elevate-dark"] :is(.dashboard-command-weekly,.dashboard-habit-card,.dashboard-weight-trend-card,.dashboard-seven-day-sets-card,.dashboard-nutrition-target-card,.weight-chart-card,.schedule-dashboard-card) {background:#19191d!important;border-color:#303038!important;border-radius:12px!important;}
+html[data-theme="elevate-dark"] .dashboard.dashboard-command-insights .dashboard-food-summary-card {background:#19191d!important;border-color:#303038!important;}
+html[data-theme="elevate-dark"] :is(.dashboard-command-weekly,.dashboard-habit-card,.dashboard-weight-trend-card,.dashboard-food-summary-card,.food-daily-summary) :is(h2,h3) {font-weight:700;letter-spacing:-.025em;}
+html[data-theme="elevate-dark"] .workout-live-section-heading h2 {font-size:22px!important;letter-spacing:-.035em;}
+html[data-theme="elevate-dark"] .workout-live-plan-row {background:#0b0b0d!important;border-color:transparent!important;border-bottom-color:#303038!important;border-radius:6px!important;box-shadow:none!important;}
+html[data-theme="elevate-dark"] .workout-live-row-copy > strong {font-size:16px!important;font-weight:700!important;}
+html[data-theme="elevate-dark"] .workout-live-row-copy > em {color:#a5a7b0!important;}
+html[data-theme="elevate-dark"] .workout-live-row-action {background:#192d46!important;border-color:transparent!important;color:#79b3ff!important;border-radius:8px!important;}
+html[data-theme="elevate-dark"] .workout-live-plan-row.is-saved .workout-live-row-action {background:#3788fa!important;color:#f5f5f7!important;}
+html[data-theme="elevate-dark"] :is(.workout-live-filter,.workout-live-library-switcher) {background:#19191d!important;border-color:#303038!important;}
+html[data-theme="elevate-dark"] .workout-live-library-switcher button[aria-selected="true"] {background:#192d46!important;color:#79b3ff!important;}
+html[data-theme="elevate-dark"] #workout-session-logger .session-exercise-card {background:#0b0b0d!important;border-color:transparent!important;border-bottom-color:#303038!important;border-radius:6px!important;box-shadow:none!important;}
+html[data-theme="elevate-dark"] #workout-session-logger .session-exercise-card :is(h2,h3,h4) {color:#79b3ff!important;font-weight:700;letter-spacing:-.015em;}
+html[data-theme="elevate-dark"] #workout-session-logger .session-set-header {color:#a5a7b0!important;font-weight:600;}
+html[data-theme="elevate-dark"] #workout-session-logger :is(.session-set-row,.session-warmup-row) input:not(:focus) {background:#242429!important;color:#f5f5f7!important;border-color:transparent!important;border-radius:7px!important;}
+html[data-theme="elevate-dark"] #workout-session-logger .session-set-row.completed {background:#152f24!important;}
+html[data-theme="elevate-dark"] .food-daily-summary {background:#19191d!important;border-color:#303038!important;padding:16px!important;gap:14px!important;}
+html[data-theme="elevate-dark"] .food-daily-summary .food-calorie-value strong {font-size:clamp(30px,9vw,38px)!important;letter-spacing:-.045em;}
+html[data-theme="elevate-dark"] .food-diary-ring:before {background:#19191d!important;}
+html[data-theme="elevate-dark"] .food-macro-total > strong {font-size:18px!important;font-weight:700;}
+html[data-theme="elevate-dark"] .food-macro-total > i {height:6px!important;background:#34343c!important;}
+html[data-theme="elevate-dark"] .food-meal {background:#0b0b0d!important;border-color:transparent!important;border-bottom-color:#303038!important;border-radius:6px!important;}
+html[data-theme="elevate-dark"] .food-meal > summary {min-height:64px!important;padding:8px 10px!important;}
+html[data-theme="elevate-dark"] .food-meal > summary .food-meal-quick-add {background:#192d46!important;color:#79b3ff!important;}
+html[data-theme="elevate-dark"] .food-day-complete {background:#19191d!important;border-color:#303038!important;}
+html[data-theme="elevate-dark"] .food-sheet-card :is(.food-result,.food-saved-meal) {background:#0b0b0d!important;border-color:transparent!important;border-bottom-color:#303038!important;border-radius:6px!important;}
+html[data-theme="elevate-dark"] .more-menu-group {background:#19191d!important;border-color:#303038!important;border-radius:12px!important;}
+html[data-theme="elevate-dark"] .bottom-nav {background:#0b0b0d!important;border-color:#303038!important;box-shadow:none!important;}
+html[data-theme="elevate-dark"] .bottom-nav .nav-btn.active {background:transparent!important;color:#79b3ff!important;}
+
+/* Light-only second pass: flatten the actual dashboard and Progress containers,
+   retain existing navigation footprint and reduce the visual size of the plus. */
+html[data-theme="elevate-dark"] .dashboard.dashboard-command-insights :is(.metric-card,.dashboard-habit-card,.dashboard-weight-trend-card,.dashboard-seven-day-sets-card,.dashboard-muscle-card,.dashboard-nutrition-target-card,.dashboard-food-summary-card) {background:#0b0b0d!important;border:1px solid #303038!important;border-radius:9px!important;box-shadow:none!important;}
+html[data-theme="elevate-dark"] .dashboard-command-center :is(.dashboard-command-weekly,.dashboard-command-today-empty,.schedule-dashboard-card) {background:#0b0b0d!important;border-color:#303038!important;box-shadow:none!important;}
+html[data-theme="elevate-dark"] .dashboard-weekly-metric {background:transparent!important;box-shadow:none!important;border-color:#303038!important;}
+html[data-theme="elevate-dark"] .dashboard :is(.dashboard-habit-card,.metric-card) :is(h3,h4) {font-size:14px!important;letter-spacing:-.02em;}
+html[data-theme="elevate-dark"] #content > .progress-page.section-card {background:#0b0b0d!important;border-color:transparent!important;border-radius:0!important;box-shadow:none!important;}
+html[data-theme="elevate-dark"] #content > .progress-page :is(.section-card,.analytics-card,.training-summary-card,.weight-chart-card,.metric-card) {background:#0b0b0d!important;border-color:transparent!important;border-bottom-color:#303038!important;border-radius:4px!important;box-shadow:none!important;}
+html[data-theme="elevate-dark"] #content > .progress-page :is(h2,h3) {letter-spacing:-.035em;font-weight:700;}
+html[data-theme="elevate-dark"] :is(.progress-tabs,.training-progress-tabs,.measurement-view-tabs,.muscle-overview-toggle,.recovery-facing-toggle,.dashboard-weekly-toggle) {background:#0b0b0d!important;border-color:#303038!important;border-radius:8px!important;box-shadow:none!important;}
+html[data-theme="elevate-dark"] :is(.progress-tab,.training-progress-tab,.measurement-view-tab,.muscle-overview-toggle button,.recovery-facing-toggle button,.dashboard-weekly-toggle button) {background:transparent!important;color:#a5a7b0!important;box-shadow:none!important;}
+html[data-theme="elevate-dark"] :is(.progress-tab.active,.training-progress-tab.active,.measurement-view-tab.active,.muscle-overview-toggle button.active,.recovery-facing-toggle button.active,.dashboard-weekly-toggle button.active) {background:#192d46!important;color:#79b3ff!important;box-shadow:inset 0 -2px #3788fa!important;}
+html[data-theme="elevate-dark"] .bottom-nav.ios-quick-log-nav-enabled {background:#0b0b0d!important;border-color:#303038!important;border-radius:999px!important;box-shadow:0 3px 14px rgba(16,17,20,.08)!important;}
+html[data-theme="elevate-dark"] .bottom-nav.ios-quick-log-nav-enabled.has-ios-tab-glass .nav-btn.active {background:#192d46!important;border-radius:8px!important;color:#79b3ff!important;}
+html[data-theme="elevate-dark"] .bottom-nav.ios-quick-log-nav-enabled .nav-btn .ios-tab-glass {background:transparent!important;box-shadow:none!important;}
+html[data-theme="elevate-dark"] .bottom-nav.ios-quick-log-nav-enabled .nav-btn:not(.active) .nav-icon {color:#a5a7b0!important;}
+html[data-theme="elevate-dark"] .bottom-nav.ios-quick-log-nav-enabled .nav-btn.active .nav-icon {color:#79b3ff!important;}
+html[data-theme="elevate-dark"] body > .ios-quick-log-nav > span {background:radial-gradient(circle,#3788fa 0 51%,transparent 52%)!important;color:#f5f5f7!important;border-color:transparent!important;box-shadow:none!important;font-size:36px!important;}
+html[data-theme="elevate-dark"] .food-daily-summary {background:#0b0b0d!important;border-color:#303038!important;gap:16px!important;padding:16px!important;}
+html[data-theme="elevate-dark"] .food-daily-summary .food-calorie-total {grid-template-columns:minmax(0,1fr) 84px!important;align-items:center!important;row-gap:6px!important;}
+html[data-theme="elevate-dark"] .food-diary-ring:before {background:#0b0b0d!important;}
+html[data-theme="elevate-dark"] .food-calorie-total .food-calorie-value strong {color:#f5f5f7!important;}
+html[data-theme="elevate-dark"] .food-meal > summary {border-bottom-color:#303038!important;}
+html[data-theme="elevate-dark"] .workout-live-discovery {background:#0b0b0d!important;border-color:transparent!important;box-shadow:none!important;}
+html[data-theme="elevate-dark"] .workout-live-landing .workout-live-filter {background:#0b0b0d!important;border-color:#303038!important;box-shadow:none!important;}
+html[data-theme="elevate-dark"] .workout-live-landing .workout-live-filter.active {background:#192d46!important;border-color:#304a68!important;}
+html[data-theme="elevate-dark"] .workout-live-library-switcher {background:#0b0b0d!important;border-color:#303038!important;border-radius:8px!important;}
+html[data-theme="elevate-dark"] .workout-live-library-switcher button[aria-selected="true"] {background:transparent!important;box-shadow:inset 0 -2px #3788fa!important;color:#79b3ff!important;}
+
+/* Elevate Light: Obsidian capsule silhouette, light Hevy-inspired paint.
+   Preserve native grid, safe-area positioning, tab hit targets and Quick Log. */
+html[data-theme="elevate-dark"] .bottom-nav {border-radius:999px!important;background:#0b0b0d!important;border:1px solid #303038!important;box-shadow:0 3px 14px rgba(16,17,20,.08)!important;}
+html[data-theme="elevate-dark"] .bottom-nav .nav-btn {border-radius:999px!important;}
+html[data-theme="elevate-dark"] .bottom-nav .nav-btn:not(.active),
+html[data-theme="elevate-dark"] .bottom-nav.ios-quick-log-nav-enabled .nav-btn:not(.active) .nav-icon {color:#b8bac3!important;}
+html[data-theme="elevate-dark"] .bottom-nav .nav-btn.active,
+html[data-theme="elevate-dark"] .bottom-nav.ios-quick-log-nav-enabled.has-ios-tab-glass .nav-btn.active {border-radius:999px!important;background:#192d46!important;color:#79b3ff!important;}
+html[data-theme="elevate-dark"] .bottom-nav .nav-btn.active .nav-icon {color:#79b3ff!important;}
+html[data-theme="elevate-dark"] .bottom-nav.ios-quick-log-nav-enabled > .nav-btn > span:not(.ios-tab-glass) {font-weight:600;letter-spacing:-.02em!important;}
+
+
+/* Keep initial and active workout action colors consistent before compact enhancements. */
+html[data-theme="elevate-dark"] #workout-session-logger :is(#begin-session-btn,#save-session-btn,.logger-list-finish) {background:#79b3ff!important;border-color:#79b3ff!important;color:#101114!important;box-shadow:none!important;}
+html[data-theme="elevate-dark"] #workout-session-logger :is(#pause-workout-timer,#resume-workout-timer,.logger-compact-edit-details,.complete-set-btn:not(.completed)) {background:#192d46!important;border-color:#303038!important;color:#79b3ff!important;box-shadow:none!important;}
+html[data-theme="elevate-dark"] #workout-session-logger .session-set-row.completed .complete-set-btn {background:#152f24!important;border-color:#28543d!important;color:#75dfa7!important;}
+
+
+html[data-theme="elevate-dark"] .dashboard-habit-cell {
+    box-sizing: border-box;
+    background: #232a35;
+    border: 1px solid #465365;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+}
+
+html[data-theme="elevate-dark"] .dashboard-habit-heatmap--weight .dashboard-habit-cell.is-active {
+    background: #22b86a;
+    border-color: #16995a;
+    box-shadow: 0 0 7px rgba(34, 184, 106, 0.14);
+}
+
+html[data-theme="elevate-dark"] .dashboard-habit-heatmap--workouts .dashboard-habit-cell.is-active {
+    background: #3788fa;
+    border-color: #2168cf;
+    box-shadow: 0 0 7px rgba(23, 105, 224, 0.14);
+}
+
+html[data-theme="elevate-dark"] .dashboard-habit-checkin-icon {
+    border-color: #28685e;
+    background: #15352f;
+    color: #62d5c4;
+}
+
+html[data-theme="elevate-dark"] .dashboard-habit-heatmap--checkins .dashboard-habit-cell.is-active {
+    background: #1a3933;
+    border-color: #28685e;
+    box-shadow: none;
+}
+
+html[data-theme="elevate-dark"] .dashboard-habit-heatmap--checkins .dashboard-habit-cell.is-handled,
+html[data-theme="elevate-dark"] .dashboard-habit-heatmap--checkins .dashboard-habit-cell.is-ready {
+    background: #17bfa6;
+    border-color: #0e9b87;
+}
+
+html[data-theme="elevate-dark"] .dashboard-habit-heatmap--checkins .dashboard-habit-cell.is-ready {
+    box-shadow: 0 0 0 2px rgba(23, 191, 166, 0.13), 0 0 8px rgba(23, 191, 166, 0.2);
+}
+
+html[data-theme="elevate-dark"] .dashboard-habit-heatmap--checkins .dashboard-habit-cell.is-waiting {
+    background: #f0b84c;
+    border-color: #d39b32;
+}
+
+html[data-theme="elevate-dark"] .dashboard-habit-heatmap--checkins .dashboard-habit-cell.is-past {
+    background: #202b29;
+    border-color: #38534e;
+}
+
+html[data-theme="elevate-dark"] .dashboard-habit-divider {
+    background: #303038;
+}
+
+
+
+html[data-theme="elevate-dark"] .food-daily-summary:has(.food-elevate-calories) {
+    display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1.16fr)!important;
+    grid-template-rows:repeat(3,auto);column-gap:14px!important;row-gap:10px!important;
+    align-items:center;padding:14px!important;background:#0b0b0d!important;border:1px solid #303038!important;
+}
+html[data-theme="elevate-dark"] .food-elevate-calories {grid-column:1;grid-row:1/4;display:grid;min-width:0;justify-items:center;gap:8px;align-self:center;}
+html[data-theme="elevate-dark"] .food-elevate-ring {width:100%;max-width:154px;aspect-ratio:1;box-sizing:border-box;padding:7px;border-radius:50%;background:conic-gradient(#2563eb var(--food-progress),#303038 0);display:grid;place-items:stretch;}
+html[data-theme="elevate-dark"] .food-elevate-ring-copy {background:#0b0b0d;border-radius:50%;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;text-align:center;min-width:0;}
+html[data-theme="elevate-dark"] .food-elevate-ring-copy>span {font-size:10px;font-weight:600;color:#a5a7b0;}
+html[data-theme="elevate-dark"] .food-elevate-ring-copy>strong {color:#f5f5f7;font-size:clamp(19px,5.8vw,28px);font-weight:750;line-height:1;letter-spacing:-.035em;font-variant-numeric:tabular-nums;}
+html[data-theme="elevate-dark"] .food-elevate-ring-copy>small {font-size:clamp(8px,2.5vw,11px);color:#a5a7b0;font-weight:500;}
+html[data-theme="elevate-dark"] .food-elevate-calories>em {font-size:11px;color:#79b3ff;font-weight:650;font-style:normal;text-align:center;}
+html[data-theme="elevate-dark"] .food-daily-summary:has(.food-elevate-calories) .food-macro-total {grid-column:2;display:grid;grid-template-columns:auto 1fr;gap:5px 4px!important;padding:0!important;align-items:baseline;--food-macro-color:#2563eb!important;min-width:0;}
+html[data-theme="elevate-dark"] .food-daily-summary:has(.food-elevate-calories) .food-macro-total>span {font-size:11px!important;font-weight:700;color:#f5f5f7!important;}
+html[data-theme="elevate-dark"] .food-daily-summary:has(.food-elevate-calories) .food-macro-total>strong {display:block!important;font-size:11px!important;font-weight:650;line-height:1.3;white-space:normal!important;text-align:right;color:#f5f5f7;}
+html[data-theme="elevate-dark"] .food-daily-summary:has(.food-elevate-calories) .food-macro-total>strong>small {font-size:10px!important;font-weight:500;color:#a5a7b0!important;}
+html[data-theme="elevate-dark"] .food-daily-summary:has(.food-elevate-calories) .food-macro-total>i {grid-column:1/-1;margin:0!important;height:6px!important;background:#303038!important;}
+html[data-theme="elevate-dark"] .food-daily-summary:has(.food-elevate-calories) .food-macro-total>i>b {background:#2563eb!important;}
+
+/* Bottom-docked rest presentation. The timer authority remains unchanged. */
+html[data-theme="elevate-dark"] #level-up-rest-alarm-banner.elevate-rest-dock {
+  top:auto!important;bottom:0!important;left:0!important;right:0!important;
+  width:100%!important;max-width:none!important;margin:0!important;
+  box-sizing:border-box;padding:0 12px env(safe-area-inset-bottom)!important;
+  border:0!important;border-top:1px solid #303038!important;border-radius:0!important;
+  background:#0b0b0d!important;color:#f5f5f7!important;box-shadow:0 -3px 12px #00000026!important;
+  z-index:31000!important;backdrop-filter:none!important;
+}
+html[data-theme="elevate-dark"] body:not(.elevate-dock-visible) #level-up-rest-alarm-banner.elevate-rest-dock {display:none!important;}
+html[data-theme="elevate-dark"] #level-up-rest-alarm-banner.elevate-rest-dock.dock-outside {bottom:calc(88px + env(safe-area-inset-bottom))!important;padding-bottom:0!important;}
+html[data-theme="elevate-dark"] .elevate-rest-dock .dock-progress {height:3px;background:#303038;margin:0 -12px;}
+html[data-theme="elevate-dark"] .elevate-rest-dock .dock-progress i {display:block;height:3px;background:#3788fa;}
+html[data-theme="elevate-dark"] .elevate-rest-dock .dock-row {display:flex;align-items:center;gap:6px;min-height:66px;}
+html[data-theme="elevate-dark"] .elevate-rest-dock .dock-clock {flex:1;min-width:0;display:grid;gap:2px;}
+html[data-theme="elevate-dark"] .elevate-rest-dock small {font-size:11px;color:#a5a7b0;font-weight:600;}
+html[data-theme="elevate-dark"] .elevate-rest-dock .dock-clock strong {font-size:27px;line-height:1;font-variant-numeric:tabular-nums;}
+html[data-theme="elevate-dark"] .elevate-rest-dock .dock-row button {min-height:44px;padding:0 10px;border:0;border-radius:8px;background:#242429;color:#f5f5f7;font:600 13px/1 system-ui;white-space:nowrap;}
+html[data-theme="elevate-dark"] .elevate-rest-dock .dock-row button.dock-primary {background:#2168cf;color:white;}
+html[data-theme="elevate-dark"] .elevate-rest-dock .dock-resume {display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:58px;padding:8px 0;border:0;background:none;color:#f5f5f7;text-align:left;}
+html[data-theme="elevate-dark"] .elevate-rest-dock .dock-resume span {display:grid;gap:3px;min-width:0;}
+html[data-theme="elevate-dark"] .elevate-rest-dock .dock-resume strong {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+html[data-theme="elevate-dark"] .elevate-rest-dock .dock-resume b {color:#79b3ff;white-space:nowrap;font-variant-numeric:tabular-nums;}
+html[data-theme="elevate-dark"] .inline-rest-timer {display:none!important;}
+html[data-theme="elevate-dark"] body.elevate-dock-visible #levelup-workout-mode-content {padding-bottom:170px!important;}
+html[data-theme="elevate-dark"] body.elevate-dock-visible:not(.levelup-workout-mode-active) {padding-bottom:calc(160px + env(safe-area-inset-bottom));}
+html[data-theme="elevate-dark"] body:has(#workout-session-logger :is(input,textarea,select):focus) #level-up-rest-alarm-banner.elevate-rest-dock:not(.dock-outside) {visibility:hidden!important;pointer-events:none!important;}
+
+/* Keep the capsule and its selected state consistent across native tabs. */
+html[data-theme="elevate-dark"].levelup-native-ios body .bottom-nav.ios-quick-log-nav-enabled {
+  border-radius:999px!important;background:#0b0b0d!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  overflow:hidden!important;
+}
+html[data-theme="elevate-dark"].levelup-native-ios body .bottom-nav.ios-quick-log-nav-enabled .nav-btn {
+  border-radius:999px!important;box-shadow:none!important;
+}
+html[data-theme="elevate-dark"].levelup-native-ios body .bottom-nav.ios-quick-log-nav-enabled .nav-btn.active {
+  background:#192d46!important;border-radius:999px!important;color:#79b3ff!important;
+}
+html[data-theme="elevate-dark"].levelup-native-ios body .bottom-nav .ios-tab-glass {visibility:hidden!important;}
+/* Opaque status-bar backing prevents dashboard/chart text showing through the
+   Dynamic Island during document scrolling without intercepting gestures. */
+html[data-theme="elevate-dark"].levelup-native-ios body::after {
+  content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);
+  background:#0b0b0d;z-index:30002;pointer-events:none;
+}
+html[data-theme="elevate-dark"].levelup-native-ios body.elevate-dock-visible #app:has(>#content>.progress-page) {
+  padding-bottom:calc(170px + env(safe-area-inset-bottom))!important;
+}
+html[data-theme="elevate-dark"] body.levelup-workout-mode-active.elevate-dock-visible #levelup-workout-mode {
+  scroll-padding-bottom:190px;
+}
+
+/* Keep one native scroll surface across ordinary Elevate Light destinations.
+   Avoid switching from document scrolling to a nested Progress scrollport
+   mid-route, which can expose a blank WebKit compositing tile. Photo galleries
+   retain their dedicated scrolling/overlay behavior. */
+html.levelup-native-ios[data-theme="elevate-dark"]:not(:has(#content > .progress-photo-destination)):not(:has(#photo-log-progress:not([hidden]))) {
+  height:100%;overflow:hidden;overscroll-behavior-y:none;background:#0b0b0d!important;
+}
+html.levelup-native-ios[data-theme="elevate-dark"]:not(:has(#content > .progress-photo-destination)):not(:has(#photo-log-progress:not([hidden]))) body {
+  height:100%;overflow:hidden;overscroll-behavior-y:none;padding-bottom:0!important;background:#0b0b0d!important;
+}
+html.levelup-native-ios[data-theme="elevate-dark"] #app:not(:has(#content > .progress-photo-destination)):not(:has(#photo-log-progress:not([hidden]))) {
+  box-sizing:border-box;height:100vh;height:100dvh;min-height:0;
+  overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;
+  -webkit-overflow-scrolling:touch;scroll-behavior:auto;
+  background:#0b0b0d;padding-bottom:calc(104px + env(safe-area-inset-bottom));
+}
+html.levelup-native-ios[data-theme="elevate-dark"] body.elevate-dock-visible #app:not(:has(#content > .progress-photo-destination)):not(:has(#photo-log-progress:not([hidden]))) {
+  padding-bottom:calc(170px + env(safe-area-inset-bottom))!important;
+}
+html.levelup-native-ios[data-theme="elevate-dark"] .bottom-nav,
+html.levelup-native-ios[data-theme="elevate-dark"] #level-up-rest-alarm-banner.elevate-rest-dock {
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  transition:none!important;
+}
+html.levelup-native-ios[data-theme="elevate-dark"] .bottom-nav .nav-btn {transition:none!important;animation:none!important;}
