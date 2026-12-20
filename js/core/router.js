@@ -26,6 +26,7 @@ import { initializeExerciseProgressV2 } from "../progress/exercise-progress-v2.j
 import { initializeOverallStrengthIndex } from "../progress/overall-strength-index.js?v=analytics-summary-polish-1";
 import { initializeWeeklyMuscleVolume } from "../progress/weekly-muscle-volume.js?v=repair-generic-exercise-1";
 import { initializeMuscleRecoveryMap } from "../progress/muscle-recovery-map.js?v=recovery-traced-1";
+import { enhanceWeightChart } from "../progress/weight-trend-chart.js?v=weight-timeline-1";
 import { initializeWeightCarbsChart } from "../progress/weight-carbs-chart.js?v=steps-progress-y-axis-1";
 import { initializeCalorieStats } from "../nutrition/calorie-stats.js?v=progress-insight-rate-1";
 import { renderSleepTracker, initializeSleepTracker } from "../progress/sleep-tracker.js?v=backup-lifecycle-2";
@@ -198,7 +199,7 @@ export function navigate(page, { tab = null } = {}) {
                 const routeRoot = content.firstElementChild;
                 const initialized = new Set();
                 const tasks = {
-                    weight: [["Compact weight progress", initializeWeightProgressCompact], ["Weight and carbs chart", () => { if (isNutritionEnabled()) initializeWeightCarbsChart(content); }]],
+                    weight: [["Compact weight progress", initializeWeightProgressCompact], ["Weight and carbs chart", () => { if (isNutritionEnabled()) initializeWeightCarbsChart(content); }], ["Weight trend first paint", enhanceWeightChart]],
                     lifting: [["Training progress", initializeTrainingProgress], ["Exercise session volume", initializeExerciseProgressV2], ["Overall strength index", initializeOverallStrengthIndex], ["Weekly muscle volume", initializeWeeklyMuscleVolume], ["Muscle recovery map", initializeMuscleRecoveryMap], ["Workout PR badges", initializeWorkoutPrBadges], ["Monthly reports", () => initializeMonthlyReports(content)]],
                     nutrition: [["Nutrition stats", () => { if (isNutritionEnabled()) initializeCalorieStats(content); }]],
                     cardio: [["Cardio analytics", () => initializeCardioAnalytics(content)]],
