@@ -474,7 +474,7 @@ function summaryMarkup(totals, target) {
     const calorieTarget = Number(target.calories) || 0;
     const remaining = calorieTarget ? Math.round(calorieTarget - totals.calories) : null;
     const percent = calorieTarget ? Math.min(100, Math.max(0, (totals.calories / calorieTarget) * 100)) : 0;
-    if (document.documentElement.dataset.theme === "elevate-light") {
+    if (document.documentElement.dataset.theme === "elevate-light" || document.documentElement.dataset.theme === "elevate-dark") {
         const consumed = Math.round(totals.calories).toLocaleString();
         const targetLabel = calorieTarget ? `of ${Math.round(calorieTarget).toLocaleString()} cal` : "No calorie target";
         return `
