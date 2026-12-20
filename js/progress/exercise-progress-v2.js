@@ -67,18 +67,14 @@ function bindControls() {
     bindOnce(document.getElementById("progress-range"), "change", renderExerciseProgressV2);
     document.querySelectorAll('.training-progress-tab[data-view="exercises"]').forEach(button => bindOnce(button, "click", () => requestAnimationFrame(renderExerciseProgressV2)));
     bindOnce(document.getElementById("exercise-equipment-filter"), "change", event => {
-        selectedEquipment = event.target.value || "all";
-        if (selectedEquipment === "all") selectedMachineView = "combined";
+        const choice=event.target.value || "all";
+        selectedMachineView=choice==="__compare"?"compare":choice==="__separate"?"separate":"combined";
+        selectedEquipment=choice.startsWith("__")?"all":choice;
         renderExerciseProgressV2();
     });
     const metricControls = document.querySelector(".exercise-metric-controls");
-    if (metricControls && !metricControls.querySelector("select")) {
-        const picker = document.createElement("select");
-        picker.id = "exercise-metric-picker"; picker.setAttribute("aria-label", "Exercise progress metric");
-        picker.innerHTML = '<option value="volume">Session Volume</option><option value="strength">Estimated 1RM</option><option value="weight">Weight &amp; reps</option>';
-        picker.addEventListener("change", () => { selectedMetric = picker.value; renderExerciseProgressV2(); });
-        metricControls.prepend(picker); metricControls.classList.add("ep-compact-metric");
-    }
+    metricControls?.classList.add("ep-metric-strip");
+    installExerciseDetailTabs();
     document.querySelectorAll("[data-exercise-metric]").forEach(button => bindOnce(button, "click", () => {
         selectedMetric = button.dataset.exerciseMetric;
         renderExerciseProgressV2();
@@ -87,6 +83,24 @@ function bindControls() {
         selectedMachineView = button.dataset.machineView || "combined";
         renderExerciseProgressV2();
     }));
+}
+
+function placeExerciseMetricStrip(host){
+ const strip=document.querySelector(".exercise-metric-controls"),records=host.querySelector(".ep-records");
+ if(strip&&records&&strip.nextElementSibling!==records)records.before(strip);
+}
+function queueExerciseHistory(history,records){
+ history.__exerciseHistoryRender=()=>renderHistory(history,records);
+ if(!history.closest("[hidden]"))history.__exerciseHistoryRender();
+}
+function installExerciseDetailTabs(){
+ const history=document.getElementById("exercise-history-body"),host=document.getElementById("exercise-strength-chart-v2");
+ const view=host?.closest(".training-progress-view"),summary=host?.closest(".analytics-card"),historyCard=history?.closest(".analytics-card");
+ if(!view||!summary||!historyCard||view.querySelector(".ep-detail-tabs"))return;
+ const tabs=document.createElement("div");tabs.className="ep-detail-tabs";tabs.setAttribute("role","tablist");
+ tabs.innerHTML='<button type="button" role="tab" aria-selected="true" data-ep-tab="summary">Summary</button><button type="button" role="tab" aria-selected="false" data-ep-tab="history">History</button>';
+ summary.before(tabs);historyCard.hidden=true;
+ tabs.addEventListener("click",event=>{const button=event.target.closest("[data-ep-tab]");if(!button)return;const showHistory=button.dataset.epTab==="history";summary.hidden=showHistory;historyCard.hidden=!showHistory;tabs.querySelectorAll("button").forEach(b=>b.setAttribute("aria-selected",String(b===button)));if(showHistory)history.__exerciseHistoryRender?.();else renderExerciseProgressV2();});
 }
 
 function bindOnce(element, eventName, handler) {
@@ -99,7 +113,7 @@ function bindOnce(element, eventName, handler) {
 
 function renderExerciseProgressV2() {
     const host = document.getElementById("exercise-strength-chart-v2");
-    if (!host || host.closest("[hidden]")) return;
+    if (!host || host.closest(".training-progress-view")?.hidden || host.closest("#lifting-progress")?.hidden) return;
     return measureProgress("renderExerciseProgressV2", renderVisibleExerciseProgress);
 }
 
@@ -113,15 +127,16 @@ function renderVisibleExerciseProgress() {
     const title = document.getElementById("exercise-progress-title");
     const titleText = select.value ? (getExerciseById(select.value)?.name || select.value) : "Exercise Progress";
     if (title && title.textContent !== titleText) title.textContent = titleText;
+    const strip=document.querySelector(".exercise-metric-controls");if(strip&&host.contains(strip))host.before(strip);
     const hold = isStaticHold(select.value);
     document.querySelectorAll('[data-exercise-metric]').forEach(button => {
         const metric = button.dataset.exerciseMetric;
-        button.hidden = true;
+        button.hidden = hold && metric !== 'strength';
         button.textContent = hold ? ({volume:'Total time', strength:'Best hold', weight:'Added weight'}[metric]) : ({volume:'Session Volume', strength:'Estimated 1RM', weight:'Weight & reps'}[metric]);
     });
     const metricPicker = document.getElementById("exercise-metric-picker");
     if(metricPicker){metricPicker.options[1].textContent=hold?"Best hold":"Estimated 1RM";metricPicker.value=hold?"strength":selectedMetric;metricPicker.disabled=hold;}
-    if (hold) { host.__exerciseViewport?.dispose(); host.__exerciseViewport=null; document.getElementById("exercise-context-record")?.remove(); document.getElementById("exercise-strength-context")?.remove(); renderHoldProgress(host, history, select.value); return; }
+    if (hold) { document.getElementById("exercise-context-record")?.remove(); document.getElementById("exercise-strength-context")?.remove(); renderHoldProgress(host, history, select.value); return; }
     document.getElementById('hold-progress-filter')?.remove();
     history.previousElementSibling?.classList.remove('hold-best-history');
     document.getElementById('exercise-volume-comparison')?.classList.remove('hold-progress-summary');
@@ -134,7 +149,7 @@ function renderVisibleExerciseProgress() {
         selectedEquipment = "all";
         selectedMachineView = "combined";
     }
-    renderContextRecord(allRecords, host);
+    document.getElementById("exercise-context-record")?.remove();
     updateEquipmentFilter(profiles);
     if (!supportsEquipmentProfiles(getExerciseById(select.value))) { selectedEquipment = "all"; selectedMachineView = "combined"; }
     const hasMachineBreakdown = selectedEquipment === "all" && profiles.length > 1 && supportsEquipmentProfiles(getExerciseById(select.value));
@@ -142,23 +157,23 @@ function renderVisibleExerciseProgress() {
     updateMachineViewControls(hasMachineBreakdown, comparisonProfiles.length > 1);
     updateControls(hasMachineBreakdown);
 
-    if (hasMachineBreakdown && selectedMachineView === "compare") {
-        host.__exerciseViewport?.dispose(); host.__exerciseViewport=null;
-        const records = filterRange(allRecords.filter(record => record.profileId !== "default"));
-        renderNormalizedEquipmentSummary(records, comparisonProfiles);
-        renderNormalizedMachineChart(host, records, comparisonProfiles);
-        renderEquipmentLegend(comparisonProfiles, "Compare each machine from its own baseline.");
-        renderHistory(history, records);
-        return;
-    }
-
-    if (hasMachineBreakdown && selectedMachineView === "separate") {
-        host.__exerciseViewport?.dispose(); host.__exerciseViewport=null;
-        const records = filterRange(allRecords);
-        renderEquipmentSummary(records, profiles);
-        renderSeparateMachineCharts(host, records, profiles);
-        renderEquipmentLegend(profiles, "Raw results stay separated by machine.");
-        renderHistory(history, records);
+    if (hasMachineBreakdown && ["compare","separate"].includes(selectedMachineView)) {
+        const normalized=selectedMachineView==="compare";
+        const chosen=normalized?comparisonProfiles:profiles;
+        const records=allRecords.filter(record=>chosen.some(p=>p.id===record.profileId));
+        const comparison=document.getElementById("exercise-volume-comparison");if(comparison)comparison.hidden=true;
+        const unit=massUnit(UNIT_KINDS.LIFTING_WEIGHT);
+        const valueFor=r=>selectedMetric==="volume"?displayVolume(r.sessionVolume):displayMass(rawMetricValue(r),1,UNIT_KINDS.LIFTING_WEIGHT);
+        mountExerciseChart(host,{records,valueFor,groupFor:r=>r.profileId,groupNames:Object.fromEntries(chosen.map(p=>[p.id,p.name])),normalize:normalized,
+            label:normalized?"Machine progress":"Machine performance · "+unit,
+            key:[selectedExerciseId,selectedMetric,selectedStrengthContext,selectedMachineView,unit,chosen.map(p=>p.id).join(",")].join("|"),
+            formatValue:v=>normalized?signedPercent(v):Number(v).toLocaleString(undefined,{maximumFractionDigits:1})+" "+unit,
+            detailFor:r=>selectedMetric==="volume"?formatVolume(r.sessionVolume):formatSet(metricSet(r)),
+            recordsTitle:"Machine Progress",personalRecords:chosen.map(p=>{const rows=records.filter(r=>r.profileId===p.id);return [p.name,rows.length?Number(valueFor(rows.at(-1))).toLocaleString(undefined,{maximumFractionDigits:1})+" "+unit:"—"];})
+        });
+        renderEquipmentLegend([],normalized?"Compare change from each machine's own first session in the visible range.":"Individual machine loads are shown separately on the same chart.");
+        queueExerciseHistory(history,records);
+        placeExerciseMetricStrip(host);
         return;
     }
 
@@ -166,7 +181,6 @@ function renderVisibleExerciseProgress() {
         ? aggregateEquipmentRecords(allRecords)
         : allRecords.filter(record => record.profileId === selectedEquipment);
     const records = filterRange(equipmentRecords);
-    renderComparison(equipmentRecords);
     const comparison = document.getElementById("exercise-volume-comparison");
     if (comparison) { comparison.hidden = true; }
     renderSvgChart(host, equipmentRecords);
@@ -176,13 +190,14 @@ function renderVisibleExerciseProgress() {
             : profiles.filter(profile => selectedEquipment === "all" || profile.id === selectedEquipment),
         hasMachineBreakdown ? "Combined line — machines are not differentiated." : ""
     );
-    renderHistory(history, selectedEquipment === "all" && hasMachineBreakdown ? filterRange(allRecords) : records);
+    queueExerciseHistory(history, selectedEquipment === "all" && hasMachineBreakdown ? allRecords : equipmentRecords);
+    placeExerciseMetricStrip(host);
 }
 
 function updateMachineViewControls(visible, canCompare) {
     const controls = document.getElementById("exercise-machine-view-controls");
     if (!controls) return;
-    controls.hidden = !visible;
+    controls.hidden = true;
     controls.classList.toggle("has-two-options", !canCompare);
     const compareButton = controls.querySelector('[data-machine-view="compare"]');
     if (compareButton) compareButton.hidden = !canCompare;
@@ -301,24 +316,18 @@ function getProfiles(records) {
 }
 
 function updateEquipmentFilter(profiles) {
-    const select = document.getElementById("exercise-equipment-filter");
-    if (!select) return;
-    const machine = supportsEquipmentProfiles(getExerciseById(selectedExerciseId));
-    select.closest("label").hidden = !machine;
-    if (profiles.length < 2) {
-        selectedEquipment = "all";
-        select.innerHTML = `<option value="all">${escapeHtml(profiles[0]?.name || "Equipment")}</option>`;
-        select.value = "all";
-        select.disabled = true;
-        return;
-    }
-    select.innerHTML = `<option value="all">All machines</option>${profiles.map(profile =>
-        `<option value="${escapeHtml(profile.id)}">${escapeHtml(profile.name)}</option>`
-    ).join("")}`;
-    const values = ["all", ...profiles.map(profile => profile.id)];
-    if (!values.includes(selectedEquipment)) selectedEquipment = "all";
-    select.value = selectedEquipment;
-    select.disabled = profiles.length < 2;
+    const select=document.getElementById("exercise-equipment-filter");if(!select)return;
+    const machine=supportsEquipmentProfiles(getExerciseById(selectedExerciseId));
+    select.closest("label").hidden=!machine||!profiles.length;
+    const options=[["all","All machines"],...profiles.map(p=>[p.id,p.name])];
+    if(profiles.length>1)options.push(["__separate","By machine"]);
+    if(profiles.filter(p=>p.id!=="default").length>1)options.push(["__compare","Compare machines"]);
+    const value=selectedMachineView==="compare"?"__compare":selectedMachineView==="separate"?"__separate":selectedEquipment;
+    if(!options.some(o=>o[0]===value)){selectedEquipment="all";selectedMachineView="combined";}
+    const next=options.map(([id,name])=>'<option value="'+escapeHtml(id)+'">'+escapeHtml(name)+'</option>').join("");
+    if(select.innerHTML!==next)select.innerHTML=next;
+    select.value=selectedMachineView==="compare"?"__compare":selectedMachineView==="separate"?"__separate":selectedEquipment;
+    select.disabled=profiles.length<2;
 }
 
 function aggregateEquipmentRecords(records) {
@@ -728,7 +737,7 @@ function renderHoldProgress(host, history, id) {
         selectedHoldLoad = Number(event.target.value) || 0;
         renderExerciseProgressV2();
     };
-    const records = filterRange(holdProgressRecords(sessions,id,{load:selectedHoldLoad,metric:'strength'}));
+    const records = holdProgressRecords(sessions,id,{load:selectedHoldLoad,metric:"strength"});
     const value = record => record.bestSeconds;
     const label = 'Best hold (sec)';
     const note = document.getElementById('exercise-progress-note');
@@ -740,11 +749,12 @@ function renderHoldProgress(host, history, id) {
         header.classList.add('hold-best-history');
         header.innerHTML = '<span>Date</span><span>Best hold</span><span>Sets</span>';
     }
-    history.innerHTML = records.map(record => `<div class="exercise-history-row hold-best-history"><span>${formatDate(record.date)}</span><span>${record.bestSeconds} sec</span><span>${record.sets}</span></div>`).reverse().join('');
-    if (!records.length) { host.innerHTML = '<p class="empty-state">No completed timed holds in this range.</p>'; return; }
-    const max = Math.max(1,...records.map(value));
-    const points = records.map((record,index) => ({...record,x:records.length === 1 ? 210 : 45+index/(records.length-1)*330,y:220-value(record)/max*165}));
-    host.innerHTML = `<svg viewBox="0 0 400 265" role="img" aria-label="${label}"><text x="45" y="22" fill="var(--muted)" font-size="11">${label}</text>${[0,.5,1].map(f=>`<line x1="45" x2="375" y1="${220-f*165}" y2="${220-f*165}" stroke="var(--line)"/><text x="38" y="${224-f*165}" text-anchor="end" fill="var(--muted)" font-size="10">${Math.round(max*f*10)/10}</text>`).join('')}<polyline points="${points.map(point=>`${point.x},${point.y}`).join(' ')}" fill="none" stroke="var(--accent)" stroke-width="3"/>${points.map((point,index)=>`<circle cx="${point.x}" cy="${point.y}" r="5" fill="var(--accent)"><title>${formatDate(point.date)}: ${value(point)}</title></circle>${index === 0 || index === points.length-1 ? `<text x="${point.x}" y="245" text-anchor="middle" fill="var(--muted)" font-size="10">${formatShortDate(point.date)}</text>` : ''}`).join('')}</svg>`;
+    history.__exerciseHistoryRender=()=>{history.innerHTML = records.map(record => `<div class="exercise-history-row hold-best-history"><span>${formatDate(record.date)}</span><span>${record.bestSeconds} sec</span><span>${record.sets}</span></div>`).reverse().join('');};
+    if(!history.closest('[hidden]'))history.__exerciseHistoryRender();
+    if(comparison)comparison.hidden=true;
+    mountExerciseChart(host,{records,valueFor:value,label,key:[id,"hold",selectedHoldLoad].join("|"),formatValue:v=>v+" sec",detailFor:r=>r.bestSeconds+" sec · "+r.sets+" sets",personalRecords:records.length?[["Longest hold",Math.max(...records.map(value))+" sec"]]:[]});
+    placeExerciseMetricStrip(host);
+
 }
 
 function renderHoldComparison(container, records) {
