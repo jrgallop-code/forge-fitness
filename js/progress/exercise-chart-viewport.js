@@ -48,10 +48,12 @@ function styles(){
  .exercise-metric-controls.ep-metric-strip{display:flex;gap:3px;padding:4px;border-radius:12px;background:var(--surface-raised,var(--card));margin:12px 0}.ep-metric-strip button{flex:1;min-width:0;min-height:38px;font-size:12px;padding:4px;border:0;background:transparent;border-radius:9px;color:var(--text)}.ep-metric-strip button[aria-pressed=true]{background:var(--accent);color:var(--accent-contrast,#fff)}.ep-metric-strip button[hidden]{display:none!important}
  #lifting-progress:has(.training-progress-view[data-view="exercises"]:not([hidden])) .training-analytics-range-control{display:none!important}
  .training-progress-view[data-view="exercises"] .analytics-card[hidden]{display:none!important}
- html[data-theme="elevate-light"] .analytics-card:has(.ep-hevy-compact){background:transparent!important;border:0!important;box-shadow:none!important;padding:12px 16px!important}
- html[data-theme="elevate-light"] #exercise-strength-chart-v2:has(.ep-hevy-compact){background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;min-height:0!important;height:auto!important}
- html[data-theme="elevate-light"] #exercise-strength-chart-v2:has(.ep-hevy-compact)::after{display:none!important}
- .ep-hevy-compact canvas{height:190px!important}
+ html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) .analytics-card:has(.ep-hevy-compact){background:transparent!important;border:0!important;box-shadow:none!important;padding:12px 16px!important}
+ html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) #exercise-strength-chart-v2:has(.ep-hevy-compact){background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;min-height:0!important;height:auto!important}
+ html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) #exercise-strength-chart-v2:has(.ep-hevy-compact)::after{display:none!important}
+ .ep-hevy-compact canvas{height:190px!important;border-radius:12px}
+ html[data-theme="elevate-dark"] .ep-hevy-compact canvas{background:linear-gradient(155deg,#141b28,#10151e 70%,#142035);border:1px solid rgba(120,160,220,.12)}
+ html[data-theme="elevate-light"] .ep-hevy-compact canvas{background:linear-gradient(155deg,#fff,#f7faff 70%,#eef5ff);border:1px solid rgba(37,99,235,.10)}
  .ep-hevy-compact .ep-ranges{gap:4px;margin:0 0 12px;overflow-x:auto;scrollbar-width:none}
  .ep-hevy-compact .ep-ranges button{flex:1 0 auto;min-height:32px;border-radius:16px;padding:5px 10px}
  .ep-hevy-compact .ep-chart-top{min-height:42px}
@@ -69,6 +71,9 @@ function styles(){
 export function mountExerciseChart(host,{records,valueFor,formatValue,detailFor,label,key,personalRecords=[],groupFor=null,groupNames={},normalize=false,recordsTitle="Personal Records"}){
  styles();
  const data=records.map(r=>({record:r,time:dateOf(r.date),value:Number(valueFor(r)),group:groupFor?String(groupFor(r)):"single"})).filter(p=>Number.isFinite(p.time)&&Number.isFinite(p.value)).sort((a,b)=>a.time-b.time);
+ const theme=document.documentElement.dataset.theme;
+ const compact=["elevate-light","elevate-dark"].includes(theme);
+ key=key+"|"+theme;
  const old=host.__exerciseViewport;
  if(old?.key===key&&old.root.isConnected){old.update(data,personalRecords);return;}
  const priorRange=old?.getRange?.()??90;
@@ -78,7 +83,6 @@ export function mountExerciseChart(host,{records,valueFor,formatValue,detailFor,
  if(!ctx)return;
  canvas.setAttribute("aria-label",label+" over time");
  root.querySelector("[data-ep-label]").textContent=label;
- const compact=document.documentElement.dataset.theme==="elevate-light";
  root.classList.toggle("ep-hevy-compact",compact);
  if(compact){
   rangeBar.setAttribute("role","group");
@@ -117,9 +121,9 @@ export function mountExerciseChart(host,{records,valueFor,formatValue,detailFor,
    ctx.save();ctx.beginPath();ctx.rect(left,top,right-left,bottom-top);ctx.clip();
    const groups=new Map();for(const p of coords){if(!groups.has(p.group))groups.set(p.group,[]);groups.get(p.group).push(p);}
    for(const [group,series] of groups){const drawn=sample(series,w),ink=groupColor(group)||accent;
-    if(!compact&&groups.size===1&&drawn.length>1){const gradient=ctx.createLinearGradient(0,top,0,bottom);ctx.globalAlpha=.14;gradient.addColorStop(0,ink);gradient.addColorStop(1,"transparent");ctx.beginPath();ctx.moveTo(drawn[0].x,bottom);drawn.forEach(p=>ctx.lineTo(p.x,p.y));ctx.lineTo(drawn.at(-1).x,bottom);ctx.closePath();ctx.fillStyle=gradient;ctx.fill();ctx.globalAlpha=1;}
-    ctx.beginPath();drawn.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.strokeStyle=ink;ctx.lineWidth=compact?2:2.5;ctx.lineJoin="round";ctx.lineCap="round";ctx.stroke();
-    ctx.fillStyle=ink;for(const p of (series.length<=35?series:[series.at(-1)])){ctx.beginPath();ctx.arc(p.x,p.y,compact?2.5:3,0,Math.PI*2);ctx.fill();}
+    if(groups.size===1&&drawn.length>1){const gradient=ctx.createLinearGradient(0,top,0,bottom);ctx.globalAlpha=compact?.20:.14;gradient.addColorStop(0,ink);gradient.addColorStop(1,"transparent");ctx.beginPath();ctx.moveTo(drawn[0].x,bottom);drawn.forEach(p=>ctx.lineTo(p.x,p.y));ctx.lineTo(drawn.at(-1).x,bottom);ctx.closePath();ctx.fillStyle=gradient;ctx.fill();ctx.globalAlpha=1;}
+    ctx.beginPath();drawn.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.strokeStyle=ink;ctx.lineWidth=2.5;ctx.lineJoin="round";ctx.lineCap="round";if(compact&&theme==="elevate-dark"){ctx.shadowColor=ink;ctx.shadowBlur=5;}ctx.stroke();ctx.shadowBlur=0;
+    ctx.fillStyle=ink;for(const p of (series.length<=35?series:[series.at(-1)])){ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fill();}
    }
    if(picked){const p=coords.find(p=>p.record===picked.record);if(p){ctx.strokeStyle=muted;ctx.lineWidth=1;ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(p.x,top);ctx.lineTo(p.x,bottom);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=groupColor(p.group)||accent;ctx.beginPath();ctx.arc(p.x,p.y,5,0,Math.PI*2);ctx.fill();}}
    ctx.restore();
