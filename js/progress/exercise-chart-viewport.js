@@ -51,9 +51,7 @@ function styles(){
  html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) .analytics-card:has(.ep-hevy-compact){background:transparent!important;border:0!important;box-shadow:none!important;padding:12px 16px!important}
  html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) #exercise-strength-chart-v2:has(.ep-hevy-compact){background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;min-height:0!important;height:auto!important}
  html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) #exercise-strength-chart-v2:has(.ep-hevy-compact)::after{display:none!important}
- .ep-hevy-compact canvas{height:190px!important;border-radius:12px}
- html[data-theme="elevate-dark"] .ep-hevy-compact canvas{background:linear-gradient(155deg,#141b28,#10151e 70%,#142035);border:1px solid rgba(120,160,220,.12)}
- html[data-theme="elevate-light"] .ep-hevy-compact canvas{background:linear-gradient(155deg,#fff,#f7faff 70%,#eef5ff);border:1px solid rgba(37,99,235,.10)}
+ .ep-hevy-compact canvas{height:190px!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
  .ep-hevy-compact .ep-ranges{gap:4px;margin:0 0 12px;overflow-x:auto;scrollbar-width:none}
  .ep-hevy-compact .ep-ranges button{flex:1 0 auto;min-height:32px;border-radius:16px;padding:5px 10px}
  .ep-hevy-compact .ep-chart-top{min-height:42px}
@@ -112,7 +110,9 @@ export function mountExerciseChart(host,{records,valueFor,formatValue,detailFor,
   const rawVisible=points.filter(p=>p.time>=start&&p.time<=end),visible=normalize?normalizedSeries(rawVisible):rawVisible,left=compact?40:48,right=w-12,top=14,bottom=h-30,span=Math.max(DAY,end-start);
   const scale=exerciseAxis(visible.map(p=>p.value)),x=t=>left+(t-start)/span*(right-left),y=v=>top+(scale.max-v)/(scale.max-scale.min)*(bottom-top);
   geometry={left,right,top,bottom,w};ctx.font="11px system-ui";ctx.lineWidth=1;ctx.textAlign="right";ctx.textBaseline="middle";ctx.fillStyle=muted;ctx.strokeStyle=line;
+  if(compact)ctx.globalAlpha=.65;
   for(const tick of scale.ticks){const yy=y(tick);ctx.beginPath();ctx.moveTo(left,yy);ctx.lineTo(right,yy);ctx.stroke();ctx.fillText(Math.abs(tick)>=1000?(tick/1000).toFixed(1).replace(/\.0$/,"")+"k":Number(tick.toFixed(2)).toString()+(normalize?"%":""),left-7,yy);}
+  ctx.globalAlpha=1;
   const n=Math.max(2,Math.min(5,Math.floor((right-left)/65)));
   ctx.textBaseline="alphabetic";let lastLabel="";
   for(let i=0;i<n;i++){const t=start+span*i/(n-1),text=fmtDate(t,span);if(text===lastLabel)continue;lastLabel=text;ctx.textAlign=i===0?"left":i===n-1?"right":"center";ctx.fillText(text,x(t),h-8);}
@@ -121,9 +121,9 @@ export function mountExerciseChart(host,{records,valueFor,formatValue,detailFor,
    ctx.save();ctx.beginPath();ctx.rect(left,top,right-left,bottom-top);ctx.clip();
    const groups=new Map();for(const p of coords){if(!groups.has(p.group))groups.set(p.group,[]);groups.get(p.group).push(p);}
    for(const [group,series] of groups){const drawn=sample(series,w),ink=groupColor(group)||accent;
-    if(groups.size===1&&drawn.length>1){const gradient=ctx.createLinearGradient(0,top,0,bottom);ctx.globalAlpha=compact?.20:.14;gradient.addColorStop(0,ink);gradient.addColorStop(1,"transparent");ctx.beginPath();ctx.moveTo(drawn[0].x,bottom);drawn.forEach(p=>ctx.lineTo(p.x,p.y));ctx.lineTo(drawn.at(-1).x,bottom);ctx.closePath();ctx.fillStyle=gradient;ctx.fill();ctx.globalAlpha=1;}
-    ctx.beginPath();drawn.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.strokeStyle=ink;ctx.lineWidth=2.5;ctx.lineJoin="round";ctx.lineCap="round";if(compact&&theme==="elevate-dark"){ctx.shadowColor=ink;ctx.shadowBlur=5;}ctx.stroke();ctx.shadowBlur=0;
-    ctx.fillStyle=ink;for(const p of (series.length<=35?series:[series.at(-1)])){ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fill();}
+    if(!compact&&groups.size===1&&drawn.length>1){const gradient=ctx.createLinearGradient(0,top,0,bottom);ctx.globalAlpha=.14;gradient.addColorStop(0,ink);gradient.addColorStop(1,"transparent");ctx.beginPath();ctx.moveTo(drawn[0].x,bottom);drawn.forEach(p=>ctx.lineTo(p.x,p.y));ctx.lineTo(drawn.at(-1).x,bottom);ctx.closePath();ctx.fillStyle=gradient;ctx.fill();ctx.globalAlpha=1;}
+    ctx.beginPath();drawn.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.strokeStyle=ink;ctx.lineWidth=compact?2:2.5;ctx.lineJoin="round";ctx.lineCap="round";ctx.stroke();
+    ctx.fillStyle=ink;for(const p of (series.length<=35?series:[series.at(-1)])){ctx.beginPath();ctx.arc(p.x,p.y,compact?2.5:3,0,Math.PI*2);ctx.fill();}
    }
    if(picked){const p=coords.find(p=>p.record===picked.record);if(p){ctx.strokeStyle=muted;ctx.lineWidth=1;ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(p.x,top);ctx.lineTo(p.x,bottom);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=groupColor(p.group)||accent;ctx.beginPath();ctx.arc(p.x,p.y,5,0,Math.PI*2);ctx.fill();}}
    ctx.restore();
