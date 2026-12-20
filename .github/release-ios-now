@@ -33,3 +33,5 @@ TestFlight: corrected reference to Hevy; flat compact exercise charts for Elevat
 TestFlight: add estimated 1RM session-over-session percentage change column to exercise history.
 
 TestFlight: startup food hydration and logger observer optimization; serialize native rest timer cancellation and prevent stale timer resurrection after Skip.
+
+TestFlight: Elevate Dark anatomy highlights match Elevate Light blue.
