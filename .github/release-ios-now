@@ -19,3 +19,5 @@ TestFlight: recover abandoned build 785 CI signing slot with exact profile verif
 TestFlight: stabilize Weight first paint; lazy secondary chart; cache historical calculations; defer workout ratings and remove read-only backup triggers.
 
 TestFlight: redesigned exercise progress charts, adaptive axes, pinch zoom, calendar ranges, compact metric picker and personal records.
+
+TestFlight: unified Hevy-inspired exercise summary, machine comparison and history; remove duplicate exercise timeframe.
