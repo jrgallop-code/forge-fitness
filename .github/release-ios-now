@@ -25,3 +25,5 @@ TestFlight: unified Hevy-inspired exercise summary, machine comparison and histo
 TestFlight: fix routine detail opening scroll position in Elevate themes and restore library position on back.
 
 TestFlight: Elevate Light compact exercise chart, horizontal timeframe pills and unified machine viewport.
+
+TestFlight: Ruby-inspired exercise graph aesthetic and compact timeframe carousel for both Elevate Light and Elevate Dark.
