@@ -48,6 +48,22 @@ function styles(){
  .exercise-metric-controls.ep-metric-strip{display:flex;gap:3px;padding:4px;border-radius:12px;background:var(--surface-raised,var(--card));margin:12px 0}.ep-metric-strip button{flex:1;min-width:0;min-height:38px;font-size:12px;padding:4px;border:0;background:transparent;border-radius:9px;color:var(--text)}.ep-metric-strip button[aria-pressed=true]{background:var(--accent);color:var(--accent-contrast,#fff)}.ep-metric-strip button[hidden]{display:none!important}
  #lifting-progress:has(.training-progress-view[data-view="exercises"]:not([hidden])) .training-analytics-range-control{display:none!important}
  .training-progress-view[data-view="exercises"] .analytics-card[hidden]{display:none!important}
+ html[data-theme="elevate-light"] .analytics-card:has(.ep-hevy-compact){background:transparent!important;border:0!important;box-shadow:none!important;padding:12px 16px!important}
+ html[data-theme="elevate-light"] #exercise-strength-chart-v2:has(.ep-hevy-compact){background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;min-height:0!important;height:auto!important}
+ html[data-theme="elevate-light"] #exercise-strength-chart-v2:has(.ep-hevy-compact)::after{display:none!important}
+ .ep-hevy-compact canvas{height:190px!important}
+ .ep-hevy-compact .ep-ranges{gap:4px;margin:0 0 12px;overflow-x:auto;scrollbar-width:none}
+ .ep-hevy-compact .ep-ranges button{flex:1 0 auto;min-height:32px;border-radius:16px;padding:5px 10px}
+ .ep-hevy-compact .ep-chart-top{min-height:42px}
+ .ep-hevy-compact .ep-chart-top strong{font-size:28px}
+ .ep-hevy-compact .ep-chart-top button{border:0;background:transparent}
+ .ep-hevy-compact .ep-chart-selection:empty{min-height:0}
+ .ep-hevy-compact .ep-chart-hint{font-size:10px;margin:3px 0}
+ .ep-hevy-compact .ep-metric-strip{overflow-x:auto;scrollbar-width:none;gap:6px;background:transparent;padding:0;margin:8px 0}
+ .ep-hevy-compact .ep-metric-strip button{flex:0 0 auto;white-space:nowrap;min-height:32px;padding:5px 12px;border-radius:16px;background:var(--surface-raised,var(--card))}
+ .ep-hevy-compact .ep-metric-strip button[aria-pressed=true]{background:var(--accent);color:var(--accent-contrast,#fff)}
+ .ep-hevy-compact .ep-records{margin-top:10px;padding-top:8px}
+ .ep-hevy-compact .ep-records div{padding:7px 0}
  `;document.head.append(s);
 }
 export function mountExerciseChart(host,{records,valueFor,formatValue,detailFor,label,key,personalRecords=[],groupFor=null,groupNames={},normalize=false,recordsTitle="Personal Records"}){
@@ -62,12 +78,18 @@ export function mountExerciseChart(host,{records,valueFor,formatValue,detailFor,
  if(!ctx)return;
  canvas.setAttribute("aria-label",label+" over time");
  root.querySelector("[data-ep-label]").textContent=label;
- rangeBar.innerHTML='<select aria-label="Timeframe">'+ranges.map(([name,days])=>'<option value="'+days+'">'+name+'</option>').join("")+'<option value="custom" disabled>Custom range</option></select>';
+ const compact=document.documentElement.dataset.theme==="elevate-light";
+ root.classList.toggle("ep-hevy-compact",compact);
+ if(compact){
+  rangeBar.setAttribute("role","group");
+  rangeBar.innerHTML=ranges.map(([name,days],i)=>'<button type="button" data-days="'+days+'" aria-label="'+name+'" aria-pressed="false">'+["1M","3M","6M","1Y","All"][i]+'</button>').join("");
+  root.prepend(rangeBar);
+ }else rangeBar.innerHTML='<select aria-label="Timeframe">'+ranges.map(([name,days])=>'<option value="'+days+'">'+name+'</option>').join("")+'<option value="custom" disabled>Custom range</option></select>';
  const rangeSelect=rangeBar.querySelector("select"),legend=root.querySelector(".ep-chart-legend");
  const groupIds=[...new Set(data.map(p=>p.group))];
  const groupColor=g=>groupIds.length>1?colors[Math.max(0,groupIds.indexOf(g))%colors.length]:null;
  for(const g of groupIds){if(groupIds.length<2)break;const item=document.createElement("span"),dot=document.createElement("i");dot.style.background=groupColor(g);item.append(dot,document.createTextNode(groupNames[g]||g));legend.append(item);}
- rangeSelect.addEventListener("change",()=>reset(Number(rangeSelect.value)));
+ rangeSelect?.addEventListener("change",()=>reset(Number(rangeSelect.value)));
  let points=data,pr=personalRecords,range=90,start=0,end=0,domainStart=0,domainEnd=0,picked=null,frame=0,disposed=false,coords=[],geometry=null;
  const controller=new AbortController(),signal=controller.signal;
  function reset(days){range=days;domainEnd=Math.max(Date.now(),points.at(-1)?.time||0);domainStart=Math.min(points[0]?.time||domainEnd-DAY,domainEnd-30*DAY);end=domainEnd;start=days?Math.max(domainStart,end-days*DAY):domainStart;picked=null;queue();}
@@ -79,11 +101,11 @@ export function mountExerciseChart(host,{records,valueFor,formatValue,detailFor,
  function draw(){
   if(disposed||!root.isConnected||root.closest("[hidden]"))return;
   const w=Math.round(canvas.clientWidth);if(w<100)return;
-  const h=248,dpr=Math.min(2,devicePixelRatio||1),pw=Math.round(w*dpr),ph=Math.round(h*dpr);
+  const h=compact?190:248,dpr=Math.min(2,devicePixelRatio||1),pw=Math.round(w*dpr),ph=Math.round(h*dpr);
   if(canvas.width!==pw)canvas.width=pw;if(canvas.height!==ph)canvas.height=ph;
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
   const cs=getComputedStyle(document.documentElement),color=(k,f)=>cs.getPropertyValue(k).trim()||f,accent=color("--accent","#3788fa"),muted=color("--muted","#888"),line=color("--line","#444");
-  const rawVisible=points.filter(p=>p.time>=start&&p.time<=end),visible=normalize?normalizedSeries(rawVisible):rawVisible,left=48,right=w-12,top=14,bottom=h-30,span=Math.max(DAY,end-start);
+  const rawVisible=points.filter(p=>p.time>=start&&p.time<=end),visible=normalize?normalizedSeries(rawVisible):rawVisible,left=compact?40:48,right=w-12,top=14,bottom=h-30,span=Math.max(DAY,end-start);
   const scale=exerciseAxis(visible.map(p=>p.value)),x=t=>left+(t-start)/span*(right-left),y=v=>top+(scale.max-v)/(scale.max-scale.min)*(bottom-top);
   geometry={left,right,top,bottom,w};ctx.font="11px system-ui";ctx.lineWidth=1;ctx.textAlign="right";ctx.textBaseline="middle";ctx.fillStyle=muted;ctx.strokeStyle=line;
   for(const tick of scale.ticks){const yy=y(tick);ctx.beginPath();ctx.moveTo(left,yy);ctx.lineTo(right,yy);ctx.stroke();ctx.fillText(Math.abs(tick)>=1000?(tick/1000).toFixed(1).replace(/\.0$/,"")+"k":Number(tick.toFixed(2)).toString()+(normalize?"%":""),left-7,yy);}
@@ -95,9 +117,9 @@ export function mountExerciseChart(host,{records,valueFor,formatValue,detailFor,
    ctx.save();ctx.beginPath();ctx.rect(left,top,right-left,bottom-top);ctx.clip();
    const groups=new Map();for(const p of coords){if(!groups.has(p.group))groups.set(p.group,[]);groups.get(p.group).push(p);}
    for(const [group,series] of groups){const drawn=sample(series,w),ink=groupColor(group)||accent;
-    if(groups.size===1&&drawn.length>1){const gradient=ctx.createLinearGradient(0,top,0,bottom);ctx.globalAlpha=.14;gradient.addColorStop(0,ink);gradient.addColorStop(1,"transparent");ctx.beginPath();ctx.moveTo(drawn[0].x,bottom);drawn.forEach(p=>ctx.lineTo(p.x,p.y));ctx.lineTo(drawn.at(-1).x,bottom);ctx.closePath();ctx.fillStyle=gradient;ctx.fill();ctx.globalAlpha=1;}
-    ctx.beginPath();drawn.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.strokeStyle=ink;ctx.lineWidth=2.5;ctx.lineJoin="round";ctx.lineCap="round";ctx.stroke();
-    ctx.fillStyle=ink;for(const p of (series.length<=35?series:[series.at(-1)])){ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fill();}
+    if(!compact&&groups.size===1&&drawn.length>1){const gradient=ctx.createLinearGradient(0,top,0,bottom);ctx.globalAlpha=.14;gradient.addColorStop(0,ink);gradient.addColorStop(1,"transparent");ctx.beginPath();ctx.moveTo(drawn[0].x,bottom);drawn.forEach(p=>ctx.lineTo(p.x,p.y));ctx.lineTo(drawn.at(-1).x,bottom);ctx.closePath();ctx.fillStyle=gradient;ctx.fill();ctx.globalAlpha=1;}
+    ctx.beginPath();drawn.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.strokeStyle=ink;ctx.lineWidth=compact?2:2.5;ctx.lineJoin="round";ctx.lineCap="round";ctx.stroke();
+    ctx.fillStyle=ink;for(const p of (series.length<=35?series:[series.at(-1)])){ctx.beginPath();ctx.arc(p.x,p.y,compact?2.5:3,0,Math.PI*2);ctx.fill();}
    }
    if(picked){const p=coords.find(p=>p.record===picked.record);if(p){ctx.strokeStyle=muted;ctx.lineWidth=1;ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(p.x,top);ctx.lineTo(p.x,bottom);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=groupColor(p.group)||accent;ctx.beginPath();ctx.arc(p.x,p.y,5,0,Math.PI*2);ctx.fill();}}
    ctx.restore();
@@ -106,7 +128,8 @@ export function mountExerciseChart(host,{records,valueFor,formatValue,detailFor,
   root.querySelector("[data-ep-value]").textContent=groupFor? (visible.length?new Set(visible.map(p=>p.group)).size+" machines":"—") : latest?formatValue(latest.value):"—";
   const changeEl=root.querySelector("[data-ep-change]");changeEl.textContent=normalize?"Change from first session in view":groupFor?"Individual machine performance":change===null?"":(change>0?"+":"")+change.toFixed(1)+"% in view";changeEl.style.color=groupFor?muted:change>0?color("--success-text","#35b978"):change<0?color("--danger-text","#ef4444"):muted;
   selection.textContent=picked?fmtDate(picked.time,30*DAY)+" · "+(groupFor?(groupNames[picked.group]||picked.group)+" · ":"")+detailFor(picked.record)+(normalize?" · "+formatValue(picked.value):""):"";
-  rangeSelect.value=range===null?"custom":String(range);
+  if(rangeSelect)rangeSelect.value=range===null?"custom":String(range);
+  else rangeBar.querySelectorAll("[data-days]").forEach(b=>b.setAttribute("aria-pressed",String(range!==null&&Number(b.dataset.days)===range)));
  }
  function pick(clientX){if(!coords.length)return;const x=clientX-canvas.getBoundingClientRect().left;picked=coords.reduce((a,b)=>Math.abs(a.x-x)<=Math.abs(b.x-x)?a:b);queue();}
  let gesture=null;
