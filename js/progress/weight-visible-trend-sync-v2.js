@@ -4,6 +4,8 @@ import { displayMass, massUnit } from "../core/unit-system.js?v=granular-units-1
 const WEIGHT_KEY = "forge_weight_entries";
 const STYLE_ID = "level-up-weight-trend-interaction-fix-v2";
 let queued = false;
+let historyCacheKey = null;
+const historyMetrics = new Map();
 
 function localDateKey(date = new Date()) {
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
@@ -100,6 +102,7 @@ function syncHistory(section, weights) {
     const newestFirst = [...weights].reverse();
     const list = section.querySelector("#weight-history-list");
     const key = JSON.stringify([weights, today, massUnit()]);
+    if (historyCacheKey !== key) { historyCacheKey = key; historyMetrics.clear(); }
     if (list?.__levelUpHistoryKey === key && list.__levelUpHistoryFirst === rows[0] && list.__levelUpHistoryLast === rows.at(-1)) return;
     rows.forEach((row, index) => {
         const entry = newestFirst[index];
@@ -113,8 +116,12 @@ function syncHistory(section, weights) {
             return;
         }
 
-        const trendWeight = calculateTrendWeight(weights, { endDate: entry.date });
-        const trend = calculateVisibleWeightTrend(weights, { endDate: entry.date });
+        if (!historyMetrics.has(entry.date)) {
+            const trend = calculateVisibleWeightTrend(weights, { endDate: entry.date });
+            historyMetrics.set(entry.date, { trendWeight: trend.trendWeight, weeklyChange: trend.weeklyChange });
+        }
+        const trend = historyMetrics.get(entry.date);
+        const trendWeight = trend.trendWeight;
         const shownWeight = Number.isFinite(trendWeight) ? displayMass(trendWeight) : null;
         setText(cells[2], Number.isFinite(shownWeight) ? `${shownWeight.toFixed(1)} ${massUnit()}` : "--");
         setText(cells[3], Number.isFinite(trend.weeklyChange) ? formatRate(trend.weeklyChange) : "Not enough recent weigh-ins");
@@ -129,9 +136,9 @@ function syncHistory(section, weights) {
 
 function refresh() {
     queued = false;
-    ensureInteractionStyles();
     const section = document.getElementById("weight-progress");
     if (!section || section.hidden) return;
+    ensureInteractionStyles();
     const weights = readWeights();
     syncCopy(section);
     syncTopSummary(weights);
@@ -150,10 +157,10 @@ if (content) new MutationObserver(records => {
 }).observe(content, { childList: true, subtree: true });
 window.addEventListener("pageshow", schedule);
 window.addEventListener("levelup:weight-updated", schedule);
+document.addEventListener("levelup:progress-tab-selected", event => { if (event.detail?.name === "weight") schedule(); });
 document.addEventListener("click", event => {
     if (event.target.closest?.("#save-weight-btn, .remove-weight-entry, #weight-tab, [data-page='progress']")) {
-        window.setTimeout(schedule, 50);
-        window.setTimeout(schedule, 220);
+        schedule();
     }
 }, true);
 
