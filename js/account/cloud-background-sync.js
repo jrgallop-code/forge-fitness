@@ -150,11 +150,8 @@ function startCloudBackgroundSync() {
         if (event.target.closest?.("#workout-session-logger")) return;
         if (!progressActive() || event.target.closest?.("form")) scheduleBackup(BACKUP_DEBOUNCE_MS);
     }, true);
-    document.addEventListener("click", event => {
-        if (event.target.closest?.("#workout-session-logger")) return;
-        if (!progressActive() && event.target.closest?.("button,[data-page]") &&
-            !event.target.closest?.(".nav-btn,[data-page='progress']")) scheduleBackup(BACKUP_DEBOUNCE_MS);
-    }, true);
+    // Read-only button taps do not warrant a full backup. Persisted writes,
+    // explicit data-change events, form changes and lifecycle checks still do.
 }
 
 function bindNativeLifecycleBackup() {
