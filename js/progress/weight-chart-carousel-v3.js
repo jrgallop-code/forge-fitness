@@ -30,17 +30,19 @@ const RANGE_OPTIONS = {
 };
 
 let selectedDate = null;
-let refreshQueued = false;
-let observer = null;
+const refreshQueued = new WeakSet();
+let activeCard = null;
+let cleanupCard = null;
 
 export function initializeWeightCarbsChartV3(root = document) {
     const weightProgress = root.querySelector?.("#weight-progress") || document.querySelector("#weight-progress");
     const card = weightProgress?.querySelector(".weight-chart-card");
     if (!weightProgress || !card) return;
+    if (activeCard !== card) { cleanupCard?.(); activeCard = card; }
     ensureStyles();
     ensureCarousel(card);
     bindRefreshes(card);
-    scheduleRefresh(card);
+    // The second graph is populated on demand, not during Weight navigation.
 }
 
 function ensureCarousel(card) {
@@ -108,16 +110,17 @@ function ensureCarousel(card) {
         syncCarouselHeight(card);
     };
     watchSlides();
-    window.addEventListener("resize", watchSlides, { passive: true });
-    if (!observer) {
-        observer = new MutationObserver(() => {
+    const controller = new AbortController();
+    window.addEventListener("resize", watchSlides, { passive: true, signal: controller.signal });
+    const observer = new MutationObserver(() => {
+            if (!card.isConnected || card.closest("#weight-progress")?.hidden) return;
             watchSlides();
             const control = card.querySelector(".weight-chart-range-control");
             const activeTrack = card.querySelector("[data-weight-graph-carousel-track-v2]");
             if (control && activeTrack && control.previousElementSibling !== activeTrack) activeTrack.insertAdjacentElement("afterend", control);
         });
-        observer.observe(card, { childList: true, subtree: true });
-    }
+    observer.observe(track, { childList: true });
+    cleanupCard = () => { controller.abort(); observer.disconnect(); resizeObserver?.disconnect(); card.__weightCarbsRefreshController?.abort(); };
 }
 
 function renderCarbSlide() {
@@ -233,23 +236,25 @@ function syncPager(card) {
 function bindRefreshes(card) {
     if (card.dataset.weightCarbsV3Bound === "1") return;
     card.dataset.weightCarbsV3Bound = "1";
+    const controller = new AbortController();
+    card.__weightCarbsRefreshController = controller;
     ["levelup:food-log-updated", "levelup:weight-updated", "levelup:units-changed", "levelup:nutrition-updated", "levelup:nutrition-phase-updated"]
-        .forEach(name => window.addEventListener(name, () => scheduleRefresh(card)));
-    window.addEventListener("resize", () => scheduleRefresh(card), { passive: true });
+        .forEach(name => window.addEventListener(name, () => scheduleRefresh(card), { signal: controller.signal }));
+    window.addEventListener("resize", () => scheduleRefresh(card), { passive: true, signal: controller.signal });
     document.addEventListener("click", event => {
         if (event.target.closest?.("button[data-weight-chart-range], #weight-tab, #save-weight-btn, .remove-weight-entry")) {
             selectedDate = null;
             window.setTimeout(() => scheduleRefresh(card), 0);
         }
-    });
+    }, { signal: controller.signal });
 }
 
 function scheduleRefresh(card) {
-    if (refreshQueued) return;
-    refreshQueued = true;
+    if (!card.isConnected || card.closest("#weight-progress")?.hidden || card.dataset.weightGraphView !== "carbs" || refreshQueued.has(card)) return;
+    refreshQueued.add(card);
     requestAnimationFrame(() => {
-        refreshQueued = false;
-        if (!card.isConnected) return;
+        refreshQueued.delete(card);
+        if (!card.isConnected || card.closest("#weight-progress")?.hidden || card.dataset.weightGraphView !== "carbs") return;
         ensureCarousel(card);
         refreshCarbSlide(card);
     });
