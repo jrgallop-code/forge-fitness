@@ -266,7 +266,7 @@ function renderGlobalBanner() {
   }
 
   // Elevate Light has a single dock renderer; keep alarm audio above, but do not replace its markup.
-  if (document.documentElement.dataset.theme === "elevate-light") return;
+  if (["elevate-light", "elevate-dark"].includes(document.documentElement.dataset.theme)) return;
 
   // On the Workout logger, the original Phase 1 renderer still owns the
   // detailed banner content. This module only keeps it pinned at the top.
