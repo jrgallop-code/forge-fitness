@@ -4,7 +4,7 @@ const token=()=>{try{return JSON.parse(localStorage.getItem("level_up_cloud_sess
 const idFor=p=>String(p.sourceTemplateId||p.id||"");
 let summaries=null, fetched=0, pending=null;
 async function api(path="",method="GET",body){
- const headers={};if(token())headers.Authorization="Bearer "+token();if(body!==undefined)headers["Content-Type"]="application/json";
+ const headers={};const auth=token();if(auth)headers.Authorization="Bearer "+auth;if(body!==undefined)headers["Content-Type"]="application/json";
  const r=await fetch(API+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body)});const v=await r.json();if(!r.ok)throw Error(v.error||"Reviews unavailable. Try again.");return v;
 }
 const label={below:"Below expectations",met:"Met expectations",above:"Above expectations",early:"Too early to tell",none:"No changes",minor:"Minor changes",major:"Significant changes"};
@@ -50,7 +50,7 @@ async function hydrateUsage(root){
 export function ratedArtwork(plan,markup){return '<span class="lu-rated-artwork">'+markup+'</span>';}
 function paintRatings(root=document){
  if(!summaries||!root||root.isConnected===false)return;
- root.querySelectorAll("[data-lu-rating]").forEach(el=>{const s=summaries.get(el.dataset.luRating);el.textContent=s?.count?"★ "+Number(s.average).toFixed(1)+" ("+s.count+")":"";el.hidden=!s?.count;});
+ root.querySelectorAll("[data-lu-rating]").forEach(el=>{const s=summaries.get(el.dataset.luRating);const label=s?.count?"★ "+Number(s.average).toFixed(1)+" ("+s.count+")":"";if(el.textContent!==label)el.textContent=label;if(el.hidden!==!s?.count)el.hidden=!s?.count;});
 }
 export function hydrateRatings(root=document,{force=false}={}){
  style();paintRatings(root);void hydrateUsage(root);
