@@ -13,3 +13,5 @@ TestFlight: guarantee navigation cleanup in finally, retain direct Weight route 
 TestFlight: reduce Weight page duplicate initialization, remove deferred carousel resets, filter rest timer mutation observer and reduce UI polling.
 
 TestFlight: optional Elevate Dark appearance, dark counterpart of Elevate Light with shared existing navigation, nutrition and timer dock logic.
+
+TestFlight: recover abandoned build 785 CI signing slot with exact profile verification and processing-state guards; release Elevate Dark.
