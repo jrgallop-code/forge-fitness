@@ -64,3 +64,17 @@ test("Weight and workout navigation avoid hidden work and dispose route listener
     assert.ok(landing.includes("requestIdleCallback(run"));
     assert.ok(history.includes("historyMetrics.clear()"));
 });
+
+test("exercise viewport uses adaptive axes and preserves extrema in dense histories", async () => {
+    const {exerciseAxis} = await import("../js/progress/exercise-chart-viewport.js");
+    for (const values of [[80,82.5,85],[1000,12345,90000],[0,0],[.1,.2]]) {
+        const scale=exerciseAxis(values);
+        assert.ok(scale.min<=Math.min(...values));
+        assert.ok(scale.max>=Math.max(...values));
+        assert.ok(scale.ticks.length<=6);
+    }
+    const chart=readFileSync("js/progress/exercise-chart-viewport.js","utf8");
+    assert.ok(chart.includes("requestAnimationFrame"));
+    assert.ok(chart.includes("touchmove"));
+    assert.ok(chart.includes("resize?.disconnect()"));
+});
