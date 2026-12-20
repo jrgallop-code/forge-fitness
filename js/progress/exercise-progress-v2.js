@@ -517,9 +517,19 @@ function buildChangeDetail(latest, previous) {
 
 function renderHistory(container, records) {
     const header = container.previousElementSibling;
-    if (header?.classList.contains("exercise-history-header")) header.innerHTML = selectedMetric === "volume"
+    const showStrengthChange = selectedMetric === "strength";
+    if (header?.classList.contains("exercise-history-header")) {
+        header.classList.toggle("exercise-history-strength-change", showStrengthChange);
+        header.innerHTML = selectedMetric === "volume"
         ? "<span>Date</span><span>Volume</span><span>Change</span><span>Equipment</span><span>Sets</span>"
-        : (selectedMetric === "weight" ? "<span>Date</span><span>Weight & reps</span><span>Weight</span><span>Machine</span><span>Sets</span>" : "<span>Date</span><span>Best Set</span><span>Est. 1RM</span><span>Equipment</span><span>Sets</span>");
+        : (selectedMetric === "weight" ? "<span>Date</span><span>Weight & reps</span><span>Weight</span><span>Machine</span><span>Sets</span>" : "<span>Date</span><span>Best Set</span><span>Est. 1RM</span><span>Change</span><span>Equipment</span><span>Sets</span>");
+    }
+    if (showStrengthChange && !document.getElementById("exercise-history-strength-change-style")) {
+        const style = document.createElement("style");
+        style.id = "exercise-history-strength-change-style";
+        style.textContent = `.exercise-history-header.exercise-history-strength-change,.exercise-history-row.exercise-history-strength-change{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,.85fr) minmax(0,.8fr) minmax(0,.9fr) minmax(0,.4fr);gap:5px}.exercise-history-strength-change>span,.exercise-history-strength-change>strong{min-width:0;overflow-wrap:anywhere}@media(max-width:520px){.exercise-history-header.exercise-history-strength-change,.exercise-history-row.exercise-history-strength-change{font-size:10px;gap:4px;padding-inline:4px}}`;
+        document.head.append(style);
+    }
     if (!records.length) {
         container.innerHTML = '<p class="empty-state">No completed weighted working sets in this timeframe.</p>';
         return;
@@ -528,11 +538,14 @@ function renderHistory(container, records) {
     for(const record of records){previousByRecord.set(record,prior.get(record.profileId)||null);prior.set(record.profileId,record);}
     container.innerHTML = [...records].reverse().map(record => {
         const previous = previousByRecord.get(record);
+        const prior1RM = Number(previous?.estimatedOneRepMax);
+        const current1RM = Number(record.estimatedOneRepMax);
+        const strengthChange = prior1RM > 0 && Number.isFinite(current1RM) ? (current1RM - prior1RM) / prior1RM * 100 : null;
         return selectedMetric === "volume" ? `
             <div class="exercise-history-row"><span>${formatDate(record.date)}</span><strong>${formatVolume(record.sessionVolume)}</strong>
             <span class="exercise-history-change ${previous ? changeToneClass(record.sessionVolume - previous.sessionVolume) : ""}">${previous ? signedPercent((record.sessionVolume - previous.sessionVolume) / previous.sessionVolume * 100) : "Baseline"}</span><span>${escapeHtml(record.profileName)}</span><span>${record.completedSets}</span></div>` : `
-            <div class="exercise-history-row"><span>${formatDate(record.date)}</span><strong>${formatSet(metricSet(record))}</strong>
-            <span>${formatMass(rawMetricValue(record), 1)}</span><span>${escapeHtml(record.profileName)}</span><span>${record.completedSets}</span></div>`;
+            <div class="exercise-history-row${showStrengthChange ? " exercise-history-strength-change" : ""}"><span>${formatDate(record.date)}</span><strong>${formatSet(metricSet(record))}</strong>
+            <span>${formatMass(rawMetricValue(record), 1)}</span>${showStrengthChange ? `<span class="exercise-history-change ${changeToneClass(strengthChange)}">${!previous ? "Baseline" : strengthChange === null ? "—" : signedPercent(strengthChange)}</span>` : ""}<span>${escapeHtml(record.profileName)}</span><span>${record.completedSets}</span></div>`;
     }).join("");
 }
 
@@ -743,6 +756,7 @@ function renderHoldProgress(host, history, id) {
     renderHoldComparison(comparison, records);
     const header = history.previousElementSibling;
     if (header?.classList.contains('exercise-history-header')) {
+        header.classList.remove('exercise-history-strength-change');
         header.classList.add('hold-best-history');
         header.innerHTML = '<span>Date</span><span>Best hold</span><span>Sets</span>';
     }
