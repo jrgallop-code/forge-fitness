@@ -80,7 +80,7 @@ export function mountExerciseChart(host,{records,valueFor,formatValue,detailFor,
   coords=visible.map(p=>({...p,x:x(p.time),y:y(p.value)}));
   if(coords.length){
    const drawn=sample(coords,w);ctx.save();ctx.beginPath();ctx.rect(left,top,right-left,bottom-top);ctx.clip();
-   if(drawn.length>1){const gradient=ctx.createLinearGradient(0,top,0,bottom);gradient.addColorStop(0,accent+"44");gradient.addColorStop(1,accent+"00");ctx.beginPath();ctx.moveTo(drawn[0].x,bottom);drawn.forEach(p=>ctx.lineTo(p.x,p.y));ctx.lineTo(drawn.at(-1).x,bottom);ctx.closePath();ctx.fillStyle=gradient;ctx.fill();}
+   if(drawn.length>1){const gradient=ctx.createLinearGradient(0,top,0,bottom);ctx.globalAlpha=.18;gradient.addColorStop(0,accent);gradient.addColorStop(1,"transparent");ctx.beginPath();ctx.moveTo(drawn[0].x,bottom);drawn.forEach(p=>ctx.lineTo(p.x,p.y));ctx.lineTo(drawn.at(-1).x,bottom);ctx.closePath();ctx.fillStyle=gradient;ctx.fill();ctx.globalAlpha=1;}
    ctx.beginPath();drawn.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.strokeStyle=accent;ctx.lineWidth=2.5;ctx.lineJoin="round";ctx.lineCap="round";ctx.stroke();
    ctx.fillStyle=accent;for(const p of (coords.length<=45?coords:[coords.at(-1)])){ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fill();}
    if(picked){const p=coords.find(p=>p.record===picked.record);if(p){ctx.strokeStyle=muted;ctx.lineWidth=1;ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(p.x,top);ctx.lineTo(p.x,bottom);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=accent;ctx.beginPath();ctx.arc(p.x,p.y,5,0,Math.PI*2);ctx.fill();}}
