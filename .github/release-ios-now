@@ -9,3 +9,5 @@ TestFlight: stable Elevate Light native scroll surface, matching Lock Screen Liv
 TestFlight: direct Dashboard Weight Trend navigation, prevent competing click handlers and remove Weight destination scroll jump.
 
 TestFlight: guarantee navigation cleanup in finally, retain direct Weight route and satisfy packaging regression guard.
+
+TestFlight: reduce Weight page duplicate initialization, remove deferred carousel resets, filter rest timer mutation observer and reduce UI polling.
