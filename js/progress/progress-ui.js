@@ -247,7 +247,7 @@ export function renderProgress({ initialTab = "lifting" } = {}) {
 
 
                     <canvas
-                        id="weight-chart"
+                        id="weight-chart" hidden
                         width="800"
                         height="400"
                         aria-label="Weight progress chart"
