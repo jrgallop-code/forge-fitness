@@ -78,3 +78,17 @@ test("exercise viewport uses adaptive axes and preserves extrema in dense histor
     assert.ok(chart.includes("touchmove"));
     assert.ok(chart.includes("resize?.disconnect()"));
 });
+
+test("machine comparison uses independent baselines and supports declines", async () => {
+    const {exerciseAxis, normalizedSeries}=await import("../js/progress/exercise-chart-viewport.js");
+    const points=normalizedSeries([{group:"a",value:100},{group:"b",value:50},{group:"a",value:80},{group:"b",value:60}]);
+    assert.ok(Math.abs(points[2].value+20)<1e-8);
+    assert.ok(Math.abs(points[3].value-20)<1e-8);
+    assert.equal(points[0].value,0);
+    assert.equal(points[1].value,0);
+    const scale=exerciseAxis(points.map(p=>p.value));
+    assert.ok(scale.min<=-20 && scale.max>=20);
+    assert.ok(scale.ticks.length<=6);
+    const chart=readFileSync("js/progress/exercise-chart-viewport.js","utf8");
+    assert.ok(chart.includes('.training-analytics-range-control{display:none!important}'));
+});
