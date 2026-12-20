@@ -42,3 +42,25 @@ test("performance regression guards for repeated Progress visits", () => {
     assert.match(recovery, /node\.textContent !== text/);
     assert.match(volume, /volumeBoundNodes\.has\(node\)/);
 });
+
+test("Weight first paint uses the range-aware graph, not the legacy canvas", () => {
+    const ui = readFileSync("js/progress/progress-ui.js", "utf8");
+    const trend = readFileSync("js/progress/weight-trend-chart.js", "utf8");
+    const tracker = readFileSync("js/progress/weight-tracker.js", "utf8");
+    assert.ok(ui.includes('id="weight-chart" hidden'));
+    assert.ok(router.includes('["Weight trend first paint", enhanceWeightChart]'));
+    assert.ok(tracker.includes('canvas.hidden || canvas.closest(".progress-page")'));
+    assert.ok(trend.indexOf("if (canvas.__levelUpWeightDrawKey === key) return;") < trend.indexOf("const trendSeries = calculateTrendWeightSeries(entries);", trend.indexOf("export function enhanceWeightChart")));
+    assert.ok(!trend.includes("window.setTimeout(schedule, 220)"));
+});
+test("Weight and workout navigation avoid hidden work and dispose route listeners", () => {
+    const chart = readFileSync("js/progress/weight-chart-carousel-v3.js", "utf8");
+    const landing = readFileSync("js/workouts/workout-landing-live.js", "utf8");
+    const history = readFileSync("js/progress/weight-visible-trend-sync-v2.js", "utf8");
+    assert.ok(chart.includes('card.dataset.weightGraphView !== "carbs"'));
+    assert.ok(chart.includes("resizeObserver?.disconnect()"));
+    assert.ok(router.includes("disposeWeightCarbsChartV3();"));
+    assert.ok(landing.includes("const queuedLandingRatings = new WeakSet()"));
+    assert.ok(landing.includes("requestIdleCallback(run"));
+    assert.ok(history.includes("historyMetrics.clear()"));
+});
