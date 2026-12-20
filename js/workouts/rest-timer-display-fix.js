@@ -94,7 +94,7 @@ function syncVisibleTimer() {
   if (active?.restTimer && banner) banner.hidden = false;
 
   if (!logger) return;
-  if (document.documentElement.dataset.theme === "elevate-light") {
+  if (["elevate-light", "elevate-dark"].includes(document.documentElement.dataset.theme)) {
     // CSS hides existing inline lines; avoid fighting the warm-up visibility observer.
     return;
   }
