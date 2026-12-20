@@ -64,7 +64,6 @@ function bindControls() {
     installProgressExercisePicker(document.getElementById("exercise-progress-select"));
     bindOnce(document.getElementById("exercise-progress-select"), "change", renderExerciseProgressV2);
     bindOnce(document.getElementById("lifting-tab"), "click", () => requestAnimationFrame(renderExerciseProgressV2));
-    bindOnce(document.getElementById("progress-range"), "change", renderExerciseProgressV2);
     document.querySelectorAll('.training-progress-tab[data-view="exercises"]').forEach(button => bindOnce(button, "click", () => requestAnimationFrame(renderExerciseProgressV2)));
     bindOnce(document.getElementById("exercise-equipment-filter"), "change", event => {
         const choice=event.target.value || "all";
@@ -134,8 +133,6 @@ function renderVisibleExerciseProgress() {
         button.hidden = hold && metric !== 'strength';
         button.textContent = hold ? ({volume:'Total time', strength:'Best hold', weight:'Added weight'}[metric]) : ({volume:'Session Volume', strength:'Estimated 1RM', weight:'Weight & reps'}[metric]);
     });
-    const metricPicker = document.getElementById("exercise-metric-picker");
-    if(metricPicker){metricPicker.options[1].textContent=hold?"Best hold":"Estimated 1RM";metricPicker.value=hold?"strength":selectedMetric;metricPicker.disabled=hold;}
     if (hold) { document.getElementById("exercise-context-record")?.remove(); document.getElementById("exercise-strength-context")?.remove(); renderHoldProgress(host, history, select.value); return; }
     document.getElementById('hold-progress-filter')?.remove();
     history.previousElementSibling?.classList.remove('hold-best-history');
