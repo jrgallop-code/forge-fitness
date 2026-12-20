@@ -1,5 +1,15 @@
 const isNative = () => Boolean(typeof window !== "undefined" && window.Capacitor?.isNativePlatform?.());
 const plugin = name => window.Capacitor?.Plugins?.[name] || null;
+// Cache-busted module imports must share one native operation queue per timer.
+const alarmOperations = typeof window === "undefined" ? new Map() : (window.__levelUpNativeAlarmOperations ??= new Map());
+function enqueueAlarmOperation(key, operation) {
+    const previous = alarmOperations.get(key) || Promise.resolve();
+    const next = previous.catch(() => {}).then(operation);
+    alarmOperations.set(key, next);
+    const cleanup = () => { if (alarmOperations.get(key) === next) alarmOperations.delete(key); };
+    next.then(cleanup, cleanup);
+    return next;
+}
 
 export async function shareNativeJsonFile({ content, filename }) {
     const exporter = plugin("LevelUpFileExport");
@@ -107,7 +117,11 @@ export async function nativeAlarmPermission() {
     catch { return "prompt"; }
 }
 
-export async function scheduleNativeAlarm({ key, title, body, at, extra = {}, kind = "timer", context = {}, notification = true, liveActivityTitle = title, liveActivityDetail = body }) {
+export function scheduleNativeAlarm(options) {
+    return enqueueAlarmOperation(options.key, () => scheduleNativeAlarmNow(options));
+}
+
+async function scheduleNativeAlarmNow({ key, title, body, at, extra = {}, kind = "timer", context = {}, notification = true, liveActivityTitle = title, liveActivityDetail = body }) {
     const nativeTimer = plugin("LevelUpTimer");
     const notifications = plugin("LocalNotifications");
     if (!isNative() || (!nativeTimer && !notifications)) return false;
@@ -169,7 +183,11 @@ export async function scheduleNativeAlarm({ key, title, body, at, extra = {}, ki
     catch { return false; }
 }
 
-export async function updateNativeAlarm({ key, status, endAt = null, remainingMs = 0, context = {} }) {
+export function updateNativeAlarm(options) {
+    return enqueueAlarmOperation(options.key, () => updateNativeAlarmNow(options));
+}
+
+async function updateNativeAlarmNow({ key, status, endAt = null, remainingMs = 0, context = {} }) {
     const nativeTimer = plugin("LevelUpTimer");
     if (!isNative() || !nativeTimer?.update || !key) return false;
     const end = endAt ? new Date(endAt) : null;
@@ -210,15 +228,20 @@ export async function syncNativeRestTimerState() {
     try {
         const state = await nativeTimer.getState({ key: `rest:${timer.timerId}` });
         if (!state?.found) return false;
+        // Never resurrect a cancelled timer or overwrite newer workout edits.
+        const latest = JSON.parse(localStorage.getItem("level_up_active_workout") || "null");
+        if (latest?.status !== "in_progress" || latest.id !== active.id || latest.restTimer?.timerId !== timer.timerId || JSON.stringify(latest.restTimer) !== JSON.stringify(timer)) return false;
+        active = latest;
+        const currentTimer = active.restTimer;
         if (state.status === "skipped" || state.status === "cancelled") {
             active.restTimer = null;
         } else {
-            timer.status = state.status === "finished" ? "finished" : state.status;
-            timer.remainingMs = Math.max(0, Number(state.remainingSeconds) || 0) * 1000;
-            timer.endAt = timer.status === "running" && Number.isFinite(Number(state.endAt))
+            currentTimer.status = state.status === "finished" ? "finished" : state.status;
+            currentTimer.remainingMs = Math.max(0, Number(state.remainingSeconds) || 0) * 1000;
+            currentTimer.endAt = currentTimer.status === "running" && Number.isFinite(Number(state.endAt))
                 ? new Date(Number(state.endAt)).toISOString()
                 : null;
-            timer.notified = timer.status === "finished";
+            currentTimer.notified = currentTimer.status === "finished";
         }
         active.updatedAt = new Date().toISOString();
         localStorage.setItem("level_up_active_workout", JSON.stringify(active));
@@ -229,15 +252,19 @@ export async function syncNativeRestTimerState() {
     finally { nativeTimerSyncing = false; }
 }
 
-export async function cancelNativeAlarm(key) {
+export function cancelNativeAlarm(key) {
+    return enqueueAlarmOperation(key, () => cancelNativeAlarmNow(key));
+}
+
+async function cancelNativeAlarmNow(key) {
     const nativeTimer = plugin("LevelUpTimer");
     const notifications = plugin("LocalNotifications");
     if (!isNative() || (!nativeTimer && !notifications)) return;
     if (nativeTimer?.cancel) {
         try { await nativeTimer.cancel({ key }); } catch {}
-        return;
+        // Remove a legacy fallback notification for this key as well.
     }
-    try { await notifications.cancel({ notifications: [{ id: nativeNotificationId(key) }] }); } catch {}
+    try { await notifications?.cancel?.({ notifications: [{ id: nativeNotificationId(key) }] }); } catch {}
 }
 
 function bindNativeTouchFeedback() {
