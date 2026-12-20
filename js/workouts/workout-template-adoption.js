@@ -25,9 +25,21 @@ function initializeTemplateAdoption() {
 
     document.addEventListener("click", handleTemplateAction, true);
 
-    const observer = new MutationObserver(() => {
-        decoratePlanDetail();
-        decorateSaveLabels();
+    const selectors = "#workout-plan-detail-screen,#save-plan-btn,[data-smart-save],[data-routine-save]";
+    const relevant = node => {
+        const el = node?.nodeType === 1 ? node : node?.parentElement;
+        return Boolean(el?.closest?.(selectors) || el?.querySelector?.(selectors));
+    };
+    let scheduled = false;
+    const observer = new MutationObserver(records => {
+        if (scheduled || !records.some(record =>
+            relevant(record.target) || [...record.addedNodes].some(relevant))) return;
+        scheduled = true;
+        requestAnimationFrame(() => {
+            scheduled = false;
+            decoratePlanDetail();
+            decorateSaveLabels();
+        });
     });
     const start = () => observer.observe(document.body, { childList: true, subtree: true, characterData: true });
     if (document.body) start();
