@@ -92,3 +92,11 @@ test("machine comparison uses independent baselines and supports declines", asyn
     const chart=readFileSync("js/progress/exercise-chart-viewport.js","utf8");
     assert.ok(chart.includes('.training-analytics-range-control{display:none!important}'));
 });
+
+test("routine details reset the native app scrollport before showing details", () => {
+    const details=readFileSync("js/workouts/workout-plan-details.js","utf8");
+    const landing=readFileSync("js/workouts/workout-landing-live.js","utf8");
+    assert.ok(details.includes('if (app) app.scrollTop = 0;'));
+    assert.ok(details.includes('app.scrollTop = returnScroll'));
+    assert.ok(landing.includes('landing.__planReturnScroll = document.getElementById("app")?.scrollTop'));
+});
