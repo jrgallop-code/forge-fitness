@@ -279,19 +279,40 @@ export function updateFoodSearchLoadingCopy(root = globalThis.document) {
 }
 
 if (typeof window !== "undefined") {
-    queueMicrotask(queuePersistedIds);
+    // Let the first dashboard paint and input handlers complete before scanning food history.
+    let initialRefreshTimer = null;
+    const scheduleInitialRefresh = () => {
+        if (initialRefreshTimer !== null) return;
+        initialRefreshTimer = setTimeout(() => {
+            initialRefreshTimer = null;
+            void queuePersistedIds();
+        }, 1200);
+    };
+    scheduleInitialRefresh();
     if (typeof window.addEventListener === "function") {
         window.addEventListener("online", queuePersistedIds, { passive: true });
-        window.addEventListener("levelup:cloud-session-started", queuePersistedIds);
-        window.addEventListener("storage", event => { if (event.key === SESSION_KEY) queuePersistedIds(); });
+        window.addEventListener("levelup:cloud-session-started", scheduleInitialRefresh);
+        window.addEventListener("storage", event => { if (event.key === SESSION_KEY) scheduleInitialRefresh(); });
     }
     if (typeof document !== "undefined") {
         const start = () => {
             ensureAttribution(document);
             updateFoodSearchLoadingCopy(document);
-            new MutationObserver(() => {
-                ensureAttribution(document);
-                updateFoodSearchLoadingCopy(document);
+            let scheduled = false;
+            const selectors = ".food-data-credit,.food-sheet-card,#level-up-login-gate,[data-food-search-status]";
+            const relevant = node => {
+                const el = node?.nodeType === 1 ? node : node?.parentElement;
+                return Boolean(el?.closest?.(selectors) || el?.querySelector?.(selectors));
+            };
+            new MutationObserver(records => {
+                if (scheduled || !records.some(record =>
+                    relevant(record.target) || [...record.addedNodes].some(relevant))) return;
+                scheduled = true;
+                requestAnimationFrame(() => {
+                    scheduled = false;
+                    ensureAttribution(document);
+                    updateFoodSearchLoadingCopy(document);
+                });
             }).observe(document.body, { childList: true, subtree: true, characterData: true });
         };
         if (document.body) start(); else document.addEventListener("DOMContentLoaded", start, { once: true });
