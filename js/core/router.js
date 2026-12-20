@@ -199,7 +199,7 @@ export function navigate(page, { tab = null } = {}) {
                 const routeRoot = content.firstElementChild;
                 const initialized = new Set();
                 const tasks = {
-                    weight: [["Compact weight progress", initializeWeightProgressCompact], ["Weight and carbs chart", () => { if (isNutritionEnabled()) initializeWeightCarbsChart(content); }], ["Weight trend first paint", enhanceWeightChart]],
+                    weight: [["Compact weight progress", initializeWeightProgressCompact], ["Weight trend first paint", enhanceWeightChart], ["Weight and carbs chart", () => { if (isNutritionEnabled()) initializeWeightCarbsChart(content); }], ["Weight trend final layout", enhanceWeightChart]],
                     lifting: [["Training progress", initializeTrainingProgress], ["Exercise session volume", initializeExerciseProgressV2], ["Overall strength index", initializeOverallStrengthIndex], ["Weekly muscle volume", initializeWeeklyMuscleVolume], ["Muscle recovery map", initializeMuscleRecoveryMap], ["Workout PR badges", initializeWorkoutPrBadges], ["Monthly reports", () => initializeMonthlyReports(content)]],
                     nutrition: [["Nutrition stats", () => { if (isNutritionEnabled()) initializeCalorieStats(content); }]],
                     cardio: [["Cardio analytics", () => initializeCardioAnalytics(content)]],
