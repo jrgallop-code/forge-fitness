@@ -698,7 +698,7 @@ function queueEnhance() {
   requestAnimationFrame(() => {
     observerQueued = false;
     syncRememberedDefault();
-    syncBanner(true);
+    syncBanner();
   });
 }
 
@@ -717,10 +717,19 @@ ensureBanner();
 syncRememberedDefault();
 syncBanner(true);
 
-const observer = new MutationObserver(queueEnhance);
+// Only react to logger/exercise structure changes, not chart redraws,
+ // food entries or our own countdown text.
+const observer = new MutationObserver(records => {
+  const selector = "#workout-session-logger, .session-exercise-card, .exercise-rest-duration";
+  if (records.some(record => [...record.addedNodes, ...record.removedNodes].some(node =>
+    node.nodeType === 1 && (node.matches?.(selector) || node.querySelector?.(selector))
+  ))) queueEnhance();
+});
 observer.observe(document.body, { childList: true, subtree: true });
 
-intervalId = window.setInterval(syncBanner, 250);
+intervalId = window.setInterval(() => {
+  if (!document.hidden) syncBanner();
+}, 500);
 window.addEventListener("focus", () => syncBanner(true));
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) syncBanner(true);
