@@ -586,7 +586,7 @@ function showPlanDetails({ plan, type, card, previewHost }) {
 
     const previousDetail = page.querySelector("#workout-plan-detail-screen");
     const landing = page.querySelector(".workout-live-landing");
-    const returnScroll = previousDetail?.__returnScroll ?? landing?.__planReturnScroll ?? window.scrollY;
+    const returnScroll = previousDetail?.__returnScroll ?? landing?.__planReturnScroll ?? (document.getElementById("app")?.scrollTop || window.scrollY);
     page.querySelector("#workout-plan-detail-screen")?.__similarObserver?.disconnect();
     page.querySelector("#workout-plan-detail-screen")?.remove();
 
@@ -654,7 +654,13 @@ function showPlanDetails({ plan, type, card, previewHost }) {
         return screen;
     }
     page.classList.add("showing-plan-details");
-    // Navigate directly to the new detail, never animate through the old list.
+    // The Elevate themes use #app as their scrollport, not window.
+    // Hide the source and reset both scroll surfaces in the same render turn.
+    if (landing) landing.hidden = true;
+    const app = document.getElementById("app");
+    if (app) app.scrollTop = 0;
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
     window.scrollTo({ top: 0, behavior: "instant" });
     mountProgramReviews(screen,plan);
     const similarHost = screen.querySelector("[data-similar-programs]");
@@ -790,7 +796,9 @@ function closePlanDetails(restoreScroll = false) {
     if (restoreScroll && landing) {
         landing.hidden = false;
         delete landing.__planReturnScroll;
-        window.scrollTo({ top: returnScroll, behavior: "instant" });
+        const app = document.getElementById("app");
+        if (app && app.scrollHeight > app.clientHeight && /auto|scroll/.test(getComputedStyle(app).overflowY)) app.scrollTop = returnScroll;
+        else window.scrollTo({ top: returnScroll, behavior: "instant" });
     }
 }
 
