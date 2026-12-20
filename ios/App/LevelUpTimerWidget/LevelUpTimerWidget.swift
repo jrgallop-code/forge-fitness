@@ -22,6 +22,8 @@ struct TimerPalette {
 
     static func forTheme(_ theme: String) -> TimerPalette {
         switch theme {
+        case "elevate-dark":
+            return .init(background: Color(red: 0.043, green: 0.043, blue: 0.051), raised: Color(red: 0.10, green: 0.10, blue: 0.114), heading: Color(red: 0.96, green: 0.96, blue: 0.97), muted: Color(red: 0.65, green: 0.66, blue: 0.69), accent: Color(red: 0.47, green: 0.70, blue: 1), accentContrast: .black)
         case "elevate-light":
             return .init(background: .white, raised: Color(red: 0.93, green: 0.95, blue: 0.97), heading: Color(red: 0.063, green: 0.067, blue: 0.078), muted: Color(red: 0.37, green: 0.40, blue: 0.45), accent: Color(red: 0.09, green: 0.36, blue: 0.71), accentContrast: .white)
         case "arctic":
