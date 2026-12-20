@@ -17,3 +17,5 @@ TestFlight: optional Elevate Dark appearance, dark counterpart of Elevate Light 
 TestFlight: recover abandoned build 785 CI signing slot with exact profile verification and processing-state guards; release Elevate Dark.
 
 TestFlight: stabilize Weight first paint; lazy secondary chart; cache historical calculations; defer workout ratings and remove read-only backup triggers.
+
+TestFlight: redesigned exercise progress charts, adaptive axes, pinch zoom, calendar ranges, compact metric picker and personal records.
