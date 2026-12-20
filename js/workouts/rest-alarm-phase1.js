@@ -453,7 +453,7 @@ function syncBanner(force = false) {
   const logger = document.getElementById("workout-session-logger");
   const active = getActive();
   const timer = active?.restTimer;
-  if (document.documentElement.dataset.theme === "elevate-light") {
+  if (["elevate-light", "elevate-dark"].includes(document.documentElement.dataset.theme)) {
     renderElevateRestDock(banner, active, timer, logger);
     return;
   }
