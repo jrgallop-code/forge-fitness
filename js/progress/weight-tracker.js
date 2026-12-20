@@ -843,7 +843,8 @@ function drawWeightChart(
             "weight-chart"
         );
 
-    if (!canvas) {
+    // The range-aware chart owns rendering; the legacy canvas is only its mount anchor.
+    if (!canvas || canvas.hidden || canvas.closest(".progress-page")) {
         return;
     }
 
