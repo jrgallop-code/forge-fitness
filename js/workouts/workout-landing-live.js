@@ -24,13 +24,14 @@ const PLAN_KEY = "forge_workout_plans";
 const STYLE_ID = "workout-landing-live-styles";
 const STYLE_HREF = "/css/workout-landing-live.css?v=program-metadata-6";
 
+const catalogueIds = new Set();
 const allCataloguePlans = [
     ...circuitTemplates,
     ...presetPlans,
     ...celebrityWorkoutPlans,
     ...bodybuilderWorkoutPlans,
     ...celebrityExpansionPlans
-].filter((plan, index, plans) => plans.findIndex(candidate => String(candidate?.id) === String(plan?.id)) === index);
+].filter(plan => { const id = String(plan?.id); if (catalogueIds.has(id)) return false; catalogueIds.add(id); return true; });
 
 // A delegated capture guard keeps a metadata swipe from opening its parent card.
 document.addEventListener("click", event => {
@@ -214,7 +215,7 @@ function renderLanding({ content, page, sourceHome, landing, state }) {
         </section>
     `;
 
-    setTimeout(()=>{if(landing.isConnected)hydrateRatings(landing)},0);
+    queueLandingRatings(landing);
     bindLandingActions({ content, page, sourceHome, landing, state, render: () => renderLanding({ content, page, sourceHome, landing, state }) });
     installLiveDiscovery({landing, state, content});
     mountSchedule({ page, sourceHome, landing });
@@ -546,12 +547,21 @@ function maybeRestoreLanding({ page, landing, render }) {
     if (!activeSurface) showLanding({ landing });
 }
 
+const queuedLandingRatings = new WeakSet();
+function queueLandingRatings(landing) {
+    if (queuedLandingRatings.has(landing)) return;
+    queuedLandingRatings.add(landing);
+    const run = () => { queuedLandingRatings.delete(landing); if (landing.isConnected && !landing.hidden) hydrateRatings(landing); };
+    if (typeof requestIdleCallback === "function") requestIdleCallback(run, { timeout: 2000 });
+    else setTimeout(run, 250);
+}
+
 function showLanding({ landing, render }) {
-    requestAnimationFrame(()=>{if(landing.isConnected&&!landing.hidden)hydrateRatings(landing);});
+    queueLandingRatings(landing);
     if (!landing.isConnected) return;
     render?.();
     landing.hidden = false;
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: "auto" });
 }
 
 function filteredPlans(filters) {
