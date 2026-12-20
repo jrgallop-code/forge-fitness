@@ -74,7 +74,8 @@ export function mountExerciseChart(host,{records,valueFor,formatValue,detailFor,
  function setWindow(a,b){const full=domainEnd-domainStart,span=clamp(b-a,Math.min(3*DAY,full),full);start=clamp(a,domainStart,domainEnd-span);end=start+span;range=null;picked=null;queue();}
  function zoom(f,anchor=.5){const span=end-start,center=start+span*anchor;setWindow(center-span*f*anchor,center+span*f*(1-anchor));}
  function queue(){if(!frame&&!disposed)frame=requestAnimationFrame(()=>{frame=0;draw();});}
- const fmtDate=(t,span)=>new Intl.DateTimeFormat(undefined,span>730*DAY?{year:"numeric"}:span>160*DAY?{month:"short",year:"2-digit"}:{month:"short",day:"numeric"}).format(new Date(t));
+ const formatters=[new Intl.DateTimeFormat(undefined,{year:"numeric"}),new Intl.DateTimeFormat(undefined,{month:"short",year:"2-digit"}),new Intl.DateTimeFormat(undefined,{month:"short",day:"numeric"})];
+ const fmtDate=(t,span)=>formatters[span>730*DAY?0:span>160*DAY?1:2].format(new Date(t));
  function draw(){
   if(disposed||!root.isConnected||root.closest("[hidden]"))return;
   const w=Math.round(canvas.clientWidth);if(w<100)return;
@@ -102,8 +103,8 @@ export function mountExerciseChart(host,{records,valueFor,formatValue,detailFor,
    ctx.restore();
   }else{ctx.fillStyle=muted;ctx.textAlign="center";ctx.fillText("No sessions in this timeframe",w/2,h/2);}
   const latest=visible.at(-1),first=visible[0],change=latest&&first?.value>0&&visible.length>1?(latest.value/first.value-1)*100:null;
-  root.querySelector("[data-ep-value]").textContent=normalize? (visible.length?groupIds.length+" machines":"—") : latest?formatValue(latest.value):"—";
-  const changeEl=root.querySelector("[data-ep-change]");changeEl.textContent=normalize?"Change from first session in view":change===null?"":(change>0?"+":"")+change.toFixed(1)+"% in view";changeEl.style.color=change>0?color("--success-text","#35b978"):change<0?color("--danger-text","#ef4444"):muted;
+  root.querySelector("[data-ep-value]").textContent=groupFor? (visible.length?new Set(visible.map(p=>p.group)).size+" machines":"—") : latest?formatValue(latest.value):"—";
+  const changeEl=root.querySelector("[data-ep-change]");changeEl.textContent=normalize?"Change from first session in view":groupFor?"Individual machine performance":change===null?"":(change>0?"+":"")+change.toFixed(1)+"% in view";changeEl.style.color=groupFor?muted:change>0?color("--success-text","#35b978"):change<0?color("--danger-text","#ef4444"):muted;
   selection.textContent=picked?fmtDate(picked.time,30*DAY)+" · "+(groupFor?(groupNames[picked.group]||picked.group)+" · ":"")+detailFor(picked.record)+(normalize?" · "+formatValue(picked.value):""):"";
   rangeSelect.value=range===null?"custom":String(range);
  }
