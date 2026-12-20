@@ -21,3 +21,5 @@ TestFlight: stabilize Weight first paint; lazy secondary chart; cache historical
 TestFlight: redesigned exercise progress charts, adaptive axes, pinch zoom, calendar ranges, compact metric picker and personal records.
 
 TestFlight: unified Hevy-inspired exercise summary, machine comparison and history; remove duplicate exercise timeframe.
+
+TestFlight: fix routine detail opening scroll position in Elevate themes and restore library position on back.
