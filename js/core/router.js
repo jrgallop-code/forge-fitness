@@ -26,6 +26,7 @@ import { initializeExerciseProgressV2 } from "../progress/exercise-progress-v2.j
 import { initializeOverallStrengthIndex } from "../progress/overall-strength-index.js?v=analytics-summary-polish-1";
 import { initializeWeeklyMuscleVolume } from "../progress/weekly-muscle-volume.js?v=repair-generic-exercise-1";
 import { initializeMuscleRecoveryMap } from "../progress/muscle-recovery-map.js?v=recovery-traced-1";
+import { disposeWeightCarbsChartV3 } from "../progress/weight-chart-carousel-v3.js?v=steps-progress-axis-1";
 import { enhanceWeightChart } from "../progress/weight-trend-chart.js?v=weight-timeline-1";
 import { initializeWeightCarbsChart } from "../progress/weight-carbs-chart.js?v=steps-progress-y-axis-1";
 import { initializeCalorieStats } from "../nutrition/calorie-stats.js?v=progress-insight-rate-1";
@@ -98,6 +99,7 @@ export function navigate(page, { tab = null } = {}) {
     membershipRoute={page,tab};
     const content = document.getElementById("content");
     if (!content) return;
+    disposeWeightCarbsChartV3();
     content.__workoutLandingAbort?.abort?.();
     content.__workoutLandingPolishAbort?.abort?.();
     content.__workoutLandingObserver?.disconnect?.();
