@@ -34,11 +34,15 @@ const refreshQueued = new WeakSet();
 let activeCard = null;
 let cleanupCard = null;
 
+export function disposeWeightCarbsChartV3() {
+    cleanupCard?.(); cleanupCard = null; activeCard = null; selectedDate = null;
+}
+
 export function initializeWeightCarbsChartV3(root = document) {
     const weightProgress = root.querySelector?.("#weight-progress") || document.querySelector("#weight-progress");
     const card = weightProgress?.querySelector(".weight-chart-card");
     if (!weightProgress || !card) return;
-    if (activeCard !== card) { cleanupCard?.(); activeCard = card; }
+    if (activeCard !== card) { disposeWeightCarbsChartV3(); activeCard = card; }
     ensureStyles();
     ensureCarousel(card);
     bindRefreshes(card);
@@ -120,6 +124,7 @@ function ensureCarousel(card) {
             if (control && activeTrack && control.previousElementSibling !== activeTrack) activeTrack.insertAdjacentElement("afterend", control);
         });
     observer.observe(track, { childList: true });
+    observer.observe(card, { childList: true });
     cleanupCard = () => { controller.abort(); observer.disconnect(); resizeObserver?.disconnect(); card.__weightCarbsRefreshController?.abort(); };
 }
 
