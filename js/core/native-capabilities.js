@@ -1,5 +1,16 @@
 const isNative = () => Boolean(window.Capacitor?.isNativePlatform?.());
 const plugin = name => window.Capacitor?.Plugins?.[name] || null;
+// Shared across cache-busted imports of this module. A skip must invalidate
+// an alarm even while its asynchronous permission/schedule request is pending.
+const alarmOperations = window.__levelUpNativeAlarmOperations ??= new Map();
+function enqueueAlarmOperation(key, operation) {
+    const previous = alarmOperations.get(key) || Promise.resolve();
+    const next = previous.catch(() => {}).then(operation);
+    alarmOperations.set(key, next);
+    const cleanup = () => { if (alarmOperations.get(key) === next) alarmOperations.delete(key); };
+    next.then(cleanup, cleanup);
+    return next;
+}
 
 export function nativeNotificationId(value) {
     let hash = 2166136261;
@@ -40,7 +51,11 @@ export async function nativeAlarmPermission() {
     catch { return "prompt"; }
 }
 
-export async function scheduleNativeAlarm({
+export function scheduleNativeAlarm(options) {
+    return enqueueAlarmOperation(options.key, () => scheduleNativeAlarmNow(options));
+}
+
+async function scheduleNativeAlarmNow({
     key,
     title,
     body,
@@ -101,15 +116,19 @@ export async function finishNativeAlarm(key) {
     catch { return false; }
 }
 
-export async function cancelNativeAlarm(key) {
+export function cancelNativeAlarm(key) {
+    return enqueueAlarmOperation(key, () => cancelNativeAlarmNow(key));
+}
+
+async function cancelNativeAlarmNow(key) {
     const nativeTimer = plugin("LevelUpTimer");
     const notifications = plugin("LocalNotifications");
     if (!isNative() || (!nativeTimer && !notifications)) return;
     if (nativeTimer?.cancel) {
         try { await nativeTimer.cancel({ key }); } catch {}
-        return;
+        // Also clear the legacy fallback identifier if a previous build used it.
     }
-    try { await notifications.cancel({ notifications: [{ id: nativeNotificationId(key) }] }); } catch {}
+    try { await notifications?.cancel?.({ notifications: [{ id: nativeNotificationId(key) }] }); } catch {}
 }
 
 function bindNativeTouchFeedback() {
