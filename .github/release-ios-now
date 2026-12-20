@@ -23,3 +23,5 @@ TestFlight: redesigned exercise progress charts, adaptive axes, pinch zoom, cale
 TestFlight: unified Hevy-inspired exercise summary, machine comparison and history; remove duplicate exercise timeframe.
 
 TestFlight: fix routine detail opening scroll position in Elevate themes and restore library position on back.
+
+TestFlight: Elevate Light compact exercise chart, horizontal timeframe pills and unified machine viewport.
