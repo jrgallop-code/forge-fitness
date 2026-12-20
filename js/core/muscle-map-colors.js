@@ -25,6 +25,7 @@ export const THEME_MUSCLE_MAP_DEFAULTS = {
     midnight: { recovery: "#00CFE8", sets: "#8B5CFF" },
     slate: { recovery: "#17BFA6", sets: "#72C7FF" },
     elevate: { recovery: "#3788FA", sets: "#35B978" },
+    "elevate-dark": { recovery: "#3788FA", sets: "#35B978" },
     "elevate-light": { recovery: "#3788FA", sets: "#35B978" },
     pulse: { recovery: "#FF3EB5", sets: "#8B5CFF" }
 };
