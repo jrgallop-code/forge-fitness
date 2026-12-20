@@ -16,6 +16,7 @@ const TREND_TUTORIAL_ICONS = [
 export function initializeWeightProgressCompact() {
     const section = document.getElementById("weight-progress");
     if (!section) return;
+    if (section.dataset.compactLayout === "weight-only-1") return;
     removeGoalUi(section);
     compactWeightProgress(section);
     refreshWeightSummary();
@@ -125,28 +126,9 @@ function initializeSummaryCarousel(section) {
     const summary = section.querySelector(".weight-summary");
     if (!summary || summary.dataset.carouselReady === "1") return;
     summary.dataset.carouselReady = "1";
-    let userInteracted = false;
-    const timers = [];
-    const markInteracted = () => {
-        userInteracted = true;
-        timers.splice(0).forEach(timer => window.clearTimeout(timer));
-    };
-    summary.addEventListener("touchstart", markInteracted, { passive: true });
-    summary.addEventListener("pointerdown", markInteracted, { passive: true });
-    summary.addEventListener("wheel", markInteracted, { passive: true });
-    const resetIfUntouched = () => {
-        if (!summary.isConnected || userInteracted) return;
-        summary.scrollLeft = 0;
-    };
-    resetIfUntouched();
-    window.requestAnimationFrame(() => {
-        resetIfUntouched();
-        window.requestAnimationFrame(resetIfUntouched);
-    });
-    [80, 220, 500].forEach(delay => timers.push(window.setTimeout(resetIfUntouched, delay)));
-    document.getElementById("weight-tab")?.addEventListener("click", () => {
-        window.setTimeout(() => { if (summary.isConnected) summary.scrollLeft = 0; }, 0);
-    });
+    // Set the initial offset once. Repeated post-paint resets can cause
+    // visible WKWebView scrolling jumps and override a user's swipe.
+    if (summary.scrollLeft !== 0) summary.scrollLeft = 0;
 }
 
 function trendTutorialStepMarkup(tutorial, stepIndex) {
