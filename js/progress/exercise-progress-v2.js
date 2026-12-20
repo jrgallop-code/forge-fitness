@@ -167,6 +167,8 @@ function renderVisibleExerciseProgress() {
         : allRecords.filter(record => record.profileId === selectedEquipment);
     const records = filterRange(equipmentRecords);
     renderComparison(equipmentRecords);
+    const comparison = document.getElementById("exercise-volume-comparison");
+    if (comparison) { comparison.hidden = true; }
     renderSvgChart(host, equipmentRecords);
     renderEquipmentLegend(
         selectedEquipment === "all" && hasMachineBreakdown
