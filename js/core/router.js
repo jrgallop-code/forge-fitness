@@ -54,7 +54,7 @@ function beginRouteChange(content) {
     ++navigationEpoch;
     const root = document.scrollingElement || document.documentElement;
     const previousScrollBehavior = root.style.scrollBehavior;
-    const nativeElevate = document.documentElement.classList.contains("levelup-native-ios") && document.documentElement.dataset.theme === "elevate-light";
+    const nativeElevate = document.documentElement.classList.contains("levelup-native-ios") && ["elevate-light", "elevate-dark"].includes(document.documentElement.dataset.theme);
     const appScroll = nativeElevate ? document.getElementById("app") : null;
 
     document.documentElement.classList.add("levelup-route-changing");
