@@ -35,3 +35,5 @@ TestFlight: add estimated 1RM session-over-session percentage change column to e
 TestFlight: startup food hydration and logger observer optimization; serialize native rest timer cancellation and prevent stale timer resurrection after Skip.
 
 TestFlight: Elevate Dark anatomy highlights match Elevate Light blue.
+
+TestFlight: offline membership cache and thumbnail paint stabilization
