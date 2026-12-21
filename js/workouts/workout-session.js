@@ -1,3 +1,4 @@
+import { cancelNativeAlarm } from "../core/native-capabilities.js?v=lock-screen-timers-3";
 import { isSetEntryField, focusNextWorkingSet, revealWorkingSetField } from "./logger-set-entry-focus.js?v=next-set-keyboard-1";
 import { allowProgramAction } from "./program-access.js";
 import { recordedSetDefaults } from "./recorded-set-defaults.js";
@@ -1789,6 +1790,7 @@ function startRestTimer(seconds) {
     if (!active || !Number.isFinite(durationSeconds) || durationSeconds <= 0) {
         return;
     }
+    if (active.restTimer?.timerId) void cancelNativeAlarm(`rest:${active.restTimer.timerId}`);
     active.restTimer = {
         status: "running",
         durationSeconds,
@@ -1849,8 +1851,11 @@ function dismissRestTimer() {
     if (!active) {
         return;
     }
+    const timerId = active.restTimer?.timerId;
     active.restTimer = null;
     saveActiveWorkout(active);
+    if (timerId) void cancelNativeAlarm(`rest:${timerId}`);
+    window.dispatchEvent(new CustomEvent("levelup:rest-timer-dismissed"));
     updateTimerDisplays();
 
 }
