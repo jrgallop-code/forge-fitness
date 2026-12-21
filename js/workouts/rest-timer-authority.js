@@ -218,6 +218,7 @@ function startTimerForSource({ active, seconds, sourceType, exerciseIndex, setIn
         return true;
     }
 
+    if (existing?.timerId) void cancelNativeAlarm(`rest:${existing.timerId}`);
     const now = Date.now();
     active.currentExerciseIndex = Number(exerciseIndex) || 0;
     if (sourceType === "working" && Number.isFinite(Number(setIndex))) {
@@ -275,9 +276,9 @@ export function cancelActiveRestTimer({
     if (warmupIndex !== null && Number(warmupIndex) !== Number(timer.warmupIndex)) return false;
 
     const timerId = timer.timerId;
-    if (timerId) void cancelNativeAlarm(`rest:${timerId}`);
     active.restTimer = null;
     saveActiveWorkout(active);
+    if (timerId) void cancelNativeAlarm(`rest:${timerId}`);
     clearScheduledExpiry();
     window.dispatchEvent(new CustomEvent("levelup:rest-timer-dismissed"));
     return true;
