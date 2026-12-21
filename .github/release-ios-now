@@ -39,3 +39,5 @@ TestFlight: Elevate Dark anatomy highlights match Elevate Light blue.
 TestFlight: offline membership cache and thumbnail paint stabilization
 
 TestFlight: repair thumbnail fallback regression and ship offline membership
+
+TestFlight: drop set visual parity
