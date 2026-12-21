@@ -117,6 +117,14 @@ export async function nativeAlarmPermission() {
     catch { return "prompt"; }
 }
 
+function restAlarmStillCurrent(key) {
+    if (!String(key).startsWith("rest:")) return true;
+    try {
+        const active = JSON.parse(localStorage.getItem("level_up_active_workout") || "null");
+        return active?.status === "in_progress" && active.restTimer?.timerId && key === `rest:${active.restTimer.timerId}` && active.restTimer.status === "running";
+    } catch { return false; }
+}
+
 export function scheduleNativeAlarm(options) {
     return enqueueAlarmOperation(options.key, () => scheduleNativeAlarmNow(options));
 }
@@ -125,6 +133,7 @@ async function scheduleNativeAlarmNow({ key, title, body, at, extra = {}, kind =
     const nativeTimer = plugin("LevelUpTimer");
     const notifications = plugin("LocalNotifications");
     if (!isNative() || (!nativeTimer && !notifications)) return false;
+    if (!restAlarmStillCurrent(key)) return false;
     const when = at instanceof Date ? at : new Date(at);
     if (!Number.isFinite(when.getTime()) || when.getTime() <= Date.now()) return false;
 
@@ -150,9 +159,11 @@ async function scheduleNativeAlarmNow({ key, title, body, at, extra = {}, kind =
                 icon: liveActivityAppearance(),
                 ...nativeTimerContext(context)
             };
+            if (!restAlarmStillCurrent(key)) return false;
             let result = await nativeTimer.schedule(payload);
             if (result?.liveActivity !== true && !/disabled in iOS Settings/i.test(String(result?.liveActivityError || ""))) {
                 await new Promise(resolve => setTimeout(resolve, 350));
+                if (!restAlarmStillCurrent(key)) return false;
                 const retry = await nativeTimer.schedule(payload);
                 if (retry?.liveActivity === true || retry?.scheduled === true) result = retry;
             }
@@ -170,6 +181,7 @@ async function scheduleNativeAlarmNow({ key, title, body, at, extra = {}, kind =
     const id = nativeNotificationId(key);
     try {
         await notifications.cancel({ notifications: [{ id }] });
+        if (!restAlarmStillCurrent(key)) return false;
         await notifications.schedule({ notifications: [{
             id,
             title,
@@ -204,7 +216,11 @@ async function updateNativeAlarmNow({ key, status, endAt = null, remainingMs = 0
     catch { return false; }
 }
 
-export async function finishNativeAlarm(key) {
+export function finishNativeAlarm(key) {
+    return enqueueAlarmOperation(key, () => finishNativeAlarmNow(key));
+}
+
+async function finishNativeAlarmNow(key) {
     const nativeTimer = plugin("LevelUpTimer");
     if (!isNative() || !nativeTimer?.finish || !key) return false;
     try {
