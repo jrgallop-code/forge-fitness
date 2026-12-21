@@ -31,20 +31,24 @@ export function getExerciseThumbnailSrc(exercise) {
  const resolvedSrc = src && !/^(?:https?:|data:|blob:)/i.test(src) ? new URL(String(src).replace(/^\/+/, ''), new URL('./', import.meta.url).href.replace(/js\/workouts\/$/, '')).href : src;
  return resolvedSrc || '';
 }
+// Remember successful loads for this WebView; repeated renders need no placeholder flash.
+const loadedThumbnailSources = new Set();
 export function exerciseThumbnail(exercise) {
  const thumbnailId = resolveExerciseThumbnailId(exercise);
  const resolvedSrc = getExerciseThumbnailSrc(exercise);
- return `<span class="routine-thumbnail" aria-hidden="true" style="position:relative;display:inline-grid;place-items:center;width:44px;height:44px;overflow:hidden">${fallbackArtwork(exercise)}${resolvedSrc ? `<img src="${resolvedSrc}" alt="" width="44" height="44" loading="eager" decoding="sync" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1" onerror="this.remove()" data-thumb-exercise="${thumbnailId || ''}">` : ''}</span>`;
+ return `<span class="routine-thumbnail" aria-hidden="true" style="position:relative;display:inline-grid;place-items:center;width:44px;height:44px;overflow:hidden">${fallbackArtwork(exercise)}${resolvedSrc ? `<img src="${resolvedSrc}" alt="" width="44" height="44" loading="eager" decoding="async" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;${loadedThumbnailSources.has(resolvedSrc) ? 'visibility:visible' : 'visibility:hidden'}" onload="this.style.visibility='visible'" onerror="this.remove()" data-thumb-exercise="${thumbnailId || ''}">` : ''}</span>`;
 }
 // Keep the original SVG visible until a valid image has loaded; unavailable
 // thumbnails (including assets still awaiting generation) never create blank cards.
 if (typeof document !== 'undefined') document.addEventListener('load', event => {
  if (event.target.matches?.('.routine-thumbnail img') && event.target.naturalWidth > 0) {
+   loadedThumbnailSources.add(event.target.getAttribute('src'));
    event.target.style.visibility = 'visible';
  }
 }, true);
 if (typeof document !== 'undefined') document.addEventListener('error', event => {
  if (event.target.matches?.('.routine-thumbnail img')) {
+   loadedThumbnailSources.delete(event.target.getAttribute('src'));
    console.warn('[Exercise thumbnail] Image unavailable:', event.target.dataset.thumbExercise, event.target.src);
    event.target.remove();
  }
