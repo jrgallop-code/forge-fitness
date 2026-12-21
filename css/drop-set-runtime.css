@@ -154,3 +154,25 @@
     .drop-set-row{grid-template-columns:minmax(52px,1fr) minmax(58px,72px) minmax(48px,58px) 32px 23px;gap:4px}
     .drop-set-label{font-size:9px}
 }
+
+/* Drop sets share working-set visual geometry without sharing runtime selectors. */
+#workout-session-logger .drop-set-block { margin-left:0; padding:4px 0 7px; border-left:0; background:transparent; }
+#workout-session-logger .drop-set-row { display:grid; grid-template-columns:34px minmax(0,1fr) minmax(52px,76px) minmax(44px,60px) 32px 32px; gap:5px; align-items:center; padding:5px 0; border-radius:10px; box-sizing:border-box; }
+#workout-session-logger .drop-set-label { grid-column:1 / 3; padding-left:12px; border-left:2px solid var(--accent); font-size:11px; }
+#workout-session-logger .drop-set-row input { appearance:none; -webkit-appearance:none; height:38px; min-height:38px; border:1px solid var(--line)!important; border-radius:7px!important; background:var(--input-bg)!important; color:var(--text)!important; font-size:16px; font-weight:750; font-variant-numeric:tabular-nums; box-shadow:none; }
+#workout-session-logger .drop-set-row input:focus { border-color:var(--accent)!important; }
+#workout-session-logger .drop-set-complete { grid-column:5; position:relative; display:grid; place-items:center; width:100%; min-width:0; height:38px; min-height:38px; border:1px solid var(--line)!important; border-radius:9px; background:var(--surface-raised)!important; font-size:0; box-shadow:none; }
+#workout-session-logger .drop-set-complete::before { content:""; display:grid; place-items:center; width:15px; height:15px; border:1.5px solid var(--muted); border-radius:3px; box-sizing:border-box; }
+#workout-session-logger .drop-set-row.completed .drop-set-complete::before { content:"✓"; color:var(--success-text,var(--success)); font-size:10px; line-height:1; }
+#workout-session-logger .drop-set-remove { grid-column:6; width:100%; min-width:0; height:38px; min-height:38px; border:1px solid var(--line)!important; border-radius:9px; background:var(--surface-raised)!important; font-size:0; }
+#workout-session-logger .drop-set-remove::before { content:"−"; font-size:20px; font-weight:750; }
+html[data-theme="elevate-light"] #workout-session-logger .drop-set-row input:not(:focus) { background:#eef1f5!important; color:#101114!important; border-color:transparent!important; }
+html[data-theme="elevate-dark"] #workout-session-logger .drop-set-row input:not(:focus) { background:#242429!important; color:#f5f5f7!important; border-color:transparent!important; }
+html[data-theme="elevate-light"] #workout-session-logger .drop-set-complete { background:#eef4ff!important; border-color:#e1e5eb!important; }
+html[data-theme="elevate-dark"] #workout-session-logger .drop-set-complete { background:#192d46!important; border-color:#303038!important; }
+html[data-theme="elevate-light"] #workout-session-logger .drop-set-row.completed .drop-set-complete { background:#e8f6ed!important; border-color:#c7e9d2!important; }
+html[data-theme="elevate-dark"] #workout-session-logger .drop-set-row.completed .drop-set-complete { background:#152f24!important; border-color:#28543d!important; }
+@media(max-width:380px){
+ #workout-session-logger .drop-set-row { grid-template-columns:32px minmax(0,1fr) minmax(50px,68px) minmax(42px,56px) 30px 30px; gap:4px; }
+ #workout-session-logger .drop-set-row input,#workout-session-logger .drop-set-complete,#workout-session-logger .drop-set-remove {height:36px;min-height:36px;}
+}
