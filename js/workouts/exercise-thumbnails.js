@@ -34,7 +34,7 @@ export function getExerciseThumbnailSrc(exercise) {
 export function exerciseThumbnail(exercise) {
  const thumbnailId = resolveExerciseThumbnailId(exercise);
  const resolvedSrc = getExerciseThumbnailSrc(exercise);
- return `<span class="routine-thumbnail" aria-hidden="true" style="position:relative;display:inline-grid;place-items:center;width:44px;height:44px;overflow:hidden">${fallbackArtwork(exercise)}${resolvedSrc ? `<img src="${resolvedSrc}" alt="" width="44" height="44" loading="eager" decoding="async" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;visibility:hidden" onload="this.style.visibility='visible'" onerror="this.remove()" data-thumb-exercise="${thumbnailId || ''}">` : ''}</span>`;
+ return `<span class="routine-thumbnail" aria-hidden="true" style="position:relative;display:inline-grid;place-items:center;width:44px;height:44px;overflow:hidden">${fallbackArtwork(exercise)}${resolvedSrc ? `<img src="${resolvedSrc}" alt="" width="44" height="44" loading="eager" decoding="sync" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1" onerror="this.remove()" data-thumb-exercise="${thumbnailId || ''}">` : ''}</span>`;
 }
 // Keep the original SVG visible until a valid image has loaded; unavailable
 // thumbnails (including assets still awaiting generation) never create blank cards.
