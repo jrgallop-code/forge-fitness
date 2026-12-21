@@ -5,6 +5,17 @@ export const store=()=>globalThis.Capacitor?.Plugins?.LevelUpStoreKit;
 export const productIds=["levelup.pro.annual","levelup.pro.monthly"];
 let paid, refreshId=0, expiryTimer, lastMode="free", pendingAck=new Set();
 const accountId=()=>{try{return JSON.parse(localStorage.getItem("level_up_cloud_account"))?.id}catch{return null}};
+const cacheKey="level_up_verified_membership_v1";
+function cachedMembership(token,owner){
+ if(!token||!owner)return null;
+ try{const row=JSON.parse(localStorage.getItem(cacheKey)||"null");return row?.token===token&&row?.owner===owner?row:null;}catch{return null;}
+}
+function rememberMembership(membership,token,owner){
+ if(!token||!owner||token!==sessionToken()||owner!==accountId()||!membership||typeof membership!=="object")return;
+ verified={...membership,token,owner};
+ try{localStorage.setItem(cacheKey,JSON.stringify(verified));}catch{}
+}
+function currentVerified(){const token=sessionToken(),owner=accountId();return verified?.token===token&&verified?.owner===owner?verified:cachedMembership(token,owner);}
 // Ignore grants only in this signed-in test session. No persisted flags or account edits.
 let testingToken=null;
 export function testingPurchases(){
@@ -40,7 +51,7 @@ export async function setPurchaseTest(enabled){
  publish();
 }
 export function membershipMode(){
- const token=sessionToken();
+ const token=sessionToken(), verified=currentVerified();
  if(!token)return "free";
  if(!testingPurchases()&&verified?.token===token){
   if(verified.permanentPro)return verified.tier==="founder"?"founder":"lifetime";
@@ -95,15 +106,16 @@ async function applyRows(rows,token,owner){
 }
 export async function refreshVerifiedMembership({strict=false}={}){
  const token=sessionToken(),owner=accountId(),version=++refreshId;
- if(!token){testingToken=null;verified=paid=null;publish();return false;}
+ if(!token){testingToken=null;verified=paid=null;try{localStorage.removeItem(cacheKey)}catch{}publish();return false;}
+ verified=currentVerified();publish();
  const native=store();
  const local=native&&owner?native.entitlements().then(r=>{
   if(version===refreshId)return applyRows(r.transactions,token,owner);
  }).catch(()=>{}):Promise.resolve();
  try{
   const data=await request("/v1/membership",null,token);
-  if(version===refreshId&&sessionToken()===token){
-   verified={...data.membership,token};
+  if(version===refreshId&&sessionToken()===token&&accountId()===owner&&data.membership&&typeof data.membership==="object"){
+   rememberMembership(data.membership,token,owner);
    publish();
   }
  }catch(e){if(strict)throw Error("Connect to the internet to check your membership.");}
@@ -118,7 +130,7 @@ export async function startSubscription(product){
  const [profile,member,current]=await Promise.all([request("/v1/me"),request("/v1/membership"),store().entitlements()]);
  if(profile.user?.id!==owner||sessionToken()!==token)throw Error("Please sign in again.");
  if(sandboxOnly&&(!allowedTester(profile.user,member.membership)||!testingPurchases()))throw Error("Test session ended.");
- verified={...member.membership,token};
+ rememberMembership(member.membership,token,owner);
  await applyRows(current.transactions,token,owner);
  if(hasVerifiedPro())return "active";
  if(current.transactions.some(x=>activeRow(x,x.account)))throw Error("This subscription belongs to another Level Up account. Sign in to that account.");
@@ -146,6 +158,7 @@ export async function redeemPendingReferral(){const code=pendingReferralCode(),t
 if(typeof window!=="undefined" && typeof window.addEventListener==="function"){window.addEventListener("levelup:cloud-session-started",()=>{void redeemPendingReferral().then(()=>refreshVerifiedMembership())});
  const sync=()=>{void refreshVerifiedMembership()};
  window.addEventListener("focus",sync);
+ window.addEventListener("online",sync);
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});
  store()?.addListener?.("membershipChanged",sync);
  void refreshVerifiedMembership();}
@@ -153,7 +166,7 @@ if(typeof window!=="undefined" && typeof window.addEventListener==="function"){w
 // Display metadata only. Entitlements always come from membershipMode().
 export function membershipDetails(){
  const token=sessionToken(), mode=membershipMode();
- const server=token&&verified?.token===token?verified:null;
+ const server=currentVerified();
  const local=token&&paid?.token===token&&paid.expires>Date.now()?paid:null;
  return {mode,testing:testingPurchases(),since:server?.accountCreatedAt,
   expires:mode==="referral"?Date.parse(server.referralExpiresAt):mode==="pro"?local?.expires??server?.appleExpiresAt:null,
