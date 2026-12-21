@@ -41,3 +41,5 @@ TestFlight: offline membership cache and thumbnail paint stabilization
 TestFlight: repair thumbnail fallback regression and ship offline membership
 
 TestFlight: drop set visual parity
+
+TestFlight: prevent stale rest alarms after Skip and timer replacement
