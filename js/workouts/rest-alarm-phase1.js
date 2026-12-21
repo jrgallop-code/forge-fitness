@@ -595,6 +595,7 @@ function dismissTimer() {
 function restartFinishedTimer(seconds) {
   const active = getActive();
   if (!active) return;
+  cancelActiveRestTimer({ active });
   active.restTimer = {
     status: "running",
     durationSeconds: seconds,
