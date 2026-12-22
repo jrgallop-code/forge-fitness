@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {hotelTravelDescription,hotelTravelWorkouts} from '../js/workouts/hotel-travel-workouts.js';
+import {getExerciseById} from '../js/workouts/exercise-library.js';
+function dimensions(data){
+ assert.equal(data.toString('ascii',0,4),'RIFF');
+ assert.equal(data.toString('ascii',8,12),'WEBP');
+ for(let p=12;p+8<=data.length;){
+  const type=data.toString('ascii',p,p+4),length=data.readUInt32LE(p+4),i=p+8;
+  if(type==='VP8X')return [1+data.readUIntLE(i+4,3),1+data.readUIntLE(i+7,3)];
+  if(type==='VP8 '){assert.deepEqual([...data.subarray(i+3,i+6)],[0x9d,0x01,0x2a]);return [data.readUInt16LE(i+6)&0x3fff,data.readUInt16LE(i+8)&0x3fff]}
+  if(type==='VP8L'){assert.equal(data[i],0x2f);const v=data.readUInt32LE(i+1);return [1+(v&0x3fff),1+((v>>>14)&0x3fff)]}
+  p=i+length+(length%2);
+ }
+ throw Error('WebP dimensions missing');
+}
+test('hotel travel workouts are one-off and only use existing basic equipment',()=>{
+ assert.equal(hotelTravelWorkouts.length,9);
+ assert.equal(new Set(hotelTravelWorkouts.map(w=>w.id)).size,9);
+ assert.match(hotelTravelDescription,/20–35 minute/);
+ for(const w of hotelTravelWorkouts){
+  assert.equal(w.days.length,1);assert.equal(w.standaloneWorkout,true);assert.ok(w.minutes>=20&&w.minutes<=35);
+  assert.equal(w.accessTier,'free');
+  for(const e of w.days[0].exercises){const info=getExerciseById(e.id);assert.ok(info,e.id);assert.ok(['Dumbbells','Bodyweight'].includes(info.equipment),info.name);assert.ok(e.sets>0)}
+ }
+});
+test('all original hotel comic assets match Explore artwork 4:5',()=>{
+ const paths=['assets/program-covers/hotel-travel/series.webp',...hotelTravelWorkouts.map(w=>w.coverImage)];
+ assert.equal(new Set(paths).size,10);
+ for(const p of paths)assert.deepEqual(dimensions(readFileSync(new URL('../'+p,import.meta.url))),[640,800],p);
+});
+test('hotel collection is wired into Explore and starts single sessions',()=>{
+ const mount=readFileSync(new URL('../js/workouts/workout-library-separation.js',import.meta.url),'utf8');
+ const ui=readFileSync(new URL('../js/workouts/hotel-travel-series.js',import.meta.url),'utf8');
+ assert.match(mount,/mountHotelTravelSeries\(explorePanel\)/);
+ assert.match(ui,/isOneOff:true/);
+ assert.match(ui,/openWorkoutLogger/);
+ assert.match(ui,/object-fit:contain/);
+ assert.match(ui,/width="640" height="800"/);
+});

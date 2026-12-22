@@ -29,6 +29,8 @@ jobs:
           node-version: 24
       - name: Validate authoritative app metric publishing
         run: node --test tests/published-app-metrics.test.mjs
+      - name: Verify Hotel Travel catalogue and artwork sizing
+        run: node --test tests/hotel-travel-series.test.mjs
       - name: Validate approved ChatGPT routine sync
         run: node --test tests/approved-chatgpt-routines.test.mjs
       # Use the exact committed manifest and WebP files. Restoring an old cache
@@ -306,7 +308,7 @@ jobs:
           TIMER_EXTENSION_PROFILE_NAME="$TIMER_EXTENSION_PROFILE_NAME"
           SHARE_EXTENSION_PROFILE_NAME="$SHARE_EXTENSION_PROFILE_NAME"
           CURRENT_PROJECT_VERSION="${{ github.run_number }}"
-          MARKETING_VERSION="1.0.9"
+          MARKETING_VERSION="1.0.10"
           -allowProvisioningUpdates
           -authenticationKeyPath "$AUTH_KEY_PATH"
           -authenticationKeyID "$APP_STORE_CONNECT_KEY_ID"

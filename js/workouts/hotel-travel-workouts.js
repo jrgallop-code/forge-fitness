@@ -1,4 +1,5 @@
 // Original one-session hotel-gym catalogue; no weekly program or schedule.
+export const hotelTravelDescription = "Check in. Work out. Keep moving forward. Travel shouldn’t mean putting your fitness goals on hold. The Hotel Travel Series is a collection of nine efficient, standalone workouts designed for hotel gyms, business trips, vacations and life on the road. Each 20–35 minute session makes the most of limited equipment, using dumbbells, a bench, a treadmill or simply your own bodyweight. Choose from upper-body, lower-body, full-body and targeted strength workouts, or squeeze in an express session when time is tight. Track your performance and continue progressing wherever life takes you. No complicated equipment, fixed training schedule or program commitment required. New destination. Same goals.";
 export const hotelTravelWorkouts = [
   {
     "id": "lu-workout-hotel-upper-body",
@@ -64,7 +65,8 @@ export const hotelTravelWorkouts = [
           }
         ]
       }
-    ]
+    ],
+    "coverImage": "assets/program-covers/hotel-travel/upper-body.webp"
   },
   {
     "id": "lu-workout-hotel-lower-body",
@@ -121,7 +123,8 @@ export const hotelTravelWorkouts = [
           }
         ]
       }
-    ]
+    ],
+    "coverImage": "assets/program-covers/hotel-travel/lower-body.webp"
   },
   {
     "id": "lu-workout-hotel-full-body",
@@ -187,7 +190,8 @@ export const hotelTravelWorkouts = [
           }
         ]
       }
-    ]
+    ],
+    "coverImage": "assets/program-covers/hotel-travel/full-body.webp"
   },
   {
     "id": "lu-workout-hotel-push",
@@ -243,7 +247,8 @@ export const hotelTravelWorkouts = [
           }
         ]
       }
-    ]
+    ],
+    "coverImage": "assets/program-covers/hotel-travel/push.webp"
   },
   {
     "id": "lu-workout-hotel-pull",
@@ -300,7 +305,8 @@ export const hotelTravelWorkouts = [
           }
         ]
       }
-    ]
+    ],
+    "coverImage": "assets/program-covers/hotel-travel/pull.webp"
   },
   {
     "id": "lu-workout-hotel-glutes-legs",
@@ -357,7 +363,8 @@ export const hotelTravelWorkouts = [
           }
         ]
       }
-    ]
+    ],
+    "coverImage": "assets/program-covers/hotel-travel/glutes-legs.webp"
   },
   {
     "id": "lu-workout-hotel-express",
@@ -414,7 +421,8 @@ export const hotelTravelWorkouts = [
           }
         ]
       }
-    ]
+    ],
+    "coverImage": "assets/program-covers/hotel-travel/express.webp"
   },
   {
     "id": "lu-workout-hotel-lift-run",
@@ -471,7 +479,8 @@ export const hotelTravelWorkouts = [
           }
         ]
       }
-    ]
+    ],
+    "coverImage": "assets/program-covers/hotel-travel/lift-run.webp"
   },
   {
     "id": "lu-workout-hotel-room",
@@ -537,6 +546,7 @@ export const hotelTravelWorkouts = [
           }
         ]
       }
-    ]
+    ],
+    "coverImage": "assets/program-covers/hotel-travel/room.webp"
   }
 ];
