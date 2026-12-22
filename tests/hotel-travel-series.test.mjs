@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {hotelTravelDescription,hotelTravelWorkouts} from '../js/workouts/hotel-travel-workouts.js';
 import {getExerciseById} from '../js/workouts/exercise-library.js';
+import {getPlanArtwork} from '../js/workouts/workout-art-manifest.js';
+import {getWeeklyPlanVolume} from '../js/workouts/plan-muscle-volume.js';
+import {runInNewContext} from 'node:vm';
 function dimensions(data){
  assert.equal(data.toString('ascii',0,4),'RIFF');
  assert.equal(data.toString('ascii',8,12),'WEBP');
@@ -50,4 +53,29 @@ test('hotel collection is wired into Explore and starts single sessions',()=>{
  assert.match(ui,/class="workout-live-row-main"/);
  assert.doesNotMatch(ui,/object-fit:contain|#e6cba0|lu-hotel-dialog/);
  assert.match(ui,/width="640" height="800"/);
+});
+
+test('every hotel workout has complete session metadata, artwork, and actual muscle credits',()=>{
+ const src=readFileSync(new URL('../js/workouts/workout-plan-details.js',import.meta.url),'utf8');
+ const info=src.slice(src.indexOf('function planInfoIcon('),src.indexOf('function renderProgramAbout('));
+ const stats=src.slice(src.indexOf('function getPlanStats('),src.indexOf('function exerciseName('));
+ const render=runInNewContext(info+stats+'; (plan)=>renderPlanInfo(plan,getPlanStats(plan))',{
+  inferredProgramDetails:()=>({equipment:"Not specified",difficulty:"Not specified"}),
+  getExerciseById,escapeHtml:String
+ });
+ for(const w of hotelTravelWorkouts){
+  const markup=render(w);
+  for(const expected of ["Sessions","Workout type","Standalone","Exercises","Working sets","Training focus","Experience","Session estimate","Equipment",w.trainingType,w.equipmentLabel,w.minutes+" min"])
+   assert.ok(markup.includes(expected),w.name+" missing "+expected);
+  assert.doesNotMatch(markup,/Days \/ week|Program length/);
+  assert.equal(getPlanArtwork(w).src.split("?")[0],w.coverImage);
+  assert.ok(getWeeklyPlanVolume(w).size>0,w.name+" has no muscle groups");
+ }
+ assert.match(src,/export function openStandaloneWorkoutDetails/);
+ assert.match(src,/if \(standalone\) \{ closePlanDetails\(\); onStandaloneStart\(\); return; \}/);
+ assert.match(src,/enhancePlanDetails\(screen\)/);
+ assert.match(src,/renderSimilarPlans\(plan\)/);
+ const hotel=readFileSync(new URL('../js/workouts/hotel-travel-series.js',import.meta.url),'utf8');
+ assert.match(hotel,/openStandaloneWorkoutDetails\(workout/);
+ assert.doesNotMatch(hotel,/lu-hotel-detail-cover|data-hotel-start/);
 });

@@ -109,7 +109,7 @@ function rememberPlanFromKeyboard(event) {
     rememberPlanFromPointer(event);
 }
 
-function anatomyMarkup(side, volume = new Map()) {
+function anatomyMarkup(side, volume = new Map(), standalone = false) {
     const front = side === "front";
     const { asset, regions, viewBox, imageX } = getAnatomyConfig(side);
     const svgClass = front ? "recovery-user-front-svg" : "recovery-user-back-svg";
@@ -124,7 +124,7 @@ function anatomyMarkup(side, volume = new Map()) {
     ).join("");
 
     return `
-        <svg class="${svgClass} plan-target-anatomy-svg" viewBox="${viewBox}" role="img" aria-label="${front ? "Front" : "Back"} weekly planned muscle-set distribution" xmlns:xlink="http://www.w3.org/1999/xlink">
+        <svg class="${svgClass} plan-target-anatomy-svg" viewBox="${viewBox}" role="img" aria-label="${front ? "Front" : "Back"} ${standalone ? "session" : "weekly"} planned muscle-set distribution" xmlns:xlink="http://www.w3.org/1999/xlink">
             <image href="${asset}" xlink:href="${asset}" x="${imageX}" y="0" width="960" height="1920" preserveAspectRatio="xMidYMid meet"/>
             ${overlays}
         </svg>
@@ -272,7 +272,7 @@ export function enhancePlanDetails(screen) {
     const volume = getWeeklyPlanVolume(plan);
     const summary = document.createElement("div");
     summary.className = "plan-vertical-muscle-summary";
-    summary.innerHTML = `<section class="plan-detail-day plan-vertical-anatomy"><h3>Muscle Focus</h3><div class="plan-vertical-figures">${anatomyMarkup("front",volume)}${anatomyMarkup("back",volume)}</div></section>${renderMuscleBreakdownSlide(volume)}<div class="plan-compact-legend">${renderSetRangeLegend()}</div>`;
+    summary.innerHTML = `<section class="plan-detail-day plan-vertical-anatomy"><h3>Muscle Focus</h3><div class="plan-vertical-figures">${anatomyMarkup("front",volume,plan.standaloneWorkout)}${anatomyMarkup("back",volume,plan.standaloneWorkout)}</div></section>${renderMuscleBreakdownSlide(volume)}<div class="plan-compact-legend">${renderSetRangeLegend()}</div>`;
     const graph = summary.querySelector(".plan-muscle-breakdown-slide");
     const list = graph.querySelector(".plan-muscle-breakdown-list");
     const rows = Array.from(list.children);

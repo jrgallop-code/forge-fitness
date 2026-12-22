@@ -67,3 +67,5 @@ TestFlight 1.0.10: Hotel Travel series card sizing and Elevate workout row parit
 TestFlight 1.0.10: integrate Hotel Travel into Program & Workout Series and standalone workout shelf/search; start single-day workouts directly in the active logger.
 
 TestFlight 1.0.10: retire the Rest Timer Games setting and prevent the discontinued arcade from loading during workout rest timers.
+
+TestFlight 1.0.10: use the shared program detail screen for all nine Hotel Travel sessions, including the summary, muscle maps, similar programs, and direct one-off launch.

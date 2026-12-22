@@ -259,12 +259,5 @@ html[data-theme] .workout-live-page #plan-builder .remove-exercise-btn{
 .workout-live-page .workout-live-row-meta.lu-fixed-meta>b,.workout-live-page .workout-live-row-meta.lu-fixed-tags>b{display:inline-flex!important}
 .workout-live-page .workout-live-plan-row,.workout-live-page .workout-live-plan-row.is-saved,.lu-series .workout-live-plan-row,.lu-series .lu-series-card{border-color:var(--card-border,var(--line))!important;box-shadow:none!important}
 
-/* Hotel Travel is a regular Explore collection, not a standalone modal theme.
-   Keep its series tile on the shared 16:9 grid and routine rows on the standard
-   list geometry; only the detail hero and exercise notes require extra rules. */
+/* Hotel Travel uses the shared program overview; only its series hero is custom. */
 .lu-hotel-series-hero{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:14px}
-.lu-hotel-detail-cover{display:block;width:min(100%,240px);height:auto;aspect-ratio:4/5;object-fit:cover;margin:0 auto 16px;border-radius:14px}
-.lu-hotel-collection .lu-series-stats strong{font-size:clamp(13px,3.8vw,20px);overflow-wrap:anywhere}
-.lu-hotel-exercises{border:1px solid var(--card-border,var(--line));border-radius:14px;background:var(--card,var(--surface))}
-.lu-hotel-exercise-note{grid-column:1/-1;color:var(--muted);font-size:11px}
-.lu-hotel-start{width:100%;min-height:44px;margin-top:8px}
