@@ -22,7 +22,7 @@ import { openSavedPlanDetails } from "./workout-plan-details.js?v=saved-plan-edi
 
 const PLAN_KEY = "forge_workout_plans";
 const STYLE_ID = "workout-landing-live-styles";
-const STYLE_HREF = "/css/workout-landing-live.css?v=elevate-discovery-1";
+const STYLE_HREF = "/css/workout-landing-live.css?v=elevate-ranked-rail-2";
 
 const catalogueIds = new Set();
 const allCataloguePlans = [
@@ -271,7 +271,7 @@ function renderExploreShelves(recommended) {
         const artwork=getPlanArtwork(plan,index), days=Number(plan.daysPerWeek)||plan.days?.length||0;
         const minutes=plan.estimatedMinutes||plan.programDetails?.estimatedMinutes;
         const meta=[days?days+" days/wk":"",minutes?String(minutes).replace(/\s*min(?:utes)?$/i,"")+" min":""].filter(Boolean).join(" · ");
-        return '<button type="button" class="lu-explore-card" data-workout-live-plan-card="'+escapeHtml(plan.id)+'" aria-label="'+escapeHtml((rank?"Rank "+rank+": ":"")+plan.name)+'"><div class="lu-explore-art"><img src="'+escapeHtml(artwork.src)+'" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=\'assets/program-covers/custom/custom-01.webp\'">'+(rank?'<span class="lu-explore-rank">'+rank+'</span>':'')+programTierBadge(plan)+'</div><strong>'+escapeHtml(plan.name)+'</strong>'+(meta?'<small>'+escapeHtml(meta)+'</small>':'')+'</button>';
+        return '<button type="button" class="lu-explore-card'+(rank?' lu-explore-ranked-card':'')+'" data-workout-live-plan-card="'+escapeHtml(plan.id)+'" aria-label="'+escapeHtml((rank?"Rank "+rank+": ":"")+plan.name)+'">'+(rank?'<span class="lu-explore-rank" aria-hidden="true">'+rank+'</span>':'')+'<div class="lu-explore-art"><img src="'+escapeHtml(artwork.src)+'" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=\'assets/program-covers/custom/custom-01.webp\'">'+programTierBadge(plan)+'</div><strong>'+escapeHtml(plan.name)+'</strong>'+(meta?'<small>'+escapeHtml(meta)+'</small>':'')+'</button>';
     };
     const groups=new Map();
     for(const plan of allCataloguePlans){
@@ -292,7 +292,7 @@ function renderExploreShelves(recommended) {
     });
     const strength=allCataloguePlans.filter(plan=>/strength|hypertrophy|powerlift|powerbuild/i.test(String(plan.trainingType||"")));
     const home=allCataloguePlans.filter(plan=>matchesEquipment(plan,"Dumbbells")||isBodyweightPlan(plan,id=>exerciseMap.get(id)));
-    return (recommended.length?'<div class="lu-explore-featured">'+title("Recommended for You")+'<div class="lu-explore-hero">'+renderRecommendedCard(recommended[0],0)+'</div></div><div class="lu-explore-shelf">'+title("Top "+recommended.length+" for You",'<button type="button" data-workout-live-see-all>See all</button>')+'<div class="lu-explore-rail">'+recommended.map((plan,i)=>card(plan,i,i+1)).join("")+'</div></div>':renderNoMatches())+
+    return (recommended.length?'<div class="lu-explore-featured">'+title("Recommended for You")+'<div class="lu-explore-hero">'+renderRecommendedCard(recommended[0],0)+'</div></div><div class="lu-explore-shelf">'+title("Top "+recommended.length+" for You",'<button type="button" data-workout-live-see-all>See all</button>')+'<div class="lu-explore-rail lu-explore-ranked-rail">'+recommended.map((plan,i)=>card(plan,i,i+1)).join("")+'</div></div>':renderNoMatches())+
         (series?'<div class="lu-explore-shelf">'+title("Explore by Series",'<button type="button" data-explore-series="">See all</button>')+'<div class="lu-explore-series-grid">'+series+'</div></div>':"")+
         shelf("Short Workouts","short",short)+shelf("Strength & Hypertrophy","strength",strength)+shelf("Home Workouts","home",home);
 }
