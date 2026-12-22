@@ -33,7 +33,7 @@ const PHOTO_SHARE_FORMATS = {
     story: { width: 1080, height: 1920, label: "Story" },
     square: { width: 1080, height: 1080, label: "Square" }
 };
-const PHOTO_SHARE_LOGO = "assets/level-up-mark-transparent.svg";
+const PHOTO_SHARE_LOGO = "assets/home-icons/elevate-gradient.png";
 const PHOTO_SHARE_URL = "leveluphypertrophy.com";
 
 
@@ -1022,7 +1022,7 @@ function drawPhotoShareBackground(context, width, height) {
     context.fillStyle = "#09090b";
     context.fillRect(0, 0, width, height);
     const glow = context.createRadialGradient(width * .5, height * .35, 20, width * .5, height * .35, height * .7);
-    glow.addColorStop(0, "rgba(223,20,30,.22)");
+    glow.addColorStop(0, "rgba(55,136,250,.22)");
     glow.addColorStop(1, "rgba(9,9,11,0)");
     context.fillStyle = glow;
     context.fillRect(0, 0, width, height);
@@ -1037,7 +1037,7 @@ function drawPhotoShareHeader(context, logo, x, y, width, height, template) {
     context.fillStyle = "#f7f7f8";
     context.fillText("LEVEL", x + height * .84, y + height * .43);
     const levelWidth = context.measureText("LEVEL ").width;
-    context.fillStyle = "#df141e";
+    context.fillStyle = "#79b3ff";
     context.fillText("UP", x + height * .84 + levelWidth, y + height * .43);
     context.textAlign = "right";
     context.font = `800 ${Math.round(height * .16)}px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif`;
@@ -1064,7 +1064,7 @@ function drawPhotoShareMetric(context, data, template, centerX, y, height) {
     }
     context.textAlign = "center";
     context.textBaseline = "middle";
-    context.fillStyle = template === "before-after" ? "#f7f7f8" : "#df141e";
+    context.fillStyle = template === "before-after" ? "#f7f7f8" : "#79b3ff";
     context.font = `950 ${Math.round(height * .43)}px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif`;
     fitCanvasText(context, primary, centerX, y + height * .38, 920);
     context.fillStyle = "#b3b3bc";
@@ -1087,7 +1087,7 @@ function drawPhotoSharePhoto(context, image, photo, rawWeight, label, x, y, widt
     context.restore();
     context.textBaseline = "middle";
     context.textAlign = "left";
-    context.fillStyle = "#df141e";
+    context.fillStyle = "#79b3ff";
     context.font = `900 ${Math.round(captionHeight * .23)}px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif`;
     context.fillText(label, x + captionHeight * .22, y + imageHeight + captionHeight * .34);
     context.fillStyle = "#f7f7f8";
@@ -1161,7 +1161,7 @@ function drawPhotoShareFooter(context, data, x, y, width, height) {
     context.fillStyle = "#a8a8b1";
     context.fillText(formatPhotoDuration(data.days), x, y + height * .64);
     context.textAlign = "right";
-    context.fillStyle = "#df141e";
+    context.fillStyle = "#79b3ff";
     context.fillText(PHOTO_SHARE_URL, x + width, y + height * .64);
 }
 
