@@ -72,3 +72,14 @@ test("signing recovery recognizes a verified upload even if another workflow job
   assert.match(signingScript, /if \(pending\.length\)/);
   assert.match(signingScript, /!\['2PQXW64273', '4VZXM6R4DW'\]\.includes\(item\.id\)/);
 });
+
+
+test("signing recovery resolves the original signed upload when verification was rerun alone", () => {
+    assert.match(signingScript, /for \(let attempt = Number\(run\.run_attempt\); attempt >= 1; attempt--\)/);
+    assert.match(signingScript, /\/attempts\/\$\{attempt\}\/jobs/);
+    assert.match(signingScript, /uploadJob\?\.conclusion === 'success' && signing\?\.conclusion === 'success' && uploaded/);
+    assert.match(signingScript, /verifiedRuns\.push\(\x60\$\{run\.id\}-\$\{attempt\}\x60\)/);
+    assert.match(signingScript, /verifiedRelease809 = '51085312266-1'/);
+    assert.match(signingScript, /Prior profile bundle mismatch/);
+    assert.match(signingScript, /Certificate rotation is blocked/);
+});
