@@ -52,9 +52,7 @@ private enum TimerLogoRenderer {
         let cacheKey = requestedName as NSString
         if let cached = cache.object(forKey: cacheKey) { return cached }
 
-        let candidates = requestedName == defaultAssetName
-            ? [defaultAssetName]
-            : [requestedName, defaultAssetName]
+        let candidates = [defaultAssetName]
 
         for name in candidates {
             guard let source = UIImage(named: name) else { continue }
