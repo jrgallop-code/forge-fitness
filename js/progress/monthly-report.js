@@ -121,7 +121,7 @@ function renderEntryCard(report) {
     if (!stats.length && report.nutrition.available) stats.push(report.nutrition.loggedDays + " nutrition days");
     return '<section class="monthly-report-entry-card" data-monthly-report-prompt="' + report.monthKey + '">' +
         '<button class="monthly-report-prompt-close" type="button" data-monthly-prompt-close aria-label="Dismiss ' + escapeHtml(report.label) + ' report prompt">×</button>' +
-        '<div class="monthly-report-entry-art" aria-hidden="true"><img src="assets/level-up-mark-transparent.svg" alt=""></div>' +
+        '<div class="monthly-report-entry-art" aria-hidden="true"><img src="assets/home-icons/elevate-gradient.png" alt=""></div>' +
         '<div class="monthly-report-entry-copy">' +
             '<div class="monthly-report-entry-kicker"><span>MONTHLY REPORT</span><b>' + (report.isCurrent ? "LIVE" : "COMPLETE") + '</b></div>' +
             '<h3>' + escapeHtml(report.label) + (report.isCurrent ? '' : ' report is complete') + '</h3>' +
@@ -267,7 +267,7 @@ function renderOverviewPanel(report) {
     if (report.weight.available) extras += '<div><span>Weekly trend</span><strong>' + (Number.isFinite(report.weight.weeklyRate) ? formatSigned(report.weight.weeklyRate, 2) + " lb/wk" : "—") + '</strong></div>';
 
     return '<section class="monthly-report-hero monthly-report-single-card">' +
-        '<img src="assets/level-up-mark-transparent.svg" alt="Level Up" class="monthly-report-logo">' +
+        '<img src="assets/home-icons/elevate-gradient.png" alt="Level Up" class="monthly-report-logo">' +
         '<span class="eyebrow">' + (report.isCurrent ? "MONTH IN PROGRESS" : "MONTHLY PERFORMANCE REPORT") + '</span>' +
         '<h1>' + escapeHtml(report.label) + '</h1><p>' + escapeHtml(report.overviewLine) + '</p>' +
         '<div class="monthly-report-hero-metrics">' + heroMetrics(report) + '</div>' +
@@ -455,7 +455,7 @@ function renderMuscles(report) {
 }
 
 function reportMuscleColor() {
-    return getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#e51b26";
+    return getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#175bb5";
 }
 
 function monthlyAnatomyMarkup(report, side) {
@@ -923,7 +923,10 @@ async function exportPdf(report, screen, button) {
     button.textContent = "Preparing…";
     if (status) status.textContent = "Building your Level Up report…";
     try {
-        const markSvg = await fetch("assets/level-up-mark-transparent.svg").then(function (response) { return response.ok ? response.text() : ""; });
+        const markCanvas = document.createElement("canvas");
+        markCanvas.width = markCanvas.height = 192;
+        markCanvas.getContext("2d").drawImage(await loadImage("assets/home-icons/elevate-gradient.png"), 0, 0, 192, 192);
+        const markSvg = markCanvas.toDataURL("image/png");
         const anatomy = report.muscles.available ? {
             front: await buildPdfAnatomyData(report, "front"),
             back: await buildPdfAnatomyData(report, "back")
@@ -1263,6 +1266,7 @@ function pdfEnergyChartSvg(points, startDate, endDate) {
 }
 
 function extractEmbeddedMarkData(svgText) {
+    if (String(svgText || "").startsWith("data:image/png;base64,")) return svgText;
     const match = String(svgText || "").match(/href="(data:image\/png;base64,[^"]+)"/i);
     return match ? match[1] : "";
 }
@@ -1275,17 +1279,17 @@ function pdfFooter(report, page) { return '<footer class="pdf-footer"><span>LEVE
 function pdfCss() {
     return '@page{size:letter;margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff;color:#111;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;-webkit-print-color-adjust:exact}' +
     '.pdf-page{position:relative;min-height:736px;padding:32px 38px 46px;background:#fff;page-break-after:always;overflow:hidden}.pdf-cover{padding-top:58px}' +
-    '.brand-logo{width:74px;height:74px;overflow:hidden}.brand-logo img{display:block;width:74px;height:74px;object-fit:contain;filter:drop-shadow(1px 0 #000) drop-shadow(-1px 0 #000) drop-shadow(0 1px #000) drop-shadow(0 -1px #000)}.brand-fallback{font-size:20px;font-weight:950}' +
-    '.cover-rule{width:56px;height:5px;background:#e51b26;margin:30px 0}.pdf-cover>span{font-size:12px;font-weight:850;letter-spacing:2px}.pdf-cover h1{font-size:42px;margin:8px 0 5px;letter-spacing:-1.5px}.pdf-cover h2{font-size:18px;margin:0 0 6px}.pdf-cover>p{font-size:17px;color:#555;margin:0 0 34px}' +
+    '.brand-logo{width:74px;height:74px;overflow:hidden}.brand-logo img{display:block;width:74px;height:74px;object-fit:contain;border-radius:12px}.brand-fallback{font-size:20px;font-weight:950}' +
+    '.cover-rule{width:56px;height:5px;background:#175bb5;margin:30px 0}.pdf-cover>span{font-size:12px;font-weight:850;letter-spacing:2px}.pdf-cover h1{font-size:42px;margin:8px 0 5px;letter-spacing:-1.5px}.pdf-cover h2{font-size:18px;margin:0 0 6px}.pdf-cover>p{font-size:17px;color:#555;margin:0 0 34px}' +
     '.pdf-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:25px 0}.pdf-kpis>div,.pdf-summary-grid>div{padding:16px;border:1px solid #ddd;border-radius:12px;background:#f7f7f8}.pdf-kpis b,.pdf-summary-grid b{display:block;font-size:22px}.pdf-kpis small,.pdf-summary-grid span{display:block;margin-top:4px;color:#666;font-size:9px;font-weight:800;letter-spacing:.7px}' +
-    '.cover-highlight{margin-top:18px;padding:18px;border-left:5px solid #e51b26;background:#f5f5f5;font-weight:800}.cover-highlight b{float:right;color:#e51b26}.pdf-cover footer{position:absolute;bottom:38px;left:38px;font-size:9px;font-weight:800;letter-spacing:1.4px}' +
-    '.pdf-header{display:flex;align-items:center;gap:16px;padding-bottom:18px;border-bottom:2px solid #111;margin-bottom:24px}.pdf-header .brand-logo,.pdf-header .brand-logo img{width:42px;height:42px}.pdf-header small{font-size:8px;letter-spacing:1.2px;color:#e51b26;font-weight:900}.pdf-header h1{font-size:24px;margin:3px 0 0}' +
+    '.cover-highlight{margin-top:18px;padding:18px;border-left:5px solid #175bb5;background:#f5f5f5;font-weight:800}.cover-highlight b{float:right;color:#175bb5}.pdf-cover footer{position:absolute;bottom:38px;left:38px;font-size:9px;font-weight:800;letter-spacing:1.4px}' +
+    '.pdf-header{display:flex;align-items:center;gap:16px;padding-bottom:18px;border-bottom:2px solid #111;margin-bottom:24px}.pdf-header .brand-logo,.pdf-header .brand-logo img{width:42px;height:42px}.pdf-header small{font-size:8px;letter-spacing:1.2px;color:#175bb5;font-weight:900}.pdf-header h1{font-size:24px;margin:3px 0 0}' +
     '.pdf-summary-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}.pdf-panel{padding:18px;border-radius:12px;background:#111;color:#fff;margin:14px 0}.pdf-panel h2{margin:0 0 8px;font-size:18px}.pdf-panel p{margin:0;line-height:1.5;color:#e4e4e4}' +
-    '.pdf-two{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}.pdf-two>div{padding:16px;border:1px solid #e0e0e0;border-radius:12px}.pdf-two h3{margin:0 0 10px}.check,.focus{font-size:11px;line-height:1.5}.check b{color:#198754}.focus b{color:#e51b26}.muted,.lead{color:#666}' +
-    '.pdf-bars{display:grid;gap:8px;margin:12px 0 22px}.pdf-bar{display:grid;grid-template-columns:minmax(170px,1.2fr) minmax(150px,1.4fr) 64px;align-items:center;gap:10px;font-size:10px}.pdf-bar>span{min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.25}.pdf-bar-track{height:10px;border-radius:999px;background:#e7e7e9;overflow:hidden}.pdf-bar-fill{height:100%;background:#e51b26}.pdf-bar strong{text-align:right;white-space:nowrap}' +
-    '.pdf-chart{margin:12px 0 8px;padding:12px;border:1px solid #ddd;border-radius:12px}.pdf-chart svg{display:block;width:100%;height:210px}.pdf-chart .grid line{stroke:#ddd}.pdf-chart .trend{stroke:#e51b26;stroke-width:3}.pdf-chart .second{stroke:#111}.pdf-chart circle{fill:#e51b26}.pdf-chart .target{stroke:#777;stroke-dasharray:5 4}.pdf-legend{display:flex;gap:14px;margin:0 0 18px;color:#555;font-size:9px;font-weight:750}.pdf-legend span{display:inline-flex;align-items:center;gap:5px}.pdf-legend i{display:inline-block;width:16px;height:4px;border-radius:999px;background:#ddd}.pdf-legend .trend-weight{background:#e51b26}.pdf-legend .goal-weight{height:2px;background:repeating-linear-gradient(90deg,#777 0 5px,transparent 5px 8px)}.pdf-legend .calories{width:10px;height:10px;border-radius:2px;background:#e51b26;opacity:.55}.pdf-legend .expenditure{height:3px;background:#111}' +
-    '.pdf-insight{padding:16px;border-left:5px solid #e51b26;background:#f6f6f7;margin-top:18px}.pdf-insight b{font-size:11px;text-transform:uppercase;letter-spacing:.7px}.pdf-insight p{margin:6px 0 0;line-height:1.5}' +
-    '.pdf-section-intro{margin-bottom:16px}.pdf-section-intro>span{color:#e51b26;font-size:9px;font-weight:900;letter-spacing:1.2px}.pdf-section-intro h2{margin:4px 0 4px;font-size:20px}.pdf-section-intro p{margin:0;color:#666;font-size:11px;line-height:1.45}.pdf-overview-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:16px}.pdf-calendar-weekdays,.pdf-calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:7px}.pdf-calendar-weekdays{margin:12px 0 7px}.pdf-calendar-weekdays span{text-align:center;color:#777;font-size:8px;font-weight:800}.pdf-calendar-grid span{display:grid;place-items:center;height:42px;border:1px solid #ddd;border-radius:50%;background:#f6f6f7;color:#555;font-size:10px;font-weight:800}.pdf-calendar-grid .is-workout{border-color:#e51b26;background:#e51b26;color:#fff}.pdf-calendar-grid .is-empty{visibility:hidden}.pdf-pr-count{display:flex;align-items:end;gap:8px;margin:8px 0 14px}.pdf-pr-count b{font-size:36px}.pdf-pr-count span{padding-bottom:5px;color:#666;font-size:10px}.pdf-volume-layout{display:grid;grid-template-columns:230px 1fr;gap:18px;align-items:center}.pdf-anatomy-pair{display:grid;grid-template-columns:1fr 1fr;gap:7px}.pdf-anatomy-pair figure{margin:0;display:grid;gap:4px;min-width:0}.pdf-anatomy-pair figure>span{color:#555;font-size:8px;font-weight:850;text-align:center;text-transform:uppercase;letter-spacing:.7px}.pdf-anatomy-pair img{display:block;width:100%;height:250px;object-fit:contain}.pdf-note{margin-top:14px;color:#666;font-size:9px;line-height:1.45}.pdf-improvement-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}.pdf-improvement-grid article{padding:13px;border:1px solid #ddd;border-radius:12px;background:#f7f7f8}.pdf-improvement-grid span{display:block;color:#e51b26;font-size:8px;font-weight:900;text-transform:uppercase}.pdf-improvement-grid b{display:block;margin-top:5px;font-size:16px}.pdf-improvement-grid p{margin:4px 0 0;color:#666;font-size:9px}.pdf-chart .daily{stroke:rgba(69,203,117,.38);stroke-width:1.4}.pdf-chart .daily-point{fill:rgba(69,203,117,.78)}.pdf-chart .trend-weight-line{stroke:#45CB75;stroke-width:3}.pdf-chart .calorie-bar{fill:#e51b26;fill-opacity:.52}.pdf-chart .expenditure-line{stroke:#111;stroke-width:2.5}.pdf-chart .axis-label{fill:#666;font-size:9px;font-weight:650}.pdf-chart .axis-title{fill:#444;font-size:9px;font-weight:850;letter-spacing:.4px}.pdf-chart .goal-label{fill:#555;font-size:9px;font-weight:850}.pdf-legend .daily-weight{height:3px;background:rgba(69,203,117,.65)}.pdf-legend .workout-day{width:10px;height:10px;border-radius:50%;background:#e51b26}.pdf-legend .strength-gain{background:#e51b26}' +'.pdf-focus-list{display:grid;gap:14px}.pdf-focus-list article{display:grid;grid-template-columns:48px 1fr;gap:14px;padding:16px;border:1px solid #ddd;border-radius:14px}.pdf-focus-list article>b{display:grid;place-items:center;width:42px;height:42px;border-radius:10px;background:#e51b26;color:#fff}.pdf-focus-list h2{font-size:16px;margin:0 0 5px}.pdf-focus-list p{font-size:11px;line-height:1.45;color:#555;margin:0 0 8px}.pdf-focus-list strong{font-size:10px;color:#e51b26}' +
+    '.pdf-two{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}.pdf-two>div{padding:16px;border:1px solid #e0e0e0;border-radius:12px}.pdf-two h3{margin:0 0 10px}.check,.focus{font-size:11px;line-height:1.5}.check b{color:#198754}.focus b{color:#175bb5}.muted,.lead{color:#666}' +
+    '.pdf-bars{display:grid;gap:8px;margin:12px 0 22px}.pdf-bar{display:grid;grid-template-columns:minmax(170px,1.2fr) minmax(150px,1.4fr) 64px;align-items:center;gap:10px;font-size:10px}.pdf-bar>span{min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.25}.pdf-bar-track{height:10px;border-radius:999px;background:#e7e7e9;overflow:hidden}.pdf-bar-fill{height:100%;background:#175bb5}.pdf-bar strong{text-align:right;white-space:nowrap}' +
+    '.pdf-chart{margin:12px 0 8px;padding:12px;border:1px solid #ddd;border-radius:12px}.pdf-chart svg{display:block;width:100%;height:210px}.pdf-chart .grid line{stroke:#ddd}.pdf-chart .trend{stroke:#175bb5;stroke-width:3}.pdf-chart .second{stroke:#111}.pdf-chart circle{fill:#175bb5}.pdf-chart .target{stroke:#777;stroke-dasharray:5 4}.pdf-legend{display:flex;gap:14px;margin:0 0 18px;color:#555;font-size:9px;font-weight:750}.pdf-legend span{display:inline-flex;align-items:center;gap:5px}.pdf-legend i{display:inline-block;width:16px;height:4px;border-radius:999px;background:#ddd}.pdf-legend .trend-weight{background:#175bb5}.pdf-legend .goal-weight{height:2px;background:repeating-linear-gradient(90deg,#777 0 5px,transparent 5px 8px)}.pdf-legend .calories{width:10px;height:10px;border-radius:2px;background:#175bb5;opacity:.55}.pdf-legend .expenditure{height:3px;background:#111}' +
+    '.pdf-insight{padding:16px;border-left:5px solid #175bb5;background:#f6f6f7;margin-top:18px}.pdf-insight b{font-size:11px;text-transform:uppercase;letter-spacing:.7px}.pdf-insight p{margin:6px 0 0;line-height:1.5}' +
+    '.pdf-section-intro{margin-bottom:16px}.pdf-section-intro>span{color:#175bb5;font-size:9px;font-weight:900;letter-spacing:1.2px}.pdf-section-intro h2{margin:4px 0 4px;font-size:20px}.pdf-section-intro p{margin:0;color:#666;font-size:11px;line-height:1.45}.pdf-overview-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:16px}.pdf-calendar-weekdays,.pdf-calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:7px}.pdf-calendar-weekdays{margin:12px 0 7px}.pdf-calendar-weekdays span{text-align:center;color:#777;font-size:8px;font-weight:800}.pdf-calendar-grid span{display:grid;place-items:center;height:42px;border:1px solid #ddd;border-radius:50%;background:#f6f6f7;color:#555;font-size:10px;font-weight:800}.pdf-calendar-grid .is-workout{border-color:#175bb5;background:#175bb5;color:#fff}.pdf-calendar-grid .is-empty{visibility:hidden}.pdf-pr-count{display:flex;align-items:end;gap:8px;margin:8px 0 14px}.pdf-pr-count b{font-size:36px}.pdf-pr-count span{padding-bottom:5px;color:#666;font-size:10px}.pdf-volume-layout{display:grid;grid-template-columns:230px 1fr;gap:18px;align-items:center}.pdf-anatomy-pair{display:grid;grid-template-columns:1fr 1fr;gap:7px}.pdf-anatomy-pair figure{margin:0;display:grid;gap:4px;min-width:0}.pdf-anatomy-pair figure>span{color:#555;font-size:8px;font-weight:850;text-align:center;text-transform:uppercase;letter-spacing:.7px}.pdf-anatomy-pair img{display:block;width:100%;height:250px;object-fit:contain}.pdf-note{margin-top:14px;color:#666;font-size:9px;line-height:1.45}.pdf-improvement-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}.pdf-improvement-grid article{padding:13px;border:1px solid #ddd;border-radius:12px;background:#f7f7f8}.pdf-improvement-grid span{display:block;color:#175bb5;font-size:8px;font-weight:900;text-transform:uppercase}.pdf-improvement-grid b{display:block;margin-top:5px;font-size:16px}.pdf-improvement-grid p{margin:4px 0 0;color:#666;font-size:9px}.pdf-chart .daily{stroke:rgba(69,203,117,.38);stroke-width:1.4}.pdf-chart .daily-point{fill:rgba(69,203,117,.78)}.pdf-chart .trend-weight-line{stroke:#45CB75;stroke-width:3}.pdf-chart .calorie-bar{fill:#175bb5;fill-opacity:.52}.pdf-chart .expenditure-line{stroke:#111;stroke-width:2.5}.pdf-chart .axis-label{fill:#666;font-size:9px;font-weight:650}.pdf-chart .axis-title{fill:#444;font-size:9px;font-weight:850;letter-spacing:.4px}.pdf-chart .goal-label{fill:#555;font-size:9px;font-weight:850}.pdf-legend .daily-weight{height:3px;background:rgba(69,203,117,.65)}.pdf-legend .workout-day{width:10px;height:10px;border-radius:50%;background:#175bb5}.pdf-legend .strength-gain{background:#175bb5}' +'.pdf-focus-list{display:grid;gap:14px}.pdf-focus-list article{display:grid;grid-template-columns:48px 1fr;gap:14px;padding:16px;border:1px solid #ddd;border-radius:14px}.pdf-focus-list article>b{display:grid;place-items:center;width:42px;height:42px;border-radius:10px;background:#175bb5;color:#fff}.pdf-focus-list h2{font-size:16px;margin:0 0 5px}.pdf-focus-list p{font-size:11px;line-height:1.45;color:#555;margin:0 0 8px}.pdf-focus-list strong{font-size:10px;color:#175bb5}' +
     '.pdf-keep{margin-top:22px;padding:18px;background:#f4f4f5;border-radius:12px}.pdf-keep h2{margin:0 0 8px}.pdf-keep p{margin:6px 0;font-size:11px}.pdf-closing{margin-top:26px;font-size:24px;font-weight:950;letter-spacing:-.5px}.pdf-footer{position:absolute;left:38px;right:38px;bottom:24px;display:flex;justify-content:space-between;border-top:1px solid #ddd;padding-top:8px;font-size:7px;color:#777;letter-spacing:.8px}';
 }
 
@@ -1328,19 +1332,19 @@ async function summaryCardBlob(report) {
     ctx.fillStyle = "#09090b";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     const gradient = ctx.createLinearGradient(0, 0, 1080, 1350);
-    gradient.addColorStop(0, "rgba(229,27,38,.35)");
-    gradient.addColorStop(.45, "rgba(229,27,38,.04)");
+    gradient.addColorStop(0, "rgba(55,136,250,.35)");
+    gradient.addColorStop(.45, "rgba(55,136,250,.04)");
     gradient.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, 1080, 1350);
     try {
-        const logo = await loadImage("assets/level-up-mark-transparent.svg");
+        const logo = await loadImage("assets/home-icons/elevate-gradient.png");
         ctx.drawImage(logo, 72, 68, 112, 112);
     } catch {}
     ctx.fillStyle = "#fff";
     ctx.font = "900 52px -apple-system, Arial";
     ctx.fillText("LEVEL UP", 205, 138);
-    ctx.fillStyle = "#e51b26";
+    ctx.fillStyle = "#175bb5";
     ctx.font = "800 25px -apple-system, Arial";
     ctx.fillText("MONTHLY PERFORMANCE REPORT", 74, 250);
     ctx.fillStyle = "#fff";
@@ -1365,7 +1369,7 @@ async function summaryCardBlob(report) {
     ctx.font = "900 38px -apple-system, Arial";
     ctx.fillText("NEXT MONTH", 74, 860);
     const rec = report.recommendations[0];
-    ctx.fillStyle = "#e51b26";
+    ctx.fillStyle = "#175bb5";
     ctx.font = "900 30px -apple-system, Arial";
     ctx.fillText(String(rec && rec.title || "Keep progressing").toUpperCase(), 74, 915);
     ctx.fillStyle = "#d0d0d5";
