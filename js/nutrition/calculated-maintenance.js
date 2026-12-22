@@ -105,12 +105,31 @@ export function calculateMaintenanceEstimate({ foodLog = {}, completedDays = {},
         return dateKey(day);
     });
     const loggedDates = dates.filter(key => Array.isArray(foodLog?.[key]) && foodLog[key].length > 0);
-    const usableDates = loggedDates;
-    const intakeValues = usableDates.map(key => caloriesFor(foodLog[key])).filter(value => value > 0);
+    const usableDates = loggedDates.filter(key => caloriesFor(foodLog[key]) > 0);
+    const intakeValues = usableDates.map(key => caloriesFor(foodLog[key]));
     const averageIntake = intakeValues.length ? intakeValues.reduce((sum, value) => sum + value, 0) / intakeValues.length : null;
     const eligibleWeights = normalizeWeightEntries(weights).filter(entry => entry.date <= asOfKey);
     const weightTrendEndDate = eligibleWeights.at(-1)?.date || dates[dates.length - 1];
     const trend = sharedWeightTrend(eligibleWeights, weightTrendEndDate);
+    // Only newly eligible evidence advances the live filter. A completed day is
+    // usable immediately; otherwise its intake first becomes eligible tomorrow.
+    // A calendar roll or an aging-out observation is not new evidence.
+    const previous = new Date(asOf);
+    previous.setDate(previous.getDate() - 1);
+    const previousKey = dateKey(previous);
+    if (completedDays[previousKey] !== true) previous.setDate(previous.getDate() - 1);
+    const lastFoodDate = usableDates.at(-1) ?? null;
+    const lastWeightDate = eligibleWeights.at(-1)?.date ?? null;
+    const newFood = lastFoodDate !== null && lastFoodDate > dateKey(previous);
+    const newWeight = lastWeightDate === asOfKey;
+    const age = date => date ? Math.round((asOf - new Date(`${date}T12:00:00`)) / DAY_MS) : Infinity;
+    // Do not pair new intake with a stale weight trend, or new weight with
+    // stale intake. Require more than a single isolated entry after a long gap.
+    const recentFoodCount = usableDates.filter(date => age(date) < 7).length;
+    const recentWeightCount = eligibleWeights.filter(entry => age(entry.date) < 7).length;
+    const freshEvidence = (newFood || newWeight)
+        && age(lastFoodDate) <= 2 && age(lastWeightDate) <= 7
+        && recentFoodCount >= 2 && recentWeightCount >= 2;
     const enoughEarly = intakeValues.length >= 2 && trend.count >= 3 && trend.spanDays >= 5;
     const enoughPreliminary = intakeValues.length >= 7 && trend.count >= 6 && trend.spanDays >= 10;
     const enoughEstablished = intakeValues.length >= 15 && trend.count >= 9 && trend.spanDays >= 17;
@@ -136,6 +155,9 @@ export function calculateMaintenanceEstimate({ foodLog = {}, completedDays = {},
     const recentWeighIns = normalizeWeightEntries(weights).filter(entry => recentDates.includes(entry.date)).length;
     return {
         maintenanceCalories,
+        freshEvidence,
+        lastFoodDate,
+        lastWeightDate,
         profileEstimate: positiveNumber(profileEstimate) !== null ? Math.round(Number(profileEstimate)) : null,
         averageIntake: Number.isFinite(averageIntake) ? averageIntake : null,
         weightRateLbPerWeek: trend.rate,
@@ -182,7 +204,17 @@ export function getCalculatedMaintenanceEstimate(profileEstimate = null) {
     previousDay.setDate(previousDay.getDate() - 1);
     const previousEstimate = calculateMaintenanceEstimate({ foodLog, completedDays, weights, endDate: previousDay, profileEstimate });
     const stored = readJson(WEEKLY_ESTIMATE_KEY, null);
-    const stabilized = stabilizeMaintenanceEstimate({ liveEstimate, previousEstimate, snapshot: stored, today });
+    // On a fresh install or migrated account, restore the last historical
+    // estimate instead of seeding a new snapshot from stale data today.
+    const lastHistorical = !stored && liveEstimate.freshEvidence === false
+        ? calculateMaintenanceHistory({ foodLog, completedDays, weights, endDate: previousDay, profileEstimate })
+            .findLast(point => positiveNumber(point.maintenanceCalories) !== null)
+        : null;
+    const priorSnapshot = stored || (lastHistorical ? {
+        reviewedAt: lastHistorical.date,
+        estimate: { maintenanceCalories: lastHistorical.maintenanceCalories }
+    } : null);
+    const stabilized = stabilizeMaintenanceEstimate({ liveEstimate, previousEstimate, snapshot: priorSnapshot, today });
     if (stabilized.snapshot) {
         const serialized = JSON.stringify(stabilized.snapshot);
         if (localStorage.getItem(WEEKLY_ESTIMATE_KEY) !== serialized) localStorage.setItem(WEEKLY_ESTIMATE_KEY, serialized);
@@ -227,6 +259,7 @@ export function calculateMaintenanceHistory({ foodLog = {}, completedDays = {}, 
                 estimate: {
                     ...liveEstimate,
                     maintenanceCalories: storedSnapshot.maintenanceCalories,
+                    liveMaintenanceCalories: liveEstimate.freshEvidence ? positiveNumber(liveEstimate.maintenanceCalories) : null,
                     weeklyStable: true,
                     lastReviewedAt: cursorKey
                 }
@@ -293,8 +326,22 @@ export function getCalculatedMaintenanceHistory(profileEstimate = null, { startD
 
 export function stabilizeMaintenanceEstimate({ liveEstimate, previousEstimate = null, snapshot = null, today = new Date() } = {}) {
     const live = liveEstimate || {};
-    if (positiveNumber(live.maintenanceCalories) === null) {
-        return { estimate: live, snapshot };
+    if (live.freshEvidence === false || positiveNumber(live.maintenanceCalories) === null) {
+        const heldCalories = positiveNumber(snapshot?.estimate?.maintenanceCalories);
+        if (heldCalories !== null) {
+            const reviewed = new Date(`${snapshot.reviewedAt}T12:00:00`);
+            const due = Math.round((new Date(today).setHours(12, 0, 0, 0) - reviewed) / DAY_MS) >= WEEKLY_REVIEW_DAYS;
+            return {
+                estimate: { ...decorateStableEstimate(snapshot, live, today, due),
+                    liveMaintenanceCalories: null,
+                    freshEvidence: false,
+                    weeklyDataReady: false,
+                    label: "Holding · waiting for recent data",
+                    message: "Expenditure is held until enough new food or weight evidence is available." },
+                snapshot
+            };
+        }
+        return { estimate: { ...live, maintenanceCalories: null, liveMaintenanceCalories: null }, snapshot };
     }
 
     const now = new Date(today);
@@ -355,6 +402,9 @@ function decorateStableEstimate(snapshot, live, now, reviewDue) {
     const estimate = snapshot.estimate || live;
     return {
         ...estimate,
+        freshEvidence: live.freshEvidence,
+        lastFoodDate: live.lastFoodDate,
+        lastWeightDate: live.lastWeightDate,
         averageIntake: live.averageIntake,
         weightRateLbPerWeek: live.weightRateLbPerWeek,
         energyCorrection: live.energyCorrection,
