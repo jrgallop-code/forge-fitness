@@ -141,7 +141,29 @@ async function createSigningAssets() {
       if (!response.ok) throw new Error(`Cannot verify previous release runs (GitHub HTTP ${response.status}). No certificates were revoked.`);
       const runs = (await response.json()).workflow_runs || [];
       for (const run of runs) {
-        if (run.conclusion === 'success' && String(run.id) !== process.env.GITHUB_RUN_ID) verifiedRuns.push(`${run.id}-${run.run_attempt || 1}`);
+        if (run.conclusion !== 'success' || String(run.id) === process.env.GITHUB_RUN_ID) continue;
+        // A verification-only rerun does not mint another signing certificate.
+        // Inspect all attempts for the actual successful signing + upload, then
+        // resolve the exact provisioning profile for that attempt below.
+        if (Number(run.run_attempt || 1) === 1) {
+          verifiedRuns.push(`${run.id}-1`);
+          continue;
+        }
+        for (let attempt = Number(run.run_attempt); attempt >= 1; attempt--) {
+          const jobsResponse = await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/actions/runs/${run.id}/attempts/${attempt}/jobs?per_page=100`, {
+            headers: { Authorization: `Bearer ${process.env.GITHUB_TOKEN}`, Accept: 'application/vnd.github+json' }
+          });
+          if (!jobsResponse.ok) continue;
+          const jobs = (await jobsResponse.json()).jobs || [];
+          const uploadJob = jobs.find(job => job.name === 'Sign and upload to App Store Connect');
+          const steps = uploadJob?.steps || [];
+          const signing = steps.find(step => step.name === 'Create temporary App Store signing assets');
+          const uploaded = steps.some(step => /upload.*app store|upload.*testflight|upload.*transporter/i.test(step.name) &&
+            !/error|log|artifact/i.test(step.name) && step.conclusion === 'success');
+          if (uploadJob?.conclusion === 'success' && signing?.conclusion === 'success' && uploaded) {
+            verifiedRuns.push(`${run.id}-${attempt}`);
+          }
+        }
       }
     }
     // A release may have an unrelated failing check even though Apple has
@@ -176,6 +198,11 @@ async function createSigningAssets() {
       }
     }
     if (priorRun && !verifiedRuns.includes(priorRun)) verifiedRuns.unshift(priorRun);
+    // Build 809 uploaded on attempt 1. Attempt 2 only reran verification,
+    // independently confirming VALID / IN_BETA_TESTING on Dec 22 at 15:19 UTC.
+    // Keep the original signing attempt as an exact-profile recovery anchor.
+    const verifiedRelease809 = '51085312266-1';
+    if (!verifiedRuns.includes(verifiedRelease809)) verifiedRuns.unshift(verifiedRelease809);
     // Build 578 was independently confirmed VALID and IN_BETA_TESTING by
     // verify-testflight (run 47393312605, attempt 1). The workflow list omitted
     // this successful run, so include its exact provisioning profile explicitly.
