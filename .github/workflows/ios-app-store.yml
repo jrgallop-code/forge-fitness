@@ -75,6 +75,8 @@ jobs:
       - run: node tests/muscle-map-viewport.browser.mjs
       - name: Verify logger title bounds and cardio thumbnail alignment
         run: node tests/logger-layout.browser.mjs
+      - name: Verify ranked workout shelves fit both Elevate themes
+        run: node tests/workout-ranked-rail.browser.mjs
       - name: Verify Dashboard Steps opens Steps (not Progress overview)
         run: node tests/steps-direct-route.browser.mjs
       - uses: actions/upload-artifact@v4
