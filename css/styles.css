@@ -5198,3 +5198,8 @@ html.photo-gallery-open .bottom-nav {
 
 .exercise-chart-heading label[hidden] { display:none !important; }
 .exercise-metric-controls button { min-width:0; }
+
+.photo-share-brand img{aspect-ratio:1;width:36px;height:36px;object-fit:contain;filter:none;border-radius:8px}.photo-share-brand b{font-style:normal}.photo-share-brand i,.photo-share-brand em{-webkit-text-stroke:0;text-shadow:none}.photo-share-brand em{color:#79b3ff}
+
+.photo-share-card__hero strong,.photo-share-card__photos figcaption b{color:#79b3ff}
+.photo-share-card.is-before-after .photo-share-card__hero strong{color:#f7f7f8}
