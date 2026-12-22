@@ -58,3 +58,12 @@
 .recap-exercise-pr{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .recap-exercise-pr span{display:inline-flex;align-items:center;border:1px solid var(--share-accent);border-radius:999px;padding:3px 8px;font-size:.65rem;font-weight:800;color:var(--share-accent);background:color-mix(in srgb,var(--share-accent) 9%,transparent)}
 .recap-exercise-improvement{display:block;color:var(--share-accent);font-size:.74rem;line-height:1.5;margin-top:5px}
+
+.workout-complete-recap__brand-lockup img{width:40px;height:40px;filter:none;border-radius:8px}
+.workout-complete-recap__brand-lockup b{font-style:normal}
+.workout-complete-recap__brand-lockup i,.workout-complete-recap__brand-lockup em{-webkit-text-stroke:0;text-shadow:none}
+.workout-complete-recap__brand-lockup i{color:var(--share-text,#f5f5f7)}
+.workout-complete-recap__brand-lockup em{color:var(--share-accent,#79b3ff)}
+.workout-complete-recap__backgrounds>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.workout-complete-recap__backgrounds button{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;height:42px;border-radius:10px;box-shadow:none;border:1px solid var(--border,#555);color:var(--choice-accent);font-size:12px;font-weight:700}
+.workout-complete-recap__backgrounds button i{flex:none}
