@@ -52,7 +52,7 @@ const CORE_ASSETS = [
     "./js/nutrition/tdee-energy-balance-summary.js?v=energy-balance-range-3",
     "./js/nutrition/tdee-expenditure-swipe-card.js?v=energy-card-height-1",
     "./assets/level-up-home-icon.svg",
-    "./assets/level-up-mark-transparent.svg",
+    "./assets/home-icons/elevate-gradient.png",
     "./assets/body-fat-female-grid-v1.webp",
     "./assets/icons/icon-192.png",
     "./assets/icons/icon-384.png",
