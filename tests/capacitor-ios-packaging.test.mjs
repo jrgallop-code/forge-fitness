@@ -171,7 +171,8 @@ test("native iOS packages adaptive monthly reports and classic PDF export", asyn
     assert.doesNotMatch(report, /renderEffortCardio/);
     assert.match(report, /recommendations/);
     assert.match(report, /Keep doing/);
-    assert.match(report, /#e51b26/);
+    assert.match(report, /\.cover-rule\{[^}]*background:#175bb5/);
+    assert.match(report, /\.pdf-chart \.trend\{stroke:#175bb5/);
     assert.match(report, /background:#fff/);
     assert.match(report, /shareNativePdfFile/);
     assert.match(report, /Previous Reports/);
@@ -200,7 +201,8 @@ test("native iOS packages adaptive monthly reports and classic PDF export", asyn
     assert.match(exporter, /UIGraphicsBeginPDFContextToData/);
     assert.match(exporter, /prepare\(forDrawingPages:/);
     assert.doesNotMatch(report, /monthly-report-head-actions/);
-    assert.match(report, /level-up-mark-transparent\.svg/);
+    assert.match(report, /assets\/home-icons\/elevate-gradient\.png/);
+    assert.doesNotMatch(report, /level-up-mark-transparent\.svg/);
     assert.doesNotMatch(report, /level-up-logo\.svg/);
     assert.match(report, /MONTHLY VOLUME/);
     assert.match(report, /Monthly Muscle Volume/);
