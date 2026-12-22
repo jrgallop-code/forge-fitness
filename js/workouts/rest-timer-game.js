@@ -1384,4 +1384,4 @@ function initialize() {
   syncLaunchButton();
 }
 
-if (isNativeIOS()) initialize();
+// Archived feature: do not initialize or register runtime hooks in production.

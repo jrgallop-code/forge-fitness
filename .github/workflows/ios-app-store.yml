@@ -33,6 +33,8 @@ jobs:
         run: node --test tests/hotel-travel-series.test.mjs
       - name: Verify direct single-day workout launch
         run: node --test tests/single-day-workout-start.test.mjs
+      - name: Verify retired arcade is absent and normal rest timers remain wired
+        run: node --test tests/rest-timer-game.test.mjs
       - name: Validate approved ChatGPT routine sync
         run: node --test tests/approved-chatgpt-routines.test.mjs
       # Use the exact committed manifest and WebP files. Restoring an old cache

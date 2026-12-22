@@ -6,9 +6,11 @@ const game = readFileSync(new URL("../js/workouts/rest-timer-game.js", import.me
 const timerDisplay = readFileSync(new URL("../js/workouts/rest-timer-display-fix.js", import.meta.url), "utf8");
 const more = readFileSync(new URL("../js/more/more-ui-v2.js", import.meta.url), "utf8");
 
-test("Protein Run is loaded with the rest timer and gated to native iOS", () => {
-  assert.match(timerDisplay, /rest-timer-game\.js\?v=protein-run-7/);
-  assert.match(game, /if \(isNativeIOS\(\)\) initialize\(\)/);
+test("retired arcade never initializes from the live rest timer", () => {
+  assert.doesNotMatch(timerDisplay, /import\s+["']\.\/rest-timer-game\.js/);
+  assert.doesNotMatch(game, /if \(isNativeIOS\(\)\) initialize\(\)/);
+  assert.match(timerDisplay, /rest-alarm-phase1\.js/);
+  assert.match(timerDisplay, /rest-timer-authority\.js/);
 });
 
 test("the bottom navigation is hidden only while the rest arcade is open", () => {
@@ -33,9 +35,10 @@ test("Protein Run reads but never writes the rest timer state", () => {
   assert.match(game, /Closing the game never stops your rest timer/);
 });
 
-test("Protein Run remains optional from More settings", () => {
-  assert.match(more, /isNativeIOS\(\).*data-more-page="rest-game"/);
-  assert.match(more, /renderRestTimerGameSettings/);
+test("retired arcade has no More setting or route", () => {
+  assert.doesNotMatch(more, /data-more-page="rest-game"|renderRestTimerGameSettings|initializeRestTimerGameSettings|Rest Timer Games|gameCard/);
+  assert.match(more, /data-more-page="home-widgets"/);
+  assert.match(more, /data-more-page="dynamic-warmups"/);
   assert.match(game, /level_up_rest_timer_game_enabled/);
 });
 
