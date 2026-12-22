@@ -8,7 +8,7 @@ function harness(){
  const handlers={};let started;
  const screen={querySelector:selector=>selector==='[data-circuit-template-rest]'?{value:'45'}:{addEventListener:(type,fn)=>{handlers[selector]=fn}},remove(){},scrollIntoView(){}};
  const page={querySelector:()=>null,classList:{add(){},remove(){}},appendChild(){}};
- const context={renderRoutineSourceLabel,renderRoutineSourcePreview,routineVideoThumbnail,JSON,Number,String,Set,circuitTemplates:[],ensureCircuitStyles(){},readCircuitSessions:()=>[],circuitRoundsCompleted:()=>0,CIRCUIT_PROGRESS_NOTE:'Separate circuit history',getExerciseById:id=>({name:id}),openWorkoutLogger:plan=>{started=plan},document:{createElement:()=>screen}};
+ const context={getPlanArtwork:()=>({src:"art.webp"}),ratedArtwork:(_,html)=>html,ratingSlot:()=>"",programTierBadge:()=>"",renderRoutineSourceLabel,renderRoutineSourcePreview,routineVideoThumbnail,JSON,Number,String,Set,circuitTemplates:[],ensureCircuitStyles(){},readCircuitSessions:()=>[],circuitRoundsCompleted:()=>0,CIRCUIT_PROGRESS_NOTE:'Separate circuit history',getExerciseById:id=>({name:id}),openWorkoutLogger:plan=>{started=plan},document:{createElement:()=>screen}};
  vm.createContext(context);vm.runInContext(source,context);
  return {context,screen,handlers,landing:{closest:()=>page},started:()=>started};
 }

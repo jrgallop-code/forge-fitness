@@ -14,7 +14,7 @@ const html = runInNewContext(js.slice(js.indexOf("function renderExploreShelves(
     picks,allCataloguePlans:picks,escapeHtml:String,getPlanArtwork:()=>({src:artwork}),
     programTierBadge:()=>'<span class="program-tier-chip">Pro</span>',
     renderRecommendedCard:()=>"",renderNoMatches:()=>"",seriesForPlan:()=>"",matchesEquipment:()=>false,
-    isBodyweightPlan:()=>false,exerciseMap:new Map()
+    isBodyweightPlan:()=>false,exerciseMap:new Map(),renderHotelSeriesCard:()=>"",renderHotelStandaloneShelf:()=>""
 });
 const browser=await firefox.launch({headless:true});
 try {

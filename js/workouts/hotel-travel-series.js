@@ -9,17 +9,18 @@ const cover = "assets/program-covers/hotel-travel/series.webp"+artVersion;
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const setLabel = e => e.cardioTarget?.durationMinutes ? e.cardioTarget.durationMinutes + " min" : e.sets + " × " + e.reps;
 const makeId = () => crypto.randomUUID?.() || Date.now() + "-" + Math.random().toString(36).slice(2);
-const scroll = y => window.scrollTo({top:y,behavior:"instant"});
+const currentScroll = () => document.getElementById("app")?.scrollTop ?? window.scrollY;
+const scroll = y => { const app=document.getElementById("app"); if(app)app.scrollTop=y; window.scrollTo({top:y,behavior:"instant"}); };
 
 function startWorkout(workout) {
     const plan = JSON.parse(JSON.stringify(workout));
-    openWorkoutLogger({...plan, id:"one-off-"+makeId(), sourceTemplateId:workout.id, isOneOff:true},0);
+    openWorkoutLogger({...plan, id:"one-off-"+makeId(), sourceTemplateId:workout.id, isOneOff:true},0,{startImmediately:true});
 }
 
 // Standalone collections use the same card primitives as the regular Explore
 // shelves and Series browser, with one-session metadata instead of days/week.
 export function renderHotelSeriesCard() {
-    return '<button type="button" class="lu-explore-series-card" data-hotel-open aria-label="Explore Hotel Travel Series"><img src="'+cover+'" alt="" loading="lazy" decoding="async"><span><strong>Hotel Travel Series</strong><small>'+hotelTravelWorkouts.length+' workouts · 20–35 min</small></span></button>';
+    return '<button type="button" class="lu-explore-series-card" data-explore-series="Hotel Travel Series" aria-label="Explore Hotel Travel Series"><img src="'+cover+'" alt="" loading="lazy" decoding="async"><span><strong>Hotel Travel Series</strong><small>'+hotelTravelWorkouts.length+' workouts · 20–35 min</small></span></button>';
 }
 
 export function renderHotelWorkoutRow(w) {
@@ -29,19 +30,24 @@ export function renderHotelWorkoutRow(w) {
         '<button type="button" class="workout-live-row-action" data-hotel-workout="'+id+'" aria-label="View '+esc(w.name)+'">View</button></article>';
 }
 
-function showCollection(panel) {
-    const landing = panel.closest(".workout-live-landing");
+// Individual sessions appear in the same 4:5 rail as program cards, but never
+// enter the weekly-plan recommendation pool.
+export function renderHotelStandaloneShelf() {
+    return '<section class="lu-explore-shelf" data-hotel-travel-shelf><div class="workout-live-section-heading lu-explore-heading"><h2>Standalone Workouts</h2><button type="button" data-explore-series="Hotel Travel Series">See all</button></div><div class="lu-explore-rail">'+hotelTravelWorkouts.map(w=>'<button type="button" class="lu-explore-card" data-hotel-workout-shortcut="'+esc(w.id)+'" aria-label="Open '+esc(w.name)+'"><div class="lu-explore-art"><img src="'+esc(w.coverImage+artVersion)+'" alt="" loading="lazy" decoding="async">'+programTierBadge(w)+'</div><strong>'+esc(w.name)+'</strong><small>'+w.minutes+' min · '+esc(w.level)+'</small></button>').join("")+'</div></section>';
+}
+
+export function openHotelTravelCollection(landing, {initialWorkoutId="",onBack=null,backLabel="Workout Plans",returnFocus=null}={}) {
     if (!landing || landing.querySelector("[data-lu-series]")) return;
     const host = document.createElement("section");
     host.dataset.luSeries = "";
     host.dataset.hotelTravelCollection = "";
     host.className = "lu-series lu-hotel-collection";
-    const returnY = window.scrollY;
+    const returnY = currentScroll();
     let collectionY = 0, selected = null;
     const header = (back,title) => '<header class="lu-series-header"><button type="button" data-hotel-back aria-label="'+esc(back)+'">‹ <span>'+esc(back)+'</span></button><h1>'+esc(title)+'</h1></header>';
     const collection = () => {
         selected = null;
-        host.innerHTML = header("Workout Plans","Hotel Travel Series")+
+        host.innerHTML = header(backLabel,"Hotel Travel Series")+
             '<img class="lu-hotel-series-hero" src="'+cover+'" alt="Hotel Travel Series comic illustration" width="960" height="540">'+
             '<p class="lu-series-intro">'+esc(hotelTravelDescription)+'</p>'+
             '<div class="lu-series-label"><h2>Explore Workouts</h2><small>'+hotelTravelWorkouts.length+' workouts</small></div>'+
@@ -68,10 +74,10 @@ function showCollection(panel) {
         if(!button)return;
         if(button.hasAttribute("data-hotel-back")){
             if(selected){collection();scroll(collectionY);}
-            else{close();scroll(returnY);panel.querySelector("[data-hotel-open]")?.focus({preventScroll:true});}
+            else{close();if(onBack)onBack();else{scroll(returnY);returnFocus?.focus({preventScroll:true});}}
         } else if(button.dataset.hotelWorkout){
             const workout=hotelTravelWorkouts.find(w=>w.id===button.dataset.hotelWorkout);
-            if(workout){collectionY=window.scrollY;detail(workout);}
+            if(workout){collectionY=currentScroll();detail(workout);}
         } else if(button.hasAttribute("data-hotel-start")&&selected){
             const workout=selected;close();startWorkout(workout);
         }
@@ -79,16 +85,6 @@ function showCollection(panel) {
     landing.append(host);
     landing.classList.add("lu-series-open");
     collection();
-    scroll(0);
-}
-
-export function mountHotelTravelSeries(panel) {
-    if (!panel || panel.querySelector("[data-hotel-travel-shelf]")) return;
-    const shelf=document.createElement("section");
-    shelf.dataset.hotelTravelShelf="";
-    shelf.className="lu-explore-shelf";
-    shelf.innerHTML='<div class="workout-live-section-heading lu-explore-heading"><h2>Standalone Workouts</h2></div><div class="lu-explore-series-grid">'+renderHotelSeriesCard()+'</div>';
-    shelf.querySelector("[data-hotel-open]").onclick=()=>showCollection(panel);
-    const recommended=panel.querySelector(".workout-live-recommended")?.closest(".workout-live-section");
-    if(recommended && recommended.parentElement===panel) recommended.after(shelf); else panel.prepend(shelf);
+    const initial=hotelTravelWorkouts.find(w=>w.id===initialWorkoutId);
+    if(initial)detail(initial);else scroll(0);
 }

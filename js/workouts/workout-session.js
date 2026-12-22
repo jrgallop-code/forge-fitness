@@ -155,7 +155,7 @@ export function getWorkoutSessions() {
 }
 
 
-export function openWorkoutLogger(plan, preferredDayIndex = 0, { startImmediately = false } = {}) {
+export function openWorkoutLogger(plan, preferredDayIndex = 0, { startImmediately = Array.isArray(plan?.days) && plan.days.length === 1 && Boolean(plan.days[0]?.exercises?.length) } = {}) {
     if (!allowProgramAction(plan)) return;
 
     const active =

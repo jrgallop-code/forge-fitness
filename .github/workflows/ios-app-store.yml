@@ -31,6 +31,8 @@ jobs:
         run: node --test tests/published-app-metrics.test.mjs
       - name: Verify Hotel Travel catalogue and artwork sizing
         run: node --test tests/hotel-travel-series.test.mjs
+      - name: Verify direct single-day workout launch
+        run: node --test tests/single-day-workout-start.test.mjs
       - name: Validate approved ChatGPT routine sync
         run: node --test tests/approved-chatgpt-routines.test.mjs
       # Use the exact committed manifest and WebP files. Restoring an old cache

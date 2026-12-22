@@ -1,4 +1,3 @@
-import { mountHotelTravelSeries } from "./hotel-travel-series.js?v=hotel-card-parity-1";
 import { routineLockLabel } from "../core/membership-simulator.js";
 import { openExerciseLibrary } from "./exercise-library-page.js";
 import { exercises as builtInExercises } from "./exercise-library.js?v=exercise-library-catalogue-2";
@@ -85,7 +84,6 @@ export function initializeWorkoutLibrarySeparation(landing) {
     });
 
 
-    mountHotelTravelSeries(explorePanel);
 
     const rowKey = savedRows.map(row=>rowPlanId(row)).join("|")+"::"+scheduledPlanId;
     if (routinesPanel.dataset.rowKey !== rowKey || !routinesPanel.querySelector("[data-workout-live-your-training-list]")) {

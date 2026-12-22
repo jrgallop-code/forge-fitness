@@ -31,13 +31,21 @@ test('series tile is native 16:9 and individual comic covers are native 4:5',()=
  for(const p of paths)assert.deepEqual(dimensions(readFileSync(new URL('../'+p,import.meta.url))),p.endsWith('/series.webp')?[960,540]:[640,800],p);
 });
 test('hotel collection is wired into Explore and starts single sessions',()=>{
- const mount=readFileSync(new URL('../js/workouts/workout-library-separation.js',import.meta.url),'utf8');
+ const landing=readFileSync(new URL('../js/workouts/workout-landing-live.js',import.meta.url),'utf8');
+ const series=readFileSync(new URL('../js/workouts/workout-series-browser.js',import.meta.url),'utf8');
  const ui=readFileSync(new URL('../js/workouts/hotel-travel-series.js',import.meta.url),'utf8');
- assert.match(mount,/mountHotelTravelSeries\(explorePanel\)/);
+ assert.match(landing,/renderHotelSeriesCard\(\)/);
+ assert.match(landing,/renderHotelStandaloneShelf\(\)/);
+ assert.match(landing,/\[\.\.\.allCataloguePlans,\.\.\.hotelTravelWorkouts\]/);
+ assert.match(series,/standalone:true/);
+ assert.match(series,/g\.standalone\?' workouts/);
  assert.match(ui,/isOneOff:true/);
  assert.match(ui,/openWorkoutLogger/);
  assert.match(ui,/class="lu-explore-series-card"/);
- assert.match(ui,/class="lu-explore-series-grid"/);
+ assert.match(ui,/class="lu-explore-rail"/);
+ assert.match(ui,/data-explore-series="Hotel Travel Series"/);
+ assert.match(ui,/data-hotel-workout-shortcut/);
+ assert.match(ui,/startImmediately:true/);
  assert.match(ui,/class="workout-live-plan-row"/);
  assert.match(ui,/class="workout-live-row-main"/);
  assert.doesNotMatch(ui,/object-fit:contain|#e6cba0|lu-hotel-dialog/);

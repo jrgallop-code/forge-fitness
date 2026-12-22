@@ -20,7 +20,7 @@ test("ranked discovery cards put the rank beside artwork, never within it", asyn
         picks,allCataloguePlans:picks,escapeHtml:String,getPlanArtwork:()=>({src:"cover.webp"}),
         programTierBadge:()=>'<span class="program-tier-chip">Pro</span>',
         renderRecommendedCard:()=>"",renderNoMatches:()=>"",seriesForPlan:()=>"",matchesEquipment:()=>false,
-        isBodyweightPlan:()=>false,exerciseMap:new Map()
+        isBodyweightPlan:()=>false,exerciseMap:new Map(),renderHotelSeriesCard:()=>"",renderHotelStandaloneShelf:()=>""
     });
     assert.equal([...html.matchAll(/class="lu-explore-rank" aria-hidden="true">(\d)<\/span><div class="lu-explore-art">/g)].map(m=>m[1]).join(""),"12345");
     assert.equal((html.match(/class="lu-explore-card lu-explore-ranked-card"/g)||[]).length,5);
