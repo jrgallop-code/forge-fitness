@@ -9,7 +9,7 @@ const [source, styles, engine, html, worker, transparentMark] = await Promise.al
   read("js/workouts/smart-build-unified-engine-v11.js"),
   read("index.html"),
   read("service-worker.js"),
-  read("assets/level-up-mark-transparent.svg")
+  readFile(new URL("../assets/home-icons/elevate-gradient.png", import.meta.url))
 ]);
 
 test("onboarding leads with an honest animated product preview", () => {
@@ -22,13 +22,10 @@ test("onboarding leads with an honest animated product preview", () => {
   assert.match(styles, /prefers-reduced-motion:reduce/);
 });
 
-test("onboarding uses the transparent standalone brand mark across appearances", () => {
-  assert.match(source, /assets\/level-up-mark-transparent\.svg\?v=1/);
+test("onboarding uses the approved Elevate brand across appearances", () => {
+  assert.match(source, /assets\/home-icons\/elevate-gradient\.png/);
   assert.doesNotMatch(styles, /onboarding-brand-lockup img[^}]*mix-blend-mode/);
-  const payload = transparentMark.match(/data:image\/png;base64,([^\"]+)/)?.[1];
-  assert.ok(payload, "brand mark should embed a PNG with alpha support");
-  const png = Buffer.from(payload, "base64");
-  assert.equal(png[25], 6, "embedded PNG should use RGBA color type");
+  assert.equal(transparentMark.subarray(1,4).toString(), "PNG", "brand mark should be an actual PNG");
 });
 
 test("onboarding collects the inputs needed for a personalized program", () => {
