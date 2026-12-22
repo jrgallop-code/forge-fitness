@@ -236,6 +236,7 @@ function buildSharedRecommendation(metrics, phase, { preview = false } = {}) {
     const currentMaintenance = Number(phase?.maintenanceCalories);
     const currentTarget = Number(phase?.currentCalories ?? phase?.startCalories);
     const estimate = getCalculatedMaintenanceEstimate();
+    if (!preview && estimate?.freshEvidence === false) return null;
     const proposedMaintenance = Number.isFinite(Number(estimate?.maintenanceCalories))
         ? Number(estimate.maintenanceCalories)
         : currentMaintenance;
@@ -577,6 +578,8 @@ function applyFullAdjustment(event, context = {}) {
     if (getMaintenanceUpdateMode() === "track") return;
     const apply = event.target.closest?.("#weekly-coach-apply, #goal-check-in-apply, #weekly-modal-review-apply");
     if (!apply) return;
+    // Recheck on Apply in case the open review became stale across midnight.
+    if (getCalculatedMaintenanceEstimate()?.freshEvidence === false) return;
 
     const phase = context.phase || getActiveNutritionPhase();
     if (!phase) return;
