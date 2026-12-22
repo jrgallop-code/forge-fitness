@@ -240,26 +240,28 @@
         }
     }
 
-    // Navigation has been bound before the first dashboard render. Release
-    // hit testing immediately when that content exists, not after the fade.
-    const releaseSplashHitTest = () => {
-        if (!content?.children?.length || !document.querySelector(".bottom-nav[data-bound=true]")) return;
-        splash.classList.add("levelup-ui-ready");
+    // Hold the native launch art until the first usable screen, then fade.
+    const installed = document.documentElement.classList.contains("level-up-installed-pwa");
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const minHold = reduceMotion ? 750 : 3700;
+    const started = performance.now();
+    let fading = false;
+    function checkStartupReady() {
+        if (!installed || dismissed || fading || performance.now() - started < minHold) return;
+        const ready = Boolean(content?.children?.length && document.querySelector(".bottom-nav[data-bound=true]")) || Boolean(document.querySelector("#level-up-login-gate, .levelup-onboarding"));
+        if (!ready) return;
+        fading = true;
         splash.style.pointerEvents = "none";
-        startupObserver.disconnect();
-    };
-    const startupObserver = new MutationObserver(releaseSplashHitTest);
-    if (content) startupObserver.observe(content, {childList:true});
-    releaseSplashHitTest();
-    splash.addEventListener("animationend", event => {
-        if (event.target === splash) dismissSplash();
-    });
+        splash.style.opacity = "0";
+        window.setTimeout(dismissSplash, reduceMotion ? 0 : 280);
+    }
+    const startupPoll = window.setInterval(checkStartupReady, 100);
+    window.setTimeout(() => { window.clearInterval(startupPoll); showRecovery(); }, 7000);
 
     document.addEventListener("click", event => {
         if (event.target.closest?.("[data-pwa-reload]")) window.location.reload();
         if (event.target.closest?.("[data-pwa-refresh-cache]")) void refreshCachedFiles();
     });
 
-    window.setTimeout(dismissSplash, 3200);
-    window.setTimeout(showRecovery, 7000);
+
 })();
