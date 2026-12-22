@@ -89,3 +89,5 @@
   .monthly-bar-row{grid-template-columns:minmax(105px,1.2fr) minmax(64px,1fr) 54px;gap:7px}
   .monthly-bar-row>span{font-size:.68rem}
 }
+
+.monthly-report-entry-art img,.monthly-report-logo{filter:none;border-radius:10px;object-fit:contain}.monthly-report-logo{width:58px;height:58px}
