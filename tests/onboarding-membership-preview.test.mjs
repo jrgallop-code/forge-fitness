@@ -14,5 +14,5 @@ test("shared comparison retains free progressive overload and Apple pricing", ()
  const membership = read("js/core/membership-simulator.js");
  assert.ok(membership.includes("store().products()") && !membership.includes("$49.99"));
  assert.ok(membership.includes('["Progressive overload logic",true]'));
- assert.ok(membership.includes('assets/level-up-mark-transparent.svg'));
+ assert.ok(membership.includes('assets/home-icons/elevate-gradient.png'));
 });
