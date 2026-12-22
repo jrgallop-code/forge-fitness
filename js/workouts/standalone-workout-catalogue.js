@@ -1,5 +1,7 @@
+import { hotelTravelWorkouts } from "./hotel-travel-workouts.js";
 // Finisher Series: approved comic covers, existing logger methods only.
 export const standaloneWorkouts = [
+  ...hotelTravelWorkouts,
   {
     "id": "lu-workout-finisher-armageddon",
     "name": "Armageddon",
