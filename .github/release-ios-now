@@ -51,3 +51,5 @@ TestFlight: slower Elevate splash animation, startup readiness, equal appearance
 TestFlight: continuous dumbbell rotation, synchronized impact settle and slower gradient logo crossfade.
 
 TestFlight: increase Elevate Gradient home-screen symbol size by approximately 5% while retaining original art.
+
+TestFlight: theme-aware Elevate Light and Dark paywall, Free/Pro comparison, lock overlays, account membership pass and approved gradient branding; preserve billing and entitlement logic.
