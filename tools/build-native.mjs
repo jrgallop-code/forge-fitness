@@ -17,6 +17,10 @@ if (process.platform === "darwin") {
     await mkdir(path.dirname(dest), { recursive: true });
     execFileSync("/usr/bin/sips", ["-s", "format", "png", "-c", "1068", "1068", source, "--out", dest], { stdio: "inherit" });
     execFileSync("/usr/bin/sips", ["-z", "1024", "1024", dest], { stdio: "inherit" });
+    // Keep the primary icon and the Live Activity mark on the approved brand too.
+    await cp(dest, path.join(root, "ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png"));
+    const widgetLogo = path.join(root, "ios/App/LevelUpTimerWidget/Assets.xcassets/TimerLogoLevelUp.imageset/level-up.png");
+    execFileSync("/usr/bin/sips", ["-s", "format", "png", "-z", "256", "256", source, "--out", widgetLogo], { stdio: "inherit" });
 }
 await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
