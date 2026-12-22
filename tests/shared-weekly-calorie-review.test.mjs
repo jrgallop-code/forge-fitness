@@ -144,3 +144,99 @@ test("the internal review preview state still drives the Nutrition notification 
     assert.match(alert, /previewReady = sessionStorage\.getItem\(WEEKLY_REVIEW_PREVIEW_KEY\) === "1"/);
     assert.match(alert, /checkIn\.ready \|\| sharedReady \|\| previewReady/);
 });
+
+
+import { calculateMaintenanceEstimate, calculateMaintenanceHistory, stabilizeMaintenanceEstimate } from "../js/nutrition/calculated-maintenance.js";
+import { summarizeEnergyRange } from "../js/nutrition/energy-balance-state.js";
+
+function key(offset) {
+    const date = new Date("2026-08-08T12:00:00");
+    date.setDate(date.getDate() + offset);
+    return date.toISOString().slice(0, 10);
+}
+
+function foodHistory(days, calories) {
+    return Object.fromEntries(Array.from({ length: days }, (_, index) => [key(index), [{ nutrition: { calories } }]]));
+}
+
+function weightHistory(days, startWeight, weeklyRate) {
+    return Array.from({ length: days }, (_, index) => ({ date: key(index), weight: startWeight + weeklyRate * index / 7 }));
+}
+
+test("two missing days hold the same raw review and filtered evidence until logging resumes", () => {
+    const foodLog = foodHistory(21, 2400);
+    foodLog[key(0)][0].nutrition.calories = 1500; // rolling this out would otherwise change TDEE
+    const weights = weightHistory(21, 180, 0);
+    const completedDays = Object.fromEntries(Object.keys(foodLog).map(date => [date, true]));
+    foodLog[key(23)] = [{ nutrition: { calories: 3000 } }];
+    completedDays[key(23)] = true;
+    weights.push({ date: key(23), weight: 180.1 });
+    const history = calculateMaintenanceHistory({ foodLog, completedDays, weights, endDate: new Date(key(23) + "T12:00:00") });
+    const [before, firstGap, secondGap, resumed] = history.slice(-4);
+    assert.ok(Number.isFinite(before.liveMaintenanceCalories));
+    assert.equal(firstGap.liveMaintenanceCalories, null);
+    assert.equal(secondGap.liveMaintenanceCalories, null);
+    assert.equal(firstGap.maintenanceCalories, before.maintenanceCalories);
+    assert.equal(secondGap.maintenanceCalories, before.maintenanceCalories);
+    assert.ok(Number.isFinite(resumed.liveMaintenanceCalories));
+});
+
+test("a newly closed food day counts once, not on each subsequent day", () => {
+    const foodLog = foodHistory(21, 2400);
+    const weights = weightHistory(21, 180, 0);
+    const estimate = offset => calculateMaintenanceEstimate({ foodLog, weights, endDate: new Date(key(offset) + "T12:00:00") });
+    assert.equal(estimate(21).freshEvidence, true);
+    assert.equal(estimate(22).freshEvidence, false);
+    assert.equal(estimate(23).freshEvidence, false);
+});
+
+test("one-sided evidence can update while the other stream remains recent", () => {
+    const foodLog = foodHistory(21, 2400);
+    const completedDays = Object.fromEntries(Object.keys(foodLog).map(date => [date, true]));
+    const weights = weightHistory(21, 180, 0);
+    foodLog[key(21)] = [{ nutrition: { calories: 2550 } }];
+    completedDays[key(21)] = true;
+    assert.equal(calculateMaintenanceEstimate({ foodLog, completedDays, weights, endDate: new Date(key(21) + "T12:00:00") }).freshEvidence, true);
+    weights.push({ date: key(22), weight: 180.2 });
+    assert.equal(calculateMaintenanceEstimate({ foodLog, completedDays, weights, endDate: new Date(key(22) + "T12:00:00") }).freshEvidence, true);
+});
+
+test("a due weekly review holds without fresh evidence and isolated post-gap data cannot trigger a review", () => {
+    const prior = { reviewedAt: key(12), estimate: { maintenanceCalories: 2400 } };
+    const result = stabilizeMaintenanceEstimate({
+        liveEstimate: { freshEvidence: false, maintenanceCalories: 2700, status: "established", foodDays: 20, weighIns: 20, weightSpanDays: 20 },
+        snapshot: prior, today: new Date(key(22) + "T12:00:00")
+    });
+    assert.equal(result.snapshot, prior);
+    assert.equal(result.estimate.maintenanceCalories, 2400);
+    assert.equal(result.estimate.liveMaintenanceCalories, null);
+    assert.equal(result.estimate.weeklyDataReady, false);
+    const foodLog = foodHistory(21, 2400);
+    const weights = weightHistory(21, 180, 0);
+    foodLog[key(35)] = [{ nutrition: { calories: 2500 } }];
+    weights.push({ date: key(35), weight: 181 });
+    assert.equal(calculateMaintenanceEstimate({ foodLog, completedDays: { [key(35)]: true }, weights, endDate: new Date(key(35) + "T12:00:00") }).freshEvidence, false);
+});
+
+test("held days preserve the smoothed center and flux, and resumption advances exactly once", () => {
+    const history = [
+        { date: "2026-09-01", liveMaintenanceCalories: 2400 },
+        { date: "2026-09-02", liveMaintenanceCalories: 2600 },
+        { date: "2026-09-03", maintenanceCalories: 2700, liveMaintenanceCalories: null },
+        { date: "2026-09-04", maintenanceCalories: 2700, liveMaintenanceCalories: null },
+        { date: "2026-09-05", liveMaintenanceCalories: 2600 }
+    ];
+    const args = { requestedStart: "2026-09-01", endDate: "2026-09-05", today: "2026-09-05" };
+    const state = summarizeEnergyRange({ ...args, history });
+    const withoutGaps = summarizeEnergyRange({ ...args, history: history.filter(point => point.liveMaintenanceCalories !== null) });
+    const [first, before, gap1, gap2, resumed] = state.points;
+    for (const gap of [gap1, gap2]) {
+        assert.equal(gap.mode, "holding");
+        assert.equal(gap.expenditureCalories, before.expenditureCalories);
+        assert.equal(gap.fluxLow, before.fluxLow);
+        assert.equal(gap.fluxHigh, before.fluxHigh);
+    }
+    assert.equal(resumed.mode, "updating");
+    assert.equal(resumed.expenditureCalories, withoutGaps.points.at(-1).expenditureCalories);
+    assert.ok(resumed.expenditureCalories > before.expenditureCalories);
+});
