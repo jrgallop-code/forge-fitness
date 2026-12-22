@@ -13,7 +13,7 @@ import { initializeDashboardNutritionTargets } from "../dashboard/nutrition-targ
 import { renderWorkoutPerformanceDashboard, initializeWorkoutPerformance } from "../dashboard/workout-performance.js?v=exercise-history-performance-1";
 import { renderDashboardSchedule, initializeWorkoutSchedule } from "../workouts/workout-schedule.js?v=onboarding-training-days-1";
 import { initializeWorkoutLandingLive } from "../workouts/workout-landing-live.js?v=elevate-ranked-rail-2";
-import { initializeWorkoutLandingLivePolish } from "../workouts/workout-landing-live-polish.js?v=chatgpt-sync-2";
+import { initializeWorkoutLandingLivePolish } from "../workouts/workout-landing-live-polish.js?v=hotel-card-parity-1";
 import { renderProgress, renderStepsProgressDestination, renderPhotosProgressDestination } from "../progress/progress-ui.js?v=steps-tab-cardio-1";
 import { initializeStepsProgress } from "../progress/steps-progress-carousel.js?v=steps-progress-standalone-2";
 import { initializeMonthlyReports, initializeMonthlyReportDashboardPrompt } from "../progress/monthly-report.js?v=monthly-lifecycle-1";

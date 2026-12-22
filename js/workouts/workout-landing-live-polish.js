@@ -3,10 +3,10 @@ import { celebrityWorkoutPlans } from "./celebrity-workout-plans.js?v=celebrity-
 import { bodybuilderWorkoutPlans } from "./bodybuilder-workout-plans.js?v=bodybuilder-library-3";
 import { celebrityExpansionPlans } from "./celebrity-expansion-plans.js?v=celebrity-expansion-2";
 import "./manual-form-guide-fix.js?v=manual-guide-page-2";
-import { initializeWorkoutLibrarySeparation } from "./workout-library-separation.js?v=chatgpt-sync-2";
+import { initializeWorkoutLibrarySeparation } from "./workout-library-separation.js?v=hotel-card-parity-1";
 
 const STYLE_ID = "workout-landing-live-polish-styles";
-const STYLE_HREF = "/css/workout-landing-live-polish.css?v=taller-cards-8";
+const STYLE_HREF = "/css/workout-landing-live-polish.css?v=hotel-card-parity-1";
 
 // workout-plan-details.js intentionally uses the unversioned workout-plans module.
 // Keep that module instance populated with every catalogue family so a tap on any
