@@ -124,7 +124,7 @@ export function getMaintenanceCheckIn({ estimate, currentMaintenance, currentTar
     const meaningful = (Number.isFinite(change) && Math.abs(change) >= MINIMUM_CHANGE)
         || (Number.isFinite(coordinatedTargetChange) && Math.abs(coordinatedTargetChange) >= MINIMUM_CHANGE);
     return {
-        ready: enoughWeeklyData && adaptiveGateReady && due && meaningful && Boolean(coordinatedUpdate) && !adjustmentHold,
+        ready: estimate?.freshEvidence !== false && enoughWeeklyData && adaptiveGateReady && due && meaningful && Boolean(coordinatedUpdate) && !adjustmentHold,
         enoughWeeklyData,
         adaptiveGateReady,
         due,
