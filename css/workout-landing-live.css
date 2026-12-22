@@ -238,7 +238,12 @@
 .lu-explore-art{position:relative;width:100%;aspect-ratio:4/5;overflow:hidden;border-radius:12px;background:var(--surface);border:1px solid var(--card-border)}
 .lu-explore-art img{width:100%;height:100%;object-fit:cover;object-position:center top;display:block}
 .lu-explore-art .program-tier-chip{position:absolute;top:6px;right:6px}
-.lu-explore-rank{position:absolute;bottom:6px;left:6px;display:grid;place-items:center;min-width:34px;height:42px;padding:0 5px;background:#175bb5;color:#fff;border-radius:8px;font-size:29px;font-weight:900;line-height:1}
+/* Rankings have their own space beside the artwork, never on top of it. */
+.lu-explore-ranked-rail{gap:12px}
+.lu-explore-ranked-card{display:grid;grid-template-columns:clamp(42px,11vw,55px) minmax(0,1fr);column-gap:5px;row-gap:5px;align-content:start;flex:0 0 clamp(166px,46vw,210px)}
+.lu-explore-ranked-card .lu-explore-rank{grid-column:1;grid-row:1;align-self:end;justify-self:center;display:block;color:var(--accent-text,var(--accent,#175bb5));font-size:clamp(64px,17vw,88px);font-weight:850;font-variant-numeric:tabular-nums;line-height:.84;letter-spacing:-.055em;padding:0 0 5px}
+.lu-explore-ranked-card .lu-explore-art{grid-column:2;grid-row:1}
+.lu-explore-ranked-card>strong,.lu-explore-ranked-card>small{grid-column:2}
 .lu-explore-card strong,.lu-explore-series-card strong{font-size:13px;line-height:1.25;color:var(--heading);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .lu-explore-card small,.lu-explore-series-card small{font-size:11px;line-height:1.3;color:var(--muted)}
 .lu-explore-series-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
