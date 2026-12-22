@@ -496,3 +496,144 @@ html[data-theme="elevate-light"] #workout-session-logger .session-set-row.comple
 
 .theme-preview-elevate-dark{--preview-bg:#0b0b0d;--preview-surface:#17191d;--preview-card:#1c1e23;--preview-text:#f5f6f8;--preview-muted:#969ca8;--preview-line:#30333b;--preview-accent:#3788fa}
 .appearance-theme-card:is([data-appearance-theme="elevate-dark"],[data-appearance-theme="elevate-light"]){grid-column:auto;grid-template-rows:auto auto auto;align-content:start;width:100%;box-sizing:border-box}
+
+
+/* Elevate membership: the same theme tokens for every paid-feature entry point.
+   Only presentation changes here; purchase state and entitlement gates remain in JS. */
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]){
+ --membership-panel:var(--surface);--membership-ink:var(--accent-text);
+ --membership-cta:var(--accent-dark);--membership-cta-ink:#fff;
+ --membership-gold:#89601b;--membership-gold-soft:rgba(181,140,69,.10);
+}
+html[data-theme="elevate-dark"]{
+ --membership-gold:#f1c776;--membership-gold-soft:rgba(241,199,118,.09);
+}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) #membership-simulator-dialog{
+ background:var(--card)!important;color:var(--text)!important;
+ border:1px solid var(--card-border)!important;border-radius:22px!important;
+ box-shadow:0 18px 56px rgba(0,0,0,.18)!important;
+}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) #membership-simulator-dialog::backdrop{
+ background:rgba(7,12,22,.48);backdrop-filter:blur(5px);
+}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) #membership-simulator-dialog .sim-dialog-close{
+ z-index:3;background:var(--surface-raised);color:var(--text);border:1px solid var(--line);
+}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) .sim-paywall-scroll{
+ min-height:0;flex:1 1 auto;padding:24px 20px 14px;
+}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) .sim-brand{
+ gap:10px;margin:0 auto 12px;min-height:64px;padding-inline:36px;
+}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) :is(.sim-brand img,.sim-founder-welcome>img){
+ width:64px;height:64px;object-fit:cover;flex:none;border-radius:15px;clip-path:inset(4% round 20%);
+}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) :is(.sim-brand b,.sim-pro-label){
+ color:var(--membership-ink);font-weight:750;
+}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) .sim-brand b{
+ border:1px solid color-mix(in srgb,var(--accent) 30%,var(--line));background:var(--accent-soft);
+ padding:5px 9px;border-radius:7px;
+}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) :is(.sim-paywall h2,.sim-dialog-settings h2,.sim-founder-welcome h2){
+ color:var(--heading);font-size:clamp(23px,6vw,28px);font-weight:800;line-height:1.13;letter-spacing:-.035em;
+}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) :is(.sim-paywall p,.sim-dialog-settings p,.sim-founder-welcome p){color:var(--text-secondary)}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) .sim-paywall-benefits{
+ background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;
+}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) .sim-paywall-benefits svg{color:var(--membership-ink)}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) .sim-compare{
+ border:1px solid var(--line);border-collapse:separate;border-spacing:0;border-radius:12px;
+ font-size:13px;line-height:1.35;margin-top:16px;
+}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) .sim-compare :is(th,td){
+ padding:10px 8px;border-bottom:1px solid var(--line);color:var(--text);
+}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) .sim-compare th{
+ position:sticky;top:0;z-index:1;background:var(--surface-raised);font-weight:750;
+}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) .sim-compare :is(th,td):not(:first-child){width:54px;text-align:center}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) .sim-compare td:last-child{
+ color:var(--membership-ink);background:var(--accent-soft);border-left:1px solid var(--line);
+}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) .sim-compare th:last-child{
+ color:var(--membership-ink);background:color-mix(in srgb,var(--surface-raised) 88%,var(--accent));border-left:1px solid var(--line);
+}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) .sim-compare tr:last-child td{border-bottom:0}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) .sim-compare th:first-child{border-top-left-radius:11px}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) .sim-compare th:last-child{border-top-right-radius:11px}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) .sim-compare tr:last-child td:last-child{border-bottom-right-radius:11px}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) .sim-compare td [aria-label="Not included"]{color:var(--muted)}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) .sim-purchase-footer{
+ background:var(--card);border-top:1px solid var(--line);padding-inline:20px;
+}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) .sim-plan{
+ min-height:48px;background:var(--membership-panel);border:1px solid var(--line);border-radius:12px;
+}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) .sim-plan:has(input:checked){
+ background:var(--accent-soft);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);
+}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) .sim-plan-price{color:var(--heading);font-variant-numeric:tabular-nums}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) #membership-simulator-dialog .primary-btn{
+ background:var(--membership-cta)!important;color:var(--membership-cta-ink)!important;
+ border:1px solid var(--membership-cta)!important;border-radius:12px!important;box-shadow:none!important;
+ min-height:48px;font-weight:750;
+}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) #membership-simulator-dialog .primary-btn:disabled{opacity:.55;cursor:not-allowed}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) #membership-simulator-dialog .secondary-btn{
+ background:var(--surface)!important;color:var(--membership-ink)!important;border:1px solid var(--line)!important;
+ border-radius:12px!important;box-shadow:none!important;min-height:44px;
+}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) :is(.sim-footer-links,.sim-trial-terms){color:var(--muted)}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) .sim-footer-links :is(a,button){color:var(--membership-ink)}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) .sim-paywall .sim-continue{color:var(--text-secondary)}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) .sim-dialog-settings :is(.primary-btn,.secondary-btn){display:block;width:100%;margin:10px 0}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) .sim-upgrade-pill{
+ background:var(--card);color:var(--text);border:1px solid var(--line);box-shadow:0 4px 16px rgba(0,0,0,.10);
+}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) .sim-upgrade-pill svg{color:var(--membership-ink)}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) .sim-upgrade-pill b{
+ background:var(--membership-cta);color:var(--membership-cta-ink);border-radius:6px;
+}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) :is(.sim-upgrade-pill,.sim-plan input,.sim-dialog-close,.lu-links button):focus-visible{
+ outline:2px solid var(--accent);outline-offset:3px;
+}
+/* Founding members retain the gold distinction, on the selected theme's panel. */
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) :is(.sim-founder-card,.sim-founder-entitlement){
+ background:color-mix(in srgb,var(--card) 92%,var(--membership-gold));color:var(--text);
+ border-color:color-mix(in srgb,var(--membership-gold) 38%,var(--line));border-radius:14px;
+}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) :is(.sim-founder-card>svg,.sim-founder-emblem){color:var(--membership-gold)}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) .sim-founder-badge{
+ color:var(--membership-gold);border-color:color-mix(in srgb,var(--membership-gold) 48%,var(--line));background:var(--membership-gold-soft);
+}
+/* Account & Cloud membership pass and the More-screen tier badge. */
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) :is(.lu-pass,.lu-tier){--tier-ink:var(--membership-ink);--tier-soft:var(--accent-soft)}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) :is(.lu-pass,.lu-tier).lu-free{--tier-ink:var(--text-secondary);--tier-soft:var(--surface-raised)}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) :is(.lu-pass,.lu-tier).lu-founder{--tier-ink:var(--membership-gold);--tier-soft:var(--membership-gold-soft)}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) .lu-tier{
+ color:var(--tier-ink);background:var(--tier-soft);border-color:color-mix(in srgb,var(--tier-ink) 36%,var(--line))!important;
+}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) .lu-pass{
+ --ink:var(--tier-ink);color:var(--text);background:var(--membership-panel);
+ border:1px solid var(--line);border-radius:14px;padding:16px;
+}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) .lu-pass::after{display:none}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) .lu-pass svg{color:var(--tier-ink);box-sizing:content-box;background:var(--tier-soft);padding:10px;border-radius:12px;width:26px;height:26px}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) .lu-pass>div{border:0;padding:0;min-width:0}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) .lu-pass strong{color:var(--tier-ink);font-size:17px}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) .lu-pass small{color:var(--muted)}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) .lu-links{gap:8px;margin:10px 0}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) .lu-links button{
+ color:var(--membership-ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;
+ flex:1 1 130px;min-height:44px;padding:8px 12px;text-decoration:none;font-weight:700;
+}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) .lu-links button[data-plan="upgrade"]{
+ color:var(--membership-cta-ink);background:var(--membership-cta);border-color:var(--membership-cta);
+}
+
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) .sim-footer-links{font-size:11px;align-items:center;gap:8px 12px}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) .sim-footer-links :is(a,button){display:inline-flex;align-items:center;min-height:32px}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) .sim-paywall .sim-continue{min-height:44px}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) .sim-paywall .sim-trial-terms{font-size:12px;line-height:1.4}
