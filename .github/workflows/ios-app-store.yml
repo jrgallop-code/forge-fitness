@@ -471,7 +471,7 @@ jobs:
 
   verify-testflight:
     needs: archive-and-upload
-    timeout-minutes: 25
+    timeout-minutes: 50
     runs-on: ubuntu-latest
     environment: app-store
     steps:
@@ -485,6 +485,7 @@ jobs:
           APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
           APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
           TESTFLIGHT_BUILD_NUMBER: ${{ github.run_number }}
+          TESTFLIGHT_MAX_WAIT_MINUTES: 40
         run: |
           umask 077
           export AUTH_KEY_PATH="$(mktemp)"
