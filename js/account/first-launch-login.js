@@ -39,7 +39,7 @@ function renderGate() {
     const nativeIOS = isNativeIOS();
     return `<div class="level-up-login-gate" id="level-up-login-gate" role="dialog" aria-modal="true" aria-labelledby="level-up-login-title">
         <main class="level-up-login-panel">
-            <img class="level-up-login-logo" src="assets/level-up-logo.svg" alt="Level Up">
+            <img class="level-up-login-logo" src="assets/home-icons/elevate-gradient.png" alt="Level Up">
             <span class="level-up-login-kicker">LEVEL UP</span>
             <h1 id="level-up-login-title">Your training.<br><span>Your progress.</span></h1>
             <p class="level-up-login-intro">Sign in for private cloud backup, or continue locally without an account.</p>
