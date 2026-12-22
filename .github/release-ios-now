@@ -47,3 +47,5 @@ TestFlight: prevent stale rest alarms after Skip and timer replacement
 TestFlight: approved Elevate Gradient icon, two appearance skins and light/dark animated coach splash
 
 TestFlight: slower Elevate splash animation, startup readiness, equal appearance cards and larger gradient icon lettering.
+
+TestFlight: continuous dumbbell rotation, synchronized impact settle and slower gradient logo crossfade.
