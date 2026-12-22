@@ -1,33 +1,33 @@
 /* Elevate splash: exact approved final tile, original rotating barbell masks.
    Loaded after legacy splash CSS; never delays the startup safeguard. */
-html.level-up-installed-pwa #pwa-splash{background:#080e1b;animation-duration:2s}
+html.level-up-installed-pwa #pwa-splash{background:#080e1b;animation:none;transition:opacity 280ms ease}
 html[data-theme="elevate-light"].level-up-installed-pwa #pwa-splash{background:#fff}
 html.level-up-installed-pwa #pwa-splash .pwa-splash-loader{display:none}
-html.level-up-installed-pwa #pwa-splash .splash-spin{position:absolute;inset:0;display:grid;place-items:center;--spin-ink:#fff;--spin-accent:#fff;--spin-start:180ms;--spin-travel:950ms;--spin-contact:874ms;background:radial-gradient(ellipse at 50% 40%,#173762,transparent 64%);color:#f5f8ff}
+html.level-up-installed-pwa #pwa-splash .splash-spin{position:absolute;inset:0;display:grid;place-items:center;--spin-ink:#fff;--spin-accent:#fff;--spin-start:260ms;--spin-travel:1650ms;--spin-contact:1518ms;background:radial-gradient(ellipse at 50% 40%,#173762,transparent 64%);color:#f5f8ff}
 html[data-theme="elevate-light"].level-up-installed-pwa #pwa-splash .splash-spin{--spin-ink:#1769e0;--spin-accent:#1769e0;background:radial-gradient(ellipse at 50% 40%,#e3f1ff,transparent 68%);color:#101828}
 #pwa-splash .splash-spin-lockup{position:relative;width:min(86vw,49dvh,440px);aspect-ratio:1;transform:translateY(-4%)}
 #pwa-splash .elevate-splash-assembly{display:none;position:absolute;inset:0}
 #pwa-splash .elevate-splash-final{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
-#pwa-splash .elevate-splash-tile{width:56%;aspect-ratio:1;position:relative;border-radius:23%;isolation:isolate}
-#pwa-splash .elevate-splash-icon{width:100%;height:100%;display:block;object-fit:contain;border-radius:23%;box-shadow:0 12px 38px #0879ff40}
+#pwa-splash .elevate-splash-tile{width:56%;aspect-ratio:1;position:relative;border-radius:23%;isolation:isolate;overflow:hidden}
+#pwa-splash .elevate-splash-icon{width:100%;height:100%;display:block;object-fit:contain;border-radius:23%;transform:scale(1.12)}
 #pwa-splash .elevate-splash-shine{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none}
-#pwa-splash .elevate-splash-shine::after{content:"";position:absolute;top:-20%;height:140%;left:-70%;width:25%;transform:rotate(25deg);background:linear-gradient(90deg,transparent,#ffffff60,transparent)}
+#pwa-splash .elevate-splash-shine::after{content:"";position:absolute;top:-20%;height:140%;left:-70%;width:25%;transform:rotate(25deg);background:linear-gradient(90deg,transparent,#ffffff32,transparent)}
 #pwa-splash .elevate-splash-wordmark{margin-top:5%;font:italic 900 clamp(26px,8vw,44px)/1 system-ui,sans-serif;letter-spacing:-.04em;color:inherit}
 #pwa-splash .elevate-splash-final .splash-spin-tagline{position:static;margin-top:3%;width:100%;text-align:center;color:inherit;opacity:.72;font:700 clamp(8px,2.4vw,12px)/1.2 system-ui,sans-serif;letter-spacing:.09em}
 @media(prefers-reduced-motion:no-preference){
  @supports(mask-image:url("")){
-  #pwa-splash .elevate-splash-assembly{display:block;animation:elevate-assembly-out 150ms 950ms both}
-  #pwa-splash .splash-spin-core{animation-duration:1100ms}
-  #pwa-splash .elevate-splash-tile{animation:elevate-tile-in 300ms 900ms both}
-  #pwa-splash .elevate-splash-tile::before{content:"";position:absolute;inset:0;border:1px solid #3788fa;border-radius:inherit;animation:elevate-ripple 650ms 1070ms both;z-index:-1}
-  #pwa-splash .elevate-splash-shine::after{animation:elevate-sweep 500ms 1100ms both}
-  #pwa-splash .elevate-splash-wordmark{animation:level-up-spin-name 250ms 1150ms both}
-  #pwa-splash .elevate-splash-final .splash-spin-tagline{animation:elevate-tag-in 250ms 1300ms both}
+  #pwa-splash .elevate-splash-assembly{display:block;animation:elevate-assembly-out 240ms 1780ms both}
+  #pwa-splash .splash-spin-core{animation-duration:1900ms}
+  #pwa-splash .elevate-splash-tile{animation:elevate-tile-in 420ms 1740ms both}
+  #pwa-splash .elevate-splash-tile::before{content:"";position:absolute;inset:0;border:1px solid #3788fa;border-radius:inherit;animation:elevate-ripple 850ms 1920ms both;z-index:-1}
+  #pwa-splash .elevate-splash-shine::after{animation:elevate-sweep 900ms 1950ms both}
+  #pwa-splash .elevate-splash-wordmark{animation:level-up-spin-name 420ms 2120ms both}
+  #pwa-splash .elevate-splash-final .splash-spin-tagline{animation:elevate-tag-in 420ms 2350ms both}
  }
 }
 @keyframes elevate-assembly-out{to{opacity:0}}
 @keyframes elevate-tile-in{from{opacity:0;transform:scale(.92)}65%{opacity:1;transform:scale(1.035)}to{opacity:1;transform:none}}
-@keyframes elevate-ripple{from{opacity:.5;transform:scale(1)}to{opacity:0;transform:scale(1.65)}}
+@keyframes elevate-ripple{from{opacity:.25;transform:scale(1)}to{opacity:0;transform:scale(1.65)}}
 @keyframes elevate-sweep{to{left:145%}}
 @keyframes elevate-tag-in{from{opacity:0;transform:translateY(4px)}to{opacity:.72;transform:none}}
-@media(prefers-reduced-motion:reduce){html.level-up-installed-pwa #pwa-splash{animation-duration:.75s}#pwa-splash .elevate-splash-assembly{display:none}#pwa-splash .elevate-splash-final *{animation:none!important}}
+@media(prefers-reduced-motion:reduce){html.level-up-installed-pwa #pwa-splash{animation:none}#pwa-splash .elevate-splash-assembly{display:none}#pwa-splash .elevate-splash-final *{animation:none!important}}
