@@ -13,7 +13,8 @@ if (process.platform === "darwin") {
     const source = path.join(root, "assets/home-icons/elevate-gradient.png");
     const dest = path.join(root, "ios/App/App/Assets.xcassets/AppIconElevateGradient.appiconset/AppIconElevateGradient-1024.png");
     await mkdir(path.dirname(dest), { recursive: true });
-    execFileSync("/usr/bin/sips", ["-s", "format", "png", "-z", "1024", "1024", source, "--out", dest], { stdio: "inherit" });
+    execFileSync("/usr/bin/sips", ["-s", "format", "png", "-c", "1120", "1120", source, "--out", dest], { stdio: "inherit" });
+    execFileSync("/usr/bin/sips", ["-z", "1024", "1024", dest], { stdio: "inherit" });
 }
 await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
