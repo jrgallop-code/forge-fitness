@@ -122,7 +122,7 @@ export function openWhatsNew({ force = false } = {}) {
   overlay.setAttribute("aria-labelledby", "whats-new-title");
   overlay.innerHTML = '<div class="whats-new-shell">' +
     '<header class="whats-new-hero">' +
-    '<span class="whats-new-brand"><img class="whats-new-logo" src="assets/level-up-logo.svg" alt="Level Up"></span>' +
+    '<span class="whats-new-brand"><img class="whats-new-logo" src="assets/home-icons/elevate-gradient.png" alt="Level Up"></span>' +
     '<button type="button" class="whats-new-close" data-whats-new-close aria-label="Close What\'s New">×</button>' +
     '<div class="whats-new-eyebrow">NEW IN LEVEL UP</div>' +
     '<h2 id="whats-new-title">What\'s New</h2>' +
