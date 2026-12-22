@@ -2,6 +2,7 @@ import { isSimulatedLocked, openProPreview } from "../core/membership-simulator.
 import { GOAL_PRESETS, calculateTdee, roundCalorieTarget } from "./tdee-calculator.js?v=calorie-target-rounding-1";
 import { getNutritionProfile, getNutritionGoal, saveNutritionGoal, getNutritionPlan, setCurrentCalories, syncCalculatedCalories } from "./nutrition-storage.js?v=calorie-authority-recovery-1";
 import { getActiveNutritionPhase, getNutritionPhaseHistory, getActivePhaseMetrics, getPhaseDayNumber, saveNutritionPhase } from "./nutrition-phase.js?v=calorie-authority-recovery-1";
+import { getEnergyBalanceState } from "./energy-balance-state.js?v=adaptive-flux-2";
 import { getCalculatedMaintenanceEstimate } from "./calculated-maintenance.js?v=independent-tdee-staged-target-1";
 import { clearPendingMaintenanceReview, getMaintenanceUpdateMode, markMaintenanceCheckInReviewed, readPendingMaintenanceReview, setMaintenanceUpdateMode } from "./maintenance-check-in.js?v=calendar-checkin-day-1";
 import { buildCoordinatedWeeklyUpdate, clearAdjustmentHold, markPhaseCheckHandled, readAdjustmentHold, startAdjustmentHold } from "./calorie-adjustment-coordinator.js?v=calendar-checkin-day-1";
@@ -174,7 +175,9 @@ function useEstimatedMaintenance() {
 }
 
 function calculatedMaintenance() {
-    return getCalculatedMaintenanceEstimate(getEstimatedMaintenance());
+    const estimate = getCalculatedMaintenanceEstimate(getEstimatedMaintenance());
+    const expenditure = getEnergyBalanceState().currentExpenditure;
+    return Number.isFinite(expenditure) ? { ...estimate, maintenanceCalories: Math.round(expenditure) } : estimate;
 }
 
 function hydratePendingMaintenanceReview() {
