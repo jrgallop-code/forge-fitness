@@ -3,7 +3,7 @@
 html.level-up-installed-pwa #pwa-splash{background:#080e1b;animation:none;transition:opacity 280ms ease}
 html[data-theme="elevate-light"].level-up-installed-pwa #pwa-splash{background:#fff}
 html.level-up-installed-pwa #pwa-splash .pwa-splash-loader{display:none}
-html.level-up-installed-pwa #pwa-splash .splash-spin{position:absolute;inset:0;display:grid;place-items:center;--spin-ink:#fff;--spin-accent:#fff;--spin-start:260ms;--spin-travel:1650ms;--spin-contact:1518ms;background:radial-gradient(ellipse at 50% 40%,#173762,transparent 64%);color:#f5f8ff}
+html.level-up-installed-pwa #pwa-splash .splash-spin{position:absolute;inset:0;display:grid;place-items:center;--spin-ink:#fff;--spin-accent:#fff;--spin-start:180ms;--spin-travel:1650ms;--spin-contact:1650ms;--reveal-start:2050ms;--reveal-duration:680ms;background:radial-gradient(ellipse at 50% 40%,#173762,transparent 64%);color:#f5f8ff}
 html[data-theme="elevate-light"].level-up-installed-pwa #pwa-splash .splash-spin{--spin-ink:#1769e0;--spin-accent:#1769e0;background:radial-gradient(ellipse at 50% 40%,#e3f1ff,transparent 68%);color:#101828}
 #pwa-splash .splash-spin-lockup{position:relative;width:min(86vw,49dvh,440px);aspect-ratio:1;transform:translateY(-4%)}
 #pwa-splash .elevate-splash-assembly{display:none;position:absolute;inset:0}
@@ -16,18 +16,24 @@ html[data-theme="elevate-light"].level-up-installed-pwa #pwa-splash .splash-spin
 #pwa-splash .elevate-splash-final .splash-spin-tagline{position:static;margin-top:3%;width:100%;text-align:center;color:inherit;opacity:.72;font:700 clamp(8px,2.4vw,12px)/1.2 system-ui,sans-serif;letter-spacing:.09em}
 @media(prefers-reduced-motion:no-preference){
  @supports(mask-image:url("")){
-  #pwa-splash .elevate-splash-assembly{display:block;animation:elevate-assembly-out 240ms 1780ms both}
-  #pwa-splash .splash-spin-core{animation-duration:1900ms}
-  #pwa-splash .elevate-splash-tile{animation:elevate-tile-in 420ms 1740ms both}
-  #pwa-splash .elevate-splash-tile::before{content:"";position:absolute;inset:0;border:1px solid #3788fa;border-radius:inherit;animation:elevate-ripple 850ms 1920ms both;z-index:-1}
-  #pwa-splash .elevate-splash-shine::after{animation:elevate-sweep 900ms 1950ms both}
-  #pwa-splash .elevate-splash-wordmark{animation:level-up-spin-name 420ms 2120ms both}
-  #pwa-splash .elevate-splash-final .splash-spin-tagline{animation:elevate-tag-in 420ms 2350ms both}
+  /* One continuous transform track: no abrupt segment-speed changes at 90/180/270 degrees. */
+  #pwa-splash .elevate-splash-assembly{display:block;animation:elevate-assembly-out var(--reveal-duration) var(--reveal-start) ease-in-out both;will-change:opacity}
+  #pwa-splash .splash-spin-barbell{animation:elevate-bar-flight var(--spin-travel) var(--spin-start) cubic-bezier(.25,.1,.45,1) both,elevate-bar-in 180ms var(--spin-start) linear both;will-change:transform,opacity;backface-visibility:hidden}
+  #pwa-splash .splash-spin-barbell::after{animation:level-up-spin-shaft var(--spin-contact) var(--spin-start) linear both}
+  #pwa-splash .splash-spin-core{animation:elevate-core-settle 2050ms both;will-change:transform,opacity}
+  #pwa-splash .elevate-splash-tile{animation:elevate-tile-in var(--reveal-duration) var(--reveal-start) ease-in-out both;will-change:transform,opacity}
+  #pwa-splash .elevate-splash-shine::after{animation:elevate-sweep 900ms 2520ms ease-in-out both;will-change:transform}
+  #pwa-splash .elevate-splash-wordmark{animation:level-up-spin-name 420ms 2630ms ease-out both}
+  #pwa-splash .elevate-splash-final .splash-spin-tagline{animation:elevate-tag-in 420ms 2870ms ease-out both}
+ 
  }
 }
 @keyframes elevate-assembly-out{to{opacity:0}}
-@keyframes elevate-tile-in{from{opacity:0;transform:scale(.92)}65%{opacity:1;transform:scale(1.035)}to{opacity:1;transform:none}}
-@keyframes elevate-ripple{from{opacity:.25;transform:scale(1)}to{opacity:0;transform:scale(1.65)}}
-@keyframes elevate-sweep{to{left:145%}}
+@keyframes elevate-tile-in{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
+@keyframes elevate-bar-flight{from{transform:translate3d(0,30%,0) rotate(0deg) scale(.65)}to{transform:translate3d(0,0,0) rotate(360deg) scale(1)}}
+@keyframes elevate-bar-in{from{opacity:0}to{opacity:1}}
+@keyframes elevate-core-settle{0%{opacity:0;transform:translate3d(0,7%,0) scale(.38);animation-timing-function:cubic-bezier(.13,.72,.27,1)}18%{opacity:1;transform:scale(1.04);animation-timing-function:ease-out}30%,89%{opacity:1;transform:scale(1)}92%{opacity:1;transform:scale(1.035,.975)}100%{opacity:1;transform:scale(1)}}
+@keyframes level-up-spin-shaft{0%,94%{opacity:1}100%{opacity:0}}
+@keyframes elevate-sweep{from{transform:translate3d(0,0,0) rotate(25deg)}to{transform:translate3d(860%,0,0) rotate(25deg)}}
 @keyframes elevate-tag-in{from{opacity:0;transform:translateY(4px)}to{opacity:.72;transform:none}}
 @media(prefers-reduced-motion:reduce){html.level-up-installed-pwa #pwa-splash{animation:none}#pwa-splash .elevate-splash-assembly{display:none}#pwa-splash .elevate-splash-final *{animation:none!important}}
