@@ -22,7 +22,7 @@ import { openSavedPlanDetails } from "./workout-plan-details.js?v=saved-plan-edi
 
 const PLAN_KEY = "forge_workout_plans";
 const STYLE_ID = "workout-landing-live-styles";
-const STYLE_HREF = "/css/workout-landing-live.css?v=program-metadata-6";
+const STYLE_HREF = "/css/workout-landing-live.css?v=elevate-discovery-1";
 
 const catalogueIds = new Set();
 const allCataloguePlans = [
@@ -185,20 +185,16 @@ function renderLanding({ content, page, sourceHome, landing, state }) {
             <button class="workout-live-filter${state.circuitsOnly ? " active" : ""}" type="button" data-workout-live-circuits><span class="workout-live-filter-icon">${circuitIcon()}</span><span><strong>Circuits</strong></span></button>
         </div>
 
-        <section class="workout-live-section" ${state.circuitsOnly ? "hidden" : ""}>
-            <div class="workout-live-section-heading">
-                <div><h2>Recommended for You</h2><p>Based on your current plan preferences.</p></div>
-                <button type="button" data-workout-live-see-all>See All</button>
-            </div>
-            <div class="workout-live-recommended" aria-label="Recommended workout plans">
-                ${recommended.map((plan, index) => renderRecommendedCard(plan, index)).join("") || renderNoMatches()}
+        <section class="workout-live-section lu-explore-section" ${state.circuitsOnly ? "hidden" : ""}>
+            <div class="workout-live-recommended lu-explore-discovery" aria-label="Explore workout plans">
+                ${renderExploreShelves(recommended)}
             </div>
         </section>
 
         <section class="workout-live-section" data-workout-live-all-plans>
             <div class="workout-live-section-heading">
                 <div>
-                    <h2>${state.circuitsOnly ? "Circuits" : state.showAllPlans ? "All Workout Plans" : "Workout Plans"}</h2>
+                    <h2>${state.circuitsOnly ? "Circuits" : state.showAllPlans ? "All Workout Plans" : "All Programs"}</h2>
                     <p>${state.showAllPlans
                         ? `${allCataloguePlans.length} Level Up routines${saved.length ? ` · ${saved.length} saved plan${saved.length === 1 ? "" : "s"} shown first` : ""}`
                         : `${saved.length ? `${saved.length} saved plan${saved.length === 1 ? "" : "s"} shown first · ` : ""}${matches.length} matching programs`
@@ -206,7 +202,7 @@ function renderLanding({ content, page, sourceHome, landing, state }) {
                 </div>
                 ${state.showAllPlans
                     ? '<button type="button" data-workout-live-show-matches>Show Matches</button>'
-                    : ''
+                    : '<button type="button" data-workout-live-see-all>See all</button>'
                 }
             </div>
             <div class="workout-live-plan-list">
@@ -225,12 +221,12 @@ function bindLandingActions({ content, page, sourceHome, landing, state, render 
     landing.querySelector("[data-workout-live-circuits]")?.addEventListener("click", () => { state.circuitsOnly = true; state.showAllPlans = false; render(); });
     landing.querySelector("[data-workout-live-new-plan]")?.addEventListener("click", () => openNewPlanSheet({ content, landing }));
 
-    landing.querySelector("[data-workout-live-see-all]")?.addEventListener("click", () => {
+    landing.querySelectorAll("[data-workout-live-see-all]").forEach(button=>button.addEventListener("click", () => {
         state.circuitsOnly = false;
         state.showAllPlans = true;
         render();
         requestAnimationFrame(() => landing.querySelector("[data-workout-live-all-plans]")?.scrollIntoView({ behavior: "smooth", block: "start" }));
-    });
+    }));
 
     landing.querySelector("[data-workout-live-show-matches]")?.addEventListener("click", () => {
         state.showAllPlans = false;
@@ -266,6 +262,39 @@ function bindLandingActions({ content, page, sourceHome, landing, state, render 
     landing.querySelectorAll("[data-workout-live-saved-plan]").forEach(button => {
         button.addEventListener("click", () => openSavedPlan({ content, landing, planId: button.dataset.workoutLiveSavedPlan }));
     });
+}
+
+
+function renderExploreShelves(recommended) {
+    const title = (heading, action="") => '<div class="workout-live-section-heading lu-explore-heading"><h2>'+escapeHtml(heading)+'</h2>'+action+'</div>';
+    const card = (plan, index, rank=0) => {
+        const artwork=getPlanArtwork(plan,index), days=Number(plan.daysPerWeek)||plan.days?.length||0;
+        const minutes=plan.estimatedMinutes||plan.programDetails?.estimatedMinutes;
+        const meta=[days?days+" days/wk":"",minutes?String(minutes).replace(/\s*min(?:utes)?$/i,"")+" min":""].filter(Boolean).join(" · ");
+        return '<button type="button" class="lu-explore-card" data-workout-live-plan-card="'+escapeHtml(plan.id)+'" aria-label="'+escapeHtml((rank?"Rank "+rank+": ":"")+plan.name)+'"><div class="lu-explore-art"><img src="'+escapeHtml(artwork.src)+'" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=\'assets/program-covers/custom/custom-01.webp\'">'+(rank?'<span class="lu-explore-rank">'+rank+'</span>':'')+programTierBadge(plan)+'</div><strong>'+escapeHtml(plan.name)+'</strong>'+(meta?'<small>'+escapeHtml(meta)+'</small>':'')+'</button>';
+    };
+    const groups=new Map();
+    for(const plan of allCataloguePlans){
+        const name=seriesForPlan(plan);
+        if(!name)continue;
+        if(!groups.has(name))groups.set(name,[]);
+        groups.get(name).push(plan);
+    }
+    const preferred=["Strength Series","Hybrid Athlete Series","Parenthood Strength","Abs & Core Series","Superhero Series","The Booty Series"];
+    const series=preferred.filter(name=>groups.has(name)).map(name=>{
+        const plans=groups.get(name),art=getPlanArtwork(plans[0],0);
+        return '<button type="button" class="lu-explore-series-card" data-explore-series="'+escapeHtml(name)+'"><img src="'+escapeHtml(art.src)+'" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=\'assets/program-covers/custom/custom-01.webp\'"><span><strong>'+escapeHtml(name)+'</strong><small>'+plans.length+' programs</small></span></button>';
+    }).join("");
+    const shelf=(heading,filter,plans)=>plans.length?'<div class="lu-explore-shelf">'+title(heading,'<button type="button" data-explore-shelf="'+filter+'">See all</button>')+'<div class="lu-explore-rail">'+plans.slice(0,6).map((plan,i)=>card(plan,i)).join("")+'</div></div>':"";
+    const short=allCataloguePlans.filter(plan=>{
+        const range=String(plan.durationMinutes||plan.estimatedMinutes||"").match(/\d+/g)?.map(Number)||[];
+        return range.length&&range.reduce((a,b)=>a+b,0)/range.length<=30;
+    });
+    const strength=allCataloguePlans.filter(plan=>/strength|hypertrophy|powerlift|powerbuild/i.test(String(plan.trainingType||"")));
+    const home=allCataloguePlans.filter(plan=>matchesEquipment(plan,"Dumbbells")||isBodyweightPlan(plan,id=>exerciseMap.get(id)));
+    return (recommended.length?'<div class="lu-explore-featured">'+title("Recommended for You")+'<div class="lu-explore-hero">'+renderRecommendedCard(recommended[0],0)+'</div></div><div class="lu-explore-shelf">'+title("Top "+recommended.length+" for You",'<button type="button" data-workout-live-see-all>See all</button>')+'<div class="lu-explore-rail">'+recommended.map((plan,i)=>card(plan,i,i+1)).join("")+'</div></div>':renderNoMatches())+
+        (series?'<div class="lu-explore-shelf">'+title("Explore by Series",'<button type="button" data-explore-series="">See all</button>')+'<div class="lu-explore-series-grid">'+series+'</div></div>':"")+
+        shelf("Short Workouts","short",short)+shelf("Strength & Hypertrophy","strength",strength)+shelf("Home Workouts","home",home);
 }
 
 function renderRecommendedCard(plan, index) {
@@ -747,7 +776,7 @@ function installLiveDiscovery({landing,state,content}) {
     .discovery-active-chips button{white-space:nowrap;flex:none;background:color-mix(in srgb,var(--accent,var(--red)) 17%,var(--card,var(--surface)))}
     .workout-live-discovery~.workout-live-filter-strip{display:none!important}
     .workout-live-search-results[hidden]{display:none!important}
-    .workout-live-discovery-active .workout-live-recommended,.workout-live-discovery-active [data-workout-live-all-plans]{display:none!important}
+    .workout-live-discovery-active .lu-explore-section,.workout-live-discovery-active [data-workout-live-all-plans]{display:none!important}
     .workout-live-search-results .workout-live-row-copy em{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
     .workout-live-search-results .workout-live-row-main img,.circuit-library-row .circuit-program-cover{object-fit:contain;background:var(--card,var(--surface))}
     .workout-live-sheet.discovery-filter-sheet{display:flex;flex-direction:column;max-height:90dvh;height:90dvh;padding-bottom:0;overflow:hidden}
@@ -784,7 +813,9 @@ function installLiveDiscovery({landing,state,content}) {
     results.className="workout-live-search-results workout-live-section";
     results.hidden=true;
     controls.insertAdjacentElement("afterend",results);
-    controls.querySelector("[data-open-series]").addEventListener("click",()=>openSeriesBrowser({landing,plans:allCataloguePlans,getArtwork:getPlanArtwork,renderRow:renderPlanRow,openPlan:planId=>openCataloguePlan({content,landing,planId}),hydrate:hydrateRatings,escape:escapeHtml,programTier,initialQuery:""}));
+    const openSeries=initialSeries=>openSeriesBrowser({landing,plans:allCataloguePlans,getArtwork:getPlanArtwork,renderRow:renderPlanRow,openPlan:planId=>openCataloguePlan({content,landing,planId}),hydrate:hydrateRatings,escape:escapeHtml,programTier,initialQuery:"",initialSeries});
+    controls.querySelector("[data-open-series]").addEventListener("click",()=>openSeries(""));
+    landing.querySelectorAll("[data-explore-series]").forEach(button=>button.addEventListener("click",()=>openSeries(button.dataset.exploreSeries)));
     const input=controls.querySelector("input");
     input.value=state.discoveryQuery||"";
     const groups=[
@@ -854,6 +885,14 @@ function installLiveDiscovery({landing,state,content}) {
         results.innerHTML='<div class="workout-live-section-heading"><div><h2>'+ (input.value.trim()?"Search results":"Matching programs")+'</h2><p aria-live="polite">'+found.length+' program'+(found.length===1?'':'s')+'</p></div></div><div class="workout-live-plan-list">'+(found.map(({plan},i)=>renderPlanRow(plan,i)).join("")||'<div class="workout-live-empty"><strong>No matching programs</strong><span>Try clearing a filter or changing your search.</span></div>')+'</div>';
         hydrateRatings(results);
     };
+    landing.querySelectorAll("[data-explore-shelf]").forEach(button=>button.addEventListener("click",()=>{
+        const filters=defaults(),kind=button.dataset.exploreShelf;
+        if(kind==="short")filters.duration=["Up to 30 min"];
+        if(kind==="strength")filters.category=["Strength","Hypertrophy"];
+        if(kind==="home")filters.equipment=["Dumbbells Only","Bodyweight"];
+        state.discoveryFilters=filters;state.discoveryTier="all";input.value="";update();
+        results.scrollIntoView({block:"start",behavior:"smooth"});
+    }));
     controls.querySelector(".discovery-tier-tabs").addEventListener("click",event=>{const b=event.target.closest("[data-tier]");if(!b||b.dataset.tier===state.discoveryTier)return;state.discoveryTier=b.dataset.tier;update();});
     input.addEventListener("input",()=>{if(state.discoverySource==="community"){state.communityQuery=input.value;clearTimeout(communityTimer);communityTimer=setTimeout(()=>{if(!communityPanel.hidden&&communityPanel.isConnected)showCommunity();},350);}else update();});
     chips.addEventListener("click",event=>{const button=event.target.closest("[data-filter-key]");if(!button)return;const key=button.dataset.filterKey;if(key==="sort")state.discoveryFilters.sort="Recommended";else state.discoveryFilters[key]=state.discoveryFilters[key].filter(v=>v!==button.dataset.filterValue);update();});
