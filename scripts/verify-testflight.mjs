@@ -16,7 +16,13 @@ async function get(endpoint) {
 const apps = await get('/apps?filter[bundleId]=com.leveluphypertrophy.app');
 if (apps.data.length !== 1) throw new Error('Could not identify Level Up uniquely');
 const buildNumber = process.env.TESTFLIGHT_BUILD_NUMBER;
-for (let attempt = 0; attempt < 80; attempt++) {
+if (!/^\d+(?:\.\d+)*$/.test(buildNumber || '')) throw new Error('Missing or invalid TestFlight build number');
+// Keep an explicit timeout and never declare success until Apple confirms it.
+const configuredMinutes = Number(process.env.TESTFLIGHT_MAX_WAIT_MINUTES || 20);
+const maxWaitMinutes = Math.min(60, Math.max(5, Number.isFinite(configuredMinutes) ? configuredMinutes : 20));
+const pollIntervalMs = 15000;
+const maxAttempts = Math.ceil(maxWaitMinutes * 60000 / pollIntervalMs);
+for (let attempt = 0; attempt < maxAttempts; attempt++) {
   const builds = await get(`/builds?filter[app]=${apps.data[0].id}&filter[version]=${encodeURIComponent(buildNumber)}&limit=10`);
   const build = builds.data.find(item => item.attributes.version === buildNumber);
   if (build) {
@@ -28,7 +34,7 @@ for (let attempt = 0; attempt < 80; attempt++) {
       process.exit(0);
     }
     if (['FAILED', 'INVALID'].includes(build.attributes.processingState) || build.attributes.expired || ['PROCESSING_EXCEPTION', 'EXPIRED'].includes(state)) throw new Error('Apple rejected or expired the uploaded build');
-  } else console.log(`Build ${buildNumber} not yet returned by App Store Connect (attempt ${attempt + 1}/80).`);
-  await new Promise(resolve => setTimeout(resolve, 15000));
+  } else console.log(`Build ${buildNumber} not yet returned by App Store Connect (attempt ${attempt + 1}/${maxAttempts}).`);
+  if (attempt + 1 < maxAttempts) await new Promise(resolve => setTimeout(resolve, pollIntervalMs));
 }
-throw new Error(`Build ${buildNumber}: TestFlight availability was not confirmed within 20 minutes. See the recorded Apple states.`);
+throw new Error(`Build ${buildNumber}: TestFlight availability was not confirmed within ${maxWaitMinutes} minutes. See the recorded Apple states.`);
