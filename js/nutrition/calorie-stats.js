@@ -1,5 +1,6 @@
 import { isSimulatedLocked, renderLockedFeature, openProPreview } from "../core/membership-simulator.js";
 import { initializeCalorieRangeCard } from "./calorie-range-card.js?v=calorie-range-1";
+import { getEnergyBalanceState } from "./energy-balance-state.js?v=adaptive-flux-2";
 import { getCalculatedMaintenanceEstimate, getCalculatedMaintenanceHistory } from "./calculated-maintenance.js?v=shared-weekly-rate-1";
 import { calculateTdee } from "./tdee-calculator.js?v=nutrition-phase-1";
 import { getNutritionProfile } from "./nutrition-storage.js?v=nutrition-phase-1";
@@ -195,14 +196,16 @@ function maintenanceCard(estimate, checkIn) {
             : "Complete your Body Profile and keep logging nutrition and weight to establish an expenditure estimate.";
     const strategy = !hasTrendEstimate
         ? "Learning"
-        : checkIn?.ready && checkIn.mode !== "track"
+        : estimate.freshEvidence !== false && checkIn?.ready && checkIn.mode !== "track"
             ? "Updating"
             : "Holding";
     const strategyDescription = strategy === "Learning"
         ? "Keep logging food and body weight. A trend estimate appears once there is enough usable data."
         : strategy === "Updating"
             ? "A new estimate is ready to be included in your unified weekly calorie review."
-            : estimate.weeklyReviewDue && !estimate.weeklyDataReady
+            : estimate.freshEvidence === false
+                ? "Holding your last estimate until enough new food or weight data is available."
+                : estimate.weeklyReviewDue && !estimate.weeklyDataReady
                 ? "Waiting for enough recent data to complete the next weekly review."
                 : `Held steady between weekly reviews${Number.isFinite(estimate.daysUntilReview) ? ` · next review in ${estimate.daysUntilReview} day${estimate.daysUntilReview === 1 ? "" : "s"}` : ""}.`;
     const weeklyRate = currentVisibleWeightRate();
@@ -677,7 +680,9 @@ function renderStats(panel) {
     const upper = targets.calories + tolerance;
     const displayDays = count === 7 ? days : days.slice(-14);
     const formulaEstimate = profileMaintenance();
-    const maintenance = getCalculatedMaintenanceEstimate(formulaEstimate);
+    const rawMaintenance = getCalculatedMaintenanceEstimate(formulaEstimate);
+    const sharedExpenditure = getEnergyBalanceState().currentExpenditure;
+    const maintenance = Number.isFinite(sharedExpenditure) ? { ...rawMaintenance, maintenanceCalories: Math.round(sharedExpenditure) } : rawMaintenance;
     const tdeeRange = selectedExpenditureRange(targets);
     const tdeeStart = expenditureWindowStart(tdeeRange, targets);
     const historyStart = tdeeStart ? shiftDateKey(tdeeStart, -28) : null;
