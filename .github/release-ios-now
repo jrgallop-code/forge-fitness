@@ -57,3 +57,5 @@ TestFlight: theme-aware Elevate Light and Dark paywall, Free/Pro comparison, loc
 TestFlight: Elevate Explore ranked workout shelves and series; approved brand across onboarding, share cards, reports, login, app icon and Live Activity.
 
 TestFlight: retry Elevate workout discovery and unified branding after updating and passing the report packaging regression test.
+
+TestFlight: freeze smoothed expenditure, flux and automated calorie decisions when evidence is missing; resume once on new usable intake or weight data and rebuild evidence after a prolonged gap.
