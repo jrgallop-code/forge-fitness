@@ -1,12 +1,20 @@
 import { cp, mkdir, rm, stat, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const output = path.join(root, "www");
 const files = ["index.html", "privacy.html", "manifest.webmanifest", "service-worker.js"];
 const directories = ["assets", "css", "js"];
 
+// Apple requires a 1024px opaque app icon. The source is the approved RGB PNG.
+if (process.platform === "darwin") {
+    const source = path.join(root, "assets/home-icons/elevate-gradient.png");
+    const dest = path.join(root, "ios/App/App/Assets.xcassets/AppIconElevateGradient.appiconset/AppIconElevateGradient-1024.png");
+    await mkdir(path.dirname(dest), { recursive: true });
+    execFileSync("/usr/bin/sips", ["-s", "format", "png", "-z", "1024", "1024", source, "--out", dest], { stdio: "inherit" });
+}
 await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
 

@@ -56,7 +56,7 @@ export async function shareNativeImageFile({ imageData, filename }) {
     };
 }
 const HOME_ICON_KEY = "level_up_home_icon";
-const HOME_ICON_IDS = new Set(["level-up", "arctic", "pure", "ocean", "midnight", "slate", "pulse"]);
+const HOME_ICON_IDS = new Set(["level-up", "arctic", "pure", "ocean", "midnight", "slate", "pulse", "elevate-gradient"]);
 
 function selectedHomeIcon() {
     const saved = String(localStorage.getItem(HOME_ICON_KEY) || "level-up").toLowerCase();

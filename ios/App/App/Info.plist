@@ -14,6 +14,8 @@
 	<dict>
 		<key>CFBundleAlternateIcons</key>
 		<dict>
+			<key>AppIconElevateGradient</key>
+			<dict><key>CFBundleIconFiles</key><array><string>AppIconElevateGradient</string></array><key>CFBundleIconName</key><string>AppIconElevateGradient</string><key>UIPrerenderedIcon</key><false/></dict>
 			<key>AppIconArctic</key>
 			<dict>
 				<key>CFBundleIconFiles</key>

@@ -3,15 +3,22 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
-test('Elevate is selectable, persistent, and boot-safe',()=>{
+test('Elevate Light and Dark are selectable, persistent, and migrate legacy themes',()=>{
  const store=new Map(),root={dataset:{},style:{}};
  const ctx=vm.createContext({localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)},document:{documentElement:root,querySelector:()=>null,addEventListener:()=>{}},window:{addEventListener:()=>{},setTimeout:()=>1,clearTimeout:()=>{},dispatchEvent:()=>{}},requestAnimationFrame:()=>{},CustomEvent:class{},Event:class{}});
  vm.runInContext(read('js/core/appearance-theme.js').replace(/^import .*;\n/gm,'').replace(/export /g,''),ctx);
- assert.equal(ctx.applyAppearanceTheme('elevate',{announce:false}).effective,'elevate');
- assert.equal(ctx.getAppearanceTheme(),'elevate');
+ assert.equal(ctx.applyAppearanceTheme('elevate',{announce:false}).effective,'elevate-dark');
+ assert.equal(ctx.getAppearanceTheme(),'elevate-dark');
  assert.equal(root.dataset.themeMode,'dark');
- assert.equal(ctx.applyAppearanceTheme('arctic',{announce:false}).effective,'arctic');
- assert.match(read('index.html'),/"slate","pulse","elevate"/);
+ assert.equal(ctx.applyAppearanceTheme('arctic',{announce:false}).effective,'elevate-light');
+ assert.equal(ctx.getAppearanceTheme(),'elevate-light');
+ assert.equal(vm.runInContext('APPEARANCE_THEMES.length',ctx),2);
+ assert.equal(ctx.resolveSystemThemeForHour(8),'elevate-light');
+ assert.equal(ctx.resolveSystemThemeForHour(22),'elevate-dark');
+ assert.match(read('index.html'),/r=t==="elevate-light"/);
+ assert.match(read('index.html'),/WORKOUT &amp; NUTRITION COACH/);
+ assert.match(read('index.html'),/assets\/home-icons\/elevate-gradient\.png/);
+ assert.match(read('css/elevate-splash.css'),/prefers-reduced-motion/);
  assert.match(read('css/appearance-themes.css'),/\.theme-preview-elevate\{/);
 });
 test('Elevate theme uses flat surfaces and accessible text',()=>{

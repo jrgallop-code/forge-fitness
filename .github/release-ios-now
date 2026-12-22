@@ -43,3 +43,5 @@ TestFlight: repair thumbnail fallback regression and ship offline membership
 TestFlight: drop set visual parity
 
 TestFlight: prevent stale rest alarms after Skip and timer replacement
+
+TestFlight: approved Elevate Gradient icon, two appearance skins and light/dark animated coach splash

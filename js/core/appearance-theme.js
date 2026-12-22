@@ -3,18 +3,8 @@ import "../analytics/product-state.js?v=platform-analytics-1";
 export const APPEARANCE_STORAGE_KEY = "level_up_appearance_settings";
 
 export const APPEARANCE_THEMES = [
-    { id: "system", name: "System", description: "Arctic 7 a.m.–7 p.m. · Level Up overnight", mode: "system" },
-    { id: "level-up", name: "Level Up", description: "Obsidian · Crimson", mode: "dark" },
-    { id: "obsidian", name: "Obsidian", description: "OLED black · Monochrome", mode: "dark" },
-    { id: "arctic", name: "Arctic", description: "White · Performance blue", mode: "light" },
-    { id: "pure", name: "Pure", description: "Warm white · Monochrome", mode: "light" },
-    { id: "ocean", name: "Ocean", description: "Pale blue · Cyan", mode: "light" },
-    { id: "midnight", name: "Midnight", description: "Ink navy · Electric blue", mode: "dark" },
-    { id: "slate", name: "Slate", description: "Graphite · Steel blue", mode: "dark" },
-    { id: "elevate", name: "Elevate", description: "Charcoal · Electric blue", mode: "dark" },
     { id: "elevate-dark", name: "Elevate Dark", description: "Near-black · Silver · Electric blue", mode: "dark" },
-    { id: "elevate-light", name: "Elevate Light", description: "White · Electric blue", mode: "light" },
-    { id: "pulse", name: "Pulse", description: "Deep plum · Hot pink", mode: "dark" }
+    { id: "elevate-light", name: "Elevate Light", description: "White · Electric blue", mode: "light" }
 ];
 
 const THEME_IDS = new Set(APPEARANCE_THEMES.map(theme => theme.id));
@@ -38,23 +28,28 @@ export const SYSTEM_NIGHT_START_HOUR = 19;
 let clockTimer = 0;
 let clockListenersBound = false;
 
+export function normalizeAppearanceTheme(theme) {
+    if (THEME_IDS.has(theme)) return theme;
+    if (theme === "system") return getSystemTheme();
+    return ["arctic", "pure", "ocean"].includes(theme) ? "elevate-light" : "elevate-dark";
+}
+
 export function getAppearanceTheme() {
     try {
         const parsed = JSON.parse(localStorage.getItem(APPEARANCE_STORAGE_KEY) || "null");
         const theme = String(parsed?.theme || parsed || "level-up");
-        return THEME_IDS.has(theme) ? theme : "level-up";
+        return normalizeAppearanceTheme(theme);
     } catch {
-        return "level-up";
+        return "elevate-dark";
     }
 }
 
 export function resolveAppearanceTheme(theme = getAppearanceTheme()) {
-    if (theme !== "system") return theme;
-    return getSystemTheme();
+    return normalizeAppearanceTheme(theme);
 }
 
 export function applyAppearanceTheme(theme, { persist = true, announce = true } = {}) {
-    const selected = THEME_IDS.has(theme) ? theme : "level-up";
+    const selected = normalizeAppearanceTheme(theme);
     if (persist) {
         try {
             localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ theme: selected }));
@@ -78,7 +73,7 @@ export function applyAppearanceTheme(theme, { persist = true, announce = true } 
 }
 
 export function initializeAppearanceTheme() {
-    applyAppearanceTheme(getAppearanceTheme(), { persist: false, announce: false });
+    applyAppearanceTheme(getAppearanceTheme(), { persist: true, announce: false });
     scheduleClockRefresh();
     if (clockListenersBound) return;
     document.addEventListener("visibilitychange", handleAppResume);
@@ -89,7 +84,7 @@ export function initializeAppearanceTheme() {
 
 export function resolveSystemThemeForHour(hour) {
     const localHour = Number(hour);
-    return localHour >= SYSTEM_DAY_START_HOUR && localHour < SYSTEM_NIGHT_START_HOUR ? "arctic" : "level-up";
+    return localHour >= SYSTEM_DAY_START_HOUR && localHour < SYSTEM_NIGHT_START_HOUR ? "elevate-light" : "elevate-dark";
 }
 
 function getSystemTheme(now = new Date()) {

@@ -20,7 +20,8 @@ final class LevelUpAppIconPlugin: CAPPlugin, CAPBridgedPlugin {
         "ocean": "AppIconOcean",
         "midnight": "AppIconMidnight",
         "slate": "AppIconSlate",
-        "pulse": "AppIconPulse"
+        "pulse": "AppIconPulse",
+        "elevate-gradient": "AppIconElevateGradient"
     ]
 
     @objc func setIcon(_ call: CAPPluginCall) {
