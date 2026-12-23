@@ -22,7 +22,7 @@ test('surgical patch preserves account checks, rejects one-scope combined calls 
  async function dispatch(method,params,props,env){
  let verified=await verifiedUser(props.levelUpToken,env);if(!verified||verified.id!==props.uid)return {denied:true};
  const reply=result=>result;const suggestions=props.scopes;
- if(method === "tools/call") {return reply(await getSummary(props.levelUpToken,env,props.uid,params.name,params.arguments,verified));}
+ if(method === "tools/call") {if(!props.scopes.includes("training.read"))throw Error();return reply(await getSummary(props.levelUpToken,env,props.uid,params.name,params.arguments,verified));}
  }`;
  const calls=[];const fn=new Function('verifiedUser','apiFetch','publishedMetricResponse',patchActive(fixture)+'; return dispatch');
  const dispatch=fn(async token=>token==='good'?{id:'a'}:null,async(_env,url)=>{calls.push(url);return Response.json({userId:'a',source:'Level Up app',status:'app_published',appPublishedMetrics:{training:{sets:9}}});},()=>({legacy:true}));
@@ -31,4 +31,21 @@ test('surgical patch preserves account checks, rejects one-scope combined calls 
  assert((await dispatch('tools/call',m,{...owner,levelUpToken:'bad'},env)).denied);assert.equal(calls.length,0);
  const result=await dispatch('tools/call',m,owner,env);assert.equal(JSON.parse(result.content[0].text).appPublishedMetrics.training.sets,9);
  assert.deepEqual(calls,['/v1/ai-coach/snapshot?scope=combined']);
+});
+
+test('audited four-argument legacy is supported without undefined parameters',async()=>{
+ const fixture=`async function getSummary(token, env, uid, scope) {
+ const account=await verifiedUser(token,env);if(!account||account.id!==uid)throw Error();
+ const r=await apiFetch(env,"/v1/backup",{});return publishedMetricResponse(await r.json(),scope);
+ }
+ async function dispatch(method,params,props,env){
+ if(!props.uid)throw Error();const reply=result=>result;
+ if(method === "tools/call") {if(!props.scopes.includes("training.read"))throw Error();return reply(await getSummary(props.levelUpToken,env,props.uid,params.name));}
+ }`;
+ let calls=0;const fn=new Function('verifiedUser','apiFetch','publishedMetricResponse',patchActive(fixture)+';return dispatch');
+ const invoke=fn(async()=>{throw Error('Should not make redundant verification request')},async(_env,path,options)=>{calls++;assert.match(path,/snapshot/);return options.headers.Authorization==='Bearer good'?Response.json({userId:'a',source:'Level Up app',status:'app_published',appPublishedMetrics:{training:{sets:9}}}):new Response('Expired',{status:401});},()=>{throw Error('Full backup not allowed')});
+ const owner={uid:'a',levelUpToken:'good',scopes:['training.read','nutrition.read']},env={PILOT_USER_ID:'a'},m={name:'analysis_snapshot',arguments:{}};
+ assert((await invoke('tools/call',m,{...owner,scopes:['training.read']},env)).isError);assert.equal(calls,0);
+ assert((await invoke('tools/call',m,{...owner,levelUpToken:'expired'},env)).isError);
+ const result=await invoke('tools/call',m,owner,env);assert.equal(JSON.parse(result.content[0].text).appPublishedMetrics.training.sets,9);assert.equal(calls,2);
 });

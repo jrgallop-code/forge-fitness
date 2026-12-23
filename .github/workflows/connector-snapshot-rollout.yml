@@ -45,7 +45,7 @@ jobs:
           fs.writeFileSync('wrangler.staging.json',JSON.stringify(c),{mode:0o600});
           console.log('Exact audited bundle retrieved privately; no source or credentials logged.');
           JS
-      - name: Verify existing anonymous discovery and auth denial; patch exact live summary
+      - name: Verify existing anonymous discovery and auth denial; patch verified four- or six-argument live summary
         run: |
           set -eu
           host=https://level-up-connect-staging.jrgallop.workers.dev
