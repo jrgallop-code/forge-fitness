@@ -66,6 +66,12 @@ enum LevelUpTimerStateStore {
         UserDefaults.standard.removeObject(forKey: prefix + timerID)
     }
 
+    static func restTimerIDs() -> [String] {
+        UserDefaults.standard.dictionaryRepresentation().keys
+            .filter { $0.hasPrefix(prefix + "rest:") }
+            .map { String($0.dropFirst(prefix.count)) }
+    }
+
     static func currentRemainingSeconds(_ record: LevelUpTimerRecord, now: Date = Date()) -> Int {
         if record.status == "running", let endAt = record.endAt {
             return max(0, Int(ceil(endAt.timeIntervalSince(now))))
@@ -104,6 +110,12 @@ enum LevelUpTimerStateStore {
             if let error = error {
                 NSLog("Level Up timer notification could not be rescheduled: %@", error.localizedDescription)
             }
+            // A lock-screen skip or app cancellation can happen while add is pending.
+            let latest = self.record(for: record.timerID)
+            if latest == nil || latest?.status == "skipped" || latest?.status == "cancelled" || latest?.status == "paused" {
+                center.removePendingNotificationRequests(withIdentifiers: [identifier])
+                center.removeDeliveredNotifications(withIdentifiers: [identifier])
+            }
         }
     }
 
@@ -119,7 +131,7 @@ enum LevelUpTimerStateStore {
     }
 
     static func finish(timerID: String, now: Date = Date()) async {
-        guard var record = record(for: timerID) else { return }
+        guard var record = record(for: timerID), record.status != "skipped", record.status != "cancelled" else { return }
         record.status = "finished"
         record.remainingSeconds = 0
         record.endAt = nil
@@ -151,7 +163,8 @@ enum LevelUpTimerStateStore {
 
     @available(iOS 17.0, *)
     static func adjust(timerID: String, seconds: Int) async {
-        guard var record = record(for: timerID), record.kind == "rest" else { return }
+        guard var record = record(for: timerID), record.kind == "rest",
+              record.status != "skipped", record.status != "cancelled" else { return }
         let now = Date()
         let next = max(0, currentRemainingSeconds(record, now: now) + seconds)
         record.remainingSeconds = next
@@ -175,7 +188,7 @@ enum LevelUpTimerStateStore {
     static func togglePause(timerID: String) async {
         guard var record = record(for: timerID),
               (record.kind == "rest" || record.kind == "stopwatch"),
-              record.status != "finished" && record.status != "skipped" else { return }
+              record.status != "finished" && record.status != "skipped" && record.status != "cancelled" else { return }
         if record.kind == "stopwatch" {
             let now = Date()
             if record.status == "running" {
@@ -207,12 +220,16 @@ enum LevelUpTimerStateStore {
 
     @available(iOS 17.0, *)
     static func skip(timerID: String) async {
-        guard var record = record(for: timerID) else { return }
-        record.status = "skipped"
-        record.remainingSeconds = 0
-        record.endAt = nil
-        save(record)
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [notificationIdentifier(timerID)])
+        if var record = record(for: timerID) {
+            record.status = "skipped"
+            record.remainingSeconds = 0
+            record.endAt = nil
+            save(record)
+        }
+        let center = UNUserNotificationCenter.current()
+        let identifiers = [notificationIdentifier(timerID)]
+        center.removePendingNotificationRequests(withIdentifiers: identifiers)
+        center.removeDeliveredNotifications(withIdentifiers: identifiers)
         await endActivities(timerID: timerID)
     }
 }

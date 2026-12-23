@@ -611,7 +611,8 @@ function startNextSet() {
   if (!active) return;
   const next = getNextSet(active);
 
-  cancelActiveRestTimer();
+  // Cancel before navigating or focusing the next exercise.
+  cancelActiveRestTimer({ active });
   active.restTimer = null;
   if (!next) {
     saveActive(active);

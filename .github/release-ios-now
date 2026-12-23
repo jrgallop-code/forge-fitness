@@ -71,3 +71,5 @@ TestFlight 1.0.10: retire the Rest Timer Games setting and prevent the discontin
 TestFlight 1.0.10: use the shared program detail screen for all nine Hotel Travel sessions, including the summary, muscle maps, similar programs, and direct one-off launch.
 
 TestFlight 1.0.10: unify goal dates with actual smoothed weight-change rate, separate original target and dashed updated projection; corrected current-logo regression verification.
+
+TestFlight 1.0.10: stop orphaned native rest timers on Skip, Start and workout termination; prevent stale logger writes and serialize timer operations.

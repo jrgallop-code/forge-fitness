@@ -3,6 +3,9 @@ const plugin = name => window.Capacitor?.Plugins?.[name] || null;
 // Cache-busted module imports must share one native operation queue per timer.
 const alarmOperations = typeof window === "undefined" ? new Map() : (window.__levelUpNativeAlarmOperations ??= new Map());
 function enqueueAlarmOperation(key, operation) {
+    // Serialize replacement, cancellation and cleanup across all rest identities.
+    // Other timer types retain their independent queues.
+    key = String(key).startsWith("rest:") ? "rest:" : key;
     const previous = alarmOperations.get(key) || Promise.resolve();
     const next = previous.catch(() => {}).then(operation);
     alarmOperations.set(key, next);
@@ -117,12 +120,20 @@ export async function nativeAlarmPermission() {
     catch { return "prompt"; }
 }
 
-function restAlarmStillCurrent(key) {
+function restAlarmStillCurrent(key, at) {
     if (!String(key).startsWith("rest:")) return true;
     try {
         const active = JSON.parse(localStorage.getItem("level_up_active_workout") || "null");
-        return active?.status === "in_progress" && active.restTimer?.timerId && key === `rest:${active.restTimer.timerId}` && active.restTimer.status === "running";
+        return active?.status === "in_progress" && active.restTimer?.timerId && key === `rest:${active.restTimer.timerId}` && active.restTimer.status === "running" && (at == null || Date.parse(active.restTimer.endAt) === new Date(at).getTime());
     } catch { return false; }
+}
+
+function restAlarmWasReplaced(key) {
+    if (!String(key).startsWith("rest:")) return false;
+    try {
+        const active = JSON.parse(localStorage.getItem("level_up_active_workout") || "null");
+        return active?.status !== "in_progress" || !active.restTimer?.timerId || key !== `rest:${active.restTimer.timerId}`;
+    } catch { return true; }
 }
 
 export function scheduleNativeAlarm(options) {
@@ -133,7 +144,7 @@ async function scheduleNativeAlarmNow({ key, title, body, at, extra = {}, kind =
     const nativeTimer = plugin("LevelUpTimer");
     const notifications = plugin("LocalNotifications");
     if (!isNative() || (!nativeTimer && !notifications)) return false;
-    if (!restAlarmStillCurrent(key)) return false;
+    if (!restAlarmStillCurrent(key, at)) return false;
     const when = at instanceof Date ? at : new Date(at);
     if (!Number.isFinite(when.getTime()) || when.getTime() <= Date.now()) return false;
 
@@ -159,12 +170,20 @@ async function scheduleNativeAlarmNow({ key, title, body, at, extra = {}, kind =
                 icon: liveActivityAppearance(),
                 ...nativeTimerContext(context)
             };
-            if (!restAlarmStillCurrent(key)) return false;
+            if (!restAlarmStillCurrent(key, at)) return false;
             let result = await nativeTimer.schedule(payload);
+            if (restAlarmWasReplaced(key)) {
+                await cancelNativeAlarmNow(key);
+                return false;
+            }
             if (result?.liveActivity !== true && !/disabled in iOS Settings/i.test(String(result?.liveActivityError || ""))) {
                 await new Promise(resolve => setTimeout(resolve, 350));
-                if (!restAlarmStillCurrent(key)) return false;
+                if (!restAlarmStillCurrent(key, at)) return false;
                 const retry = await nativeTimer.schedule(payload);
+                if (restAlarmWasReplaced(key)) {
+                    await cancelNativeAlarmNow(key);
+                    return false;
+                }
                 if (retry?.liveActivity === true || retry?.scheduled === true) result = retry;
             }
             window.dispatchEvent(new CustomEvent("levelup:native-timer-scheduled", { detail: result || {} }));
@@ -181,7 +200,7 @@ async function scheduleNativeAlarmNow({ key, title, body, at, extra = {}, kind =
     const id = nativeNotificationId(key);
     try {
         await notifications.cancel({ notifications: [{ id }] });
-        if (!restAlarmStillCurrent(key)) return false;
+        if (!restAlarmStillCurrent(key, at)) return false;
         await notifications.schedule({ notifications: [{
             id,
             title,
@@ -190,6 +209,10 @@ async function scheduleNativeAlarmNow({ key, title, body, at, extra = {}, kind =
             sound: "level-up-alarm.wav",
             extra: { ...extra, key }
         }] });
+        if (restAlarmWasReplaced(key)) {
+            await cancelNativeAlarmNow(key);
+            return false;
+        }
         return true;
     }
     catch { return false; }
@@ -230,17 +253,19 @@ async function finishNativeAlarmNow(key) {
     catch { return false; }
 }
 
-let nativeTimerSyncing = false;
-export async function syncNativeRestTimerState() {
+export function syncNativeRestTimerState() {
+    // A foreground read cannot race an outstanding rest update or cancellation.
+    return enqueueAlarmOperation("rest:", syncNativeRestTimerStateNow);
+}
+async function syncNativeRestTimerStateNow() {
     const nativeTimer = plugin("LevelUpTimer");
-    if (!isNative() || !nativeTimer?.getState || nativeTimerSyncing) return false;
+    if (!isNative() || !nativeTimer?.getState) return false;
     let active;
     try { active = JSON.parse(localStorage.getItem("level_up_active_workout") || "null"); }
     catch { return false; }
     const timer = active?.status === "in_progress" ? active.restTimer : null;
     if (!timer?.timerId) return false;
 
-    nativeTimerSyncing = true;
     try {
         const state = await nativeTimer.getState({ key: `rest:${timer.timerId}` });
         if (!state?.found) return false;
@@ -265,7 +290,23 @@ export async function syncNativeRestTimerState() {
         return true;
     }
     catch { return false; }
-    finally { nativeTimerSyncing = false; }
+}
+
+// Query native pending/delivered notifications, stored timers and Live Activities.
+export function reconcileNativeRestAlarms(keepKey = null) {
+    return enqueueAlarmOperation("rest:", async () => {
+        const nativeTimer = plugin("LevelUpTimer");
+        if (!isNative() || !nativeTimer?.reconcileRest) return;
+        // Re-read canonical state when the queued cleanup executes: never
+        // delete a replacement countdown created after the cleanup was requested.
+        let currentKey = keepKey;
+        try {
+            const active = JSON.parse(localStorage.getItem("level_up_active_workout") || "null");
+            currentKey = active?.status === "in_progress" && active.restTimer?.timerId
+                ? `rest:${active.restTimer.timerId}` : null;
+        } catch {}
+        try { await nativeTimer.reconcileRest({ keepKey: currentKey || "" }); } catch {}
+    });
 }
 
 export function cancelNativeAlarm(key) {
@@ -281,6 +322,7 @@ async function cancelNativeAlarmNow(key) {
         // Remove a legacy fallback notification for this key as well.
     }
     try { await notifications?.cancel?.({ notifications: [{ id: nativeNotificationId(key) }] }); } catch {}
+    try { await notifications?.removeDeliveredNotifications?.({ notifications: [{ id: nativeNotificationId(key) }] }); } catch {}
 }
 
 function bindNativeTouchFeedback() {
@@ -309,7 +351,17 @@ function bindNativeTouchFeedback() {
                 }
                 if (url.protocol !== "leveluphypertrophy:" || url.hostname !== "timer" || url.pathname !== "/dismiss") return;
                 const key = url.searchParams.get("key");
-                if (key) void cancelNativeAlarm(key);
+                if (key) {
+                    try {
+                        const active = JSON.parse(localStorage.getItem("level_up_active_workout") || "null");
+                        if (active?.restTimer?.timerId && key === `rest:${active.restTimer.timerId}`) {
+                            active.restTimer = null;
+                            localStorage.setItem("level_up_active_workout", JSON.stringify(active));
+                            window.dispatchEvent(new CustomEvent("levelup:rest-timer-dismissed"));
+                        }
+                    } catch {}
+                    void cancelNativeAlarm(key);
+                }
             }
             catch {}
         });

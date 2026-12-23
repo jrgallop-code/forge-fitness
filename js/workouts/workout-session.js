@@ -1,4 +1,4 @@
-import { cancelNativeAlarm } from "../core/native-capabilities.js?v=lock-screen-timers-3";
+import { cancelNativeAlarm, reconcileNativeRestAlarms } from "../core/native-capabilities.js?v=lock-screen-timers-3";
 import { isSetEntryField, focusNextWorkingSet, revealWorkingSetField } from "./logger-set-entry-focus.js?v=next-set-keyboard-1";
 import { allowProgramAction } from "./program-access.js";
 import { recordedSetDefaults } from "./recorded-set-defaults.js";
@@ -1163,17 +1163,17 @@ function bindSessionInputs({
     let draftTimer = null;
     const persist = () => {
         if(draftTimer !== null){clearTimeout(draftTimer);draftTimer=null;}
-        if (!editingSessionId && isCircuit(session)) {
-            const latest = getActiveWorkout();
-            if (latest?.id === session.id) {
-                session.restTimer = latest.restTimer;
-                session.planSnapshot = latest.planSnapshot;
-                session.exercises.forEach((exercise, i) => exercise.sets?.forEach((set, j) => { set.completed = latest.exercises?.[i]?.sets?.[j]?.completed ?? set.completed; }));
-            }
+        if (editingSessionId) return;
+        const latest = getActiveWorkout();
+        if (latest?.id !== session.id) return;
+        // A logger snapshot (including delayed draft/music saves) must never
+        // resurrect a skipped timer or overwrite the timer's current deadline.
+        session.restTimer = latest.restTimer;
+        if (isCircuit(session)) {
+            session.planSnapshot = latest.planSnapshot;
+            session.exercises.forEach((exercise, i) => exercise.sets?.forEach((set, j) => { set.completed = latest.exercises?.[i]?.sets?.[j]?.completed ?? set.completed; }));
         }
-        if (!editingSessionId) {
-            saveActiveWorkout(session);
-        }
+        saveActiveWorkout(session);
     };
 
     // Keep keystrokes on the in-memory session; commit once after a short typing pause.
@@ -1420,9 +1420,11 @@ function bindSessionInputs({
                                 persist();
 
                                 if (set.completed && !editingSessionId) {
-                                    startRestTimer(
-                                        getSelectedRestSeconds(logger)
-                                    );
+                                    // The rest timer authority starts the per-set countdown after completion.
+                                    // Retain the legacy fallback if that module is not loaded.
+                                    if (!window.__levelUpRestTimerAuthorityRuntime?.installed) {
+                                        startRestTimer(getSelectedRestSeconds(logger));
+                                    }
                                     // Wait until the existing set/timer handlers finish.
                                     queueMicrotask(() => {
                                         if (card.isConnected && row.classList.contains('completed')) logger.__levelUpAdvanceExercise?.(card);
@@ -1674,11 +1676,15 @@ function saveActiveWorkout(session) {
 
 function clearActiveWorkout() {
 
+    const timerId = getActiveWorkout()?.restTimer?.timerId;
     localStorage.removeItem(
         ACTIVE_WORKOUT_STORAGE_KEY
     );
     clearInterval(runtime.interval);
     runtime.interval = null;
+    if (timerId) void cancelNativeAlarm(`rest:${timerId}`);
+    void reconcileNativeRestAlarms();
+    window.dispatchEvent(new CustomEvent("levelup:rest-timer-dismissed"));
 
 }
 
@@ -1855,6 +1861,7 @@ function dismissRestTimer() {
     active.restTimer = null;
     saveActiveWorkout(active);
     if (timerId) void cancelNativeAlarm(`rest:${timerId}`);
+    void reconcileNativeRestAlarms();
     window.dispatchEvent(new CustomEvent("levelup:rest-timer-dismissed"));
     updateTimerDisplays();
 
@@ -1951,6 +1958,8 @@ function checkRestTimerExpiry() {
         return;
     }
 
+    // Identified timers have exactly one expiry owner.
+    if (timer.timerId) return;
     timer.status = "finished";
     timer.remainingMs = 0;
     timer.endAt = null;

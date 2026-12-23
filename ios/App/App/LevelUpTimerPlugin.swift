@@ -15,7 +15,8 @@ final class LevelUpTimerPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "update", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getState", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "finish", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "cancel", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "cancel", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "reconcileRest", returnType: CAPPluginReturnPromise)
     ]
 
     override func load() {
@@ -108,6 +109,15 @@ final class LevelUpTimerPlugin: CAPPlugin, CAPBridgedPlugin {
                 return
             }
 
+            // Do not resurrect a lock-screen Skip while an earlier schedule is resolving.
+            if key.hasPrefix("rest:"),
+               let existing = LevelUpTimerStateStore.record(for: key),
+               existing.status == "skipped" || existing.status == "cancelled" {
+                center.removePendingNotificationRequests(withIdentifiers: [self.notificationIdentifier(key)])
+                center.removeDeliveredNotifications(withIdentifiers: [self.notificationIdentifier(key)])
+                call.resolve(["scheduled": false, "liveActivity": false])
+                return
+            }
             let record = self.timerRecord(
                 call: call,
                 key: key,
@@ -162,7 +172,8 @@ final class LevelUpTimerPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func update(_ call: CAPPluginCall) {
         guard #available(iOS 16.1, *),
               let key = call.getString("key"),
-              var record = LevelUpTimerStateStore.record(for: key) else {
+              var record = LevelUpTimerStateStore.record(for: key),
+              record.status != "skipped", record.status != "cancelled" else {
             call.reject("The native timer could not be found.")
             return
         }
@@ -232,10 +243,54 @@ final class LevelUpTimerPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func cancel(_ call: CAPPluginCall) {
         let key = call.getString("key") ?? ""
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [notificationIdentifier(key)])
-        endLiveActivities(key: key)
-        if #available(iOS 16.1, *) { LevelUpTimerStateStore.remove(key) }
-        call.resolve(["cancelled": true])
+        let center = UNUserNotificationCenter.current()
+        let identifiers = [notificationIdentifier(key)]
+        center.removePendingNotificationRequests(withIdentifiers: identifiers)
+        center.removeDeliveredNotifications(withIdentifiers: identifiers)
+        if #available(iOS 16.1, *) {
+            LevelUpTimerStateStore.remove(key)
+            Task {
+                await LevelUpTimerStateStore.endActivities(timerID: key)
+                call.resolve(["cancelled": true])
+            }
+        } else {
+            call.resolve(["cancelled": true])
+        }
+    }
+
+    // Clear orphaned rest alarms even when their JS timer identity was lost.
+    // Never touch gym, cardio, hold or stopwatch notifications or activities.
+    @objc func reconcileRest(_ call: CAPPluginCall) {
+        let keepKey = call.getString("keepKey") ?? ""
+        let keepIdentifier = notificationIdentifier(keepKey)
+        let center = UNUserNotificationCenter.current()
+        center.getPendingNotificationRequests { requests in
+            let pending = requests.map(\.identifier).filter {
+                $0.hasPrefix("level-up.timer.rest:") && $0 != keepIdentifier
+            }
+            center.removePendingNotificationRequests(withIdentifiers: pending)
+            center.getDeliveredNotifications { notifications in
+                let delivered = notifications.map { $0.request.identifier }.filter {
+                    $0.hasPrefix("level-up.timer.rest:") && $0 != keepIdentifier
+                }
+                center.removeDeliveredNotifications(withIdentifiers: delivered)
+                if #available(iOS 16.1, *) {
+                    Task {
+                        let activities = Activity<LevelUpTimerAttributes>.activities
+                            .filter { $0.attributes.kind == "rest" && $0.attributes.timerID.hasPrefix("rest:") }
+                            .map { $0.attributes.timerID }
+                        let keys = Set(LevelUpTimerStateStore.restTimerIDs() + activities)
+                        for key in keys where key != keepKey {
+                            LevelUpTimerStateStore.remove(key)
+                            await LevelUpTimerStateStore.endActivities(timerID: key)
+                        }
+                        call.resolve(["reconciled": true])
+                    }
+                } else {
+                    call.resolve(["reconciled": true])
+                }
+            }
+        }
     }
 
     private func notificationIdentifier(_ key: String) -> String {
@@ -341,7 +396,7 @@ final class LevelUpTimerPlugin: CAPPlugin, CAPBridgedPlugin {
             let endAt: Date
             if #available(iOS 16.2, *) { endAt = activity.content.state.endAt }
             else { endAt = activity.contentState.endAt }
-            if endAt <= Date() {
+            if endAt <= Date(), LevelUpTimerStateStore.record(for: activity.attributes.timerID)?.status == "running" {
                 Task { await LevelUpTimerStateStore.finish(timerID: activity.attributes.timerID) }
             }
         }

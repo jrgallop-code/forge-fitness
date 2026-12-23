@@ -1,5 +1,5 @@
 import { canonicalInputValue } from "../core/unit-system.js?v=granular-units-1";
-import { cancelActiveRestTimer } from "./rest-timer-authority.js?v=warmup-row-parity-1";
+import { cancelActiveRestTimer } from "./rest-timer-authority.js?v=warmup-toggle-cancel-1";
 
 const ACTIVE_WORKOUT_STORAGE_KEY = "level_up_active_workout";
 

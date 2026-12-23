@@ -117,7 +117,8 @@ test("Lock Screen timer leads with the current workout and counts down to zero",
     assert.match(liveActivity, /if !workout\.isEmpty && workout != "Workout" \{ return workout \}/);
     assert.ok(liveActivity.includes('"Up next: \\(exercise) · Set \\(context.attributes.setNumber)"'));
     assert.match(liveActivity, /timerInterval: context\.state\.startedAt\.\.\.context\.state\.endAt/);
-    assert.match(liveActivity, /countsDown: true/);
+    // Rest alarms count down; hold timers and stopwatches intentionally count up.
+    assert.match(liveActivity, /countsDown: context\.attributes\.kind != "hold" && context\.attributes\.kind != "stopwatch"/);
     assert.doesNotMatch(liveActivity, /\.distantFuture/);
 });
 

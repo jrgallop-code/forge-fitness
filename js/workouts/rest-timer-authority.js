@@ -1,6 +1,6 @@
 import { effectiveRestSetting } from './exercise-rest-settings.js';
 import { isCircuit } from './circuit-history.js';
-import { cancelNativeAlarm, finishNativeAlarm, hapticNotification, scheduleNativeAlarm } from "../core/native-capabilities.js?v=lock-screen-timers-3";
+import { cancelNativeAlarm, finishNativeAlarm, hapticNotification, scheduleNativeAlarm, reconcileNativeRestAlarms, updateNativeAlarm, syncNativeRestTimerState } from "../core/native-capabilities.js?v=lock-screen-timers-3";
 import { getExerciseById } from "./exercise-library.js?v=exercise-library-3";
 
 const ACTIVE_WORKOUT_STORAGE_KEY = "level_up_active_workout";
@@ -9,9 +9,11 @@ const TIMER_TAG = "level-up-rest-timer";
 const EXPIRY_EARLY_MS = 35;
 const RECONCILE_DELAY_MS = 0;
 
-let expiryTimeout = null;
-let scheduledSignature = "";
-let monitorInterval = null;
+// All cache-busted imports share expiry, listeners and the native lifecycle.
+const runtime = window.__levelUpRestTimerAuthorityRuntime ??= {
+    expiryTimeout: null, scheduledSignature: "", monitorInterval: null,
+    nativeKey: undefined, nativeSignature: "", installed: false, ready: false
+};
 
 function readJson(key, fallback) {
     try {
@@ -51,9 +53,9 @@ function makeTimerId(active, sourceKey) {
 }
 
 function clearScheduledExpiry() {
-    if (expiryTimeout) window.clearTimeout(expiryTimeout);
-    expiryTimeout = null;
-    scheduledSignature = "";
+    if (runtime.expiryTimeout) window.clearTimeout(runtime.expiryTimeout);
+    runtime.expiryTimeout = null;
+    runtime.scheduledSignature = "";
 }
 
 function ensureTimerIdentity(active) {
@@ -150,14 +152,14 @@ function scheduleExpiry(active, timer) {
 
     ensureTimerIdentity(active);
     const signature = `${timer.timerId}|${timer.endAt}`;
-    if (signature === scheduledSignature && expiryTimeout) return;
+    if (signature === runtime.scheduledSignature && runtime.expiryTimeout) return;
 
     clearScheduledExpiry();
-    scheduledSignature = signature;
+    runtime.scheduledSignature = signature;
     const endAtMs = new Date(timer.endAt).getTime();
     if (!Number.isFinite(endAtMs)) return;
     const delay = Math.max(0, endAtMs - Date.now() - EXPIRY_EARLY_MS);
-    expiryTimeout = window.setTimeout(() => finalizeTimer(timer.timerId), delay);
+    runtime.expiryTimeout = window.setTimeout(() => finalizeTimer(timer.timerId), delay);
 }
 
 function timerSourceKey(active, sourceType, exerciseIndex, setIndex, warmupIndex) {
@@ -246,6 +248,28 @@ function startTimerForSource({ active, seconds, sourceType, exerciseIndex, setIn
     window.dispatchEvent(new CustomEvent("levelup:rest-timer-started", {
         detail: { timerId: active.restTimer.timerId, sourceType, exerciseIndex, setIndex, warmupIndex, seconds }
     }));
+    syncNativeLifecycle(active);
+    return true;
+}
+
+function syncNativeLifecycle(active) {
+    const timer = active?.restTimer;
+    const key = timer?.timerId ? `rest:${timer.timerId}` : null;
+    if (runtime.nativeKey !== key) {
+        runtime.nativeKey = key;
+        runtime.nativeSignature = "";
+        void reconcileNativeRestAlarms(key);
+    }
+    if (!key) return;
+    // Remaining time changes every tick; only deadlines and status need syncing.
+    const signature = `${key}|${timer.status}|${timer.endAt || ""}|${timer.status === "paused" ? timer.remainingMs : ""}`;
+    if (runtime.nativeSignature === signature) return;
+    runtime.nativeSignature = signature;
+    if (timer.status === "paused") {
+        void updateNativeAlarm({ key, status: "paused", remainingMs: timer.remainingMs, context: nativeActivityContext(active) });
+        return;
+    }
+    if (timer.status !== "running" || !timer.endAt) return;
     void scheduleNativeAlarm({
         key: `rest:${active.restTimer.timerId}`,
         title: "Rest complete",
@@ -257,7 +281,6 @@ function startTimerForSource({ active, seconds, sourceType, exerciseIndex, setIn
         kind: "rest",
         extra: { type: "levelup:rest-complete", timerId: active.restTimer.timerId }
     });
-    return true;
 }
 
 export function cancelActiveRestTimer({
@@ -267,8 +290,19 @@ export function cancelActiveRestTimer({
     setIndex = null,
     warmupIndex = null
 } = {}) {
-    if (!active?.restTimer) return false;
+    if (!active?.restTimer) {
+        if (exerciseIndex === null && sourceType === null && setIndex === null && warmupIndex === null) {
+            syncNativeLifecycle(null);
+            void reconcileNativeRestAlarms();
+        }
+        return false;
+    }
+    // Reject stale caller snapshots before modifying the canonical workout.
+    const latest = readActiveWorkout();
+    if (!latest || latest.id !== active.id || latest.restTimer?.timerId !== active.restTimer.timerId) return false;
+    active = latest;
     const timer = active.restTimer;
+    if (!timer) return false;
     const timerExerciseIndex = Number(timer.exerciseIndex);
     if (exerciseIndex !== null && Number(exerciseIndex) !== timerExerciseIndex) return false;
     if (sourceType !== null && timer.sourceType !== sourceType) return false;
@@ -279,6 +313,8 @@ export function cancelActiveRestTimer({
     active.restTimer = null;
     saveActiveWorkout(active);
     if (timerId) void cancelNativeAlarm(`rest:${timerId}`);
+    syncNativeLifecycle(null);
+    void reconcileNativeRestAlarms();
     clearScheduledExpiry();
     window.dispatchEvent(new CustomEvent("levelup:rest-timer-dismissed"));
     return true;
@@ -354,9 +390,11 @@ export function startRestForWarmupButton(button) {
 }
 
 function keepActiveTimerAuthoritative() {
+    if (!runtime.ready) return;
     const active = readActiveWorkout();
     const timer = active?.restTimer;
     if (!active || !timer) {
+        syncNativeLifecycle(null);
         clearScheduledExpiry();
         return;
     }
@@ -365,6 +403,7 @@ function keepActiveTimerAuthoritative() {
     const refreshed = readActiveWorkout();
     const currentTimer = refreshed?.restTimer;
     if (!currentTimer) return;
+    syncNativeLifecycle(refreshed);
 
     if (currentTimer.status === "running" && currentTimer.endAt) scheduleExpiry(refreshed, currentTimer);
     else if (currentTimer.status === "finished" && currentTimer.authorityFinished !== true) finalizeTimer(currentTimer.timerId);
@@ -376,6 +415,8 @@ function keepActiveTimerAuthoritative() {
     if (banner) banner.hidden = false;
 }
 
+if (!runtime.installed) {
+runtime.installed = true;
 document.addEventListener("click", event => {
     const button = event.target?.closest?.(".complete-set-btn");
     if (!button) return;
@@ -414,10 +455,26 @@ window.addEventListener("storage", event => {
     if (event.key === ACTIVE_WORKOUT_STORAGE_KEY || event.key === TIMER_SETTINGS_KEY) keepActiveTimerAuthoritative();
 });
 
-monitorInterval = window.setInterval(keepActiveTimerAuthoritative, 100);
+runtime.monitorInterval = window.setInterval(keepActiveTimerAuthoritative, 100);
 window.addEventListener("beforeunload", () => {
-    if (monitorInterval) window.clearInterval(monitorInterval);
+    if (runtime.monitorInterval) window.clearInterval(runtime.monitorInterval);
     clearScheduledExpiry();
 });
 
-keepActiveTimerAuthoritative();
+// Read any lock-screen skip/pause before restoring the native timer on launch.
+void syncNativeRestTimerState().finally(() => {
+    runtime.ready = true;
+    keepActiveTimerAuthoritative();
+});
+window.addEventListener("levelup:native-rest-timer-synced", () => {
+    const active = readActiveWorkout();
+    const timer = active?.restTimer;
+    if (timer?.timerId) {
+        const key = `rest:${timer.timerId}`;
+        if (runtime.nativeKey !== key) void reconcileNativeRestAlarms(key);
+        runtime.nativeKey = key;
+        runtime.nativeSignature = `${key}|${timer.status}|${timer.endAt || ""}|${timer.status === "paused" ? timer.remainingMs : ""}`;
+    }
+    keepActiveTimerAuthoritative();
+});
+}
