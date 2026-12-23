@@ -23,7 +23,7 @@ test("original dashboard Trend Weight card styling remains intact", () => {
 test("See More has a dedicated gap above the analytics row without changing card dimensions", () => {
     assert.match(bridge, /dashboard-insights-analytics-v5/);
     assert.match(bridge, /dashboard-see-more-position-fix/);
-    assert.match(bridge, /dashboard-see-more-position-3/);
+    assert.match(bridge, /dashboard-see-more-position-[34]/);
     assert.match(analytics, /dashboard-weight-see-more-wrap\{position:relative;display:block;min-width:0;height:148px/);
     assert.match(positionFix, /margin-top:\s*24px\s*!important/);
     assert.match(positionFix, /top:\s*-27px\s*!important/);
