@@ -1,3 +1,4 @@
+import { readAiCoachSnapshot } from "./ai-coach-snapshot.js";
 import {reactivationCampaignRoute, publicReactivationRoute} from "./reactivation-campaign.js";
 import {sendLifetimeInvitation} from "./lifetime-invitation-email.js";
 import {subscriptionReport} from "./subscription-report.js";
@@ -185,6 +186,11 @@ async function handleRequest(request, env, ctx) {
     if (url.pathname === "/v1/apple/notifications" && request.method === "POST") {
         const accepted = await acceptApple(env.DB, await readJson(request, 65536), null);
         return json({accepted}, accepted ? 200 : 400, request, env);
+    }
+    if (url.pathname === "/v1/ai-coach/snapshot" && request.method === "GET") {
+        const token = bearerToken(request);
+        const result = await readAiCoachSnapshot(env.DB, token ? await sha256(token) : null, new Date().toISOString(), url.searchParams.get("scope") || "combined");
+        return json(result.body, result.status, request, env);
     }
     const user = await requireUser(request, env);
     if (!user) return json({ error: "Sign in required." }, 401, request, env);
