@@ -1,3 +1,4 @@
+import {publishedMetricResponse} from './published-metric-response.js';
 import {draftMetadata,encodeDraftMetadata} from './draft-metadata.js';
 import catalog from './catalog.json' with {type:'json'};
 import meta from './exercise-meta.json' with {type:'json'};
@@ -30,7 +31,7 @@ export function plan(days){
 const decode=x=>{try{return typeof x==='string'?JSON.parse(x):x}catch{return null}};
 const number=x=>x!==null&&x!==undefined&&x!==''&&Number.isFinite(Number(x))&&Number(x)>=0?Number(x):null;
 const validDate=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(Date.parse(x)).toISOString().slice(0,10)===x;
-const selectedDays=x=>{if(x===undefined)return 60;if(![7,14,30,60].includes(x))throw Error('Choose 7, 14, 30 or 60 days');return x};
+const selectedDays=x=>{if(x===undefined)return 7;if(![7,14,30,60].includes(x))throw Error('Choose 7, 14, 30 or 60 days');return x};
 function windowFor(days,now){const end=new Date(now).toISOString().slice(0,10);const start=new Date(Date.parse(end)-(days-1)*86400000).toISOString().slice(0,10);return {start,end,days,contains:d=>validDate(d)&&d>=start&&d<=end}}
 const workoutDay=s=>validDate(s?.date)?s.date:typeof s?.date==='string'&&validDate(s.date.slice(0,10))?s.date.slice(0,10):typeof s?.completedAt==='string'&&validDate(s.completedAt.slice(0,10))?s.completedAt.slice(0,10):null;
 function cleanSet(s){
@@ -42,7 +43,7 @@ function cleanSet(s){
  const drops=(Array.isArray(s.dropSets)?s.dropSets:[]).filter(d=>number(d?.reps)>0&&d.completed!==false).map(d=>({reps:Number(d.reps),weight:number(d.weight),unit:'lb'}));
  return {reps:reps>0?reps:null,weight,unit:weight===null?null:'lb',...(seconds>0?{durationSeconds:seconds}:{}),...(drops.length?{dropSets:drops}:{}),...(number(s.rir)!==null?{rir:number(s.rir)}:{})};
 }
-export function history(row,now=Date.now(),days=60){
+export function history(row,now=Date.now(),days=7){
  if(!row)throw Error('No backup');
  const list=decode(JSON.parse(row.payload).data?.forge_workout_sessions);
  if(!Array.isArray(list))throw Error('Workout records unavailable');
@@ -65,7 +66,7 @@ export function history(row,now=Date.now(),days=60){
  sessions.sort((a,b)=>a.day.localeCompare(b.day));
  return {backupUpdated:row.updated_at,range:{start:w.start,end:w.end,days:w.days},sessions,quality:{sessions:sessions.length,workingSets:sessions.reduce((n,s)=>n+s.exercises.reduce((n,e)=>n+e.sets.length,0),0),unmatchedExercises:unmatched,unnamedExercises:unnamed,excludedSets},coverage:'Saved workout sessions; logged local date preferred. Canonical lifting weights in lb. Warmups and explicitly incomplete sets excluded; drops shown separately. Cardio/circuit logs not included.'};
 }
-export function nutritionHistory(row,now=Date.now(),days=60){
+export function nutritionHistory(row,now=Date.now(),days=7){
  if(!row)throw Error('No backup');
  const data=JSON.parse(row.payload).data||{},w=windowFor(selectedDays(days),now);
  const food=decode(data.level_up_food_log_v1)||{},complete=decode(data.level_up_food_log_complete_days_v1)||{};
@@ -80,10 +81,10 @@ export function nutritionHistory(row,now=Date.now(),days=60){
  return {backupUpdated:row.updated_at,range:{start:w.start,end:w.end,days:w.days},days:rows,weights,quality:{nutritionDays:rows.length,completeCaloriesDays:rows.filter(x=>x.calories!==null).length,providerMissingEntries:rows.reduce((n,x)=>n+x.providerMissing,0)},coverage:'Cloud backup only. Missing nutrition is not zero. FatSecret reference-only records require a permitted aggregate source; no external food lookups performed.'}
 }
 export const analysisPrompts=[
- {label:'Training overview',prompt:'Analyze my last 30 days of training and show my direct weekly sets by muscle group.'},
+ {label:'Training overview',prompt:'Retrieve my latest app-published seven-day training summary. Display Sets by Muscle exactly as returned, including dates and units.'},
  {label:'Strength progress',prompt:'Compare my comparable lifts over the last 60 days. Keep machine and equipment variants separate.'},
  {label:'Weekly muscle volume',prompt:'Show my completed working sets for each muscle group in the last 7 days.'},
- {label:'Nutrition and weight',prompt:'Summarize my last 30 days of nutrition and weigh-ins. Clearly flag incomplete or unavailable nutrition.'},
+ {label:'Nutrition and weight',prompt:'Retrieve my latest app-published seven-day nutrition and weight summary. Show the exact returned values; flag missing data.'},
  {label:'Training plan',prompt:'Build a four-day 35-minute program. Search the built-in Level Up exercise database first, then build and preview the workout. Do not invent exercises or save without my approval.'}
 ];
 export function previewPlan({title,description,days}){
@@ -96,8 +97,9 @@ export function check(a,env){
  if(!env.CALLBACK||a.redirectUri!==env.CALLBACK||new URL(a.redirectUri).origin!=='https://chatgpt.com'||a.responseType!=='code'||!a.state||a.codeChallengeMethod!=='S256'||!/^[A-Za-z0-9_-]{43}$/.test(a.codeChallenge)||a.resource!==env.ISSUER+'/mcp'||!a.scope.length||a.scope.some(x=>!scopes.includes(x)))throw Error()
 }
 export const definitions=[
- ['training_summary','training.read','Read saved resistance workouts; default 60 days. Use 7, 14, 30 or 60 days; compare only comparable exercises.',{days:{type:'integer',enum:[7,14,30,60],default:60}}],
- ['nutrition_summary','nutrition.read','Read nutrition and bodyweight for 7, 14, 30 or 60 days (default 60). Do not infer missing nutrient values.',{days:{type:'integer',enum:[7,14,30,60],default:60}}],
+ ['analysis_snapshot','training.read','Retrieve one latest app-published progress snapshot containing training, nutrition and bodyweight. Requires both read permissions. Use once for a combined progress review; reuse the returned values for follow-up questions unless the user requests refreshed data. Never reconstruct missing values.',{}],
+ ['training_summary','training.read','Default: exact app-published seven-day training metrics. Use 14, 30 or 60 days only when explicitly requested for raw historical workout records; do not substitute raw totals for published metrics.',{days:{type:'integer',enum:[7,14,30,60],default:7}}],
+ ['nutrition_summary','nutrition.read','Default: exact app-published seven-day nutrition and weight metrics. Use 14, 30 or 60 days only for explicitly requested historical records. Do not infer missing nutrient values.',{days:{type:'integer',enum:[7,14,30,60],default:7}}],
  ['exercise_catalog','drafts.write','List only supported built-in rep-based Level Up exercise IDs and names for workout construction. Never invent IDs or create custom exercises.',{}],
  ['search_exercises','drafts.write','Search the validated built-in Level Up workout exercise database by name, muscle group or equipment. Use only these exercise IDs when building a workout. Optional filters; equipment and muscle group must match the catalog values.',{query:{type:'string',maxLength:120},muscleGroup:{type:'string',maxLength:80},equipment:{type:'string',maxLength:80},limit:{type:'integer',minimum:1,maximum:100,default:30}}],
  ['build_workout','drafts.write','Build and preview a Level Up workout plan from exact built-in exercise IDs returned by search_exercises or exercise_catalog. Use user goals, days, equipment, time and experience to choose sets and rep ranges. This does not save or activate. Never use a custom or guessed exercise ID. Always write a concise, specific 1–2 sentence description of the goal, muscle focus and training structure. Include duration only when requested.',{title:{type:'string',maxLength:120},description:{type:'string',maxLength:1000},days:{type:'array',minItems:1,maxItems:7,items:{type:'array',minItems:1,maxItems:12,items:{type:'object',required:['id','sets','low','high'],additionalProperties:false,properties:{id:{type:'string'},sets:{type:'integer'},low:{type:'integer'},high:{type:'integer'}}}}}}],
@@ -107,11 +109,22 @@ definitions.push(['preview_plan','drafts.write','Compatibility alias for build_w
 export async function call(db,props,name,args){
  const def=definitions.find(x=>x[0]===name);
  if(!props?.uid||!def||!props.scopes.includes(def[1])||Object.keys(args).some(k=>!(Object.hasOwn(def[3],k))))throw Error();
+ if(name==='analysis_snapshot'){
+  if(!props.scopes.includes('nutrition.read'))throw Error('Both read permissions required');
+  const row=await db.prepare('SELECT payload, updated_at FROM backups WHERE user_id=?').bind(props.uid).first();
+  if(!row)throw Error('No backup');
+  return publishedMetricResponse(row,name);
+ }
  if(name==='exercise_catalog')return builderCatalog;
  if(name==='search_exercises')return searchExercises(args);
  if(name==='preview_plan'||name==='build_workout')return previewPlan(args);
- if(name==='training_summary')return history(await db.prepare('SELECT payload, updated_at FROM backups WHERE user_id=?').bind(props.uid).first(),Date.now(),selectedDays(args.days));
- if(name==='nutrition_summary')return nutritionHistory(await db.prepare('SELECT payload, updated_at FROM backups WHERE user_id=?').bind(props.uid).first(),Date.now(),selectedDays(args.days));
+ if(name==='training_summary'||name==='nutrition_summary'){
+  const days=selectedDays(args.days);
+  const row=await db.prepare('SELECT payload, updated_at FROM backups WHERE user_id=?').bind(props.uid).first();
+  if(!row)throw Error('No backup');
+  if(days===7)return publishedMetricResponse(row,name);
+  return name==='training_summary'?history(row,Date.now(),days):nutritionHistory(row,Date.now(),days);
+ }
  const body=plan(args.days);
  await db.prepare("INSERT INTO ai_drafts(user_id,body) VALUES (?,?) ON CONFLICT(user_id,body) DO UPDATE SET created=CURRENT_TIMESTAMP").bind(props.uid,encodeDraftMetadata(body,draftMetadata(args,false))).run();
  return {status:'Draft saved for review',body,...draftMetadata(args,false)}

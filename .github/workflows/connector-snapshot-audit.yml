@@ -1,0 +1,26 @@
+name: Audit active AI Coach before snapshot rollout
+on:
+  push:
+    branches: [agent/ai-coach-single-snapshot]
+    paths: ['.github/workflows/connector-snapshot-audit.yml', 'connector/live-bundle-audit.mjs']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: connector
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Test candidate without accessing production data
+        run: node --test test.mjs && node rpc-test.mjs
+      - name: Read active Worker metadata and structural compatibility markers only
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_AI_COACH_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node live-bundle-audit.mjs

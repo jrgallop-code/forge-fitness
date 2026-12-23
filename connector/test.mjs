@@ -20,7 +20,7 @@ test('deduplicate and scope to caller',async()=>{
 test('filter private data and prevent cross-account reads',async()=>{
  const row={date:new Date().toISOString(),notes:'SECRET',exercises:[{exerciseId:'barbell-bench-press',sets:[{completed:true,reps:7,weight:100,notes:'SECRET'},{completed:false,reps:8}]}]};
  raw.prepare('INSERT INTO backups VALUES (?,?,?)').run('a',JSON.stringify({data:{forge_workout_sessions:JSON.stringify([row]),other:'SECRET'}}),'today');
- const r=await call(db,who,'training_summary',{});
+ const r=await call(db,who,'training_summary',{days:14});
  assert.equal(r.sessions[0].exercises[0].sets.length,1);
  assert(!JSON.stringify(r).includes('SECRET'));
  await assert.rejects(call(db,{...who,uid:'b'},'training_summary',{}))
@@ -34,7 +34,7 @@ test('OAuth audience, redirect, scopes and S256',()=>{
 
 test('nutrition is separately consented, dated and owner scoped',async()=>{
  const date=new Date().toISOString().slice(0,10);raw.prepare('DELETE FROM backups').run();raw.prepare('INSERT INTO backups VALUES (?,?,?)').run('a',JSON.stringify({data:{level_up_food_log_v1:{[date]:[{name:'SECRET',nutrition:{calories:300,protein:25,carbs:30,fat:10}}]},level_up_food_log_complete_days_v1:{[date]:true},forge_weight_entries:[{date,weight:165}]}}),'today');
- await assert.rejects(call(db,who,'nutrition_summary',{}));const r=await call(db,{...who,scopes:['nutrition.read']},'nutrition_summary',{});assert.equal(r.days[0].calories,300);assert.equal(r.weights[0].weightLb,165);assert(!JSON.stringify(r).includes('SECRET'));await assert.rejects(call(db,{uid:'b',scopes:['nutrition.read']},'nutrition_summary',{}));
+ await assert.rejects(call(db,who,'nutrition_summary',{}));const r=await call(db,{...who,scopes:['nutrition.read']},'nutrition_summary',{days:14});assert.equal(r.days[0].calories,300);assert.equal(r.weights[0].weightLb,165);assert(!JSON.stringify(r).includes('SECRET'));await assert.rejects(call(db,{uid:'b',scopes:['nutrition.read']},'nutrition_summary',{}));
 });
 
 
@@ -43,18 +43,18 @@ import {oauthStorage} from './oauth-storage.js';
 import {UI_HTML,UI_URI} from './preview-ui.js';
 const now=Date.parse('2026-12-18T15:00:00Z');
 const row=(data)=>({payload:JSON.stringify({data}),updated_at:'2026-12-18'});
-test('60 day default, inclusive dates, use logged date, canonical pounds and retain custom or expanded exercises',()=>{
+test('explicit 60 day history, inclusive dates, use logged date, canonical pounds and retain custom or expanded exercises',()=>{
  const result=history(row({forge_workout_sessions:[
   {id:'older',date:'2026-10-19',exercises:[]},
   {id:'edge',date:'2026-10-20',completedAt:'2026-10-21T05:00:00Z',exercises:[{exerciseId:'incline-machine-chest-press',equipment:'Machine',sets:[{completed:true,reps:10,weight:100}]}]},
   {id:'manual',date:'2026-12-18',exercises:[{exerciseId:'custom-foo',name:'My Chest Press',sets:[{reps:10,weight:45,dropSets:[{reps:5,weight:25}]},{completed:false,reps:12},{completed:true,reps:5,isWarmup:true}]}]}
- ]}),now);
+ ]}),now,60);
  assert.equal(result.range.start,'2026-10-20');assert.equal(result.sessions.length,2);assert.equal(result.sessions[0].day,'2026-10-20');
  assert.equal(result.sessions[0].exercises[0].sets[0].unit,'lb');
  assert.equal(result.sessions[1].exercises[0].exercise,'My Chest Press');assert.equal(result.quality.workingSets,2);
  assert.equal(result.sessions[1].exercises[0].sets[0].dropSets.length,1);assert.equal(result.quality.unmatchedExercises,1);
  assert.throws(()=>history(row({forge_workout_sessions:[]}),now,61));
- assert.equal(history(row({forge_workout_sessions:[]}),now,7).range.start,'2026-12-12');
+ assert.equal(history(row({forge_workout_sessions:[]}),now).range.start,'2026-12-12');
 });
 test('FatSecret reference is missing not a zero; report known subtotal separately and retain weights',()=>{
  const date='2026-12-18';const r=nutritionHistory(row({level_up_food_log_v1:{[date]:[{source:'fatsecret',fatSecretFoodId:'123',quantity:1},{nutrition:{calories:400,protein:40,carbs:20,fat:10}}]},level_up_food_log_complete_days_v1:{[date]:true},forge_weight_entries:[{date,weight:165}]}),now);
@@ -128,4 +128,16 @@ test('approved title and description round-trip with legacy compatibility',async
  assert.equal(decodeDraftMetadata({body:'Day 1'}).body,'Day 1');
  assert(previewPlan({title:'Test',...args}).description.length>0);
  await assert.rejects(write(who,{...args,description:42}));
+});
+
+test('default seven-day analysis returns only app-published fields or unavailable',async()=>{
+ raw.prepare('DELETE FROM backups').run();
+ const snapshot={schemaVersion:1,source:'level-up-app',asOfDate:'2026-12-22',training:{sets:9},weight:{lb:170.4},nutrition:{calories:2500}};
+ raw.prepare('INSERT INTO backups VALUES(?,?,?)').run('a',JSON.stringify({summary:{publishedAppMetrics:snapshot},data:{SECRET:true}}),'today');
+ const combined=await call(db,{...who,scopes:['training.read','nutrition.read']},'analysis_snapshot',{});
+ assert.deepEqual(combined.appPublishedMetrics,{training:snapshot.training,weight:snapshot.weight,nutrition:snapshot.nutrition});
+ assert.deepEqual((await call(db,who,'training_summary',{})).appPublishedMetrics,{training:snapshot.training});
+ await assert.rejects(call(db,who,'analysis_snapshot',{}));
+ raw.prepare('UPDATE backups SET payload=? WHERE user_id=?').run('{}','a');
+ assert.equal((await call(db,who,'training_summary',{})).status,'not_published');
 });
