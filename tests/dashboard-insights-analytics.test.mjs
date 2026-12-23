@@ -8,6 +8,7 @@ const energyState = await readFile(new URL("../js/nutrition/energy-balance-state
 const energySummary = await readFile(new URL("../js/nutrition/tdee-energy-balance-summary.js", import.meta.url), "utf8");
 const expenditureGraph = await readFile(new URL("../js/nutrition/tdee-live-daily-expenditure.js", import.meta.url), "utf8");
 const goalTimeline = await readFile(new URL("../js/dashboard/dashboard-goal-timeline.js", import.meta.url), "utf8");
+const goalModel = await readFile(new URL("../js/core/goal-timeline.js", import.meta.url), "utf8");
 const positionFix = await readFile(new URL("../js/dashboard/dashboard-see-more-position-fix.js", import.meta.url), "utf8");
 const workoutTheme = await readFile(new URL("../js/core/workout-theme-guardrail.js", import.meta.url), "utf8");
 const weightCard = await readFile(new URL("../js/dashboard/dashboard-weight-trend-card.js", import.meta.url), "utf8");
@@ -22,13 +23,13 @@ test("original dashboard Trend Weight card styling remains intact", () => {
 test("See More has a dedicated gap above the analytics row without changing card dimensions", () => {
     assert.match(bridge, /dashboard-insights-analytics-v5/);
     assert.match(bridge, /dashboard-see-more-position-fix/);
-    assert.match(bridge, /dashboard-see-more-position-3/);
+    assert.match(bridge, /dashboard-see-more-position-4/);
     assert.match(analytics, /dashboard-weight-see-more-wrap\{position:relative;display:block;min-width:0;height:148px/);
     assert.match(positionFix, /margin-top:\s*24px\s*!important/);
     assert.match(positionFix, /top:\s*-27px\s*!important/);
     assert.match(analytics, /dashboard-seven-day-sets-card\{height:148px!important;min-height:148px!important;max-height:148px!important;align-self:start!important/);
     assert.match(analytics, />See More</);
-    assert.match(weightCard, /dashboard-insights-analytics\.js\?v=energy-summary-1/);
+    assert.match(weightCard, /dashboard-insights-analytics\.js\?v=steps-goal-timeline-1/);
 });
 
 test("See More uses a compact two-column analytics card grid", () => {
@@ -70,8 +71,7 @@ test("Dashboard and Progress share one expenditure and energy-balance state", ()
     assert.match(analytics, /averageExpenditure: state\.averageVisibleExpenditure/);
     assert.match(analytics, /balance: state\.balance/);
     assert.match(analytics, /kcal\/day avg/);
-    assert.match(energySummary, /getEnergyBalanceWindow\(endDate, days\)/);
-    assert.match(energySummary, /getEnergyBalanceState\(window\)/);
+    assert.match(energySummary, /getEnergyBalanceState\(\{ startDate, endDate \}\)/);
     assert.match(expenditureGraph, /getEnergyBalanceState\(\{ startDate, endDate \}\)/);
     assert.doesNotMatch(analytics, /getCalculatedMaintenanceEstimate|getCalculatedMaintenanceHistory/);
     assert.doesNotMatch(analytics, /readJson\(FOOD_LOG_KEY/);
@@ -89,11 +89,11 @@ test("energy preview cards navigate to authoritative Progress graphs", () => {
 
 test("goal preview is based on phase start Trend Weight, current Trend Weight, and goal weight", () => {
     assert.match(analytics, /getGoalTimelineViewModel/);
-    assert.match(goalTimeline, /startingTrendWeight/);
-    assert.match(goalTimeline, /calculateVisibleWeightTrend/);
-    assert.match(goalTimeline, /trend\.trendWeight/);
-    assert.match(goalTimeline, /goalWeight/);
-    assert.match(goalTimeline, /calculateGoalTimeline/);
+    assert.match(goalModel, /startingTrendWeight/);
+    assert.match(goalModel, /calculateVisibleWeightTrend/);
+    assert.match(goalModel, /trend\.trendWeight/);
+    assert.match(goalModel, /goalWeight/);
+    assert.match(goalModel, /calculateGoalTimeline/);
 });
 
 test("workout PR and set-number colors follow the selected appearance", () => {
