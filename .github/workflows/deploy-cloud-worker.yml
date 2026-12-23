@@ -32,7 +32,7 @@ jobs:
         working-directory: cloud
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
-          node --test tests/*membership*.test.mjs tests/d1-row-read-optimization.test.mjs
+          node --test tests/*membership*.test.mjs tests/d1-row-read-optimization.test.mjs tests/ai-coach-snapshot.test.mjs
           ./node_modules/.bin/wrangler deploy --dry-run
 
       - name: Apply production D1 migrations
