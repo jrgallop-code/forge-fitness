@@ -1,32 +1,21 @@
 import {syncWeightCarouselPages} from "./weight-carousel-pages.js";
-import { calculateVisibleWeightTrend, normalizeWeightEntries } from "../core/weight-trend.js?v=smoothed-visible-trend-1";
-import { getGoalTimelineViewModel } from "../dashboard/dashboard-goal-timeline.js?v=goal-timeline-1";
+import { getActiveGoalTimeline } from "../core/goal-timeline.js?v=actual-projection-1";
 
 const ID = "level-up-goal-trajectory";
 const styleId = ID + "-styles";
-const parse = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key) || "null") ?? fallback; } catch { return fallback; } };
 const finite = value => value !== null && value !== undefined && value !== "" && Number.isFinite(Number(value)) ? Number(value) : null;
 const dateValue = value => new Date(String(value) + "T12:00:00").getTime();
 const format = value => finite(value) === null ? "—" : Number(value).toFixed(1);
 const rate = value => finite(value) === null ? "Calibrating" : (value > 0 ? "+" : "") + Number(value).toFixed(2) + " lb/wk";
 const safe = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
-function phase() {
-    const phases = parse("level_up_nutrition_phases", []);
-    return Array.isArray(phases) ? [...phases].reverse().find(item => item?.startDate && !item?.endDate) : null;
-}
 function model() {
-    const goal = getGoalTimelineViewModel();
-    const active = phase();
-    const now = new Date();
-    const today = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
-    const weights = normalizeWeightEntries(parse("forge_weight_entries", [])).filter(item => item.date <= today);
-    const trend = calculateVisibleWeightTrend(weights);
-    const startDate = active?.startDate || parse("level_up_current_goal", {})?.startDate || weights[0]?.date;
+    const goal = getActiveGoalTimeline();
+    const startDate = goal.startDate;
     const startMs = dateValue(startDate);
-    const points = (trend.series || []).filter(item => item.date && finite(item.weight) !== null && dateValue(item.date) >= startMs && dateValue(item.date) <= dateValue(today)).map(item => ({date:item.date, weight:Number(item.weight)}));
+    const points = (goal.trendSeries || []).filter(item => item.date && finite(item.weight) !== null && dateValue(item.date) >= startMs).map(item => ({date:item.date, weight:Number(item.weight)}));
     const start = finite(goal.startWeight);
     if (start !== null && startDate && (!points.length || points[0].date !== startDate)) points.unshift({date:startDate,weight:start});
-    return {goal,active,points,startDate,startMs};
+    return {goal,points,startDate,startMs};
 }
 function goalEndMs(data) {
     const key=data.goal.estimatedDate;
@@ -35,37 +24,37 @@ function goalEndMs(data) {
 function graph(data, range, zoom=1) {
     const {goal,points,startMs}=data;
     const selected=finite(goal.selectedRateLbPerWeek), start=finite(goal.startWeight);
-    if(start===null||selected===null||!Number.isFinite(startMs)||!points.length)return '<p class="lugt-empty">Add a starting weight and target rate to see your trajectory.</p>';
-    const today=Date.now(), endMs=goalEndMs(data);
-    const fullEnd=Math.max(today,endMs||0,startMs+6*604800000);
-    // All always includes the actual goal intersection; shorter views remain anchored to today.
+    if(start===null||!Number.isFinite(startMs)||!points.length)return '<p class="lugt-empty">Add weigh-ins to see your trajectory.</p>';
+    const today=dateValue(goal.projectionStartDate), endMs=goalEndMs(data), day=86400000;
+    const current=finite(goal.currentWeight), targetWeight=finite(goal.goalWeight);
     const days=({"1w":7,"1m":30,"3m":90,"6m":180})[range];
-    const xMax=days ? Math.max(today,startMs+604800000) : fullEnd;
-    const baseMin=days ? Math.max(startMs,today-days*86400000) : startMs;
-    const span=Math.max(86400000,xMax-baseMin);
+    const fullEnd=Math.max(today,endMs||0,startMs+day);
+    const xMax=days ? Math.max(today,Math.min(fullEnd,today+days*day),startMs+day) : fullEnd;
+    const baseMin=days ? Math.max(startMs,today-days*day) : startMs;
+    const span=Math.max(day,xMax-baseMin);
     const xMin=Math.max(startMs,xMax-span/Math.max(1,zoom));
-    const targetAt=time=>start+selected*((time-startMs)/604800000);
+    const targetAt=time=>start+selected*((time-startMs)/(7*day));
+    const validOriginal=selected!==null && targetWeight!==null && Math.sign(selected)===Math.sign(targetWeight-start) && selected!==0;
+    const originalEnd=validOriginal ? Math.min(xMax,startMs+(targetWeight-start)/selected*7*day) : null;
     const actual=points.filter(point=>{const ms=dateValue(point.date);return ms>=xMin&&ms<=xMax;});
-    const values=[...actual.map(point=>point.weight),targetAt(xMin),targetAt(xMax)];
-    const targetWeight=finite(goal.goalWeight);
+    const original=originalEnd!==null&&originalEnd>xMin ? [[xMin,targetAt(xMin)],[originalEnd,targetAt(originalEnd)]] : [];
+    const projectionAt=time=>current+(targetWeight-current)*(time-today)/(endMs-today);
+    const projectionStart=Math.max(today,xMin),projectionEnd=Math.min(xMax,endMs||0);
+    const projection=goal.status==="scheduled"&&finite(goal.projectionRateLbPerWeek)!==null&&current!==null&&targetWeight!==null&&endMs>today&&projectionEnd>projectionStart
+        ? [[projectionStart,projectionAt(projectionStart)],[projectionEnd,projectionAt(projectionEnd)]] : [];
+    const values=[...actual.map(point=>point.weight),...original.map(p=>p[1]),...projection.map(p=>p[1]),start];
     if(targetWeight!==null)values.push(targetWeight);
     const lo=Math.min(...values)-1,hi=Math.max(...values)+1;
     const x=time=>42+302*(time-xMin)/Math.max(1,xMax-xMin);
     const y=weight=>194-162*(weight-lo)/Math.max(1,hi-lo);
-    const path=actual.map((point,i)=>(i?"L":"M")+x(dateValue(point.date)).toFixed(1)+","+y(point.weight).toFixed(1)).join(" ");
-    const targetEnd=endMs!==null ? Math.min(xMax,endMs) : xMax;
-    const current=finite(goal.currentWeight);
-    const historicalEnd=Math.min(xMax,Math.max(xMin,today));
-    const projectionAt=time=>current+selected*((time-today)/604800000);
-    const target='M'+x(xMin).toFixed(1)+','+y(targetAt(xMin)).toFixed(1)+' L'+x(historicalEnd).toFixed(1)+','+y(targetAt(historicalEnd)).toFixed(1)
-        +(current!==null&&endMs!==null&&endMs>today&&xMax>today
-          ? ' L'+x(today).toFixed(1)+','+y(current).toFixed(1)+' L'+x(targetEnd).toFixed(1)+','+y(projectionAt(targetEnd)).toFixed(1)
-          : '');
+    const makePath=rows=>rows.map(([time,weight],i)=>(i?"L":"M")+x(time).toFixed(1)+","+y(weight).toFixed(1)).join(" ");
+    const path=makePath(actual.map(point=>[dateValue(point.date),point.weight]));
+    const target=makePath(original), updated=makePath(projection);
     const goalLine=targetWeight!==null?'<line x1="42" x2="344" y1="'+y(targetWeight)+'" y2="'+y(targetWeight)+'" stroke="#51c99c" stroke-width="1.4" stroke-dasharray="5 5"/>':"";
-    const endDot=endMs!==null&&endMs>=xMin&&endMs<=xMax?'<circle cx="'+x(endMs)+'" cy="'+y(goal.goalWeight)+'" r="4" fill="#f25265"/><text x="'+Math.min(340,x(endMs))+'" y="'+(y(goal.goalWeight)-10)+'" text-anchor="end" fill="currentColor" font-size="10">Goal</text>':"";
+    const endDot=updated&&endMs>=xMin&&endMs<=xMax?'<circle cx="'+x(endMs)+'" cy="'+y(targetWeight)+'" r="4" fill="#3979db"/><text x="'+Math.min(340,x(endMs))+'" y="'+(y(targetWeight)-10)+'" text-anchor="end" fill="currentColor" font-size="10">Goal</text>':"";
     const ticks=[0,1,2,3].map(i=>{const val=lo+(hi-lo)*i/3;return '<g><line x1="42" x2="344" y1="'+y(val)+'" y2="'+y(val)+'" stroke="currentColor" opacity=".12"/><text x="35" y="'+(y(val)+4)+'" text-anchor="end" fill="currentColor" opacity=".65" font-size="10">'+format(val)+'</text></g>';}).join("");
     const label=ms=>new Date(ms).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"});
-    return '<svg class="lugt-chart" viewBox="0 0 354 220" role="img" aria-label="Trend weight and target trajectory through the projected goal date"><g>'+ticks+goalLine+'<path d="'+target+'" stroke="#f25265" stroke-width="2.4" fill="none"/>'+endDot+(path?'<path d="'+path+'" stroke="var(--accent,#df141e)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" fill="none"/>':"")+'</g><text x="42" y="214" fill="currentColor" opacity=".65" font-size="10">'+label(xMin)+'</text><text x="344" y="214" text-anchor="end" fill="currentColor" opacity=".65" font-size="10">'+label(xMax)+'</text></svg>';
+    return '<svg class="lugt-chart" viewBox="0 0 354 220" role="img" aria-label="Trend weight, original target trajectory and updated trend-based projection"><g>'+ticks+goalLine+(target?'<path d="'+target+'" stroke="#f25265" stroke-width="2.4" fill="none"/>':"")+(updated?'<path d="'+updated+'" stroke="#3979db" stroke-width="2.4" stroke-dasharray="6 4" fill="none"/>':"")+endDot+(path?'<path d="'+path+'" stroke="var(--accent,#df141e)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" fill="none"/>':"")+'</g><text x="42" y="214" fill="currentColor" opacity=".65" font-size="10">'+label(xMin)+'</text><text x="344" y="214" text-anchor="end" fill="currentColor" opacity=".65" font-size="10">'+label(xMax)+'</text></svg>';
 }
 function projectedEndDate(data) {
     const goal=data.goal;
@@ -90,7 +79,7 @@ export function renderGoalTrajectory() {
     const data=model(),goal=data.goal;
     if(!goal.configured){card.hidden=true;return;}card.hidden=false;
     const progress=Math.max(0,Math.min(100,finite(goal.percent)||0));
-    card.innerHTML='<div class="lugt-head"><div><h3>Goal Progress</h3><div class="lugt-sub">'+safe(goal.phaseLabel)+'</div></div></div><div data-chart>'+graph(data,previous,zoom)+'</div><div class="lugt-legend"><span><i style="background:var(--accent,#df141e)"></i>Trend weight</span><span><i style="background:#f25265"></i>Target trajectory</span><span><i style="background:#51c99c"></i>Goal weight</span></div><div class="lugt-metrics"><div><small>Start</small><strong>'+format(goal.startWeight)+' lb</strong></div><div><small>Current trend</small><strong>'+format(goal.currentWeight)+' lb</strong></div><div><small>Goal</small><strong>'+format(goal.goalWeight)+' lb</strong></div></div><div class="lugt-progress"><span style="width:'+progress+'%"></span></div><div class="lugt-note">'+Math.round(progress)+'% complete</div><div class="lugt-metrics"><div><small>Target rate</small><strong>'+rate(goal.selectedRateLbPerWeek)+'</strong></div><div><small>Actual trend rate</small><strong>'+ (goal.actualRateStatus==="insufficient"?"Calibrating":rate(goal.actualRateLbPerWeek))+'</strong></div><div><small>Difference</small><strong>'+ (finite(goal.actualRateLbPerWeek)!==null&&finite(goal.selectedRateLbPerWeek)!==null?rate(goal.actualRateLbPerWeek-goal.selectedRateLbPerWeek):"—")+'</strong></div></div><div class="lugt-date"><small>Projected goal date</small><strong>'+safe(projectedEndDate(data))+'</strong></div>';
+    card.innerHTML='<div class="lugt-head"><div><h3>Goal Progress</h3><div class="lugt-sub">'+safe(goal.phaseLabel)+'</div></div></div><div data-chart>'+graph(data,previous,zoom)+'</div><div class="lugt-legend"><span><i style="background:var(--accent,#df141e)"></i>Trend weight</span><span><i style="background:#f25265"></i>Original target</span><span><i style="height:0;border-top:3px dashed #3979db"></i>Updated projection</span><span><i style="height:0;border-top:3px dashed #51c99c"></i>Goal weight</span></div><div class="lugt-metrics"><div><small>Start</small><strong>'+format(goal.startWeight)+' lb</strong></div><div><small>Current trend</small><strong>'+format(goal.currentWeight)+' lb</strong></div><div><small>Goal</small><strong>'+format(goal.goalWeight)+' lb</strong></div></div><div class="lugt-progress"><span style="width:'+progress+'%"></span></div><div class="lugt-note">'+Math.round(progress)+'% complete</div><div class="lugt-metrics"><div><small>Target rate</small><strong>'+rate(goal.selectedRateLbPerWeek)+'</strong></div><div><small>Actual trend rate</small><strong>'+ (goal.actualRateStatus==="insufficient"?"Calibrating":rate(goal.actualRateLbPerWeek))+'</strong></div><div><small>Difference</small><strong>'+ (finite(goal.actualRateLbPerWeek)!==null&&finite(goal.selectedRateLbPerWeek)!==null?rate(goal.actualRateLbPerWeek-goal.selectedRateLbPerWeek):"—")+'</strong></div></div><div class="lugt-date"><small>Projected goal date</small><strong>'+safe(projectedEndDate(data))+'</strong></div>';
     card.dataset.range=previous;
     card.dataset.zoom=String(zoom);
     mountInCarousel(section,card);
@@ -147,5 +136,5 @@ document.addEventListener("click",event=>{if(event.target.closest?.("#weight-tab
 window.addEventListener("storage",queue);
 document.addEventListener("weight:updated",queue);
 document.addEventListener("click",event=>{if(event.target.closest?.("[data-weight-chart-range]")){const card=document.getElementById(ID);if(card)card.dataset.zoom="1";setTimeout(queue,0);}});
-["levelup:weight-updated","levelup:nutrition-phase-updated"].forEach(name=>window.addEventListener(name,queue));
+["levelup:weight-updated","levelup:nutrition-phase-updated","levelup:current-goal-updated","levelup:nutrition-updated"].forEach(name=>window.addEventListener(name,queue));
 queue();

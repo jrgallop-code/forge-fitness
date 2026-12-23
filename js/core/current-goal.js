@@ -1,3 +1,4 @@
+import { getActiveGoalTimeline } from "./goal-timeline.js?v=actual-projection-1";
 import { calculateWeightTrend, normalizeWeightEntries } from "./weight-trend.js?v=current-goal-1";
 
 const CURRENT_GOAL_KEY = "level_up_current_goal";
@@ -108,7 +109,7 @@ export function getCurrentGoalMetrics(goal = getCurrentGoal()) {
         actualRatePctPerWeek,
         targetRateLbPerWeek,
         targetRatePctPerWeek,
-        estimatedGoalDate: projectGoalDate(goal, trendWeight),
+        estimatedGoalDate: getActiveGoalTimeline().estimatedDate,
         status,
         goalReached
     };
@@ -280,26 +281,6 @@ function hasReachedGoal(goal, trendWeight) {
     if (goal.type === "fat_loss") return trendWeight <= Number(goal.targetWeight);
     if (goal.type === "muscle_gain") return trendWeight >= Number(goal.targetWeight);
     return false;
-}
-
-function projectGoalDate(goal, currentTrend) {
-    const ratePct = Number(goal?.targetRatePctPerWeek);
-    const target = Number(goal?.targetWeight);
-    if (!Number.isFinite(currentTrend) || !Number.isFinite(target) || !Number.isFinite(ratePct) || Math.abs(ratePct) < 0.001) return null;
-    if (hasReachedGoal(goal, currentTrend)) return localDate();
-    let weight = currentTrend;
-    const weeklyMultiplier = 1 + (ratePct / 100);
-    if (weeklyMultiplier <= 0) return null;
-    let weeks = 0;
-    while (weeks < 520) {
-        weight *= weeklyMultiplier;
-        weeks += 1;
-        if ((goal.type === "fat_loss" && weight <= target) || (goal.type === "muscle_gain" && weight >= target)) break;
-    }
-    if (weeks >= 520) return null;
-    const date = new Date();
-    date.setDate(date.getDate() + (weeks * 7));
-    return localDate(date);
 }
 
 function normalizeGoal(goal) {
