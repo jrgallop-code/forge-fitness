@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {publishedMetricResponse} from './published-metric-response.js';
+import {makePublishedMetricWorker} from './published-metric-worker.js';
+const empty={payload:JSON.stringify({data:{forge_workout_sessions:[{data:'private'}]}}),updated_at:'today'};
+assert.equal(publishedMetricResponse(empty,'training_summary').status,'not_published');
+const training={range:'1W',rows:[{muscle:'Chest',sets:10,display:'10 sets'},{muscle:'Quads',sets:9,display:'9 sets'}]};
+const row={payload:JSON.stringify({summary:{publishedAppMetrics:{schemaVersion:1,source:'level-up-app',asOfDate:'2026-12-18',training}}}),updated_at:'today'};
+assert.deepEqual(publishedMetricResponse(row,'training_summary').appPublishedMetrics.training,training);
+assert.equal(publishedMetricResponse(row,'nutrition_summary').appPublishedMetrics.nutrition,null);
+const legacy={async fetch(req){if(req.headers.get('Authorization')!=='Bearer test')return new Response('Denied',{status:403});return Response.json({jsonrpc:'2.0',id:1,result:{content:[{type:'text',text:JSON.stringify({sessions:[{private:'no'}]})}]}});}};
+const w=makePublishedMetricWorker(legacy),req=auth=>new Request('https://example.com/mcp',{method:'POST',headers:auth?{Authorization:'Bearer test'}:{},body:JSON.stringify({id:1,method:'tools/call',params:{name:'training_summary'}})});
+assert.equal((await w.fetch(req(false),{},{})).status,403);
+const result=await (await w.fetch(req(true),{},{})).json();
+assert.equal(JSON.parse(result.result.content[0].text).status,'not_published');
+assert(!JSON.stringify(result).includes('private'));
+console.log('App-owned values passed through unchanged; unauthorized and reconstructed values denied.');

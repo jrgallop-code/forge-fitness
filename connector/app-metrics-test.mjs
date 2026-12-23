@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {makeMetricsWorker,appMetrics} from './app-metrics.js';
+const date='2026-12-18';
+const train={backupUpdated:'2026-12-18T03:00:00Z',sessions:[{day:'2026-12-11',exercises:[{exercise:'Pec Deck',sets:[{}]}]},{day:'2026-12-12',exercises:[{exercise:'Pec Deck',sets:[{},{},{}]},{exercise:'Unknown variant',sets:[{}]}]}]};
+const stats=appMetrics('training_summary',train,date);
+assert.deepEqual(stats.muscleCredits,{Shoulders:1.5,Chest:3});assert.equal(stats.workingSets,4);assert.equal(stats.sessions,1);assert.equal(stats.unmatched[0].sets,1);
+const weights=Array.from({length:24},(_,i)=>({date:new Date(Date.UTC(2026,10,25+i)).toISOString().slice(0,10),weightLb:160+i*.1}));
+const nutrition=appMetrics('nutrition_summary',{weights,days:[{date:'2026-12-17',calories:null,protein:null,carbs:null,fat:null}]},date);
+assert.equal(nutrition.nutrition.averages.calories,null);assert.equal(nutrition.calculatedExpenditure,null);assert(nutrition.weight.weeklyChangeLb>0);
+const legacy={async fetch(req){if(req.headers.get('Authorization')!=='Bearer test')return new Response('Denied',{status:403});const m=await req.json();if(m.method==='tools/list')return Response.json({jsonrpc:'2.0',id:1,result:{tools:[{name:'training_summary',inputSchema:{type:'object',properties:{},additionalProperties:false}},{name:'save_draft',description:'write'}]}});if(m.params.name==='training_summary'){assert(!Object.hasOwn(m.params.arguments,'asOfDate'));return Response.json({jsonrpc:'2.0',id:1,result:{content:[{type:'text',text:JSON.stringify(train)}]}});}return Response.json({status:'unchanged'});}};
+const worker=makeMetricsWorker(legacy);
+const invoke=(method,params,authorized=true)=>worker.fetch(new Request('https://example.com/mcp',{method:'POST',headers:authorized?{Authorization:'Bearer test'}:{},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})}),{},{});
+assert.equal((await invoke('tools/call',{name:'training_summary',arguments:{}},false)).status,403);
+const list=(await (await invoke('tools/list',{})).json()).result.tools;assert(list[0].inputSchema.properties.asOfDate);assert.equal(list[1].description,'write');
+const res=await (await invoke('tools/call',{name:'training_summary',arguments:{asOfDate:date}})).json();assert.equal(JSON.parse(res.result.content[0].text).appMetrics.workingSets,4);
+assert.deepEqual(await (await invoke('tools/call',{name:'save_draft',arguments:{}})).json(),{status:'unchanged'});
+console.log('App metrics, missing-data handling, authorization and non-analytics routes passed.');
