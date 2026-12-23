@@ -1705,11 +1705,12 @@ async function searchExternalFoodCache(query, env) {
     try {
         const result = await env.DB.prepare(`
             SELECT food_json
-            FROM external_food_barcode_cache
+            FROM external_food_barcode_cache INDEXED BY external_food_cache_recent_idx
             WHERE expires_at > ?
             ORDER BY updated_at DESC
             LIMIT 200
         `).bind(new Date().toISOString()).all();
+        if (result.meta) console.log(JSON.stringify({event: 'd1_row_usage', query: 'recent_external_food_cache', rows_read: result.meta.rows_read, rows_returned: result.results?.length || 0}));
         return searchCachedExternalFoods(result?.results, query).slice(0, 8);
     }
     catch (error) {
@@ -3306,17 +3307,17 @@ async function getAdminAnalytics(user, url, request, env) {
     const selectedDay = localDayBounds(`${selectedDate}T12:00:00.000Z`, timeZone);
     const [totals, usageSummary, platformAnalytics, acquisition, people, feedbackSummary, feedback, workoutSources, selectedDayUsers, iosLaunchSend, iosLaunchProvider] = await Promise.all([
         env.DB.prepare(`SELECT
-            (SELECT COUNT(*) FROM users) AS total_users,
-            (SELECT COUNT(*) FROM users WHERE email IS NOT NULL AND trim(email) <> '') AS registered_email_users,
-            (SELECT COUNT(*) FROM users WHERE lower(email) LIKE '%@privaterelay.appleid.com') AS apple_private_relay_users,
+            COUNT(*) AS total_users,
+            COUNT(CASE WHEN email IS NOT NULL AND trim(email) <> '' THEN 1 END) AS registered_email_users,
+            COUNT(CASE WHEN lower(email) LIKE '%@privaterelay.appleid.com' THEN 1 END) AS apple_private_relay_users,
             (SELECT COUNT(*) FROM email_campaign_clicks WHERE campaign_key = '${IOS_LAUNCH_CAMPAIGN_KEY}') AS ios_launch_app_store_clicks,
-            (SELECT COUNT(*) FROM users WHERE created_at >= ?) AS new_users,
-            (SELECT COUNT(*) FROM users WHERE created_at >= ? AND created_at < ?) AS new_users_today,
-            (SELECT COUNT(*) FROM users WHERE created_at >= ? AND created_at < ? AND signup_platform = 'ios') AS new_users_ios_today,
-            (SELECT COUNT(*) FROM users WHERE created_at >= ? AND created_at < ? AND signup_platform = 'pwa') AS new_users_pwa_today,
-            (SELECT COUNT(*) FROM users WHERE created_at >= ? AND created_at < ? AND (signup_platform IS NULL OR signup_platform NOT IN ('ios', 'pwa'))) AS new_users_unknown_today,
-            (SELECT COUNT(*) FROM users WHERE last_active_at >= ?) AS active_users,
-            (SELECT COUNT(*) FROM users WHERE last_active_at >= ? AND last_active_at < ?) AS users_today,
+            COUNT(CASE WHEN created_at >= ? THEN 1 END) AS new_users,
+            COUNT(CASE WHEN created_at >= ? AND created_at < ? THEN 1 END) AS new_users_today,
+            COUNT(CASE WHEN created_at >= ? AND created_at < ? AND signup_platform = 'ios' THEN 1 END) AS new_users_ios_today,
+            COUNT(CASE WHEN created_at >= ? AND created_at < ? AND signup_platform = 'pwa' THEN 1 END) AS new_users_pwa_today,
+            COUNT(CASE WHEN created_at >= ? AND created_at < ? AND (signup_platform IS NULL OR signup_platform NOT IN ('ios', 'pwa')) THEN 1 END) AS new_users_unknown_today,
+            COUNT(CASE WHEN last_active_at >= ? THEN 1 END) AS active_users,
+            COUNT(CASE WHEN last_active_at >= ? AND last_active_at < ? THEN 1 END) AS users_today,
             (SELECT COUNT(*) FROM (
                 SELECT user_id FROM usage_events
                 WHERE event_name = 'food_logged' AND occurred_at >= ? AND occurred_at < ?
@@ -3328,7 +3329,8 @@ async function getAdminAnalytics(user, url, request, env) {
             (SELECT COUNT(DISTINCT user_id) FROM usage_events WHERE event_name = 'food_logged' AND occurred_at >= ?) AS food_log_users,
             (SELECT COUNT(*) FROM product_events WHERE event_name = 'workout_completed' AND occurred_at >= ?) AS workouts,
             (SELECT COUNT(DISTINCT user_id) FROM product_events WHERE event_name = 'workout_completed' AND occurred_at >= ?) AS workout_users,
-            (SELECT COUNT(*) FROM product_events WHERE event_name = 'onboarding_completed' AND occurred_at >= ?) AS onboarding_completions`)
+            (SELECT COUNT(*) FROM product_events WHERE event_name = 'onboarding_completed' AND occurred_at >= ?) AS onboarding_completions
+            FROM users`)
             .bind(
                 since,
                 today.start, today.end,
@@ -3607,8 +3609,10 @@ async function getBackupMeta(userId, request, env) {
 }
 
 async function getBackup(userId, request, env) {
-    const row = await env.DB.prepare("SELECT version, payload, byte_size, client_exported_at, updated_at FROM backups WHERE user_id = ?")
-        .bind(userId).first();
+    const result = await env.DB.prepare("SELECT version, payload, byte_size, client_exported_at, updated_at FROM backups WHERE user_id = ?")
+        .bind(userId).all();
+    const row = result.results?.[0];
+    if (result.meta) console.log(JSON.stringify({event: "d1_row_usage", query: "account_backup", caller: request.headers.get("X-Level-Up-Caller") === "ai-coach" ? "ai-coach" : "unclassified", rows_read: result.meta.rows_read, rows_returned: result.results?.length || 0}));
     if (!row) return json({ error: "No cloud backup exists yet." }, 404, request, env);
     return json({
         backup: JSON.parse(row.payload),

@@ -16,19 +16,27 @@ export async function programReviewRoute({request,env,url,user,json,readJson,isA
    const programs=body.programs.filter(p=>p&&validId(String(p.id||""))&&typeof p.name==="string"&&p.name.length<=160).map(p=>({id:p.id,name:p.name.trim().toLowerCase()}));
    if(!programs.length)return reply({usage:[]});
    const rows=await db.prepare(`WITH requested AS (
-     SELECT json_extract(value,'$.id') AS id,json_extract(value,'$.name') AS name FROM json_each(?)
-   ), events AS (
-     SELECT user_id,json_extract(metadata_json,'$.sourceTemplateId') AS template_id,
-       json_extract(metadata_json,'$.planId') AS plan_id,
-       lower(trim(json_extract(metadata_json,'$.planName'))) AS plan_name,
-       json_extract(metadata_json,'$.workoutSource') AS source
-     FROM product_events WHERE event_name='workout_completed' AND json_valid(metadata_json)
-   )
-   SELECT r.id AS program_id,COUNT(DISTINCT e.user_id) AS users
-   FROM requested r JOIN events e ON
-     (e.template_id=r.id OR (coalesce(e.template_id,'')='' AND (e.plan_id=r.id OR (coalesce(e.source,'') IN ('','legacy_unknown','template_library') AND r.name<>'' AND e.plan_name=r.name))))
-   WHERE coalesce(e.source,'') NOT IN ('one_off','manual_builder','coach_builder','imported_routine')
-   GROUP BY r.id`).bind(JSON.stringify(programs)).all();
+ SELECT json_extract(value,'$.id') AS id,json_extract(value,'$.name') AS name FROM json_each(?)
+), matches AS (
+ SELECT r.id AS program_id,e.user_id FROM requested r CROSS JOIN product_events e
+ WHERE e.event_name='workout_completed' AND json_valid(e.metadata_json)
+ AND coalesce(json_extract(e.metadata_json,'$.workoutSource'),'') NOT IN ('one_off','manual_builder','coach_builder','imported_routine')
+ AND json_extract(e.metadata_json,'$.sourceTemplateId')=r.id
+ UNION ALL
+ SELECT r.id,e.user_id FROM requested r CROSS JOIN product_events e
+ WHERE e.event_name='workout_completed' AND json_valid(e.metadata_json)
+ AND coalesce(json_extract(e.metadata_json,'$.workoutSource'),'') NOT IN ('one_off','manual_builder','coach_builder','imported_routine')
+ AND coalesce(json_extract(e.metadata_json,'$.sourceTemplateId'),'')=''
+ AND json_extract(e.metadata_json,'$.planId')=r.id
+ UNION ALL
+ SELECT r.id,e.user_id FROM requested r CROSS JOIN product_events e
+ WHERE e.event_name='workout_completed' AND json_valid(e.metadata_json)
+ AND coalesce(json_extract(e.metadata_json,'$.sourceTemplateId'),'')=''
+ AND coalesce(json_extract(e.metadata_json,'$.workoutSource'),'') IN ('','legacy_unknown','template_library')
+ AND r.name<>'' AND lower(trim(json_extract(e.metadata_json,'$.planName')))=r.name
+)
+SELECT program_id,COUNT(DISTINCT user_id) AS users FROM matches GROUP BY program_id`).bind(JSON.stringify(programs)).all();
+   if(rows.meta)console.log(JSON.stringify({event:'d1_row_usage',query:'program_participation',rows_read:rows.meta.rows_read,rows_returned:rows.results?.length||0}));
    return reply({usage:rows.results||[]});
  }
  if(!program && method==="GET"){
