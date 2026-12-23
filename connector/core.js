@@ -1,3 +1,4 @@
+import {publishedMetricResponse} from './published-metric-response.js';
 import {draftMetadata,encodeDraftMetadata} from './draft-metadata.js';
 import catalog from './catalog.json' with {type:'json'};
 import meta from './exercise-meta.json' with {type:'json'};
@@ -96,6 +97,7 @@ export function check(a,env){
  if(!env.CALLBACK||a.redirectUri!==env.CALLBACK||new URL(a.redirectUri).origin!=='https://chatgpt.com'||a.responseType!=='code'||!a.state||a.codeChallengeMethod!=='S256'||!/^[A-Za-z0-9_-]{43}$/.test(a.codeChallenge)||a.resource!==env.ISSUER+'/mcp'||!a.scope.length||a.scope.some(x=>!scopes.includes(x)))throw Error()
 }
 export const definitions=[
+ ['analysis_snapshot','training.read','Retrieve one latest app-published progress snapshot containing training, nutrition and bodyweight. Requires both read permissions. Use once for a combined progress review; reuse the returned values for follow-up questions unless the user requests refreshed data. Never reconstruct missing values.',{}],
  ['training_summary','training.read','Read saved resistance workouts; default 60 days. Use 7, 14, 30 or 60 days; compare only comparable exercises.',{days:{type:'integer',enum:[7,14,30,60],default:60}}],
  ['nutrition_summary','nutrition.read','Read nutrition and bodyweight for 7, 14, 30 or 60 days (default 60). Do not infer missing nutrient values.',{days:{type:'integer',enum:[7,14,30,60],default:60}}],
  ['exercise_catalog','drafts.write','List only supported built-in rep-based Level Up exercise IDs and names for workout construction. Never invent IDs or create custom exercises.',{}],
@@ -107,6 +109,12 @@ definitions.push(['preview_plan','drafts.write','Compatibility alias for build_w
 export async function call(db,props,name,args){
  const def=definitions.find(x=>x[0]===name);
  if(!props?.uid||!def||!props.scopes.includes(def[1])||Object.keys(args).some(k=>!(Object.hasOwn(def[3],k))))throw Error();
+ if(name==='analysis_snapshot'){
+  if(!props.scopes.includes('nutrition.read'))throw Error('Both read permissions required');
+  const row=await db.prepare('SELECT payload, updated_at FROM backups WHERE user_id=?').bind(props.uid).first();
+  if(!row)throw Error('No backup');
+  return publishedMetricResponse(row,name);
+ }
  if(name==='exercise_catalog')return builderCatalog;
  if(name==='search_exercises')return searchExercises(args);
  if(name==='preview_plan'||name==='build_workout')return previewPlan(args);

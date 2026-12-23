@@ -7,6 +7,6 @@ export function publishedMetricResponse(row, name) {
   if(snapshot?.schemaVersion!==1||snapshot?.source!=="level-up-app"||typeof snapshot.asOfDate!=="string"){
     return {...base,status:"not_published",message:"No app-published metric snapshot is available. Open the updated Level Up app and sync; do not estimate these values."};
   }
-  const data=name==="training_summary"?{training:snapshot.training??null}:{weight:snapshot.weight??null,nutrition:snapshot.nutrition??null};
+  const data=name==="analysis_snapshot"?{training:snapshot.training??null,weight:snapshot.weight??null,nutrition:snapshot.nutrition??null}:name==="training_summary"?{training:snapshot.training??null}:{weight:snapshot.weight??null,nutrition:snapshot.nutrition??null};
   return {...base,status:"app_published",asOfDate:snapshot.asOfDate,appPublishedMetrics:data,message:"Display these app-published fields verbatim, including dates and units. Do not recalculate, fill missing values or reinterpret totals."};
 }

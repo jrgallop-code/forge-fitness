@@ -13,7 +13,7 @@ let requests=[];
 globalThis.fetch=async(url)=>{
  requests.push(String(url));
  if(url.endsWith('/v1/me'))return Response.json({user:{id:'test-user',betaStatus:'active'}});
- if(url.endsWith('/v1/backup'))return Response.json({updatedAt:now,backup:{data:{forge_workout_sessions:[{date:now,exercises:[{exerciseId:'barbell-bench-press',sets:[{completed:true,weight:100,reps:8}]}]}]}}});
+ if(url.endsWith('/v1/backup'))return Response.json({updatedAt:now,backup:{summary:{publishedAppMetrics:{schemaVersion:1,source:'level-up-app',asOfDate:now,training:{sets:9},weight:{lb:160},nutrition:{calories:2500}}},data:{forge_workout_sessions:[{date:now,exercises:[{exerciseId:'barbell-bench-press',sets:[{completed:true,weight:100,reps:8}]}]}]}}});
  throw Error('unexpected URL');
 };
 const env={ISSUER:'https://connector.example',PILOT_USER_ID:'test-user',CALLBACK:'https://chatgpt.com/connector_platform_oauth_redirect',LIVE_ACCOUNT:'1',OAUTH_KV:{},DB:{prepare:()=>({bind:()=>({first:async()=>({})})})}};
@@ -54,3 +54,20 @@ env.LEVEL_UP_API={fetch:async req=>{bound.push(new URL(req.url).pathname);assert
 assert((await call('tools/call',{name:'training_summary',arguments:{days:7}})).result.content.length);
 assert.deepEqual(bound,['/v1/me','/v1/backup']);
 console.log('Existing production API service binding used without public-network fallback.');
+
+assert(!tools.some(x=>x.name==='analysis_snapshot'));
+requests=[];
+assert((await call('tools/call',{name:'analysis_snapshot',arguments:{}})).result.isError);
+assert(!requests.some(u=>u.endsWith('/v1/backup')));
+ctx.props.scopes.push('nutrition.read');
+const combined=(await call('tools/list')).result.tools.find(x=>x.name==='analysis_snapshot');
+assert.deepEqual(combined._meta.securitySchemes[0].scopes,['training.read','nutrition.read']);
+bound.length=0;
+const snapshot=JSON.parse((await call('tools/call',{name:'analysis_snapshot',arguments:{}})).result.content[0].text);
+assert.equal(snapshot.status,'app_published');assert.deepEqual(snapshot.appPublishedMetrics,{training:{sets:9},weight:{lb:160},nutrition:{calories:2500}});
+assert.deepEqual(bound,['/v1/me','/v1/backup']);
+ctx.props.scopes=['nutrition.read'];
+bound.length=0;
+assert((await call('tools/call',{name:'analysis_snapshot',arguments:{}})).result.isError);
+assert(!bound.includes('/v1/backup'));
+console.log('Combined snapshot: one authorized backup fetch, both permissions required, exact app-published metrics preserved.');
