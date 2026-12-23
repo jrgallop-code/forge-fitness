@@ -1,6 +1,6 @@
 import {decodeDraftMetadata} from './draft-metadata.js';
 import {loginPage} from './pilot-page.js';
-import {verifiedUser,getSummary,apiFetch} from './pilot-data.js';
+import {verifiedUser,getSummary,apiFetch,isPublishedSummary} from './pilot-data.js';
 import {oauthStorage} from "./oauth-storage.js";
 import OAuthProvider from '@cloudflare/workers-oauth-provider';
 import {check,definitions,scopes,call,analysisPrompts} from './core.js';
@@ -53,10 +53,16 @@ const api={async fetch(req,env,ctx){
  if(req.method!=='POST')return new Response(null,{status:405});
  const props=ctx.props;
  if((!env.PILOT_EMAIL&&props?.uid!==env.PILOT_USER_ID)||!props?.uid||!await env.DB.prepare("SELECT 1 FROM ai_links a JOIN users u ON u.id=a.user_id WHERE a.user_id=? AND a.nonce=? AND u.beta_status='active'").bind(props.uid,props.nonce).first())return deny();
- let verified=null;if(env.PILOT_EMAIL||env.LIVE_ACCOUNT==='1'){verified=await verifiedUser(props.levelUpToken,env);if(!verified||verified.id!==props.uid)return deny();}
  const raw=await req.text();
  if(raw.length>32000)return new Response(null,{status:413});
  const {method,id,params}=JSON.parse(raw);
+ const argsForSnapshot=params?.arguments??{};
+ // Only this exact read-only branch authenticates through the snapshot endpoint.
+ // Every other MCP method retains the original live account verification.
+ const snapshotRequest=method==='tools/call'&&id!==undefined&&env.PILOT_USER_ID&&isPublishedSummary(params?.name,argsForSnapshot)&&
+  (params?.name==='analysis_snapshot'?props.scopes.includes('training.read')&&props.scopes.includes('nutrition.read')&&Object.keys(argsForSnapshot).length===0:
+    props.scopes.includes(params?.name==='training_summary'?'training.read':'nutrition.read')&&Object.keys(argsForSnapshot).every(k=>k==='days'));
+ let verified=null;if((env.PILOT_EMAIL||env.LIVE_ACCOUNT==='1')&&!snapshotRequest){verified=await verifiedUser(props.levelUpToken,env);if(!verified||verified.id!==props.uid)return deny();}
  const reply=result=>Response.json({jsonrpc:'2.0',id,result},{headers:{'Cache-Control':'no-store'}});
  if(id===undefined)return new Response(null,{status:202});
  if(method==='initialize')return reply({protocolVersion:'2025-06-18',capabilities:{tools:{},resources:{},prompts:{}},serverInfo:{name:'level-up',version:'0.4.0'}});
