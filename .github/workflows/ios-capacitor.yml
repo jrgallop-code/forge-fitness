@@ -19,6 +19,7 @@ on:
       - package-lock.json
       - tests/capacitor-ios-packaging.test.mjs
       - tests/ios-quick-workout.test.mjs
+      - tests/dashboard-whats-new.test.mjs
       - tests/ios-gym-tools.test.mjs
       - tests/food-log-meals-ui.test.mjs
       - tests/ios-cloud-build.test.mjs
@@ -45,6 +46,7 @@ on:
       - package-lock.json
       - tests/capacitor-ios-packaging.test.mjs
       - tests/ios-quick-workout.test.mjs
+      - tests/dashboard-whats-new.test.mjs
       - tests/ios-gym-tools.test.mjs
       - tests/food-log-meals-ui.test.mjs
       - tests/ios-cloud-build.test.mjs
