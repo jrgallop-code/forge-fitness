@@ -8,6 +8,7 @@ const energyState = await readFile(new URL("../js/nutrition/energy-balance-state
 const energySummary = await readFile(new URL("../js/nutrition/tdee-energy-balance-summary.js", import.meta.url), "utf8");
 const expenditureGraph = await readFile(new URL("../js/nutrition/tdee-live-daily-expenditure.js", import.meta.url), "utf8");
 const goalTimeline = await readFile(new URL("../js/dashboard/dashboard-goal-timeline.js", import.meta.url), "utf8");
+const goalModel = await readFile(new URL("../js/core/goal-timeline.js", import.meta.url), "utf8");
 const positionFix = await readFile(new URL("../js/dashboard/dashboard-see-more-position-fix.js", import.meta.url), "utf8");
 const workoutTheme = await readFile(new URL("../js/core/workout-theme-guardrail.js", import.meta.url), "utf8");
 const weightCard = await readFile(new URL("../js/dashboard/dashboard-weight-trend-card.js", import.meta.url), "utf8");
@@ -89,11 +90,11 @@ test("energy preview cards navigate to authoritative Progress graphs", () => {
 
 test("goal preview is based on phase start Trend Weight, current Trend Weight, and goal weight", () => {
     assert.match(analytics, /getGoalTimelineViewModel/);
-    assert.match(goalTimeline, /startingTrendWeight/);
-    assert.match(goalTimeline, /calculateVisibleWeightTrend/);
-    assert.match(goalTimeline, /trend\.trendWeight/);
-    assert.match(goalTimeline, /goalWeight/);
-    assert.match(goalTimeline, /calculateGoalTimeline/);
+    assert.match(goalModel, /startingTrendWeight/);
+    assert.match(goalModel, /calculateVisibleWeightTrend/);
+    assert.match(goalModel, /trend\.trendWeight/);
+    assert.match(goalModel, /goalWeight/);
+    assert.match(goalModel, /calculateGoalTimeline/);
 });
 
 test("workout PR and set-number colors follow the selected appearance", () => {

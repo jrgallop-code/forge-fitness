@@ -11,16 +11,24 @@ test('Goals rate is independent of the preserved expenditure rate', () => {
   assert.equal(context.result.weightRate,1.01);
   assert.equal(context.result.expenditure,2335);
 });
-test('target trajectory is connected and partial ranges do not jump to goal weight', () => {
+test('original target and updated forecast are independent paths with a dashed forecast', () => {
   const body=source.slice(source.indexOf('function goalEndMs'),source.indexOf('function projectedEndDate'));
-  const now=Date.now(), date=t=>new Date(t).toISOString().slice(0,10);
-  const data={startMs:now-17*86400000,goal:{startWeight:160.1,currentWeight:162.2,selectedRateLbPerWeek:.5,goalWeight:175,status:'scheduled',estimatedDate:date(now+180*86400000)},points:[{date:date(now-2*86400000),weight:162.1}]};
   const context={Date,finite:v=>v==null?null:Number(v),dateValue:v=>new Date(v+'T12:00:00').getTime(),format:v=>v.toFixed(1)};
   vm.createContext(context);vm.runInContext(body,context);
-  for(const range of ['all','1m']) {
+  const data={startMs:context.dateValue("2026-09-17"),goal:{startWeight:160.1,currentWeight:170.4,selectedRateLbPerWeek:.5,projectionRateLbPerWeek:.48,goalWeight:175,status:'scheduled',projectionStartDate:"2026-12-22",estimatedDate:"2027-02-28"},points:[{date:"2026-12-21",weight:170.4}]};
+  for(const range of ['all','1m','1w']) {
     const html=context.graph(data,range);
-    const path=html.match(/<path d="([^"]+)" stroke="#f25265"/)[1];
-    assert.equal((path.match(/M/g)||[]).length,1);
-    assert.ok(!/NaN|Infinity/.test(path));
+    const target=html.match(/<path d="([^"]+)" stroke="#f25265"/)[1];
+    const forecast=html.match(/<path d="([^"]+)" stroke="#3979db" stroke-width="2.4" stroke-dasharray="6 4"/)[1];
+    for(const path of [target,forecast]){
+      assert.equal((path.match(/M/g)||[]).length,1);
+      assert.equal((path.match(/L/g)||[]).length,1);
+      assert.ok(!/NaN|Infinity/.test(path));
+      const [start,end]=path.match(/[\d.]+,[\d.]+/g).map(p=>Number(p.split(',')[0]));assert.ok(end>start);
+    }
+    if(range==='all')assert.match(html,/<circle cx="344"/);
+    else assert.doesNotMatch(html,/<circle/);
   }
+  assert.match(source,/border-top:3px dashed #3979db/);
+  assert.doesNotMatch(context.graph({...data,goal:{...data.goal,status:"wrong_direction",estimatedDate:null}},"all"),/stroke="#3979db"/);
 });

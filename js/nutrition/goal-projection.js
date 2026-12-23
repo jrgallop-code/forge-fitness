@@ -1,13 +1,5 @@
-import {
-    GOAL_PRESETS
-}
-from "./tdee-calculator.js?v=active-target-3";
-
-import {
-    getNutritionProfile,
-    getNutritionGoal
-}
-from "./nutrition-storage.js?v=active-target-3";
+import { getActiveGoalTimeline } from "../core/goal-timeline.js?v=actual-projection-1";
+import { getNutritionProfile } from "./nutrition-storage.js?v=active-target-3";
 
 import {
     getSelectedTarget
@@ -17,8 +9,6 @@ from "./active-calorie-target.js?v=active-target-3";
 const GOAL_WEIGHT_STORAGE_KEY =
     "level_up_goal_weight";
 
-const WEIGHT_STORAGE_KEY =
-    "forge_weight_entries";
 
 export function renderGoalProjection() {
     return `
@@ -35,7 +25,7 @@ export function renderGoalProjection() {
             <h2>Goal Weight & Timeline</h2>
 
             <p class="section-description">
-                Your projection uses the selected Auto or Manual calorie target from Goals & Calories.
+                Your projection uses your current smoothed weight trend and updates with new weigh-ins.
             </p>
 
             <div class="weight-entry-card">
@@ -61,12 +51,12 @@ export function renderGoalProjection() {
             </div>
 
             <div class="weight-summary nutrition-energy-summary">
-                <div class="metric-card"><div><h3>Starting Weight</h3><p id="projection-current-weight">--</p></div></div>
+                <div class="metric-card"><div><h3>Current Trend Weight</h3><p id="projection-current-weight">--</p></div></div>
                 <div class="metric-card"><div><h3>Goal Weight</h3><p id="projection-goal-weight">--</p></div></div>
                 <div class="metric-card"><div><h3>Target Source</h3><p id="projection-target-source">--</p></div></div>
                 <div class="metric-card"><div><h3>Target Calories</h3><p id="projection-active-calories">--</p></div></div>
                 <div class="metric-card"><div><h3>Maintenance Calories</h3><p id="projection-maintenance-calories">--</p></div></div>
-                <div class="metric-card"><div><h3>Projected Weekly Change</h3><p id="projection-weekly-rate">--</p></div></div>
+                <div class="metric-card"><div><h3>Actual Trend Rate</h3><p id="projection-weekly-rate">--</p></div></div>
                 <div class="metric-card"><div><h3>Estimated Timeline</h3><p id="projection-weeks">--</p></div></div>
                 <div class="metric-card"><div><h3>Projected Date</h3><p id="projection-date">--</p></div></div>
                 <div class="metric-card"><div><h3>Weight Source</h3><p id="projection-weight-source">--</p></div></div>
@@ -104,15 +94,12 @@ export function initializeGoalProjection() {
         .getElementById("save-goal-weight-btn")
         ?.addEventListener("click", saveGoalWeightFromForm);
 
-    window.addEventListener("levelup:nutrition-updated", () => {
+    const refresh = () => {
         const goalWeight = getStoredGoalWeight();
-        if (goalWeight !== null) {
-            updateProjection(goalWeight);
-        }
-        else {
-            refreshTargetOnly();
-        }
-    });
+        if (goalWeight !== null) updateProjection(goalWeight);
+        else { updateStartingWeightDisplay(); refreshTargetOnly(); clearTimelineOnly(); }
+    };
+    ["levelup:nutrition-updated", "levelup:weight-updated", "levelup:nutrition-phase-updated", "levelup:current-goal-updated"].forEach(name => window.addEventListener(name, refresh));
 }
 
 function saveGoalWeightFromForm() {
@@ -138,6 +125,19 @@ function saveGoalWeightFromForm() {
     }
 
     localStorage.setItem(GOAL_WEIGHT_STORAGE_KEY, String(goalWeight));
+    // Keep the legacy editor in sync with the active phase and current goal.
+    try {
+        const key = "level_up_nutrition_phases";
+        const phases = JSON.parse(localStorage.getItem(key) || "[]");
+        const index = Array.isArray(phases) ? phases.findLastIndex(phase => phase?.startDate && !phase?.endDate) : -1;
+        if (index >= 0) {
+            phases[index] = { ...phases[index], goalWeight, targetWeight: goalWeight };
+            localStorage.setItem(key, JSON.stringify(phases));
+        }
+        const currentKey = "level_up_current_goal";
+        const current = JSON.parse(localStorage.getItem(currentKey) || "null");
+        if (current && !current.endDate && current.status !== "archived") localStorage.setItem(currentKey, JSON.stringify({ ...current, targetWeight: goalWeight }));
+    } catch { /* Legacy goal remains saved if older storage is malformed. */ }
     updateProjection(goalWeight);
 
     window.dispatchEvent(new CustomEvent("levelup:nutrition-updated"));
@@ -150,7 +150,7 @@ function getActiveProjectionTarget() {
         return null;
     }
 
-    // IMPORTANT: Goal Projection must use the selected calculator result directly.
+    // Calorie context uses the selected calculator result directly.
     // Do not read nutritionPlan.currentCalories here because that value may contain
     // an older Adaptive Coach/current-plan adjustment and can differ from the
     // Auto/Manual target currently selected in Goals & Calories.
@@ -174,206 +174,50 @@ function getActiveProjectionTarget() {
     };
 }
 
-function refreshTargetOnly() {
+function refreshTargetOnly(model = getActiveGoalTimeline()) {
     const target = getActiveProjectionTarget();
-
-    if (!target) {
-        setProjectionValue("projection-target-source", "--");
-        setProjectionValue("projection-active-calories", "--");
-        setProjectionValue("projection-maintenance-calories", "--");
-        setProjectionValue("projection-weekly-rate", "--");
-        return;
-    }
-
-    setProjectionValue(
-        "projection-target-source",
-        target.source === "manual" ? "Manual Target" : "Auto Target"
-    );
-
-    setProjectionValue(
-        "projection-active-calories",
-        `${Math.round(target.calories)} kcal/day`
-    );
-
-    setProjectionValue(
-        "projection-maintenance-calories",
-        `${Math.round(target.maintenance)} kcal/day`
-    );
-
-    setProjectionValue(
-        "projection-weekly-rate",
-        formatWeeklyRate(target.weeklyRate)
-    );
+    setProjectionValue("projection-target-source", target ? (target.source === "manual" ? "Manual Target" : "Auto Target") : "--");
+    setProjectionValue("projection-active-calories", target ? `${Math.round(target.calories)} kcal/day` : "--");
+    setProjectionValue("projection-maintenance-calories", target ? `${Math.round(target.maintenance)} kcal/day` : "--");
+    setProjectionValue("projection-weekly-rate", model.actualRateStatus === "insufficient" ? "Calibrating" : formatWeeklyRate(model.actualRateLbPerWeek));
 }
 
 function updateProjection(goalWeight) {
     const profile = getNutritionProfile();
-    const savedGoal = getNutritionGoal();
     const message = document.getElementById("goal-projection-message");
-
-    if (!profile) {
+    if (!profile || !Number.isFinite(Number(profile.age)) || Number(profile.age) < 18) {
         clearProjection();
-        setMessage(message, "Save your Body Profile first.");
+        setMessage(message, !profile ? "Save your Body Profile first." : "Goal-weight projections in this tool are for adults only.");
         return;
     }
 
-    if (!Number.isFinite(Number(profile.age)) || Number(profile.age) < 18) {
-        clearProjection();
-        setMessage(message, "Goal-weight projections in this tool are for adults only.");
-        return;
-    }
-
-    if (!savedGoal?.goalId || !GOAL_PRESETS[savedGoal.goalId]) {
-        clearProjection();
-        updateStartingWeightDisplay();
-        setGoalWeightDisplay(goalWeight);
-        setMessage(message, "Save a calorie goal first so Level Up can estimate a timeline.");
-        return;
-    }
-
-    const target = getActiveProjectionTarget();
-
-    if (!target) {
-        clearProjection();
-        setMessage(message, "Choose an Auto or Manual active target in Goals & Calories first.");
-        return;
-    }
-
-    const currentWeightData = getCurrentWeightForProjection(profile);
-    const currentWeight = currentWeightData.weight;
-
-    updateStartingWeightDisplay(currentWeightData);
-    setGoalWeightDisplay(goalWeight);
-
-    const activeCalories = Number(target.calories);
-    const weeklyChange = Number(target.weeklyRate);
-
-    setProjectionValue(
-        "projection-target-source",
-        target.source === "manual" ? "Manual Target" : "Auto Target"
-    );
-    setProjectionValue(
-        "projection-active-calories",
-        `${Math.round(activeCalories)} kcal/day`
-    );
-    setProjectionValue(
-        "projection-maintenance-calories",
-        `${Math.round(target.maintenance)} kcal/day`
-    );
-    setProjectionValue(
-        "projection-weekly-rate",
-        formatWeeklyRate(weeklyChange)
-    );
-
-    if (Math.abs(weeklyChange) < 0.05) {
-        setProjectionValue("projection-weekly-rate", "Maintain");
-        setProjectionValue("projection-weeks", "No timeline");
-        setProjectionValue("projection-date", "--");
-        setMessage(message, `Using your selected target of ${Math.round(activeCalories)} kcal/day.`);
-        return;
-    }
-
-    const isCut = weeklyChange < 0;
-    const isBulk = weeklyChange > 0;
-
-    if (isCut && goalWeight >= currentWeight) {
-        clearTimelineOnly();
-        setMessage(message, `Using ${Math.round(activeCalories)} kcal/day. Enter a goal weight below your current trend weight for a loss projection.`);
-        return;
-    }
-
-    if (isBulk && goalWeight <= currentWeight) {
-        clearTimelineOnly();
-        setMessage(message, `Using ${Math.round(activeCalories)} kcal/day. Enter a goal weight above your current trend weight for a gain projection.`);
-        return;
-    }
-
-    const poundsRemaining = Math.abs(goalWeight - currentWeight);
-    const weeks = poundsRemaining / Math.abs(weeklyChange);
-    const projectedDate = new Date();
-
-    projectedDate.setDate(projectedDate.getDate() + Math.ceil(weeks * 7));
-
-    setProjectionValue("projection-weeks", `${weeks.toFixed(1)} weeks`);
-    setProjectionValue(
-        "projection-date",
-        projectedDate.toLocaleDateString(undefined, {
-            year: "numeric",
-            month: "short",
-            day: "numeric"
-        })
-    );
-
-    const targetLabel = target.source === "manual" ? "Manual Target" : "Auto Target";
-    setMessage(
-        message,
-        `Projection is using ${targetLabel}: ${Math.round(activeCalories)} kcal/day and ${formatWeeklyRate(weeklyChange)}.`
-    );
-}
-
-function getCurrentWeightForProjection(profile) {
-    const entries = getWeightEntries();
-
-    if (entries.length) {
-        const recent = entries.slice(-7);
-        const average = recent.reduce((sum, entry) => sum + entry.weight, 0) / recent.length;
-
-        return {
-            weight: average,
-            source: recent.length >= 7
-                ? "Weight Tracker — 7-day average"
-                : `Weight Tracker — ${recent.length}-entry average`
-        };
-    }
-
-    return {
-        weight: Number(profile.weightLb),
-        source: "Body Profile"
-    };
-}
-
-function getWeightEntries() {
-    const stored = localStorage.getItem(WEIGHT_STORAGE_KEY);
-    if (!stored) return [];
-
-    try {
-        const parsed = JSON.parse(stored);
-        if (!Array.isArray(parsed)) return [];
-
-        return parsed
-            .map(entry => ({
-                date: String(entry?.date || ""),
-                weight: Number(entry?.weight)
-            }))
-            .filter(entry =>
-                /^\d{4}-\d{2}-\d{2}$/.test(entry.date) &&
-                Number.isFinite(entry.weight) &&
-                entry.weight > 0
-            )
-            .sort((a, b) => a.date.localeCompare(b.date));
-    }
-    catch {
-        return [];
+    const model = getActiveGoalTimeline();
+    updateStartingWeightDisplay(model);
+    setGoalWeightDisplay(model.goalWeight ?? goalWeight);
+    refreshTargetOnly(model);
+    clearTimelineOnly();
+    if (model.status === "reached") {
+        setProjectionValue("projection-weeks", "Goal reached");
+        setProjectionValue("projection-date", "Goal reached");
+        setMessage(message, "Your trend weight has reached your goal.");
+    } else if (model.status === "scheduled") {
+        setProjectionValue("projection-weeks", `~${model.weeks} weeks`);
+        setProjectionValue("projection-date", new Date(model.estimatedDate + "T12:00:00").toLocaleDateString(undefined, {year:"numeric", month:"short", day:"numeric"}));
+        setMessage(message, model.actualRateStatus === "preliminary" ? "Preliminary trend-based projection; updates as weigh-ins build." : "Projection uses your current smoothed weight-change rate.");
+    } else {
+        setMessage(message, model.status === "wrong_direction" ? "Your current trend is moving away from the goal." : model.status === "maintenance" ? "Your current trend is flat; no date is available." : "More weight data is needed to estimate a date.");
     }
 }
 
 function getStoredGoalWeight() {
-    const value = Number(localStorage.getItem(GOAL_WEIGHT_STORAGE_KEY));
+    const model = getActiveGoalTimeline();
+    const value = Number(model.goalWeight ?? localStorage.getItem(GOAL_WEIGHT_STORAGE_KEY));
     return Number.isFinite(value) && value > 0 ? value : null;
 }
 
-function updateStartingWeightDisplay(data = null) {
-    const profile = getNutritionProfile();
-
-    if (!profile) {
-        setProjectionValue("projection-current-weight", "--");
-        setProjectionValue("projection-weight-source", "--");
-        return;
-    }
-
-    const weightData = data || getCurrentWeightForProjection(profile);
-    setProjectionValue("projection-current-weight", `${weightData.weight.toFixed(1)} lb`);
-    setProjectionValue("projection-weight-source", weightData.source);
+function updateStartingWeightDisplay(model = getActiveGoalTimeline()) {
+    setProjectionValue("projection-current-weight", Number.isFinite(model.currentWeight) ? `${model.currentWeight.toFixed(1)} lb` : "--");
+    setProjectionValue("projection-weight-source", Number.isFinite(model.currentWeight) ? "Smoothed trend weight" : "--");
 }
 
 function setGoalWeightDisplay(goalWeight) {
@@ -381,6 +225,7 @@ function setGoalWeightDisplay(goalWeight) {
 }
 
 function formatWeeklyRate(value) {
+    if (value === null || value === undefined) return "Calibrating";
     const rate = Number(value);
     if (!Number.isFinite(rate)) return "--";
     if (Math.abs(rate) < 0.005) return "Maintain";
