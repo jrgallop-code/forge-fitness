@@ -31,7 +31,8 @@ test("release page uses true iOS features and an authentic CSS Quick Log preview
   assert.match(feature, /whats-new-plus/);
   assert.match(styles, /\.whats-new-preview-action/);
   assert.doesNotMatch(feature, /https?:\/\//);
-  assert.match(feature, /assets\/level-up-logo\.svg/);
+  assert.match(feature, /assets\/home-icons\/elevate-gradient\.png/);
+  assert.ok(fs.existsSync("assets/home-icons/elevate-gradient.png"), "Current Level Up logo must ship with the native app");
 });
 
 test("iOS entry is automatic on dashboard and reviewable from More", () => {
