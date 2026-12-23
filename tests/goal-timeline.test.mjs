@@ -63,7 +63,7 @@ test("the PWA preloads and cache-busts goal timeline assets", () => {
     assert.match(serviceWorker, /dashboard-goal-timeline\.js\?v=goal-timeline-2/);
     assert.match(serviceWorker, /goal-timeline\.css\?v=goal-timeline-2/);
     assert.match(index, /dashboard-command-center\.css\?v=goal-timeline-2/);
-    assert.match(index, /dashboard-weight-trend-card\.js\?v=goal-timeline-2/);
+    assert.match(index, /goal-trajectory-card\.js\?v=pwa-goal-carousel-2/);
 });
 
 test("screenshot numbers project from the current trend on December 22", () => {
