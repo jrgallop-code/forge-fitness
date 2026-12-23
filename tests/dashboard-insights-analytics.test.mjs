@@ -23,13 +23,13 @@ test("original dashboard Trend Weight card styling remains intact", () => {
 test("See More has a dedicated gap above the analytics row without changing card dimensions", () => {
     assert.match(bridge, /dashboard-insights-analytics-v5/);
     assert.match(bridge, /dashboard-see-more-position-fix/);
-    assert.match(bridge, /dashboard-see-more-position-3/);
+    assert.match(bridge, /dashboard-see-more-position-4/);
     assert.match(analytics, /dashboard-weight-see-more-wrap\{position:relative;display:block;min-width:0;height:148px/);
     assert.match(positionFix, /margin-top:\s*24px\s*!important/);
     assert.match(positionFix, /top:\s*-27px\s*!important/);
     assert.match(analytics, /dashboard-seven-day-sets-card\{height:148px!important;min-height:148px!important;max-height:148px!important;align-self:start!important/);
     assert.match(analytics, />See More</);
-    assert.match(weightCard, /dashboard-insights-analytics\.js\?v=energy-summary-1/);
+    assert.match(weightCard, /dashboard-insights-analytics\.js\?v=steps-goal-timeline-1/);
 });
 
 test("See More uses a compact two-column analytics card grid", () => {
@@ -71,8 +71,7 @@ test("Dashboard and Progress share one expenditure and energy-balance state", ()
     assert.match(analytics, /averageExpenditure: state\.averageVisibleExpenditure/);
     assert.match(analytics, /balance: state\.balance/);
     assert.match(analytics, /kcal\/day avg/);
-    assert.match(energySummary, /getEnergyBalanceWindow\(endDate, days\)/);
-    assert.match(energySummary, /getEnergyBalanceState\(window\)/);
+    assert.match(energySummary, /getEnergyBalanceState\(\{ startDate, endDate \}\)/);
     assert.match(expenditureGraph, /getEnergyBalanceState\(\{ startDate, endDate \}\)/);
     assert.doesNotMatch(analytics, /getCalculatedMaintenanceEstimate|getCalculatedMaintenanceHistory/);
     assert.doesNotMatch(analytics, /readJson\(FOOD_LOG_KEY/);
