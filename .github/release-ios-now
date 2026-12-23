@@ -73,3 +73,5 @@ TestFlight 1.0.10: use the shared program detail screen for all nine Hotel Trave
 TestFlight 1.0.10: unify goal dates with actual smoothed weight-change rate, separate original target and dashed updated projection; corrected current-logo regression verification.
 
 TestFlight 1.0.10: stop orphaned native rest timers on Skip, Start and workout termination; prevent stale logger writes and serialize timer operations.
+
+Retry TestFlight: align iOS packaging regression test with awaited native timer cancellation.

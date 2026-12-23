@@ -73,7 +73,11 @@ test("native iOS provides haptics, background alarms, selectable app icons, and 
     assert.match(timerPlugin, /level-up-alarm\.wav/);
     assert.match(timerPlugin, /interruptionLevel = \.timeSensitive/);
     assert.match(timerPlugin, /CAPPluginMethod\(name: "finish"/);
-    assert.match(timerPlugin, /endLiveActivities\(key: key\)/);
+    // The promise must not resolve before ActivityKit finishes cancellation.
+    const cancelMethod = timerPlugin.slice(timerPlugin.indexOf("@objc func cancel("), timerPlugin.indexOf("@objc func reconcileRest("));
+    assert.match(cancelMethod, /removePendingNotificationRequests/);
+    assert.match(cancelMethod, /removeDeliveredNotifications/);
+    assert.match(cancelMethod, /await LevelUpTimerStateStore\.endActivities\(timerID: key\)[\s\S]*?call\.resolve/);
     assert.match(timerPlugin, /call\.getString\("theme"\)/);
     assert.match(timerPlugin, /call\.getString\("liveActivityTitle"\) \?\? title/);
     assert.match(timerPlugin, /call\.getString\("liveActivityDetail"\) \?\? body/);
