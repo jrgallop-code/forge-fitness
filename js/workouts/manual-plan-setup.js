@@ -11,12 +11,27 @@ const definition = p => getExerciseById(p.id);
 const cards = () => [...document.querySelectorAll('#workout-days > .workout-day-card')];
 function guide(id) { document.dispatchEvent(new CustomEvent('levelup:open-exercise-guide',{detail:{exerciseId:id,sourceSelector:'#plan-builder',manualBuilderGuide:true,backLabel:'Close'}})); }
 function update(render = false) { context.changed(); if (render) context.render(); }
+
+// Separate the editor's scroll surface from its navigation footer. Moving the
+// existing controls preserves their listeners and the picker's direct-footer contract.
+export function mountRoutineLayout(builder) {
+ const footer=builder.querySelector(':scope > .builder-footer');
+ if(!footer||builder.querySelector(':scope > .routine-builder-scroll'))return;
+ const scroll=document.createElement('div');scroll.className='routine-builder-scroll';
+ const children=[...builder.children];
+ builder.insertBefore(scroll,footer);
+ for(const child of children){if(child===footer)break;scroll.append(child);}
+ const addDay=footer.querySelector('#add-day-btn');if(addDay)scroll.append(addDay);
+ const message=document.createElement('p');message.dataset.routineStatus='';message.setAttribute('role','status');footer.prepend(message);
+}
+
 export function initializeRoutineEditor(next) {
  context = next;
  const builder=root(); if (!builder) return;
  builder.classList.add('manual-catalogue','routine-builder');
+ mountRoutineLayout(builder);
  if (!document.querySelector('link[data-routine-builder]')) {
-  const link=document.createElement('link');link.rel='stylesheet';link.href='css/routine-builder.css?v=ios-routine-1';link.dataset.routineBuilder='';document.head.append(link);
+  const link=document.createElement('link');link.rel='stylesheet';link.href='css/routine-builder.css?v=ios-routine-footer-2';link.dataset.routineBuilder='';document.head.append(link);
  }
  const heading=builder.querySelector('.builder-heading h3');if(heading)heading.textContent=builder.dataset.editingPlan==='true'?'Edit Routine':'Build Routine';
  builder.querySelector('.builder-heading p')?.setAttribute('hidden','');

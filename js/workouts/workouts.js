@@ -478,6 +478,8 @@ function showBuilder() {
 
         builder.hidden =
             false;
+        const routineStatus = builder.querySelector("[data-routine-status]");
+        if (routineStatus) routineStatus.textContent = "";
 
         document.dispatchEvent(new CustomEvent("levelup:plan-builder-opened", {
             detail: { editing: Boolean(workingPlan.id) }
@@ -1749,6 +1751,8 @@ function showMessage(message) {
 
         element.textContent =
             message;
+        const routineStatus = document.querySelector("#plan-builder [data-routine-status]");
+        if (routineStatus) routineStatus.textContent = message;
 
     }
 

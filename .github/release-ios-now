@@ -75,3 +75,5 @@ TestFlight 1.0.10: unify goal dates with actual smoothed weight-change rate, sep
 TestFlight 1.0.10: stop orphaned native rest timers on Skip, Start and workout termination; prevent stale logger writes and serialize timer operations.
 
 Retry TestFlight: align iOS packaging regression test with awaited native timer cancellation.
+
+TestFlight 1.0.10: restore non-overlapping routine builder Next footer and hide global Quick Log while editing.
