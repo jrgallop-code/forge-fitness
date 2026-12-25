@@ -1,3 +1,4 @@
+import { renderWebsiteTraffic } from "./website-traffic.js?v=owner-traffic-2";
 import {renderReactivationCampaign} from "./reactivation-campaign.js?v=4";
 import {renderSubscriptions} from "./subscriptions.js?v=1";
 import { renderCommunityAdmin } from "./community-admin.js?v=1";
@@ -124,6 +125,7 @@ function showDashboard(user) {
     </section>
     <nav class="owner-console-nav" aria-label="Owner console sections">
       <button type="button" data-owner-section="analytics" aria-pressed="true">Analytics</button>
+      <button type="button" data-owner-section="website" aria-pressed="false">Website Analytics</button>
       <button type="button" data-owner-section="campaigns" aria-pressed="false">Email Campaigns</button>
       <button type="button" data-owner-section="subscriptions" aria-pressed="false">Subscriptions</button>
       <button type="button" data-owner-section="community" aria-pressed="false">Community Programs</button>
@@ -131,6 +133,7 @@ function showDashboard(user) {
       <button type="button" data-owner-section="instagram" aria-pressed="false">Instagram</button>
     </nav>
     <div id="owner-analytics-root"></div>
+    <div id="owner-website-root" hidden></div>
     <div id="owner-subscriptions-root" hidden></div>
     <div id="owner-campaigns-root" hidden></div>
     <div id="owner-community-root" hidden></div>
@@ -144,6 +147,7 @@ function showDashboard(user) {
   initializeDailyUserQuery();
   const features = document.getElementById("owner-features-root");
   let featuresInitialized = false;
+  let websiteInitialized = false;
   let instagramInitialized = false;
   const instagram = document.getElementById("owner-instagram-root");
   root.querySelectorAll("[data-owner-section]").forEach(button => button.addEventListener("click", () => {
@@ -159,7 +163,11 @@ function showDashboard(user) {
     const campaigns=document.getElementById("owner-campaigns-root");
     campaigns.hidden=button.dataset.ownerSection!=="campaigns";
     if(!campaigns.hidden) renderReactivationCampaign(campaigns,api);
-    target.hidden = !subs.hidden || !campaigns.hidden || showFeatures || showInstagram || showCommunity;
+    const website = document.getElementById("owner-website-root");
+    const showWebsite = button.dataset.ownerSection === "website";
+    website.hidden = !showWebsite;
+    if (showWebsite && !websiteInitialized) { websiteInitialized = true; renderWebsiteTraffic(website, api); }
+    target.hidden = showWebsite || !subs.hidden || !campaigns.hidden || showFeatures || showInstagram || showCommunity;
     instagram.hidden = !showInstagram;
     if (showInstagram && !instagramInitialized) {
       instagramInitialized = true;
@@ -174,6 +182,7 @@ function showDashboard(user) {
       initializeFeatureRequests(features, api);
     }
   }));
+  if (new URLSearchParams(location.search).has("website")) root.querySelector('[data-owner-section="website"]')?.click();
   if (new URLSearchParams(location.search).has("subscriptions")) root.querySelector('[data-owner-section="subscriptions"]')?.click();
   if (new URLSearchParams(location.search).has('community')) root.querySelector('[data-owner-section="community"]')?.click();
   if (new URLSearchParams(location.search).has('instagram')) root.querySelector('[data-owner-section="instagram"]')?.click();
