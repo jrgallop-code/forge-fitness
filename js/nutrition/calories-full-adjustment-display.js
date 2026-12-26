@@ -7,7 +7,7 @@ import {
     saveNutritionPhase
 } from "./nutrition-phase.js?v=calorie-authority-recovery-1";
 import { setCurrentCalories } from "./nutrition-storage.js?v=weekly-ma-coach-1";
-import { calculateDisplayWeightTrend, normalizeWeightEntries } from "../core/weight-trend.js?v=nutrition-display-regression-1";
+import { calculateVisibleWeightTrend, normalizeWeightEntries } from "../core/weight-trend.js?v=smoothed-visible-trend-1";
 import { getLoggedCalorieWindow, localDateKey, previousDateKey } from "./food-log-data.js?v=adaptive-calorie-average-1";
 import { buildCoordinatedWeeklyUpdate, buildLiveExpenditureUpdate, markPhaseCheckHandled, readAdjustmentHold, startAdjustmentHold, WEEKLY_ADJUSTMENT_CAP } from "./calorie-adjustment-coordinator.js?v=live-expenditure-target-1";
 import { getCalculatedMaintenanceEstimate } from "./calculated-maintenance.js?v=independent-tdee-staged-target-1";
@@ -130,7 +130,7 @@ function openWeeklyReviewModal(event = {}) {
             <div class="weekly-calorie-modal-breakdown">
                 <div><span>Current saved target</span><strong>${recommendation.previousTarget} kcal/day</strong></div>
                 <div><span>Logged weekly average${recommendation.weeklyAverageLoggedDays ? ` (${recommendation.weeklyAverageLoggedDays}/${recommendation.weeklyAverageTotalDays || 7} days)` : ""}</span><strong>${Number.isFinite(recommendation.weeklyAverageCalories) ? `${recommendation.weeklyAverageCalories} kcal/day` : "Not enough logged days"}</strong></div>
-                <div><span>${getVisibleTrend(metrics)?.windowDays || 21}-day weight trend</span><strong>${formatRate(recommendation.actualRate)}</strong></div>
+                <div><span>${getVisibleTrend(metrics)?.rateDays || 21}-day weight trend</span><strong>${formatRate(recommendation.actualRate)}</strong></div>
                 <div><span>Goal weight trend</span><strong>${formatRate(recommendation.targetRate)}</strong></div>
                 ${!recommendation.guardedHold ? `<div><span>${recommendation.goalDailyAdjustment > 0 ? "Goal-pacing surplus" : recommendation.goalDailyAdjustment < 0 ? "Goal-pacing deficit" : "Goal-pacing adjustment"}</span><strong>${formatSignedCalories(recommendation.goalDailyAdjustment)} cal/day</strong></div>
                 ${recommendation.usesLiveExpenditure
@@ -171,8 +171,7 @@ function getVisibleTrend(metrics) {
     if (metrics?.isFutureTest) return null;
     try {
         const entries = normalizeWeightEntries(JSON.parse(localStorage.getItem(WEIGHT_KEY) || "[]"));
-        const latestDate = entries.at(-1)?.date || null;
-        return calculateDisplayWeightTrend(entries, { endDate: latestDate });
+        return calculateVisibleWeightTrend(entries);
     } catch {
         return null;
     }
@@ -349,10 +348,12 @@ function syncCurrentPhaseCard(metrics) {
     const visibleRate = visibleTrend?.weeklyChange === null || visibleTrend?.weeklyChange === undefined
         ? NaN
         : Number(visibleTrend.weeklyChange);
-    const actual = Number.isFinite(visibleRate) ? visibleRate : Number(metrics.actualRateLbPerWeek);
-    const isPreliminary = Number.isFinite(visibleRate)
-        ? visibleTrend.status === "preliminary"
-        : metrics.status === "PRELIMINARY TREND";
+    const actual = metrics.isFutureTest
+        ? (metrics.actualRateLbPerWeek == null ? NaN : Number(metrics.actualRateLbPerWeek))
+        : visibleRate;
+    const isPreliminary = metrics.isFutureTest
+        ? metrics.status === "PRELIMINARY TREND"
+        : visibleTrend?.status === "preliminary";
     const actualText = Number.isFinite(actual)
         ? `${isPreliminary ? "Preliminary · " : ""}${formatRate(actual)}`
         : metrics.status === "BUILDING TREND"
@@ -699,7 +700,7 @@ function refresh() {
     if (!metrics.isFutureTest) {
         setText(
             document.querySelector("#goal-check-in-card[data-weekly-coach='1'] .weekly-coach-method"),
-            "The displayed weekly trend uses the same recent regression as Weight Progress. Calorie decisions begin on Day 14 and use the logged calorie average from the aligned 7-day intake window when at least 4 days are logged. Otherwise, Level Up falls back to the current target."
+            "The displayed weekly trend uses the same smoothed, recent-weighted trend as Weight Progress. Calorie decisions begin on Day 14 and use the logged calorie average from the aligned 7-day intake window when at least 4 days are logged. Otherwise, Level Up falls back to the current target."
         );
     }
 }

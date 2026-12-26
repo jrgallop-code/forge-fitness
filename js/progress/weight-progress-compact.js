@@ -1,4 +1,4 @@
-import { calculateDisplayWeightTrend, calculateTrendWeight, normalizeWeightEntries } from "../core/weight-trend.js?v=smoothed-visible-trend-1";
+import { calculateVisibleWeightTrend, calculateTrendWeight, normalizeWeightEntries } from "../core/weight-trend.js?v=smoothed-visible-trend-1";
 import { completeTutorial, dismissTutorial, getTutorial, getTutorialState, restartTutorial, setTutorialStep } from "../core/tutorials.js?v=trend-weight-2";
 import "./weight-changes-summary.js?v=positive-zero-20261123";
 
@@ -244,7 +244,7 @@ function makeField(forId, labelText, input) {
 function refreshWeightSummary() {
     const today = getTodayLocalDate();
     const entries = readWeightEntries().filter(entry => entry.date <= today);
-    const trend = calculateDisplayWeightTrend(entries);
+    const trend = calculateVisibleWeightTrend(entries);
     const trendWeight = calculateTrendWeight(entries);
     setText("latest-weight", Number.isFinite(trendWeight) ? `${trendWeight.toFixed(1)} lb` : "--");
     setText("actual-weekly-weight-change", Number.isFinite(trend.weeklyChange) ? formatLbRate(trend.weeklyChange) : "Need more data");

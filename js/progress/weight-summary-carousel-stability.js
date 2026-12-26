@@ -1,4 +1,4 @@
-import { initializeWeightProgressCompact } from "./weight-progress-compact.js?v=negative-zero-fixed-20261123";
+import { initializeWeightProgressCompact } from "./weight-progress-compact.js?v=visible-weight-rate-parity-1";
 
 let queued = false;
 

@@ -4,7 +4,7 @@ import { initializePhaseGoalControls } from "./phase-goal-controls.js?v=phase-go
 import { getActiveNutritionPhase, getActivePhaseMetrics } from "./nutrition-phase.js?v=calorie-authority-recovery-1";
 import { initializeWeightProgressCompact } from "../progress/weight-progress-compact.js?v=weight-only-1";
 import "./phase-rate-display.js?v=nutrition-display-regression-1";
-import { calculateDisplayWeightTrend, normalizeWeightEntries } from "../core/weight-trend.js?v=nutrition-display-regression-1";
+import { calculateVisibleWeightTrend, normalizeWeightEntries } from "../core/weight-trend.js?v=smoothed-visible-trend-1";
 import { buildPendingCalorieCheckMessage } from "./calorie-check-feedback.js?v=pending-calorie-target-1";
 
 const FULL_GAP_INCREMENT = 50;
@@ -137,7 +137,7 @@ function getCalorieSuggestion() {
     let visibleRate = null;
     try {
         const weights = normalizeWeightEntries(JSON.parse(localStorage.getItem(WEIGHT_KEY) || "[]"));
-        visibleRate = calculateDisplayWeightTrend(weights, { endDate: weights.at(-1)?.date || null }).weeklyChange;
+        visibleRate = calculateVisibleWeightTrend(weights).weeklyChange;
     } catch {}
     if (!Number.isFinite(currentCalories)) return { primary: "No calorie target", secondary: "" };
 
