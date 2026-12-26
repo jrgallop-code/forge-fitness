@@ -1,19 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
-import {onboardingScreens,trainingSelected,nutritionSelected,referralCodeValid} from "../js/onboarding/adaptive-onboarding-model.js";
+import {onboardingScreens,trainingSelected,nutritionSelected,referralCodeValid,profileStepValid} from "../js/onboarding/adaptive-onboarding-model.js";
 const read=p=>readFile(new URL("../"+p,import.meta.url),"utf8");
-test("onboarding branches without asking training-only users for measurements",()=>{
- assert.deepEqual(onboardingScreens("training"),["welcome","intent","name","goal","experience","schedule","duration","equipment","priorities","preferences","units","referral","acquisition","reviews","build"]);
- assert.deepEqual(onboardingScreens("nutrition"),["welcome","intent","name","units","nutrition-profile","measurements","nutrition-activity","nutrition-goal","nutrition-mode","referral","acquisition","reviews","build"]);
- assert.equal(onboardingScreens("both").length,20);
+test("all onboarding branches ask personal details and nutrition adds goal weight",()=>{
+ assert.deepEqual(onboardingScreens("training"),["welcome","intent","name","goal","experience","schedule","duration","equipment","priorities","preferences","units","age","sex","height","current-weight","referral","acquisition","reviews","build"]);
+ assert.deepEqual(onboardingScreens("nutrition"),["welcome","intent","name","units","age","sex","height","current-weight","goal-weight","nutrition-activity","nutrition-goal","nutrition-mode","referral","acquisition","reviews","build"]);
+ assert.equal(onboardingScreens("both").length,23);
  assert.equal(trainingSelected("nutrition"),false);assert.equal(nutritionSelected("training"),false);
  assert.deepEqual(onboardingScreens(""),["welcome","intent","name","referral","acquisition","reviews","build"]);
 });
 test("new onboarding preserves age confirmation, draft, review-only preview and existing plan contents",async()=>{
  const s=await read("js/onboarding/onboarding.js"),more=await read("js/more/more-ui-v2.js"),smart=await read("js/workouts/smart-build.js");
  assert.match(s,/answers\.adultConfirmed===true/);assert.match(s,/if\(!adaptive\|\|previewLaunch\|\|step>=screenKeys\(\)\.length\)return/);
- assert.match(s,/if\(previewLaunch\)\{if\(hasTraining\).*previewOnboardingPlan/s);
+ assert.match(s,/if\(previewLaunch\)\{if\(builder\).*previewOnboardingPlan/s);
  assert.match(s,/createComplimentaryOnboardingPlan\(\)/);assert.match(s,/openWorkoutLogger\(plan,0,\{startImmediately:true\}\)/);
  assert.match(s,/AshleyNowadays/);assert.match(s,/AlisonMarieFitness/);assert.match(s,/Canadian App Store/);
  assert.match(more,/data-more-page="onboarding-preview"/);assert.match(smart,/finally\{Object.assign\(state,previous\);\}/);
@@ -40,7 +40,7 @@ test("membership paywall includes feature images and attributed App Store social
  assert.match(s,/heading\+rating\+featureHighlights\+testimonials/);
  assert.match(s,/5\.0 out of 5/);assert.match(s,/4 ratings · Canadian App Store/);
  assert.match(s,/AshleyNowadays/);assert.match(s,/AlisonMarieFitness/);assert.match(s,/id6810024008/);
- assert.match(s,/assets\/pro-illustrations\//);for(const file of ["smart-build.webp","muscle-analytics.webp","recovery.webp","expenditure.webp","check-ins.webp","premium-programs.webp"]){assert.ok(s.includes(file));assert.ok((await readFile(new URL("../assets/pro-illustrations/"+file,import.meta.url))).length>0);}
+ const {paywallFeatureVisual}=await import("../js/core/paywall-feature-previews.js");assert.match(s,/Feature previews · illustrative data/);assert.match(paywallFeatureVisual("muscle"),/polyline/);assert.match(paywallFeatureVisual("nutrition"),/polyline/);assert.match(paywallFeatureVisual("volume"),/front-view.svg/);assert.match(paywallFeatureVisual("recovery"),/back-view.svg/);assert.match(paywallFeatureVisual("support"),/♥/);assert.match(paywallFeatureVisual("premium"),/strength-big-three.webp/);
 });
 
 test("name and optional referral are standalone slides, not grouped into testimonials or nutrition",async()=>{const s=await read("js/onboarding/onboarding.js");for(const mode of ["training","nutrition","both"]){const keys=onboardingScreens(mode);assert.ok(keys.indexOf("name")<keys.indexOf("referral"));assert.ok(keys.indexOf("referral")<keys.indexOf("reviews"));assert.equal(keys.filter(k=>k==="name").length,1);}const reviews=s.match(/function socialProof\(\)\{[^\n]+/)[0];assert.doesNotMatch(reviews,/displayName|referralCode|acquisition\(/);assert.match(s,/if\(key==="name"\)return nameScreen\(\)/);assert.match(s,/if\(key==="referral"\)return referralScreen\(\)/);assert.match(s,/if\(adaptive&&key==="acquisition"\)return true/);assert.equal(referralCodeValid(""),true);assert.equal(referralCodeValid("abc-123"),true);assert.equal(referralCodeValid("bad!"),false);});
@@ -48,3 +48,7 @@ test("name and optional referral are standalone slides, not grouped into testimo
 test("onboarding keeps training inputs separate and mounts actual read-only workout overview",async()=>{const [s,details]=await Promise.all([read("js/onboarding/onboarding.js"),read("js/workouts/workout-plan-details.js")]);assert.doesNotMatch(s,/function combinedSchedule|function combinedEquipment|function nutritionDetails/);assert.match(s,/renderDraftProgramPreview\(host,plan\)/);assert.match(s,/if\(done&&createdPlan\?\.days\?\.length\)void mountOnboardingProgramOverview/);assert.match(details,/export function renderDraftProgramPreview/);assert.match(details,/enhancePlanDetails\(screen\)/);assert.equal(onboardingScreens("both").at(-1),"build");});
 
 test("generated programs include the actual builder summary in their overview",async()=>{const s=await read("js/workouts/smart-build.js");assert.match(s,/description:String\(state.generated.summary\|\|""\)/);});
+
+test("training-only personal profile is validated and weight remains optional",()=>{const a={intent:"training",age:"38",sex:"male",heightFeet:"6",heightInches:"1",weightLb:"",unitPreferences:{length:"in",bodyWeight:"lb"}};for(const key of ["age","sex","height","current-weight"])assert.equal(profileStepValid(key,a),true);assert.equal(profileStepValid("current-weight",{...a,intent:"both"}),false);assert.equal(profileStepValid("height",{...a,heightFeet:""}),false);assert.equal(profileStepValid("sex",{...a,sex:""}),false);assert.equal(profileStepValid("current-weight",{...a,weightLb:"-1"}),false);});
+test("onboarding shares Smart Build loader, equipment art, and no-overlap coach badge",async()=>{const [s,smart,css]=await Promise.all([read("js/onboarding/onboarding.js"),read("js/workouts/smart-build.js"),read("css/onboarding-flow-integration.css")]);assert.match(s,/builder\.renderCoachBuildStep\(\)/);assert.match(s,/builder\.COACH_BUILD_DURATION_MS/);assert.match(smart,/export function renderCoachBuildStep/);assert.match(smart,/export const COACH_BUILD_DURATION_MS=2600/);assert.match(css,/onboarding-nutrition-mode-card em\{position:static/);for(const id of ["full_gym","home_gym","minimal","bodyweight"])assert.ok((await readFile(new URL("../assets/onboarding-equipment/"+id+".webp",import.meta.url))).length>0);});
+test("nutrition summary follows workout overview and uses persisted rounded calorie target",async()=>{const s=await read("js/onboarding/onboarding.js");assert.match(s,/target=roundCalorieTarget\(maintenance\+presetAdjustment\)/);assert.match(s,/createdNutritionPlan=saveNutritionOnboarding\(\)/);assert.match(s,/target:saved\.calculatedCalories/);assert.match(s,/data-ob-plan-overview[\s\S]*?hasNutrition\?renderNutritionCompletionCard\(\)/);assert.match(s,/previewLaunch\?"Preview only — nothing is saved/);});

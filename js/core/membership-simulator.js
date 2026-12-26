@@ -1,3 +1,4 @@
+import {paywallFeatureVisual} from "./paywall-feature-previews.js";
 import {testingPurchases,hasVerifiedPro,membershipMode,store,productIds,startSubscription,restoreSubscription,refreshVerifiedMembership} from "./referral-membership.js";
 export {membershipMode};
 let founderAcknowledged=false;
@@ -56,8 +57,20 @@ const glassCSS = `
 .sim-universal .sim-brand img{width:58px;height:58px;border-radius:14px}
 .sim-universal .sim-brand b{border:0;background:color-mix(in srgb,var(--accent) 13%,transparent);padding:7px 10px}
 .sim-pro-feature{display:grid;grid-template-columns:minmax(96px,112px) minmax(0,1fr);align-items:center;gap:14px;text-align:left;border-bottom:1px solid color-mix(in srgb,currentColor 10%,transparent);padding:13px 0}
-.sim-pro-visual{position:relative;display:block;width:100%;aspect-ratio:1;height:auto;margin:0;border-radius:15px;overflow:hidden;background:#e2f5fa;border:1px solid color-mix(in srgb,currentColor 12%,transparent);isolation:isolate}
-.sim-pro-visual img{display:block;width:100%;height:100%;object-fit:contain}
+.sim-pro-visual{position:relative;display:grid;place-items:center;width:100%;aspect-ratio:1;height:auto;margin:0;border-radius:14px;overflow:hidden;background:var(--card-bg,Canvas);border:1px solid color-mix(in srgb,currentColor 16%,transparent);isolation:isolate;padding:6px;box-sizing:border-box}
+.sim-mini-ui{display:flex;flex-direction:column;width:100%;height:100%;justify-content:center;gap:5px;min-width:0;color:inherit;text-align:left;overflow:hidden}
+.sim-mini-title{display:block;line-height:1.1;font-size:10px;font-weight:800;letter-spacing:-.02em}
+.sim-mini-metric{font-size:8px;line-height:1.1;color:var(--accent-text,var(--accent))}
+.sim-mini-graph{display:block;width:100%;height:auto;margin:auto 0 0}
+.sim-mini-routine{display:flex;gap:3px;align-items:center;min-width:0;padding:4px 3px;border:1px solid color-mix(in srgb,currentColor 12%,transparent);background:color-mix(in srgb,var(--accent) 5%,transparent);border-radius:5px;font-size:8px;font-weight:700;line-height:1.05}
+.sim-mini-routine small{font-size:6px;opacity:.68;margin-left:auto;white-space:nowrap}.sim-mini-routine i{margin-left:auto;color:var(--accent);font-style:normal}
+.sim-mini-anatomy{display:flex;flex:1;justify-content:center;align-items:center;min-height:0;gap:1px;overflow:hidden}.sim-mini-anatomy svg{width:48%;height:100%;max-height:77px;object-fit:contain}
+.sim-mini-recovery-bar,.sim-mini-progress{height:4px;flex:none;border-radius:5px;background:linear-gradient(90deg,#3888f4,#8b8e99)}
+.sim-mini-range{display:flex;gap:3px;justify-content:center}.sim-mini-range i{width:5px;height:5px;background:#55a2ff;border-radius:50%}.sim-mini-range i:nth-child(2){background:#74cd8e}.sim-mini-range i:nth-child(3){background:#f4a14f}.sim-mini-range i:nth-child(4){background:#8c70ce}
+.sim-mini-progress{background:linear-gradient(90deg,#3888f4 75%,#87919e55 75%)}.sim-mini-covers{display:flex;gap:4px;position:relative;height:94%;width:100%;align-items:center;justify-content:center}.sim-mini-covers img{display:block;width:48%;height:85%;object-fit:cover;border-radius:5px}.sim-mini-covers>span{position:absolute;right:0;top:0;font-size:8px;font-weight:900;padding:3px 5px;border-radius:4px;background:#dcb767;color:#17202b}
+.sim-pro-visual--support{background:color-mix(in srgb,#ef5d75 9%,var(--card-bg,Canvas))}.sim-mini-heart{color:#ef5975;font-size:62px;line-height:1;filter:drop-shadow(0 4px 6px #ef597530);transform:rotate(-10deg)}
+.sim-example-label{font-size:10px;color:var(--muted);text-align:center;margin:8px 0 0}
+
 .sim-pro-rating{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;margin:18px 0 12px}
 .sim-rating-stars{color:#c58b21;font-size:19px;font-weight:800;letter-spacing:1.5px;white-space:nowrap}
 .sim-pro-rating strong{font-size:16px}.sim-pro-rating small{display:block;font-size:11px;opacity:.75;margin-top:2px}
@@ -70,7 +83,7 @@ const glassCSS = `
 .sim-review-source{font-size:11px;margin:9px 0 0;opacity:.82;line-height:1.45}
 .sim-review-source a{color:inherit;text-decoration:underline}
 @media(max-width:350px){.sim-pro-feature{grid-template-columns:84px minmax(0,1fr);gap:10px}.sim-pro-visual{height:auto}}
-.sim-pro-feature strong,.sim-pro-feature small{display:block}.sim-pro-feature small{margin-top:4px;font-size:12px;opacity:.78;line-height:1.4}
+.sim-pro-feature>div>strong,.sim-pro-feature>div>small{display:block}.sim-pro-feature>div>small{margin-top:4px;font-size:12px;opacity:.78;line-height:1.4}
 .sim-preview-banner{font-size:11px;padding:8px 10px;border-radius:10px;margin:0 22px 12px;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent);font-weight:750;text-align:center}
 .sim-review-grid{display:grid;gap:8px;margin:14px 0}
 .sim-review-grid button{border:1px solid color-mix(in srgb,currentColor 14%,transparent);border-radius:12px;padding:13px;text-align:left;background:var(--card-bg,Canvas);color:var(--text,CanvasText);font-weight:650}
@@ -148,16 +161,17 @@ export function openMembershipOffer({onboarding=false,complimentaryPlanReady=fal
  const stars='<span class="sim-rating-stars" aria-label="5 out of 5 stars">★★★★★</span>';
  const appStoreUrl='https://apps.apple.com/ca/app/level-up-workout-nutrition/id6810024008';
  const rating='<div class="sim-pro-rating">'+stars+'<div><strong>5.0 out of 5</strong><small>4 ratings · Canadian App Store</small></div></div>';
- const visual=(variant,src,alt)=>'<figure class="sim-pro-visual sim-pro-visual--'+variant+'"><img src="'+src+'" alt="'+alt+'" decoding="async"></figure>';
- const feature=(variant,src,alt,title,description)=>'<div class="sim-pro-feature">'+visual(variant,src,alt)+'<div><strong>'+title+'</strong><small>'+description+'</small></div></div>';
- const art='assets/pro-illustrations/';
- const featureHighlights='<div class="sim-pro-highlights">'+
-  feature('program',art+'smart-build.webp','Cartoon dumbbell and workout checklist','Build your next program','Smart Build personalizes training to your schedule, equipment and goals. Import existing routines.')+
-  feature('muscle',art+'muscle-analytics.webp','Cartoon gym shirt and rising bars','Understand muscle progress','Explore weekly muscle set distribution and muscle-specific strength analytics.')+
-  feature('recovery',art+'recovery.webp','Cartoon athlete stretching','Train with recovery in mind','See estimated muscle recovery to better understand your training patterns.')+
-  (nutritionEnabled?feature('nutrition',art+'expenditure.webp','Cartoon trend graph and flame','Adaptive energy expenditure','See how estimated expenditure evolves as you log nutrition and weight.')+
-  feature('checkins',art+'check-ins.webp','Cartoon check-in calendar','Weekly check-ins','Review your nutrition progress and target updates.'): '')+
-  feature('premium',art+'premium-programs.webp','Cartoon workout program books','Unlock premium programs','Explore Premium and Signature Series programs.')+'</div><p class="sim-review-source">Your subscription supports independent development of Level Up.</p>';
+ const visual=(variant,alt)=>'<figure class="sim-pro-visual sim-pro-visual--'+variant+'" role="img" aria-label="'+alt+'">'+paywallFeatureVisual(variant)+'</figure>';
+ const feature=(variant,alt,title,description)=>'<div class="sim-pro-feature">'+visual(variant,alt)+'<div><strong>'+title+'</strong><small>'+description+'</small></div></div>';
+ const featureHighlights='<p class="sim-example-label">Feature previews · illustrative data</p><div class="sim-pro-highlights">'+
+  feature('program','Example workout program with workout days','Build your next program','Smart Build personalizes training to your schedule, equipment and goals. Import existing routines.')+
+  feature('muscle','Example muscle-specific strength trend chart','Understand your strength','Track muscle-specific strength trends with detailed analytics.')+
+  feature('volume','Level Up example muscle-set map','See your training volume','Explore weekly sets by muscle group with color-coded front and back anatomy.')+
+  feature('recovery','Level Up example recovery muscle map','Train with recovery in mind','See estimated muscle recovery to better understand your training patterns.')+
+  (nutritionEnabled?feature('nutrition','Example expenditure trend graph','Adaptive energy expenditure','See how estimated expenditure evolves as you log nutrition and weight.')+
+  feature('checkins','Example weekly check-in card','Weekly check-ins','Review your nutrition progress and target updates.'): '')+
+  feature('premium','Level Up strength program cover artwork','Unlock premium programs','Explore Premium and Signature Series programs.')+
+  feature('support','Heart','Support Level Up','Your subscription supports independent development of Level Up.')+'</div>';
  const testimonials='<section class="sim-testimonials" aria-label="App Store testimonials"><h3 class="sim-section-title">What our users say</h3><div class="sim-testimonial-grid">'+
   '<blockquote class="sim-testimonial">'+stars+'<strong>Game changer!</strong><p>“It’s like having a personal coach in my pocket.”</p><cite>— AshleyNowadays · App Store</cite></blockquote>'+
   '<blockquote class="sim-testimonial">'+stars+'<strong>Great way to track</strong><p>“Thoughtfully designed and laid out”</p><cite>— AlisonMarieFitness · App Store</cite></blockquote>'+
