@@ -198,6 +198,12 @@ async function createSigningAssets() {
       }
     }
     if (priorRun && !verifiedRuns.includes(priorRun)) verifiedRuns.unshift(priorRun);
+    // Build 822 (run 51872457559, attempt 1): signing succeeded, but Apple explicitly
+    // rejected the upload with 90062 / 90186 (already approved/closed version 1.0.10).
+    // No build was accepted. Resolve only that exact Level Up profile; all existing
+    // protected-certificate, identity and pending-upload guards remain mandatory.
+    const verifiedRejected822 = '51872457559-1';
+    if (!verifiedRuns.includes(verifiedRejected822)) verifiedRuns.unshift(verifiedRejected822);
     // Build 809 uploaded on attempt 1. Attempt 2 only reran verification,
     // independently confirming VALID / IN_BETA_TESTING on Dec 22 at 15:19 UTC.
     // Keep the original signing attempt as an exact-profile recovery anchor.
