@@ -1,3 +1,4 @@
+import { renderOnboardingFeatureDemo, handleOnboardingDemoAction } from "./onboarding-feature-demo.js";
 import {savePendingReferral,redeemPendingReferral,hasVerifiedPro} from "../core/referral-membership.js";
 import { getNutritionProfile, saveNutritionProfile } from "../nutrition/nutrition-storage.js?v=onboarding-1";
 import { feetAndInchesToCm, poundsToKg } from "../nutrition/tdee-calculator.js?v=onboarding-1";
@@ -8,8 +9,8 @@ import { renderMusclePriorityChoice } from "../workouts/muscle-priority-visual.j
 import { initializeAcquisitionTracking, saveReportedSource, trackProductEvent } from "../analytics/acquisition.js?v=adaptive-onboarding-1";
 import { APPEARANCE_THEMES, applyAppearanceTheme, getAppearanceTheme, resolveAppearanceTheme } from "../core/appearance-theme.js?v=appearance-themes-3";
 import { WEEKDAY_ORDER, defaultTrainingDays, normalizeTrainingDays, trainingDaysForCount } from "../workouts/onboarding-schedule.js?v=onboarding-training-days-1";
-import { ACTIVITY_LEVELS, GOAL_PRESETS, calculateTdee, roundCalorieTarget } from "../nutrition/tdee-calculator.js?v=nutrition-feature-choice-1";
-import { saveNutritionGoal, syncCalculatedCalories } from "../nutrition/nutrition-storage.js?v=nutrition-feature-choice-1";
+import { ACTIVITY_LEVELS, GOAL_PRESETS, calculateTdee, roundCalorieTarget, calculateMacroTargets } from "../nutrition/tdee-calculator.js?v=nutrition-feature-choice-1";
+import { saveNutritionGoal, syncCalculatedCalories, getNutritionMacroPreference } from "../nutrition/nutrition-storage.js?v=nutrition-feature-choice-1";
 import { saveNutritionPhase } from "../nutrition/nutrition-phase.js?v=nutrition-feature-choice-1";
 import { getMaintenanceUpdateMode, setMaintenanceUpdateMode } from "../nutrition/maintenance-check-in.js?v=calendar-checkin-day-1";
 import { setNutritionEnabled } from "../core/app-feature-preferences.js?v=nutrition-feature-choice-1";
@@ -65,7 +66,7 @@ export function openOnboarding({manual=true,preview=false,resume=false}={}){
 function closeOnboarding(){overlay?.remove();overlay=null;delete window.__levelUpAnatomySexPreview;document.body.classList.remove("levelup-onboarding-open")}
 function ensureStyles(){
  if(!document.querySelector('link[href*="css/smart-build-coach-loading.css"]')){const l=document.createElement("link");l.rel="stylesheet";l.href="css/smart-build-coach-loading.css?v=theme-accent-calendar-1";document.head.appendChild(l)}
- if(!document.querySelector('link[href*="css/onboarding.css"]')){const l=document.createElement("link");l.rel="stylesheet";l.href="css/onboarding.css?v=topic-art-2-logo";document.head.appendChild(l)}
+ if(!document.querySelector('link[href*="css/onboarding.css"]')){const l=document.createElement("link");l.rel="stylesheet";l.href="css/onboarding.css?v=experience-reveal-1";document.head.appendChild(l)}
  if(!document.querySelector('link[href*="css/onboarding-granular-units.css"]')){const l=document.createElement("link");l.rel="stylesheet";l.href="css/onboarding-granular-units.css?v=onboarding-units-step-1";document.head.appendChild(l)}
 }
 function readJson(key){try{return JSON.parse(localStorage.getItem(key)||"null")}catch{return null}}
@@ -185,7 +186,9 @@ function shouldOfferMembership(){return simulatorAvailable()&&!hasVerifiedPro();
 function openOnboardingMembership(){
  if(!shouldOfferMembership())return finishRoute("home");
  if(document.getElementById("membership-simulator-dialog"))return;
- openMembershipOffer({onboarding:true,complimentaryPlanReady:Boolean(getTrainingPreferences().onboardingComplimentaryPlanId),nutritionEnabled:answers.trackNutrition===true,onSelect:selection=>{
+ trackStage("onboarding_paywall_viewed");
+ openMembershipOffer({onboarding:true,complimentaryPlanReady:Boolean(getTrainingPreferences().onboardingComplimentaryPlanId),nutritionEnabled:answers.trackNutrition===true,onOfferAction:action=>trackStage("onboarding_membership_choice",action),onSelect:selection=>{
+  trackStage("onboarding_membership_choice",selection==="pro"?"pro_confirmed":"free");
   if(!manualLaunch&&selection==="free"&&answers.trackNutrition===true)setMaintenanceUpdateMode("track");
    if(adaptive&&selection==="pro"&&answers.trackNutrition===true&&answers.nutritionMode==="coach")setMaintenanceUpdateMode(answers.coachUpdateMode==="automatic"?"automatic":"review");
   finishRoute("home");
@@ -199,17 +202,28 @@ function renderCompletion(){if(adaptive)return adaptiveCompletion();
 function renderNutritionCompletionCard(){
  const plan=createdNutritionPlan;if(!plan)return '<section class="ob-nutrition-ready"><strong>Nutrition plan</strong><p>Your starting target could not be saved. Review your goals in Nutrition.</p></section>';
  const goal=GOAL_PRESETS[answers.nutritionGoalId];const mode=previewLaunch?(answers.nutritionMode==="coach"?"Level Up Coach":"Manual tracking"):(getMaintenanceUpdateMode()==="track"?"Manual tracking":"Level Up Coach");
- return `<section class="ob-nutrition-ready ob-nutrition-plan-card"><span class="eyebrow">YOUR NUTRITION PLAN</span><h3>${esc(goal?.label||"Your selected goal")}</h3><div class="ob-nutrition-target"><small>Starting calorie target · estimated</small><strong>${plan.target.toLocaleString()} <span>kcal/day</span></strong></div>${nutritionPreviewMarkup(plan)}<p><strong>${esc(mode)}</strong> · ${previewLaunch?"Preview only — nothing is saved.":"Your starting target is set in Nutrition → Goals & Plan."}</p><small>Starting estimates may change as you log and review your progress.</small></section>`;
+ return `<section class="ob-nutrition-ready ob-nutrition-plan-card"><span class="eyebrow">YOUR NUTRITION PLAN</span><h3>${esc(goal?.label||"Your selected goal")}</h3><div class="ob-nutrition-target"><small>Starting calorie target · estimated</small><strong>${plan.target.toLocaleString()} <span>kcal/day</span></strong></div>${nutritionPreviewMarkup(plan)}${renderCompletionMacros(plan)}<p><strong>${esc(mode)}</strong> · ${previewLaunch?"Preview only — nothing is saved.":"Your starting target is set in Nutrition → Goals & Plan."}</p><small>Starting estimates may change as you log and review your progress.</small></section>`;
+}
+function renderCompletionMacros(plan){
+ const preference=previewLaunch?null:getNutritionMacroPreference(),manual=preference?.manualMacros;
+ const useManual=preference?.useManual===true&&[manual?.carbs,manual?.fat,manual?.protein].every(value=>value!=null&&Number.isFinite(Number(value))&&Number(value)>=0);
+ const macros=useManual?manual:calculateMacroTargets({calories:plan.target,weightKg:nutritionProfileFromAnswers().weightKg,macroPreset:preference?.macroPreset||"balanced"});
+ if(!macros)return "";
+ const parts=[["Carbs",Number(macros.carbs),4],["Fat",Number(macros.fat),9],["Protein",Number(macros.protein),4]];
+ if(parts.some(([,g])=>!Number.isFinite(g)||g<0))return "";
+ const total=parts.reduce((sum,[,g,k])=>sum+g*k,0);if(!total)return "";
+ return `<div class="ob-completion-macros"><strong>Daily macro targets</strong><div class="ob-macro-track" aria-hidden="true">${parts.map(([label,g,k])=>`<i class="ob-macro-${label.toLowerCase()}" style="flex:${g*k/total}"></i>`).join("")}</div><div class="ob-macro-stats">${parts.map(([label,g,k])=>`<div><span>${label}</span><b>${Math.round(g)} g</b><small>${Math.round(g*k/total*100)}%</small></div>`).join("")}</div><small>${useManual?"Your saved manual macro preferences.":"Based on your starting calorie target and app macro preference."}</small></div>`;
 }
 function adaptiveCompletion(){
  const days=createdPlan?.days||[];
  const hasTraining=trainingSelected(answers.intent),hasNutrition=nutritionSelected(answers.intent);
- return `<section class="onboarding-screen ob-ready"><div class="ob-ready-check" aria-hidden="true">✓</div><h2>${answers.displayName?esc(answers.displayName)+", your":"Your"} ${days.length?"program is ready":hasNutrition?"nutrition setup is ready":"setup is complete"}.</h2><p>${previewLaunch?"Preview only — nothing has been saved.":"Your next step is to start using Level Up."}</p>${completionStorageWarning?'<p role="alert">Some settings could not be saved. You can try again from More.</p>':""}${days.length?`<div class="ob-plan-overview-host" data-ob-plan-overview aria-label="Your personalized workout overview"><p role="status">Loading your workout overview…</p></div>`:""}${hasNutrition?renderNutritionCompletionCard():""}<div class="onboarding-completion-actions">${previewLaunch?'<button class="primary-btn" type="button" data-ob-preview-close>Close preview</button>':`${hasTraining&&days.length?'<button class="primary-btn" type="button" data-ob-start-workout>Start my first workout</button><button class="secondary-btn" type="button" data-onboarding-finish="workouts">View my workouts</button>':hasNutrition?'<button class="primary-btn" type="button" data-onboarding-finish="nutrition">Log my first meal</button>':'<button class="primary-btn" type="button" data-onboarding-finish="workouts">Find a workout</button>'}<button class="secondary-btn" type="button" data-onboarding-finish="home">Go to dashboard</button>${shouldOfferMembership()?'<button class="onboarding-text-action" type="button" data-onboarding-membership>Explore Level Up Pro</button>':""}`}</div></section>`;
+ return `<section class="onboarding-screen ob-ready"><div class="ob-ready-check" aria-hidden="true">✓</div><h2>${answers.displayName?esc(answers.displayName)+", your":"Your"} ${days.length?"program is ready":hasNutrition?"nutrition setup is ready":"setup is complete"}.</h2><p>${previewLaunch?"Preview only — nothing has been saved.":"Your next step is to start using Level Up."}</p>${completionStorageWarning?'<p role="alert">Some settings could not be saved. You can try again from More.</p>':""}${days.length?`<div class="ob-plan-overview-host" data-ob-plan-overview aria-label="Your personalized workout overview"><p role="status">Loading your workout overview…</p></div>`:""}${hasNutrition?renderNutritionCompletionCard():""}${renderOnboardingFeatureDemo({training:hasTraining,nutrition:hasNutrition})}<div class="onboarding-completion-actions">${previewLaunch?'<button class="primary-btn" type="button" data-ob-preview-close>Close preview</button>':`${hasTraining&&days.length?'<button class="primary-btn" type="button" data-ob-start-workout>Start my first workout</button><button class="secondary-btn" type="button" data-onboarding-finish="workouts">View my workouts</button>':hasNutrition?'<button class="primary-btn" type="button" data-onboarding-finish="nutrition">Log my first meal</button>':'<button class="primary-btn" type="button" data-onboarding-finish="workouts">Find a workout</button>'}<button class="secondary-btn" type="button" data-onboarding-finish="home">Go to dashboard</button>${shouldOfferMembership()?'<button class="onboarding-text-action" type="button" data-onboarding-membership>Explore Level Up Pro</button>':""}`}</div></section>`;
 }
-async function mountOnboardingProgramOverview(){const host=overlay?.querySelector("[data-ob-plan-overview]"),plan=createdPlan;if(!host||!plan)return;try{const {renderDraftProgramPreview}=await import("../workouts/workout-plan-details.js?v=saved-plan-edit-2");if(!host.isConnected||createdPlan!==plan)return;host.replaceChildren();renderDraftProgramPreview(host,plan);}catch(error){if(host.isConnected)host.textContent="Your program is ready. You can view its full overview in My Routines.";console.warn("Onboarding overview unavailable",error);}}
+async function mountOnboardingProgramOverview(){const host=overlay?.querySelector("[data-ob-plan-overview]"),plan=createdPlan;if(!host||!plan)return;try{const {renderDraftProgramPreview}=await import("../workouts/workout-plan-details.js?v=saved-plan-edit-2");if(!host.isConnected||createdPlan!==plan)return;host.replaceChildren();renderDraftProgramPreview(host,plan);host.classList.add("ob-overview-reveal");}catch(error){if(host.isConnected)host.textContent="Your program is ready. You can view its full overview in My Routines.";console.warn("Onboarding overview unavailable",error);}}
 
 function handleClick(e){
  const b=e.target.closest("button");if(!b||!overlay?.contains(b)||finishing)return;
+ if(handleOnboardingDemoAction(b))return;
  if(b.matches("[data-ob-preview-close]"))return closeOnboarding();
  if(b.matches("[data-ob-start-workout]"))return startFirstWorkout();
  if(b.matches("[data-onboarding-membership]"))return openOnboardingMembership();

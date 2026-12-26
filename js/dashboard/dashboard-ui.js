@@ -1,3 +1,5 @@
+import { getTrainingPreferences } from "../core/training-preferences.js";
+import { getNutritionProfile } from "../nutrition/nutrition-storage.js";
 import {
     createCard
 }
@@ -29,7 +31,15 @@ const SLEEP_STORAGE_KEY =
     "level_up_sleep_entries";
 
 
+function onboardingWelcome(){
+    const prefs=getTrainingPreferences(),elapsed=Date.now()-Date.parse(prefs.onboardingV3At||"");
+    if(!prefs.onboardingComplete||prefs.onboardingMigrated||!Number.isFinite(elapsed)||elapsed<0||elapsed>=7*86400000)return null;
+    const name=String(getNutritionProfile()?.displayName||"").trim().slice(0,40).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    const copy=prefs.onboardingInitialMode==="nutrition"?"Your nutrition setup is ready. Log a meal whenever you’re ready.":prefs.onboardingInitialMode==="both"?"Your training and nutrition setup is ready. Start a workout or log a meal.":"Your training setup is ready. Start a workout whenever you’re ready.";
+    return {heading:name?"Welcome, "+name:"Welcome to Level Up",copy};
+}
 export function renderDashboard() {
+    const welcome=onboardingWelcome();
 
     const sessions =
         getStoredArray(
@@ -131,12 +141,11 @@ export function renderDashboard() {
                 </span>
 
                 <h2>
-                    Dashboard
+                    ${welcome?.heading||"Dashboard"}
                 </h2>
 
                 <p>
-                    A live overview built from the workouts,
-                    plans and daily check-ins saved in this browser.
+                    ${welcome?.copy||"A live overview of your workouts, plans and daily check-ins."}
                 </p>
             </div>
 

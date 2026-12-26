@@ -1,9 +1,11 @@
-const CACHE_VERSION = "onboarding-free-choice-20261226-7";
+const CACHE_VERSION = "onboarding-experience-20261226-8";
 const CACHE_PREFIX = "level-up-";
 const SHELL_CACHE = `${CACHE_PREFIX}shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `${CACHE_PREFIX}runtime-${CACHE_VERSION}`;
 
 const CORE_ASSETS = [
+    "./js/onboarding/onboarding-feature-demo.js",
+    "./js/core/paywall-feature-previews.js",
     "./privacy.html",
     "./css/routine-builder.css?v=ios-routine-1",
     "./js/workouts/routine-builder-model.js",

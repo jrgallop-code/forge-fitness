@@ -1,3 +1,4 @@
+import { summarizeOnboarding } from "./onboarding-metrics.js";
 import {extraUsdaNutrition,extraUsdaLabelNutrition,extraOpenFoodFactsNutrition,extraOpenFoodFactsSetNutrition} from "./food-extra-nutrients.js";
 import { SWISS_CHALET_FOODS } from "./data/swiss-chalet-foods.js";
 import { PUR_SIMPLE_FOODS } from "./data/pur-simple-foods.js";
@@ -30,7 +31,7 @@ const TRANSFER_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const APPLE_TOKEN_ISSUER = "https://appleid.apple.com";
 let appleKeyCache = { expiresAt: 0, keys: [] };
 const ACQUISITION_SOURCES = new Set(["instagram", "tiktok", "reddit", "youtube", "google_search", "friend_family", "app_recommendation", "other", "prefer_not_to_say"]);
-const CLIENT_EVENT_NAMES = new Set(["onboarding_completed", "workout_completed", "onboarding_started", "onboarding_step_viewed", "onboarding_skipped", "onboarding_plan_created", "onboarding_first_action"]);
+const CLIENT_EVENT_NAMES = new Set(["onboarding_completed", "workout_completed", "onboarding_started", "onboarding_step_viewed", "onboarding_skipped", "onboarding_plan_created", "onboarding_first_action", "onboarding_paywall_viewed", "onboarding_membership_choice"]);
 const USAGE_EVENT_NAMES = new Set(["food_logged"]);
 
 export default {
@@ -2234,13 +2235,14 @@ async function getRestaurantCatalogueAdminData(env) {
 }
 
 async function getLocalUsageSummary(env, since, timeZone) {
-    const [usage, workouts] = await Promise.all([
+    const [usage, workouts, onboarding] = await Promise.all([
         env.DB.prepare(`SELECT user_id, event_name, occurred_at
             FROM usage_events
             WHERE occurred_at >= ? AND event_name IN ('app_active', 'food_logged')`).bind(since).all(),
         env.DB.prepare(`SELECT user_id, occurred_at
             FROM product_events
-            WHERE occurred_at >= ? AND event_name = 'workout_completed'`).bind(since).all()
+            WHERE occurred_at >= ? AND event_name = 'workout_completed'`).bind(since).all(),
+        env.DB.prepare(`SELECT user_id, event_name, event_key, occurred_at FROM product_events WHERE occurred_at >= ? AND event_key LIKE 'onboarding-v3%' AND event_name IN ('onboarding_started','onboarding_step_viewed','onboarding_skipped','onboarding_plan_created','onboarding_first_action','onboarding_completed','onboarding_paywall_viewed','onboarding_membership_choice')`).bind(since).all()
     ]);
     const days = new Map();
     const activeDaysByUser = new Map();
@@ -2260,7 +2262,9 @@ async function getLocalUsageSummary(env, since, timeZone) {
         activeDaysByUser.get(event.user_id).add(day.day);
     }
     for (const event of workouts?.results || []) dayFor(event.occurred_at).workouts += 1;
+    const onboardingSummary=summarizeOnboarding({events:onboarding?.results||[],usage:usage?.results||[],workouts:workouts?.results||[],dateKey:value=>localDateKey(value,timeZone),today:localDateKey(new Date(),timeZone)});
     return {
+        onboardingSummary,
         daily: [...days.values()].sort((a, b) => a.day.localeCompare(b.day)).map(day => ({
             day: day.day,
             active_users: day.activeUsers.size,
@@ -2333,7 +2337,7 @@ async function getAdminAnalytics(user, url, request, env) {
     const activeSince = new Date(Date.now() - 7 * 86400000).toISOString();
     const timeZone = analyticsTimeZone(env);
     const today = localDayBounds(Date.now(), timeZone);
-    const [totals, usageSummary, platformAnalytics, acquisition, people, feedbackSummary, feedback, restaurantCatalogue, workoutSources, onboardingFunnel] = await Promise.all([
+    const [totals, usageSummary, platformAnalytics, acquisition, people, feedbackSummary, feedback, restaurantCatalogue, workoutSources] = await Promise.all([
         env.DB.prepare(`SELECT
             (SELECT COUNT(*) FROM users) AS total_users,
             (SELECT COUNT(*) FROM users WHERE created_at >= ?) AS new_users,
@@ -2411,8 +2415,7 @@ async function getAdminAnalytics(user, url, request, env) {
                 WHERE event_name = 'workout_completed' AND occurred_at >= ?
             )
             GROUP BY workout_source
-            ORDER BY workouts DESC`).bind(since).all(),
-        env.DB.prepare(`SELECT event_name, event_key, COUNT(DISTINCT user_id) AS users FROM product_events WHERE event_name IN (\'onboarding_started\',\'onboarding_step_viewed\',\'onboarding_skipped\',\'onboarding_plan_created\',\'onboarding_first_action\',\'onboarding_completed\') AND occurred_at >= ? AND event_key LIKE \'onboarding-v3%\' GROUP BY event_name, event_key`).bind(since).all()
+            ORDER BY workouts DESC`).bind(since).all()
     ]);
     const localTotals = { ...(totals || {}), repeat_users: usageSummary.repeatUsers };
     return json({
@@ -2430,7 +2433,8 @@ async function getAdminAnalytics(user, url, request, env) {
         feedback: feedback?.results || [],
         restaurantCatalogue,
         workoutSources: workoutSources?.results || [],
-        onboardingFunnel: onboardingFunnel?.results || []
+        onboardingFunnel: usageSummary.onboardingSummary.funnel,
+        onboardingMetrics: usageSummary.onboardingSummary.metrics
     }, 200, request, env);
 }
 

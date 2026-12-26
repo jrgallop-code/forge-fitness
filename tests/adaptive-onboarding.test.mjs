@@ -28,7 +28,7 @@ test("membership uses current StoreKit pricing, actual comparison and non-blocki
 test("onboarding analytics are stage-only and the first-week card is real and dismissible",async()=>{
  const [s,cloud,dash,admin]=await Promise.all([read("js/onboarding/onboarding.js"),read("cloud/src/index.js"),read("js/dashboard/first-week-checklist.js"),read("admin/admin-analytics.js")]);
  assert.match(s,/metadata:stage\?\{stage\}:\{\}/);assert.match(cloud,/onboarding_step_viewed/);
- assert.match(cloud,/COUNT\(DISTINCT user_id\) AS users FROM product_events/);
+ assert.match(cloud,/summarizeOnboarding\(/);
  assert.match(dash,/forge_workout_sessions/);assert.match(dash,/level_up_food_log_v1/);assert.match(dash,/onboarding_checklist_dismissed_v3/);
  assert.match(admin,/Onboarding & activation/);
 });

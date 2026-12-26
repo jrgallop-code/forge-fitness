@@ -157,7 +157,7 @@ export function openProPreview(){
  openMembershipOffer();
 }
 // Onboarding and locked features share this comparison, pricing and simulation UI.
-export function openMembershipOffer({onboarding=false,complimentaryPlanReady=false,nutritionEnabled=true,onSelect=null,preview=false}={}){
+export function openMembershipOffer({onboarding=false,complimentaryPlanReady=false,nutritionEnabled=true,onSelect=null,onOfferAction=null,preview=false}={}){
  if(!preview&&(!simulatorAvailable()||(!onboarding&&!isSimulatedLocked())))return false;
  const tick='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Included"><path d="m5 12 4 4L19 6"/></svg>';
  const rows=comparison.map(([name,free])=>'<tr><td>'+name+'</td><td>'+(free?tick:'<span aria-label="Not included">—</span>')+'</td><td>'+tick+'</td></tr>').join("");
@@ -217,7 +217,7 @@ export function openMembershipOffer({onboarding=false,complimentaryPlanReady=fal
    finally{busy=false;buy.disabled=!selected;restore.disabled=continueButton.disabled=false}
   }
   restore.onclick=()=>{if(preview){note.textContent="Preview only — no restore request sent.";return;}return run(async()=>{await restoreSubscription();return hasVerifiedPro()?"active":"not_active"});};
-  buy.onclick=()=>{if(preview){note.textContent="Preview only — no purchase was made.";return;}return run(()=>startSubscription(selected));};
+  buy.onclick=()=>{if(preview){note.textContent="Preview only — no purchase was made.";return;}if(busy||!selected)return;if(onboarding)onOfferAction?.(selected.introTrialEligible===true?"trial_selected":"paid_selected");return run(()=>startSubscription(selected));};
   function select(p){
    selected=p;
    const period=p.id.endsWith(".annual")?"year":"month";
