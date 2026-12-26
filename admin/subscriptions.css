@@ -25,3 +25,5 @@
 .sub-history ul{margin:8px 0 0;padding:0}
 .sub-history li{padding:7px 0}
 @media(max-width:760px){.sub-stats{grid-template-columns:1fr 1fr}.subs summary{grid-template-columns:repeat(3,1fr);font-size:13px}.subs summary>div:nth-child(-n+2){grid-column:1/-1}.sub-filter select{flex:auto}.sub-stats>div{padding:12px}.subs summary small{font-size:12px}}
+
+.sub-trial{margin:18px 0}.sub-cancel{color:#ffd1a1;background:#573515}.sub-history li small{flex-basis:100%}

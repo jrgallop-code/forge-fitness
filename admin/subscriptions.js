@@ -5,11 +5,23 @@ const money=(n,c)=>n==null||!c?"Unpriced":new Intl.NumberFormat("en-CA",{style:"
 const key=n=>new Intl.DateTimeFormat("en-CA",{timeZone,year:"numeric",month:"2-digit"}).format(n);
 const month=s=>s==="All time"?s:new Date(s+"-15T12:00:00Z").toLocaleDateString("en-CA",{year:"numeric",month:"long",timeZone});
 const stat=(label,value)=>`<div><small>${label}</small><b>${value}</b></div>`;
+const early=p=>p.history.some(x=>x.trialRenewal?.immediate);
+const nonrenewing=p=>p.status==="Trial"&&p.trialRenewal?.autoRenew===false;
+const trialTag=p=>p.status!=="Trial"?"":p.trialRenewal?.autoRenew===false
+ ?'<span class="sub-tag sub-cancel">Trial · renewal off</span>'
+ :p.trialRenewal?.autoRenew===true?'<span class="sub-tag sub-active">Renewal on</span>':'<span class="sub-tag">Renewal unknown</span>';
+const elapsed=(from,to)=>{const minutes=Math.max(0,Math.round((to-from)/60000));return minutes<60?minutes+" min":minutes<1440?Math.floor(minutes/60)+" h "+minutes%60+" min":(minutes/1440).toFixed(1)+" days";};
+function trialDetail(x){
+ const r=x.trialRenewal;if(!r)return "";
+ return (r.firstDisabled!=null?' · Renewal disabled '+elapsed(x.date,r.firstDisabled)+' after start ('+date(r.firstDisabled,true)+')':"")
+  +(r.immediate?' · Within 24 hours':"")+(r.autoRenew===true&&r.firstDisabled!=null?' · Renewal later re-enabled':"")
+  +(r.autoRenew===false&&r.firstDisabled==null?' · Renewal off; cancellation time unknown':"");
+}
 function person(p){
- const rows=p.history.map(x=>`<li><span>${date(x.date,true)} · ${esc(x.plan)}</span><b>${x.trial?"Free trial":money(x.amount,x.currency)}</b></li>`+
+ const rows=p.history.map(x=>`<li><span>${date(x.date,true)} · ${esc(x.plan)}</span><b>${x.trial?"Free trial":money(x.amount,x.currency)}</b>${x.trial&&trialDetail(x)?`<small>${trialDetail(x)}</small>`:""}</li>`+
   (x.refundDate?`<li><span>${date(x.refundDate,true)} · Refund</span><b>−${money(x.refund,x.currency)}</b></li>`:"")).join("");
  return `<details><summary><div><strong>${esc(p.name)}</strong><small>${esc(p.email)}</small></div>
- <div><span class="sub-tag ${p.active?"sub-active":""}">${esc(p.status)}</span> ${esc(p.plan)}</div>
+ <div><span class="sub-tag ${p.active?"sub-active":""}">${esc(p.status)}</span> ${esc(p.plan)} ${trialTag(p)} ${early(p)?'<span class="sub-tag sub-cancel">Canceled within 24h</span>':""}</div>
  <div><small>Started</small>${date(p.start)}</div><div><small>Latest period</small>${date(p.latest)}</div>
  <div><small>Period end</small>${date(p.expires)}</div></summary>
  <div class="sub-history">First paid · ${date(p.firstPaid,true)}<ul>${rows}</ul></div></details>`;
@@ -36,10 +48,14 @@ export function renderSubscriptions(root,api){
    if(ticket!==id||!box.isConnected)return;
    const {people,amounts,asOf}=data;
    const paid=people.filter(p=>p.status==="Paid");
+   const trials=people.filter(p=>p.status==="Trial");
    notice.textContent=(sandbox?"Test purchases only. No revenue recorded. ":"Live App Store · ")+date(asOf,true)+" Atlantic";
    const current=key(asOf);
    const periods=["All time",...new Set([current,...amounts.map(a=>a.period).filter(s=>s!=="All time").sort().reverse()])];
    box.innerHTML=`<div class="sub-stats">${stat(sandbox?"Active test plans":"Active paid",paid.length)}${stat("Active trials",people.filter(p=>p.status==="Trial").length)}${stat("Monthly paid",paid.filter(p=>p.plan==="monthly").length)}${stat("Annual paid",paid.filter(p=>p.plan==="annual").length)}</div>
+   <section class="sub-trial"><header><h3>Trial renewal &amp; early cancellations</h3></header>
+   ${data.trialRenewalTracking?'<div class="sub-stats">'+stat("Active trials · renewal off",trials.filter(nonrenewing).length)+stat("Recorded cancellations within 24h",people.filter(early).length)+stat("Active trials · renewal on",trials.filter(p=>p.trialRenewal?.autoRenew===true).length)+stat("Active trials · renewal unknown",trials.filter(p=>p.trialRenewal?.autoRenew==null).length)+'</div>':'<p>Trial renewal tracking not available yet.</p>'}
+   <p>Early cancellation means Apple reported auto-renewal disabled within 24 hours of trial start. Trial access remains active until expiry. Earlier events may be unavailable, and unknown renewal status is not counted as a cancellation. A later re-enable is shown in payment history. Counts reflect recorded Apple notifications, not a complete historical backfill.</p></section>
    ${sandbox?"":`<section class="sub-money"><header><h3>Gross sales</h3><select aria-label="Revenue period" data-period>${periods.map(s=>`<option value="${s}">${month(s)}</option>`).join("")}</select></header>
    <div data-amounts></div><p>Estimated from verified Apple charges before fees or taxes. Refunds are shown separately in the month issued. Each currency is counted separately.</p>
    ${data.missing?`<p>${data.missing} unpriced transactions excluded.</p>`:""}</section>
@@ -48,7 +64,7 @@ export function renderSubscriptions(root,api){
    ${sandbox?"":referralSection(data)}
    <header><h3>Subscribers</h3><span data-count></span></header>
    <div class="sub-filter"><input type="search" aria-label="Search subscribers" placeholder="Search name or email">
-   <select aria-label="Filter subscriptions" data-status><option>All statuses</option>${["Paid","Trial","Expired","Revoked","Free offer","Unconfirmed"].map(s=>"<option>"+s+"</option>").join("")}</select></div>
+   <select aria-label="Filter subscriptions" data-status><option>All statuses</option>${["Paid","Trial","Canceled within 24h","Trial · renewal off","Trial · renewal unknown","Expired","Revoked","Free offer","Unconfirmed"].map(s=>"<option>"+s+"</option>").join("")}</select></div>
    <p>Open a subscriber for payment history. Period end shows when access is due to expire. All dates are Atlantic time.</p>
    <div data-people></div><button data-more hidden>Show more</button>`;
    if(!sandbox){
@@ -104,7 +120,7 @@ export function renderSubscriptions(root,api){
    let limit=30;
    const search=q("input[type=search]"),status=q("[data-status]");
    function draw(){
-    const rows=people.filter(p=>(status.selectedIndex===0||p.status===status.value)&&(p.name+" "+p.email).toLowerCase().includes(search.value.trim().toLowerCase()));
+    const rows=people.filter(p=>(status.selectedIndex===0||p.status===status.value||(status.value==="Canceled within 24h"&&early(p))||(status.value==="Trial · renewal off"&&nonrenewing(p))||(status.value==="Trial · renewal unknown"&&p.status==="Trial"&&p.trialRenewal?.autoRenew==null))&&(p.name+" "+p.email).toLowerCase().includes(search.value.trim().toLowerCase()));
     q("[data-people]").innerHTML=rows.slice(0,limit).map(person).join("")||"<p>No matching subscriptions.</p>";
     q("[data-count]").textContent=rows.length+(rows.length===1?" account":" accounts");
     q("[data-more]").hidden=rows.length<=limit;

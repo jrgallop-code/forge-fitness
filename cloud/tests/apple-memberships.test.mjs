@@ -31,10 +31,11 @@ test("verified transaction state stays account and environment scoped across ren
  await recordApple(d1,{...tx,transactionId:"2",purchaseDate:now,signedDate:now+5,expiresDate:now-1});
  assert.equal(await access(),undefined);
 });
-import {subscriptionReport} from "../src/subscription-report.js";
+import {subscriptionReport,recordTrialRenewal} from "../src/subscription-report.js";
 test("owner revenue counts verified renewals once, separates currency, sandbox, refunds and trial starts",async()=>{
  const db=new DatabaseSync(':memory:');
  for(const name of ["apple_memberships","subscription_revenue"])db.exec(readFileSync(new URL("../migrations/20261214_"+name+".sql",import.meta.url),"utf8"));
+ db.exec(readFileSync(new URL("../migrations/20261225_trial_renewal_status.sql",import.meta.url),"utf8"));
  db.exec("CREATE TABLE users(id TEXT PRIMARY KEY,email,display_name);INSERT INTO users VALUES('one','one@example.com','Test'); CREATE TABLE membership_policy(id,founding_cutoff_utc);INSERT INTO membership_policy VALUES(1,NULL);CREATE TABLE membership_entitlements(user_id,tier);");
  for(const name of ["20261213_referral_foundation","20261213_z_referral_pro_access"])db.exec(readFileSync(new URL("../migrations/"+name+".sql",import.meta.url),"utf8"));
  db.exec("INSERT INTO growth_pro_grants(grant_key,user_id,days) VALUES('invite:one','one',30)");
@@ -45,6 +46,29 @@ test("owner revenue counts verified renewals once, separates currency, sandbox, 
  const save=fields=>recordApple(d1,{...sale,...fields},who);
  await save({});
  assert.equal((await subscriptionReport(d1)).people[0].status,"Trial");
+ assert.equal((await subscriptionReport(d1)).people[0].trialRenewal.autoRenew,null);
+ const event=async(status,delta,extra={})=>recordTrialRenewal(d1,sale,{environment:"Production",originalTransactionId:"first",autoRenewStatus:status},{notificationType:"DID_CHANGE_RENEWAL_STATUS",subtype:status?"AUTO_RENEW_ENABLED":"AUTO_RENEW_DISABLED",signedDate:now+delta,...extra});
+ await event(0,5);
+ let trial=(await subscriptionReport(d1)).people[0];
+ assert.equal(trial.status,"Trial");
+ assert.equal(trial.active,true);
+ assert.equal(trial.trialRenewal.autoRenew,false);
+ assert.equal(trial.trialRenewal.immediate,true);
+ assert.equal(trial.trialRenewal.firstDisabled,now+5);
+ await event(1,10);
+ await event(0,5); // older redelivery cannot undo re-enabling
+ trial=(await subscriptionReport(d1)).people[0];
+ assert.equal(trial.trialRenewal.autoRenew,true);
+ assert.equal(trial.trialRenewal.firstDisabled,now+5);
+ await event(0,15,{subtype:"AUTO_RENEW_ENABLED"}); // mismatched type ignored
+ assert.equal((await subscriptionReport(d1)).people[0].trialRenewal.autoRenew,true);
+ const late={...sale,environment:"Sandbox",transactionId:"late",originalTransactionId:"late",purchaseDate:now-2*86400000,originalPurchaseDate:now-2*86400000};
+ await recordApple(d1,late,who);
+ await recordTrialRenewal(d1,late,{environment:"Sandbox",originalTransactionId:"late",autoRenewStatus:0},{notificationType:"DID_CHANGE_RENEWAL_STATUS",subtype:"AUTO_RENEW_DISABLED",signedDate:now});
+ const lateTrial=(await subscriptionReport(d1,true)).people[0].trialRenewal;
+ assert.equal(lateTrial.autoRenew,false);
+ assert.equal(lateTrial.immediate,false);
+ assert.equal((await subscriptionReport(d1)).people[0].trialRenewal.autoRenew,true);
  const renewal={transactionId:"next",price:7990,purchaseDate:now-8000,offerDiscountType:null};
  await save(renewal);await save(renewal);
  await save({...renewal,environment:"Sandbox"});
@@ -60,6 +84,7 @@ test("owner revenue counts verified renewals once, separates currency, sandbox, 
  assert.equal(report.people[0].firstPaid,now-8000);
  assert.equal(report.people[0].status,"Paid");
  assert.equal(report.people[0].history.length,3);
+ assert.equal(report.people[0].history.find(x=>x.trial).trialRenewal.immediate,true);
  assert.deepEqual(report.amounts.filter(x=>x.period==="All time").map(x=>[x.currency,x.gross,x.refunds]),[["USD",5990,0],["CAD",7990,3995]]);
  assert.equal((await subscriptionReport(d1,true)).amounts.length,0);
 });

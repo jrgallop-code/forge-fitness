@@ -1,4 +1,4 @@
-import {recordSale} from "./subscription-report.js";
+import {recordSale,recordTrialRenewal} from "./subscription-report.js";
 import {accountUUID} from "./apple-account.js";
 export {accountUUID};
 import { Buffer } from "node:buffer";
@@ -48,18 +48,26 @@ export async function acceptApple(db,body,userId){
  const push=userId===null;
  const signed=push?body?.signedPayload:body?.signedTransaction;
  if(typeof signed!=="string"||signed.length>65536||signed.split(".").length!==3)return false;
- let transaction, reversed=false;
+ let transaction, renewal, payload, reversed=false;
  try{
   // The hint selects only between two fixed verifiers. Both enforce the signed environment.
   const hint=JSON.parse(Buffer.from(signed.split(".")[1],"base64url").toString());
   const env=(push?hint.data?.environment:hint.environment)==="Sandbox"?"Sandbox":"Production";
   const verify=await verifier(env);
-  const payload=push?await verify.verifyAndDecodeNotification(signed):null;
+  payload=push?await verify.verifyAndDecodeNotification(signed):null;
   reversed=payload?.notificationType==="REFUND_REVERSED";
   if(push&&payload.notificationType==="TEST")return true;
   const jws=push?payload.data?.signedTransactionInfo:signed;
   if(push&&!jws)return true;
   transaction=await verify.verifyAndDecodeTransaction(jws);
+  if(push&&transaction.offerDiscountType==="FREE_TRIAL"&&["SUBSCRIBED","DID_CHANGE_RENEWAL_STATUS"].includes(payload.notificationType)){
+   const signedRenewal=payload.data?.signedRenewalInfo;
+   // A change notification needs its separately verified signed renewal payload.
+   if(!signedRenewal&&payload.notificationType==="DID_CHANGE_RENEWAL_STATUS")return false;
+   if(signedRenewal)renewal=await verify.verifyAndDecodeRenewalInfo(signedRenewal);
+  }
  }catch{return false}
- return recordApple(db,transaction,push?null:await accountUUID(userId),reversed);
+ const ok=await recordApple(db,transaction,push?null:await accountUUID(userId),reversed);
+ if(ok&&renewal)await recordTrialRenewal(db,transaction,renewal,payload);
+ return ok;
 }
