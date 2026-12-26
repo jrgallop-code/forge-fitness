@@ -11,7 +11,7 @@ const glassCSS = `
 .sim-founder-card{display:flex;align-items:center;gap:14px;text-align:left;width:100%;padding:18px;border-radius:20px;border:1px solid color-mix(in srgb,#b58c45 55%,var(--text));background:color-mix(in srgb,#b58c45 9%,var(--card-bg,Canvas));color:var(--text,CanvasText);box-sizing:border-box;margin:0 0 14px}
 .sim-founder-card>svg,.sim-founder-emblem{color:#b58c45;flex:none}.sim-founder-card>svg{width:42px;height:48px}.sim-founder-card>span:nth-child(2){flex:1;min-width:0}.sim-founder-card strong,.sim-founder-card small{display:block}.sim-founder-card strong{font-size:20px;margin:5px 0}.sim-founder-card small{font-size:12px;opacity:.85}
 .sim-founder-badge{display:inline-block;font-weight:750;font-size:10px;letter-spacing:.08em;color:var(--text,CanvasText);border:1px solid #b58c45;border-radius:6px;padding:5px 7px;background:color-mix(in srgb,#b58c45 14%,transparent)}
-.sim-founder-welcome{text-align:center;padding-top:8px}.sim-founder-welcome>img{width:64px;height:48px;object-fit:contain}.sim-founder-emblem{margin:12px auto}.sim-founder-welcome h2{font-size:25px;line-height:1.15;letter-spacing:-.03em;margin:16px 0 10px}.sim-founder-welcome p{font-size:14px;line-height:1.5}.sim-founder-entitlement{text-align:left;padding:16px;margin:18px 0;border:1px solid color-mix(in srgb,#b58c45 55%,currentColor);border-radius:16px}.sim-founder-entitlement h3{display:flex;justify-content:space-between;font-size:22px;margin:8px 0}.sim-founder-entitlement ul{padding-left:20px;line-height:1.8;font-size:13px;margin-bottom:0}.sim-founder-welcome .primary-btn{width:100%;min-height:48px}.sim-founder-welcome .sim-test-note{font-size:11px;opacity:.8}
+.sim-founder-welcome{text-align:center;padding-top:8px}.sim-founder-welcome>img{width:64px;height:64px;object-fit:cover;clip-path:inset(2.5% round 27%);border:0;box-shadow:none;filter:none;background:transparent}.sim-founder-emblem{margin:12px auto}.sim-founder-welcome h2{font-size:25px;line-height:1.15;letter-spacing:-.03em;margin:16px 0 10px}.sim-founder-welcome p{font-size:14px;line-height:1.5}.sim-founder-entitlement{text-align:left;padding:16px;margin:18px 0;border:1px solid color-mix(in srgb,#b58c45 55%,currentColor);border-radius:16px}.sim-founder-entitlement h3{display:flex;justify-content:space-between;font-size:22px;margin:8px 0}.sim-founder-entitlement ul{padding-left:20px;line-height:1.8;font-size:13px;margin-bottom:0}.sim-founder-welcome .primary-btn{width:100%;min-height:48px}.sim-founder-welcome .sim-test-note{font-size:11px;opacity:.8}
 
 .sim-inline-locked{position:relative!important;isolation:isolate;min-height:440px;overflow:hidden}.sim-inline-locked > :not(.sim-inline-overlay){filter:blur(7px);opacity:.48;pointer-events:none;user-select:none}.sim-inline-overlay{position:absolute;inset:0;display:grid;place-items:center;z-index:5;pointer-events:none}.sim-inline-overlay .sim-glass-card{pointer-events:auto;margin:0;backdrop-filter:blur(9px)}
 .sim-glass-wrap{position:relative;isolation:isolate;min-height:300px;display:grid;align-items:center;overflow:hidden;border-radius:20px;margin:10px 0}
@@ -51,10 +51,10 @@ const glassCSS = `
 .sim-footer-links a,.sim-footer-links button{color:inherit;text-decoration:underline;background:none;border:0;font:inherit;padding:0}
 
 /* Level Up membership: independent content scroll and persistent purchase choices. */
-#membership-simulator-dialog:has(.sim-universal){width:min(100%,500px)!important;margin:auto!important;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 12px)!important;border-radius:24px!important}
-.sim-universal{max-height:calc(100dvh - env(safe-area-inset-top,0px) - 12px);min-height:min(780px,calc(100dvh - env(safe-area-inset-top,0px) - 12px))}
+#membership-simulator-dialog:has(.sim-universal){width:min(100%,500px)!important;margin:auto!important;max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 12px)!important;border-radius:24px!important}
+.sim-universal{height:min(780px,calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 12px));max-height:100%;min-height:0}
 .sim-paywall-scroll{min-height:0;flex:1 1 auto;overflow-y:auto;padding:24px 20px 20px;scrollbar-width:thin}
-.sim-universal .sim-brand img{width:58px;height:58px;border-radius:14px}
+.sim-universal .sim-brand img{width:58px;height:58px;object-fit:cover;clip-path:inset(2.5% round 27%);border:0;box-shadow:none;filter:none;background:transparent}
 .sim-universal .sim-brand b{border:0;background:color-mix(in srgb,var(--accent) 13%,transparent);padding:7px 10px}
 .sim-pro-feature{display:grid;grid-template-columns:minmax(96px,112px) minmax(0,1fr);align-items:center;gap:14px;text-align:left;border-bottom:1px solid color-mix(in srgb,currentColor 10%,transparent);padding:13px 0}
 .sim-pro-visual{position:relative;display:grid;place-items:center;width:100%;aspect-ratio:1;height:auto;margin:0;border-radius:14px;overflow:hidden;background:var(--card-bg,Canvas);border:1px solid color-mix(in srgb,currentColor 16%,transparent);isolation:isolate;padding:6px;box-sizing:border-box}
@@ -93,15 +93,20 @@ const glassCSS = `
 .sim-faq{text-align:left;margin:8px 0}.sim-faq details{border:1px solid color-mix(in srgb,currentColor 12%,transparent);border-radius:13px;padding:12px;margin:7px 0}
 .sim-faq summary{font-size:13px;font-weight:650;cursor:pointer;list-style-position:inside}
 .sim-faq p{font-size:13px;margin:9px 0 0;opacity:.82}
-.sim-purchase-footer{position:relative;box-shadow:0 -14px 30px -22px #0007;padding:12px 18px max(12px,env(safe-area-inset-bottom,0px));overflow:auto;max-height:52dvh}
+.sim-purchase-footer{position:relative;display:flex;flex-direction:column;flex:0 1 auto;min-height:0;box-shadow:0 -14px 30px -22px #0007;padding:10px 18px max(12px,env(safe-area-inset-bottom,0px));overflow:hidden;max-height:min(76dvh,460px);background:var(--card,var(--card-bg,Canvas))}
+.sim-purchase-context{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.sim-purchase-actions{flex:0 0 auto;min-width:0;display:grid;gap:5px}
+.sim-purchase-actions .primary-btn{margin:4px 0 0;min-height:48px}
+.sim-purchase-actions .sim-trial-terms{margin:0;line-height:1.3}
+.sim-purchase-context [role=status]:empty{display:none}
 .sim-universal .sim-plan-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:10px}
 .sim-universal .sim-plan{display:grid;justify-items:center;gap:6px;min-height:90px;text-align:center;padding:10px 8px;border-radius:15px;transition:background .18s,border-color .18s}
 .sim-universal .sim-plan input{position:absolute;top:10px;right:9px;width:14px;height:14px}
 .sim-universal .sim-plan-copy strong{font-size:13px}.sim-universal .sim-plan-price{font-size:20px;white-space:normal;line-height:1.1}
 .sim-universal .sim-plan:has(input:checked){border:2px solid var(--accent);padding:9px 7px;background:color-mix(in srgb,var(--accent) 9%,var(--card-bg,Canvas))}
 .sim-universal .sim-plan-copy small{font-size:11px}.sim-universal .sim-plan span.sim-plan-billing{font-size:11px;opacity:.7}
-.sim-universal .sim-continue{display:block;margin:4px auto 0;color:var(--accent);font-weight:750;min-height:40px}
-@media(max-height:600px){.sim-universal{min-height:0}.sim-purchase-footer{max-height:54dvh}}
+.sim-universal .sim-continue{display:block;width:100%;margin:2px 0 0;border:1px solid var(--line,color-mix(in srgb,currentColor 20%,transparent));border-radius:12px;background:var(--surface-raised,transparent);color:var(--text,CanvasText);font-weight:750;font-size:14px;min-height:44px;opacity:1;box-sizing:border-box}
+@media(max-height:600px){.sim-purchase-footer{padding-top:6px;max-height:78dvh}.sim-universal .sim-plan{min-height:70px;padding:7px 6px;gap:3px}.sim-universal .sim-plan:has(input:checked){padding:6px 5px}.sim-purchase-actions{gap:3px}.sim-footer-links{margin:3px 0}}
 @media(prefers-reduced-motion:reduce){.sim-universal *{animation:none!important;transition:none!important}}
 
 `;
@@ -178,33 +183,38 @@ export function openMembershipOffer({onboarding=false,complimentaryPlanReady=fal
   '</div><p class="sim-review-source">Canadian App Store rating and review excerpts, checked Dec 26, 2026. <a href="'+appStoreUrl+'" target="_blank" rel="noopener noreferrer">Read reviews</a></p></section>';
  const faq='<div class="sim-faq"><h3 class="sim-section-title">Questions about Pro?</h3><details><summary>What is included in Free?</summary><p>Keep free workout and nutrition logging, manual routines, and progressive overload guidance. The comparison above lists the paid features.</p></details><details><summary>Can I cancel or switch plans?</summary><p>Manage subscriptions in your Apple Account settings. Apple shows the available plan options and billing terms.</p></details><details><summary>How does the trial work?</summary><p>Eligible new subscribers see a 14-day trial with their Apple-priced plan. After the trial, the subscription renews unless cancelled at least 24 hours before the trial ends.</p></details><details><summary>What if I already have Pro?</summary><p>Use Restore Purchases with the Apple Account used to subscribe. Founding Members retain their existing access.</p></details></div>';
  const markup='<section class="sim-paywall sim-universal"><div class="sim-paywall-scroll">'+(preview?'<div class="sim-preview-banner">Membership preview · no purchase or entitlement changes</div>':'')+'<div class="sim-brand"><img src="assets/home-icons/elevate-gradient.png" alt="Level Up"><b>PRO</b></div>'+heading+rating+featureHighlights+testimonials+'<h3 class="sim-section-title">Compare Free &amp; Pro</h3><table class="sim-compare"><thead><tr><th scope="col">Compare features</th><th scope="col">Free</th><th scope="col">PRO</th></tr></thead><tbody>'+rows+'</tbody></table>'+faq+'</div>'+ `
-  <div class="sim-purchase-footer" style="max-height:65dvh;overflow:auto">
+  <div class="sim-purchase-footer">
+   <div class="sim-purchase-context">
    ${testingPurchases()?'<strong style="display:block;text-align:center;font-size:13px;margin-bottom:6px">TestFlight · Sandbox purchase · No charge</strong>':""}
    <div class="sim-plan-options" role="group" aria-label="Choose subscription"></div>
+   <p role="status" style="font-size:13px;margin:4px"></p>
+   </div>
+   <div class="sim-purchase-actions">
    <button type="button" class="primary-btn" data-sim-trial disabled>Loading plans…</button>
    <p class="sim-trial-terms" data-sim-terms></p>
-   <p role="status" style="font-size:13px;margin:4px"></p>
    <button type="button" class="sim-continue" data-sim-continue>${preview?"Close preview":"Continue with Free"}</button>
    <div class="sim-footer-links">
     <a href="https://leveluphypertrophy.com/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>
     <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noopener">Terms of Use</a>
     <button type="button" data-sim-restore>Restore Purchases</button>
    </div>
+   </div>
   </div></section>`;
  showDialog("Level Up Pro",markup,d=>{
   const el=q=>d.querySelector(q), buy=el("[data-sim-trial]"),restore=el("[data-sim-restore]"),note=el("[role=status]");
   const exit=selection=>{d.close();if(preview)return;if(onboarding)onSelect?.(selection);else if(selection==="pro")goMore()};
-  el("[data-sim-continue]").onclick=()=>exit(hasVerifiedPro()?"pro":"free");
+  const continueButton=el("[data-sim-continue]");
   let selected,busy=false;
+  continueButton.onclick=()=>{if(!busy)exit(hasVerifiedPro()?"pro":"free")};
   async function run(action){
    if(busy)return;
-   busy=true;buy.disabled=restore.disabled=true;note.textContent="Checking with Apple…";
+   busy=true;buy.disabled=restore.disabled=continueButton.disabled=true;note.textContent="Checking with Apple…";
    try{
     const state=await action();
     if(state==="active")return exit("pro");
     note.textContent=state==="pending"?"Awaiting Apple approval. Pro will activate after approval.":"Purchase cancelled.";
    }catch(e){note.textContent=e.message||"Unable to contact Apple. Try again."}
-   finally{busy=false;buy.disabled=!selected;restore.disabled=false}
+   finally{busy=false;buy.disabled=!selected;restore.disabled=continueButton.disabled=false}
   }
   restore.onclick=()=>{if(preview){note.textContent="Preview only — no restore request sent.";return;}return run(async()=>{await restoreSubscription();return hasVerifiedPro()?"active":"not_active"});};
   buy.onclick=()=>{if(preview){note.textContent="Preview only — no purchase was made.";return;}return run(()=>startSubscription(selected));};

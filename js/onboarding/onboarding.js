@@ -65,7 +65,7 @@ export function openOnboarding({manual=true,preview=false,resume=false}={}){
 function closeOnboarding(){overlay?.remove();overlay=null;delete window.__levelUpAnatomySexPreview;document.body.classList.remove("levelup-onboarding-open")}
 function ensureStyles(){
  if(!document.querySelector('link[href*="css/smart-build-coach-loading.css"]')){const l=document.createElement("link");l.rel="stylesheet";l.href="css/smart-build-coach-loading.css?v=theme-accent-calendar-1";document.head.appendChild(l)}
- if(!document.querySelector('link[href*="css/onboarding.css"]')){const l=document.createElement("link");l.rel="stylesheet";l.href="css/onboarding.css?v=topic-art-1";document.head.appendChild(l)}
+ if(!document.querySelector('link[href*="css/onboarding.css"]')){const l=document.createElement("link");l.rel="stylesheet";l.href="css/onboarding.css?v=topic-art-2-logo";document.head.appendChild(l)}
  if(!document.querySelector('link[href*="css/onboarding-granular-units.css"]')){const l=document.createElement("link");l.rel="stylesheet";l.href="css/onboarding-granular-units.css?v=onboarding-units-step-1";document.head.appendChild(l)}
 }
 function readJson(key){try{return JSON.parse(localStorage.getItem(key)||"null")}catch{return null}}

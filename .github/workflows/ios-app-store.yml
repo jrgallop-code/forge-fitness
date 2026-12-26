@@ -90,6 +90,8 @@ jobs:
           node tests/routine-builder-footer.browser.mjs
       - name: Verify computed colours in Elevate Light and Dark
         run: node tests/elevate-theme-leaks.browser.mjs
+      - name: Verify visible onboarding Free choice on compact iPhones
+        run: node tests/onboarding-paywall-free.browser.mjs
       - run: node tests/muscle-map-viewport.browser.mjs
       - name: Verify logger title bounds and cardio thumbnail alignment
         run: node tests/logger-layout.browser.mjs

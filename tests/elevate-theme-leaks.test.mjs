@@ -41,6 +41,6 @@ test('late theme audit protects accents against generic muted span overrides and
   assert.match(css,/\.performance-row-status\.is-improved,[\s\S]*?color: var\(--success-text\) !important/);
   assert.match(css,/\.performance-row-status\.is-declined \{[\s\S]*?color: var\(--danger-text\) !important/);
   assert.match(css,/\.dashboard-muscle-link b \{[\s\S]*?color: var\(--accent-text\) !important/);
-  assert.match(html,/theme-surface-audit\.css\?v=theme-surface-audit-16/);
-  assert.match(read('service-worker.js'),/elevate-theme-surfaces-20261226-6/);
+  assert.ok(Number(html.match(/theme-surface-audit\.css\?v=theme-surface-audit-(\d+)/)?.[1])>=16);
+  assert.match(read('service-worker.js'),/CACHE_VERSION\s*=\s*"[^"\n]+-20261226-(?:[6-9]|[1-9]\d+)"/);
 });

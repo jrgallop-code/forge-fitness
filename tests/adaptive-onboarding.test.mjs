@@ -56,3 +56,22 @@ test("nutrition summary follows workout overview and uses persisted rounded calo
 test("illustrated intent, goals and experience preserve selectable buttons and available assets",async()=>{const s=await read("js/onboarding/onboarding.js");assert.match(s,/group==="intent"&&\["training","nutrition","both"\]/);assert.match(s,/ob-illustrated-option/);assert.match(s,/onboarding-goal-art/);assert.match(s,/onboarding-experience-art/);assert.match(s,/data-choice-value="\$\{esc\(value\)\}"/);for(const id of ["training","nutrition","both","beginner","intermediate","advanced"])assert.ok((await readFile(new URL("../assets/onboarding-choices/"+id+".webp",import.meta.url))).length>0);});
 
 test("each training goal and experience has dedicated offline-ready artwork",async()=>{const [s,css,sw]=await Promise.all([read("js/onboarding/onboarding.js"),read("css/onboarding.css"),read("service-worker.js")]);const ids=["goal-build-muscle","goal-lose-body-fat","goal-recomposition","goal-get-stronger","goal-maintain-perform","experience-new","experience-some","experience-experienced","experience-advanced"];for(const id of ids){assert.ok(s.includes(id),id);assert.ok(sw.includes("assets/onboarding-choices/"+id+".webp"),id);const image=await readFile(new URL("../assets/onboarding-choices/"+id+".webp",import.meta.url));assert.equal(image.toString("ascii",8,12),"WEBP");assert.ok(image.length>1000);}assert.match(css,/prefers-reduced-motion:no-preference/);assert.match(css,/ob-topic-art-pop/);});
+
+
+test("paywall keeps Free directly under trial and billing terms outside the scrollable purchase context",async()=>{
+ const s=await read("js/core/membership-simulator.js");
+ assert.match(s,/<div class="sim-purchase-context">[\s\S]*?<\/div>\s*<div class="sim-purchase-actions">\s*<button[^>]*data-sim-trial[^>]*>[\s\S]*?<p[^>]*data-sim-terms[^>]*><\/p>\s*<button[^>]*data-sim-continue/);
+ assert.match(s,/\.sim-purchase-context\{[^}]*overflow-y:auto/);
+ assert.match(s,/\.sim-purchase-actions\{[^}]*flex:0 0 auto/);
+ assert.match(s,/\.sim-purchase-footer\{position:relative;[^}]*overflow:hidden/);
+ assert.doesNotMatch(s,/sim-purchase-footer" style="[^"]*overflow:auto/);
+ assert.match(s,/continueButton\.onclick=\(\)=>\{if\(!busy\)exit\(hasVerifiedPro\(\)\?"pro":"free"\)\}/);
+ assert.match(s,/restore\.disabled=continueButton\.disabled=false/);
+ assert.match(s,/if\(onboarding\)onSelect\?\.\(selection\)/);
+});
+test("in-app logo uses a borderless clip without changing the native icon asset",async()=>{
+ const [s,css,audit]=await Promise.all([read("js/core/membership-simulator.js"),read("css/onboarding.css"),read("css/theme-surface-audit.css")]);
+ assert.match(s,/\.sim-universal \.sim-brand img\{[^}]*clip-path:inset\(2\.5% round 27%\)/);
+ assert.match(css,/\.onboarding-brand-lockup img\{[^}]*clip-path:inset\(2\.5% round 27%\)/);
+ assert.match(audit,/img\[src\$="assets\/home-icons\/elevate-gradient\.png"\]\s*\{[^}]*clip-path: inset\(2\.5% round 27%\)/);
+});

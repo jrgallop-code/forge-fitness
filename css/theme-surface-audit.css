@@ -1135,3 +1135,12 @@ html[data-theme] .dashboard-muscle-card .dashboard-muscle-link b {
     color: var(--accent-text) !important;
     -webkit-text-fill-color: var(--accent-text) !important;
 }
+
+/* Clip the original app icon's dark outside corners on in-app cards only. The native icon and splash remain untouched. */
+html[data-theme] :is(.section-card,.metric-card,.levelup-onboarding,#membership-simulator-dialog) img[src$="assets/home-icons/elevate-gradient.png"] {
+    clip-path: inset(2.5% round 27%) !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    filter: none !important;
+    background: transparent !important;
+}
