@@ -81,7 +81,7 @@ export async function grantReferralAccess(db,userId){
  if(!row)return false;
  await db.batch([
  db.prepare("INSERT OR IGNORE INTO growth_pro_grants(grant_key,user_id,days) VALUES(?,?,30)").bind("invite:"+userId,userId),
- db.prepare("INSERT OR IGNORE INTO growth_pro_grants(grant_key,user_id,days) SELECT 'milestone:'||owner_id||':'||milestone,owner_id,CASE WHEN milestone=3 THEN 30 ELSE days END FROM growth_milestone_rewards WHERE owner_id=? AND status<>'void'").bind(row.owner_id),
+ db.prepare("INSERT OR IGNORE INTO growth_pro_grants(grant_key,user_id,days) SELECT 'milestone:'||owner_id||':'||milestone,owner_id,days FROM growth_milestone_rewards WHERE owner_id=? AND status<>'void'").bind(row.owner_id),
  db.prepare("UPDATE growth_milestone_rewards SET status='granted' WHERE owner_id=? AND status='pending'").bind(row.owner_id)
  ]);
  return true;
