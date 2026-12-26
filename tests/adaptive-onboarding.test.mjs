@@ -1,14 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
-import {onboardingScreens,trainingSelected,nutritionSelected} from "../js/onboarding/adaptive-onboarding-model.js";
+import {onboardingScreens,trainingSelected,nutritionSelected,referralCodeValid} from "../js/onboarding/adaptive-onboarding-model.js";
 const read=p=>readFile(new URL("../"+p,import.meta.url),"utf8");
 test("onboarding branches without asking training-only users for measurements",()=>{
- assert.deepEqual(onboardingScreens("training"),["welcome","intent","goal","experience","schedule","equipment","reviews"]);
- assert.deepEqual(onboardingScreens("nutrition"),["welcome","intent","nutrition-profile","nutrition-activity","nutrition-goal","nutrition-mode","reviews"]);
- assert.equal(onboardingScreens("both").length,11);
+ assert.deepEqual(onboardingScreens("training"),["welcome","intent","name","goal","experience","schedule","duration","equipment","priorities","preferences","units","referral","acquisition","reviews","build"]);
+ assert.deepEqual(onboardingScreens("nutrition"),["welcome","intent","name","units","nutrition-profile","measurements","nutrition-activity","nutrition-goal","nutrition-mode","referral","acquisition","reviews","build"]);
+ assert.equal(onboardingScreens("both").length,20);
  assert.equal(trainingSelected("nutrition"),false);assert.equal(nutritionSelected("training"),false);
- assert.deepEqual(onboardingScreens(""),["welcome","intent","reviews"]);
+ assert.deepEqual(onboardingScreens(""),["welcome","intent","name","referral","acquisition","reviews","build"]);
 });
 test("new onboarding preserves age confirmation, draft, review-only preview and existing plan contents",async()=>{
  const s=await read("js/onboarding/onboarding.js"),more=await read("js/more/more-ui-v2.js"),smart=await read("js/workouts/smart-build.js");
@@ -40,5 +40,11 @@ test("membership paywall includes feature images and attributed App Store social
  assert.match(s,/heading\+rating\+featureHighlights\+testimonials/);
  assert.match(s,/5\.0 out of 5/);assert.match(s,/4 ratings · Canadian App Store/);
  assert.match(s,/AshleyNowadays/);assert.match(s,/AlisonMarieFitness/);assert.match(s,/id6810024008/);
- for(const p of ["assets/release-108/details.webp","assets/release-108/map.webp","assets/screenshots/level-up-calorie-stats.png","assets/home-icons/elevate-gradient.png"]){assert.ok(s.includes(p));assert.ok((await readFile(new URL("../"+p,import.meta.url))).length>0);}
+ assert.match(s,/assets\/pro-illustrations\//);for(const file of ["smart-build.webp","muscle-analytics.webp","recovery.webp","expenditure.webp","check-ins.webp","premium-programs.webp"]){assert.ok(s.includes(file));assert.ok((await readFile(new URL("../assets/pro-illustrations/"+file,import.meta.url))).length>0);}
 });
+
+test("name and optional referral are standalone slides, not grouped into testimonials or nutrition",async()=>{const s=await read("js/onboarding/onboarding.js");for(const mode of ["training","nutrition","both"]){const keys=onboardingScreens(mode);assert.ok(keys.indexOf("name")<keys.indexOf("referral"));assert.ok(keys.indexOf("referral")<keys.indexOf("reviews"));assert.equal(keys.filter(k=>k==="name").length,1);}const reviews=s.match(/function socialProof\(\)\{[^\n]+/)[0];assert.doesNotMatch(reviews,/displayName|referralCode|acquisition\(/);assert.match(s,/if\(key==="name"\)return nameScreen\(\)/);assert.match(s,/if\(key==="referral"\)return referralScreen\(\)/);assert.match(s,/if\(adaptive&&key==="acquisition"\)return true/);assert.equal(referralCodeValid(""),true);assert.equal(referralCodeValid("abc-123"),true);assert.equal(referralCodeValid("bad!"),false);});
+
+test("onboarding keeps training inputs separate and mounts actual read-only workout overview",async()=>{const [s,details]=await Promise.all([read("js/onboarding/onboarding.js"),read("js/workouts/workout-plan-details.js")]);assert.doesNotMatch(s,/function combinedSchedule|function combinedEquipment|function nutritionDetails/);assert.match(s,/renderDraftProgramPreview\(host,plan\)/);assert.match(s,/if\(done&&createdPlan\?\.days\?\.length\)void mountOnboardingProgramOverview/);assert.match(details,/export function renderDraftProgramPreview/);assert.match(details,/enhancePlanDetails\(screen\)/);assert.equal(onboardingScreens("both").at(-1),"build");});
+
+test("generated programs include the actual builder summary in their overview",async()=>{const s=await read("js/workouts/smart-build.js");assert.match(s,/description:String\(state.generated.summary\|\|""\)/);});

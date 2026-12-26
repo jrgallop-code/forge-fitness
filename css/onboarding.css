@@ -244,3 +244,10 @@ body.levelup-onboarding-open .bottom-nav{opacity:0!important;visibility:hidden!i
 @media(prefers-reduced-motion:reduce){.ob-adaptive *, .ob-adaptive *::before,.ob-adaptive *::after{animation:none!important;transition:none!important}}
 
 .ob-first-week{margin:12px 0 18px;padding:16px;border:1px solid var(--line,#8884);border-radius:16px}.ob-first-week-head{display:flex;justify-content:space-between;gap:8px;align-items:start}.ob-first-week h3{margin:0 0 4px}.ob-first-week small{color:var(--muted,#888)}.ob-check-dismiss{background:none;border:0;color:var(--muted,#888);font-size:24px;padding:0 5px}.ob-check-progress{height:6px;background:color-mix(in srgb,currentColor 12%,transparent);border-radius:8px;margin:14px 0;overflow:hidden}.ob-check-progress i{height:100%;display:block;border-radius:8px;background:var(--accent,#3285ed);transition:width .25s}.ob-check-row{width:100%;display:grid;grid-template-columns:22px 1fr 14px;align-items:center;gap:9px;border:0;border-top:1px solid var(--line,#8884);background:transparent;color:inherit;padding:12px 0;text-align:left;font-size:14px}.ob-check-row>span:first-child{color:var(--accent,#3285ed);font-weight:700}.ob-check-row:disabled{opacity:.7}.ob-check-row:disabled>span:nth-child(2){text-decoration:line-through}
+
+/* The generated plan uses the native workout overview, not mini summary cards. */
+.ob-plan-overview-host{width:100%;min-width:0;text-align:left;margin:12px 0;}
+.ob-plan-overview-host .workout-plan-detail-screen{min-width:0;width:100%;max-width:100%;text-align:left;}
+.ob-plan-overview-host .plan-detail-header h2{font-size:clamp(1.1rem,5vw,1.55rem);line-height:1.2;}
+.ob-plan-overview-host .plan-detail-stats{min-width:0;}
+.ob-personal-name .onboarding-screen-intro,.ob-referral .onboarding-screen-intro,.ob-build-screen .onboarding-screen-intro{text-align:center;}
