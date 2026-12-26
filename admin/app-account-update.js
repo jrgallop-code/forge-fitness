@@ -4,7 +4,7 @@ import {renderSubscriptions} from "./subscriptions.js?v=apple-sync-1";
 import { renderCommunityAdmin } from "./community-admin.js?v=1";
 import { renderInstagram, initializeInstagram } from './instagram.js?v=drafts-20261028';
 import { renderFeatureRequests, initializeFeatureRequests } from "./feature-requests.js?v=owner-feature-review-1";
-import { renderAdminAnalytics, initializeAdminAnalytics } from "./admin-analytics-account-update.js?v=lean-1";
+import { renderAdminAnalytics, initializeAdminAnalytics } from "./admin-analytics-account-update.js?v=onboarding-metrics-1";
 import { clearAnalyticsCache } from "./analytics-request-cache.js?v=1";
 import { initializeDailyUserQuery } from "./daily-active-users-v7.js?v=lean-1";
 
