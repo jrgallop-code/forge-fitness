@@ -64,6 +64,8 @@ test("paywall keeps Free directly under trial and billing terms outside the scro
  assert.match(s,/\.sim-purchase-context\{[^}]*overflow-y:auto/);
  assert.match(s,/\.sim-purchase-actions\{[^}]*flex:0 0 auto/);
  assert.match(s,/\.sim-purchase-footer\{position:relative;[^}]*overflow:hidden/);
+ assert.match(s,/#membership-simulator-dialog:has\(\.sim-universal\)\{[^}]*height:min\(780px,calc\(100dvh/);
+ assert.match(s,/\.sim-universal\{height:100%!important;[^}]*grid-template-rows:minmax\(0,1fr\) auto/);
  assert.doesNotMatch(s,/sim-purchase-footer" style="[^"]*overflow:auto/);
  assert.match(s,/continueButton\.onclick=\(\)=>\{if\(!busy\)exit\(hasVerifiedPro\(\)\?"pro":"free"\)\}/);
  assert.match(s,/restore\.disabled=continueButton\.disabled=false/);

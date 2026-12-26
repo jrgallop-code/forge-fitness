@@ -51,8 +51,8 @@ const glassCSS = `
 .sim-footer-links a,.sim-footer-links button{color:inherit;text-decoration:underline;background:none;border:0;font:inherit;padding:0}
 
 /* Level Up membership: independent content scroll and persistent purchase choices. */
-#membership-simulator-dialog:has(.sim-universal){width:min(100%,500px)!important;margin:auto!important;max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 12px)!important;border-radius:24px!important}
-.sim-universal{height:min(780px,calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 12px));max-height:100%;min-height:0}
+#membership-simulator-dialog:has(.sim-universal){width:min(100%,500px)!important;margin:auto!important;height:min(780px,calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 12px))!important;max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 12px)!important;min-height:0!important;box-sizing:border-box!important;border-radius:24px!important;overflow:hidden!important}
+.sim-universal{height:100%!important;max-height:100%!important;min-height:0!important;box-sizing:border-box!important;margin:0!important;display:grid!important;grid-template-rows:minmax(0,1fr) auto;overflow:hidden}
 .sim-paywall-scroll{min-height:0;flex:1 1 auto;overflow-y:auto;padding:24px 20px 20px;scrollbar-width:thin}
 .sim-universal .sim-brand img{width:58px;height:58px;object-fit:cover;clip-path:inset(2.5% round 27%);border:0;box-shadow:none;filter:none;background:transparent}
 .sim-universal .sim-brand b{border:0;background:color-mix(in srgb,var(--accent) 13%,transparent);padding:7px 10px}
@@ -93,8 +93,8 @@ const glassCSS = `
 .sim-faq{text-align:left;margin:8px 0}.sim-faq details{border:1px solid color-mix(in srgb,currentColor 12%,transparent);border-radius:13px;padding:12px;margin:7px 0}
 .sim-faq summary{font-size:13px;font-weight:650;cursor:pointer;list-style-position:inside}
 .sim-faq p{font-size:13px;margin:9px 0 0;opacity:.82}
-.sim-purchase-footer{position:relative;display:flex;flex-direction:column;flex:0 1 auto;min-height:0;box-shadow:0 -14px 30px -22px #0007;padding:10px 18px max(12px,env(safe-area-inset-bottom,0px));overflow:hidden;max-height:min(76dvh,460px);background:var(--card,var(--card-bg,Canvas))}
-.sim-purchase-context{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.sim-purchase-footer{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;flex:0 0 auto;min-height:0;box-sizing:border-box;box-shadow:0 -14px 30px -22px #0007;padding:10px 18px max(12px,env(safe-area-inset-bottom,0px));overflow:hidden;max-height:min(65dvh,460px);background:var(--card,var(--card-bg,Canvas))}
+.sim-purchase-context{flex:0 1 auto;min-height:0;max-width:100%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .sim-purchase-actions{flex:0 0 auto;min-width:0;display:grid;gap:5px}
 .sim-purchase-actions .primary-btn{margin:4px 0 0;min-height:48px}
 .sim-purchase-actions .sim-trial-terms{margin:0;line-height:1.3}
@@ -106,7 +106,7 @@ const glassCSS = `
 .sim-universal .sim-plan:has(input:checked){border:2px solid var(--accent);padding:9px 7px;background:color-mix(in srgb,var(--accent) 9%,var(--card-bg,Canvas))}
 .sim-universal .sim-plan-copy small{font-size:11px}.sim-universal .sim-plan span.sim-plan-billing{font-size:11px;opacity:.7}
 .sim-universal .sim-continue{display:block;width:100%;margin:2px 0 0;border:1px solid var(--line,color-mix(in srgb,currentColor 20%,transparent));border-radius:12px;background:var(--surface-raised,transparent);color:var(--text,CanvasText);font-weight:750;font-size:14px;min-height:44px;opacity:1;box-sizing:border-box}
-@media(max-height:600px){.sim-purchase-footer{padding-top:6px;max-height:78dvh}.sim-universal .sim-plan{min-height:70px;padding:7px 6px;gap:3px}.sim-universal .sim-plan:has(input:checked){padding:6px 5px}.sim-purchase-actions{gap:3px}.sim-footer-links{margin:3px 0}}
+@media(max-height:600px){.sim-purchase-footer{padding-top:6px;max-height:65dvh}.sim-universal .sim-plan{min-height:70px;padding:7px 6px;gap:3px}.sim-universal .sim-plan:has(input:checked){padding:6px 5px}.sim-purchase-actions{gap:3px}.sim-footer-links{margin:3px 0}}
 @media(prefers-reduced-motion:reduce){.sim-universal *{animation:none!important;transition:none!important}}
 
 `;
