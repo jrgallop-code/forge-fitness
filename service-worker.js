@@ -1,4 +1,4 @@
-const CACHE_VERSION = "onboarding-polish-20261226-10";
+const CACHE_VERSION = "onboarding-age-entry-20261226-11";
 const CACHE_PREFIX = "level-up-";
 const SHELL_CACHE = `${CACHE_PREFIX}shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `${CACHE_PREFIX}runtime-${CACHE_VERSION}`;

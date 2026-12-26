@@ -10,9 +10,9 @@ test("all onboarding branches ask personal details and nutrition adds goal weigh
  assert.equal(trainingSelected("nutrition"),false);assert.equal(nutritionSelected("training"),false);
  assert.deepEqual(onboardingScreens(""),["welcome","intent","name","referral","acquisition","reviews","build"]);
 });
-test("new onboarding preserves age confirmation, draft, review-only preview and existing plan contents",async()=>{
+test("new onboarding omits redundant age checkbox but retains age validation, drafts, previews and saved plans",async()=>{
  const s=await read("js/onboarding/onboarding.js"),more=await read("js/more/more-ui-v2.js"),smart=await read("js/workouts/smart-build.js");
- assert.match(s,/answers\.adultConfirmed===true/);assert.match(s,/if\(!adaptive\|\|previewLaunch\|\|step>=screenKeys\(\)\.length\)return/);
+ assert.doesNotMatch(s,/data-adult-confirm|I confirm that I am 18 or older|answers\.adultConfirmed/);assert.match(s,/if\(adaptive&&key==="build"\)return profileStepValid\("age",answers\)/);assert.equal(profileStepValid("age",{age:"17",intent:"both"}),false);assert.equal(profileStepValid("age",{age:"18",intent:"both"}),true);assert.equal(profileStepValid("age",{age:"",intent:"nutrition"}),false);assert.match(s,/if\(!adaptive\|\|previewLaunch\|\|step>=screenKeys\(\)\.length\)return/);
  assert.match(s,/if\(previewLaunch\)\{if\(builder\).*previewOnboardingPlan/s);
  assert.match(s,/createComplimentaryOnboardingPlan\(\)/);assert.match(s,/openWorkoutLogger\(plan,0,\{startImmediately:true\}\)/);
  assert.match(s,/AshleyNowadays/);assert.match(s,/AlisonMarieFitness/);assert.match(s,/Canadian App Store/);

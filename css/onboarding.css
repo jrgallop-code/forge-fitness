@@ -216,8 +216,6 @@ body.levelup-onboarding-open .bottom-nav{opacity:0!important;visibility:hidden!i
 .ob-adaptive .ob-combined{display:grid;gap:22px}
 .ob-adaptive .ob-combined .onboarding-screen{min-height:0}
 .ob-adaptive .ob-combined .onboarding-screen+.onboarding-screen{border-top:1px solid var(--line,#8884);padding-top:15px}
-.ob-adult-confirm{display:flex;align-items:center;gap:10px;padding:14px 0;line-height:1.45;color:var(--text,CanvasText);font-size:14px}
-.ob-adult-confirm input{width:20px;height:20px;accent-color:var(--accent,#3285ed);flex:none}
 .ob-customize{border:1px solid var(--line,#8884);border-radius:16px;padding:14px;margin:4px 0;overflow:hidden}
 .ob-customize summary{cursor:pointer;font-size:14px;font-weight:750;color:var(--text,CanvasText);padding:3px}
 .ob-customize[open] summary{margin-bottom:16px}
