@@ -34,3 +34,11 @@ test("onboarding analytics are stage-only and the first-week card is real and di
 });
 
 test("membership simulator is isolated from purchase and restore",async()=>{const [s,m]=await Promise.all([read("js/core/membership-simulator.js"),read("js/more/more-ui-v2.js")]);assert.match(s,/openMembershipReviewSimulator/);assert.match(s,/if\(preview\)\{note.textContent="Preview only — no purchase was made.";return;\}/);assert.match(s,/if\(preview\)\{note.textContent="Preview only — no restore request sent.";return;\}/);assert.match(s,/openMembershipOffer\(\{preview:true\}\)/);assert.match(m,/data-more-page="membership-review"/);});
+
+test("membership paywall includes feature images and attributed App Store social proof",async()=>{
+ const s=await read("js/core/membership-simulator.js");
+ assert.match(s,/heading\+rating\+featureHighlights\+testimonials/);
+ assert.match(s,/5\.0 out of 5/);assert.match(s,/4 ratings · Canadian App Store/);
+ assert.match(s,/AshleyNowadays/);assert.match(s,/AlisonMarieFitness/);assert.match(s,/id6810024008/);
+ for(const p of ["assets/release-108/details.webp","assets/release-108/map.webp","assets/screenshots/level-up-calorie-stats.png","assets/home-icons/elevate-gradient.png"]){assert.ok(s.includes(p));assert.ok((await readFile(new URL("../"+p,import.meta.url))).length>0);}
+});

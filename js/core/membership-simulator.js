@@ -55,8 +55,26 @@ const glassCSS = `
 .sim-paywall-scroll{min-height:0;flex:1 1 auto;overflow-y:auto;padding:24px 20px 20px;scrollbar-width:thin}
 .sim-universal .sim-brand img{width:58px;height:58px;border-radius:14px}
 .sim-universal .sim-brand b{border:0;background:color-mix(in srgb,var(--accent) 13%,transparent);padding:7px 10px}
-.sim-pro-feature{display:grid;grid-template-columns:46px 1fr;align-items:center;gap:12px;text-align:left;border-bottom:1px solid color-mix(in srgb,currentColor 10%,transparent);padding:14px 0}
-.sim-pro-feature>span:first-child{display:grid;place-items:center;border-radius:13px;height:44px;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent);font-size:23px;font-weight:700}
+.sim-pro-feature{display:grid;grid-template-columns:minmax(96px,112px) minmax(0,1fr);align-items:center;gap:14px;text-align:left;border-bottom:1px solid color-mix(in srgb,currentColor 10%,transparent);padding:13px 0}
+.sim-pro-visual{position:relative;display:block;width:100%;height:94px;margin:0;border-radius:13px;overflow:hidden;background:#151820;border:1px solid color-mix(in srgb,currentColor 14%,transparent);isolation:isolate}
+.sim-pro-visual img{display:block;width:100%;height:100%;object-fit:cover}
+.sim-pro-visual--program img{object-position:50% 12%}
+.sim-pro-visual--muscle img{object-fit:contain;object-position:center;transform:scale(1.27)}
+.sim-pro-visual--nutrition img{object-position:center 74%}
+.sim-pro-visual--brand{background:linear-gradient(145deg,#153456,#101821);display:grid;place-items:center}
+.sim-pro-visual--brand img{width:55px;height:55px;object-fit:contain;border-radius:12px;box-shadow:0 8px 20px #0005}
+.sim-pro-rating{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;margin:18px 0 12px}
+.sim-rating-stars{color:#c58b21;font-size:19px;font-weight:800;letter-spacing:1.5px;white-space:nowrap}
+.sim-pro-rating strong{font-size:16px}.sim-pro-rating small{display:block;font-size:11px;opacity:.75;margin-top:2px}
+.sim-testimonials{margin:18px 0 24px;text-align:left}
+.sim-testimonials .sim-section-title{margin:0 0 10px}
+.sim-testimonial-grid{display:grid;gap:9px}
+.sim-testimonial{margin:0;border:1px solid color-mix(in srgb,currentColor 13%,transparent);border-radius:14px;padding:13px 14px;background:color-mix(in srgb,var(--accent) 4%,var(--card-bg,Canvas))}
+.sim-testimonial .sim-rating-stars{font-size:14px}.sim-testimonial strong{display:block;margin:5px 0;font-size:14px}
+.sim-testimonial p{font-size:13px;line-height:1.45;margin:5px 0 9px;text-align:left}.sim-testimonial cite{display:block;font-size:11px;font-style:normal;opacity:.72}
+.sim-review-source{font-size:11px;margin:9px 0 0;opacity:.82;line-height:1.45}
+.sim-review-source a{color:inherit;text-decoration:underline}
+@media(max-width:350px){.sim-pro-feature{grid-template-columns:84px minmax(0,1fr);gap:10px}.sim-pro-visual{height:83px}}
 .sim-pro-feature strong,.sim-pro-feature small{display:block}.sim-pro-feature small{margin-top:4px;font-size:12px;opacity:.78;line-height:1.4}
 .sim-preview-banner{font-size:11px;padding:8px 10px;border-radius:10px;margin:0 22px 12px;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent);font-weight:750;text-align:center}
 .sim-review-grid{display:grid;gap:8px;margin:14px 0}
@@ -132,9 +150,22 @@ export function openMembershipOffer({onboarding=false,complimentaryPlanReady=fal
  const rows=comparison.map(([name,free])=>'<tr><td>'+name+'</td><td>'+(free?tick:'<span aria-label="Not included">—</span>')+'</td><td>'+tick+'</td></tr>').join("");
  const benefits=onboarding?'<div class="sim-paywall-benefits"><div>'+lockIcon+'<span><strong>Train with purpose.</strong> Build additional personalized training programs.</span></div><div>'+lockIcon+'<span><strong>Understand your progress.</strong> See muscle strength, volume and recovery.</span></div>'+(nutritionEnabled?'<div>'+lockIcon+'<span><strong>Nutrition that adapts to you.</strong> Unlock personalized expenditure and weekly calorie guidance.</span></div>':'')+'</div>':'';
  const heading=onboarding&&complimentaryPlanReady?'<small class="sim-pro-label">FINAL STEP · CHOOSE YOUR EXPERIENCE</small><h2>Your workout plan is ready.</h2><p>Your first personalized program is yours to keep, even if you continue with Free.</p>':onboarding?'<small class="sim-pro-label">FINAL STEP · CHOOSE YOUR EXPERIENCE</small><h2>Your goals. Your way.</h2><p>Start with the essentials for free, or go deeper with Pro.</p>':'<h2>Go beyond tracking.</h2><p>Train smarter. Recover better. Fuel your goals.</p>';
- const featureHighlights='<div class="sim-pro-highlights"><div class="sim-pro-feature"><span aria-hidden="true">↗</span><div><strong>Train with a plan</strong><small>Smart Build creates additional personalized programs based on your schedule and equipment.</small></div></div><div class="sim-pro-feature"><span aria-hidden="true">▥</span><div><strong>See your progress in depth</strong><small>Explore muscle volume, strength trends and estimated recovery.</small></div></div>'+(nutritionEnabled?'<div class="sim-pro-feature"><span aria-hidden="true">◉</span><div><strong>Nutrition that adapts</strong><small>Unlock calculated expenditure and weekly check-ins as you log.</small></div></div>':'')+'<div class="sim-pro-feature"><span aria-hidden="true">♥</span><div><strong>Support independent development</strong><small>Your subscription helps us continue improving Level Up.</small></div></div></div>';
+ const stars='<span class="sim-rating-stars" aria-label="5 out of 5 stars">★★★★★</span>';
+ const appStoreUrl='https://apps.apple.com/ca/app/level-up-workout-nutrition/id6810024008';
+ const rating='<div class="sim-pro-rating">'+stars+'<div><strong>5.0 out of 5</strong><small>4 ratings · Canadian App Store</small></div></div>';
+ const visual=(variant,src,alt)=>'<figure class="sim-pro-visual sim-pro-visual--'+variant+'"><img src="'+src+'" alt="'+alt+'" decoding="async"></figure>';
+ const feature=(variant,src,alt,title,description)=>'<div class="sim-pro-feature">'+visual(variant,src,alt)+'<div><strong>'+title+'</strong><small>'+description+'</small></div></div>';
+ const featureHighlights='<div class="sim-pro-highlights">'+
+  feature('program','assets/release-108/details.webp','Level Up workout program preview','Train with a plan','Smart Build creates additional personalized programs based on your schedule and equipment.')+
+  feature('muscle','assets/release-108/map.webp','Level Up muscle map preview','See your progress in depth','Explore muscle volume, strength trends and estimated recovery.')+
+  (nutritionEnabled?feature('nutrition','assets/screenshots/level-up-calorie-stats.png','Level Up nutrition insights preview','Nutrition that adapts','Unlock calculated expenditure and weekly check-ins as you log.'):'')+
+  feature('brand','assets/home-icons/elevate-gradient.png','Level Up app icon','Support independent development','Your subscription helps us continue improving Level Up.')+'</div>';
+ const testimonials='<section class="sim-testimonials" aria-label="App Store testimonials"><h3 class="sim-section-title">What our users say</h3><div class="sim-testimonial-grid">'+
+  '<blockquote class="sim-testimonial">'+stars+'<strong>Game changer!</strong><p>“It’s like having a personal coach in my pocket.”</p><cite>— AshleyNowadays · App Store</cite></blockquote>'+
+  '<blockquote class="sim-testimonial">'+stars+'<strong>Great way to track</strong><p>“Thoughtfully designed and laid out”</p><cite>— AlisonMarieFitness · App Store</cite></blockquote>'+
+  '</div><p class="sim-review-source">Canadian App Store rating and review excerpts, checked Dec 26, 2026. <a href="'+appStoreUrl+'" target="_blank" rel="noopener noreferrer">Read reviews</a></p></section>';
  const faq='<div class="sim-faq"><h3 class="sim-section-title">Questions about Pro?</h3><details><summary>What is included in Free?</summary><p>Keep free workout and nutrition logging, manual routines, and progressive overload guidance. The comparison above lists the paid features.</p></details><details><summary>Can I cancel or switch plans?</summary><p>Manage subscriptions in your Apple Account settings. Apple shows the available plan options and billing terms.</p></details><details><summary>How does the trial work?</summary><p>Eligible new subscribers see a 14-day trial with their Apple-priced plan. After the trial, the subscription renews unless cancelled at least 24 hours before the trial ends.</p></details><details><summary>What if I already have Pro?</summary><p>Use Restore Purchases with the Apple Account used to subscribe. Founding Members retain their existing access.</p></details></div>';
- const markup='<section class="sim-paywall sim-universal"><div class="sim-paywall-scroll">'+(preview?'<div class="sim-preview-banner">Membership preview · no purchase or entitlement changes</div>':'')+'<div class="sim-brand"><img src="assets/home-icons/elevate-gradient.png" alt="Level Up"><b>PRO</b></div>'+heading+featureHighlights+'<h3 class="sim-section-title">Compare Free &amp; Pro</h3><table class="sim-compare"><thead><tr><th scope="col">Compare features</th><th scope="col">Free</th><th scope="col">PRO</th></tr></thead><tbody>'+rows+'</tbody></table>'+faq+'</div>'+ `
+ const markup='<section class="sim-paywall sim-universal"><div class="sim-paywall-scroll">'+(preview?'<div class="sim-preview-banner">Membership preview · no purchase or entitlement changes</div>':'')+'<div class="sim-brand"><img src="assets/home-icons/elevate-gradient.png" alt="Level Up"><b>PRO</b></div>'+heading+rating+featureHighlights+testimonials+'<h3 class="sim-section-title">Compare Free &amp; Pro</h3><table class="sim-compare"><thead><tr><th scope="col">Compare features</th><th scope="col">Free</th><th scope="col">PRO</th></tr></thead><tbody>'+rows+'</tbody></table>'+faq+'</div>'+ `
   <div class="sim-purchase-footer" style="max-height:65dvh;overflow:auto">
    ${testingPurchases()?'<strong style="display:block;text-align:center;font-size:13px;margin-bottom:6px">TestFlight · Sandbox purchase · No charge</strong>':""}
    <div class="sim-plan-options" role="group" aria-label="Choose subscription"></div>
