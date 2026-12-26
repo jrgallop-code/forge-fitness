@@ -1,4 +1,4 @@
-const CACHE_VERSION = "adaptive-onboarding-20261226-4";
+const CACHE_VERSION = "adaptive-onboarding-20261226-5";
 const CACHE_PREFIX = "level-up-";
 const SHELL_CACHE = `${CACHE_PREFIX}shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `${CACHE_PREFIX}runtime-${CACHE_VERSION}`;
@@ -53,6 +53,15 @@ const CORE_ASSETS = [
     "./js/nutrition/tdee-expenditure-swipe-card.js?v=energy-card-height-1",
     "./assets/level-up-home-icon.svg",
     "./assets/home-icons/elevate-gradient.png",
+    "./assets/onboarding-choices/goal-build-muscle.webp",
+    "./assets/onboarding-choices/goal-lose-body-fat.webp",
+    "./assets/onboarding-choices/goal-recomposition.webp",
+    "./assets/onboarding-choices/goal-get-stronger.webp",
+    "./assets/onboarding-choices/goal-maintain-perform.webp",
+    "./assets/onboarding-choices/experience-new.webp",
+    "./assets/onboarding-choices/experience-some.webp",
+    "./assets/onboarding-choices/experience-experienced.webp",
+    "./assets/onboarding-choices/experience-advanced.webp",
     "./assets/body-fat-female-grid-v1.webp",
     "./assets/icons/icon-192.png",
     "./assets/icons/icon-384.png",
