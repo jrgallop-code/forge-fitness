@@ -1,10 +1,10 @@
-const CACHE_VERSION = "onboarding-paywall-viewport-20261226-9";
+const CACHE_VERSION = "onboarding-polish-20261226-10";
 const CACHE_PREFIX = "level-up-";
 const SHELL_CACHE = `${CACHE_PREFIX}shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `${CACHE_PREFIX}runtime-${CACHE_VERSION}`;
 
 const CORE_ASSETS = [
-    "./js/onboarding/onboarding-feature-demo.js",
+    "./js/onboarding/onboarding-motion.js",
     "./js/core/paywall-feature-previews.js",
     "./privacy.html",
     "./css/routine-builder.css?v=ios-routine-1",

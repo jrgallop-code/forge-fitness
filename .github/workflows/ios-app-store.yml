@@ -83,7 +83,7 @@ jobs:
           node-version: 24
       - run: npm ci
       - run: npm install --no-save --package-lock=false playwright@1.56.1
-      - run: npx playwright install --with-deps firefox
+      - run: npx playwright install --with-deps firefox webkit
       - name: Verify Program Builder footer in both Elevate themes
         run: |
           node --test tests/routine-builder-footer.test.mjs
@@ -91,7 +91,11 @@ jobs:
       - name: Verify computed colours in Elevate Light and Dark
         run: node tests/elevate-theme-leaks.browser.mjs
       - name: Verify visible onboarding Free choice on compact iPhones
-        run: node tests/onboarding-paywall-free.browser.mjs
+        run: |
+          node tests/onboarding-paywall-free.browser.mjs
+          PAYWALL_ENGINE=webkit node tests/onboarding-paywall-free.browser.mjs
+          node tests/onboarding-motion.browser.mjs
+          PAYWALL_ENGINE=webkit node tests/onboarding-motion.browser.mjs
       - run: node tests/muscle-map-viewport.browser.mjs
       - name: Verify logger title bounds and cardio thumbnail alignment
         run: node tests/logger-layout.browser.mjs

@@ -64,12 +64,13 @@ test("paywall keeps Free directly under trial and billing terms outside the scro
  assert.match(s,/\.sim-purchase-context\{[^}]*overflow-y:auto/);
  assert.match(s,/\.sim-purchase-actions\{[^}]*flex:0 0 auto/);
  assert.match(s,/\.sim-purchase-footer\{position:relative;[^}]*overflow:hidden/);
- assert.match(s,/#membership-simulator-dialog:has\(\.sim-universal\)\{[^}]*height:min\(780px,calc\(100dvh/);
- assert.match(s,/\.sim-universal\{height:100%!important;[^}]*grid-template-rows:minmax\(0,1fr\) auto/);
+ assert.match(s,/#membership-simulator-dialog:has\(\.sim-universal\)\{[^}]*height:min\(780px,calc\(var\(--sim-visible-height,100dvh\)/);
+ assert.match(s,/\.sim-universal\{height:100%!important;[^}]*grid-template-rows:auto minmax\(0,1fr\) auto/);
  assert.doesNotMatch(s,/sim-purchase-footer" style="[^"]*overflow:auto/);
  assert.match(s,/continueButton\.onclick=\(\)=>\{if\(!busy\)exit\(hasVerifiedPro\(\)\?"pro":"free"\)\}/);
  assert.match(s,/restore\.disabled=continueButton\.disabled=false/);
  assert.match(s,/if\(onboarding\)onSelect\?\.\(selection\)/);
+ assert.match(s,/data-sim-top-free>Continue free/);assert.match(s,/if\(topFree\)topFree\.onclick=continueButton\.onclick/);assert.match(s,/data-sim-continue>Continue with Free/);assert.match(s,/window\.visualViewport/);
 });
 test("in-app logo uses a borderless clip without changing the native icon asset",async()=>{
  const [s,css,audit]=await Promise.all([read("js/core/membership-simulator.js"),read("css/onboarding.css"),read("css/theme-surface-audit.css")]);
