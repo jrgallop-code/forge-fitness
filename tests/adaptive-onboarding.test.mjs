@@ -78,3 +78,13 @@ test("in-app logo uses a borderless clip without changing the native icon asset"
  assert.match(css,/\.onboarding-brand-lockup img\{[^}]*clip-path:inset\(2\.5% round 27%\)/);
  assert.match(audit,/img\[src\$="assets\/home-icons\/elevate-gradient\.png"\]\s*\{[^}]*clip-path: inset\(2\.5% round 27%\)/);
 });
+
+test("profile slides use interactive rulers without defaulting blank optional answers",async()=>{
+ const {measurementRuler,rulerValue}=await import("../js/onboarding/measurement-ruler.js");
+ const html=measurementRuler({id:"goalWeightLb",label:"Goal weight",unit:"lb",min:1,max:1100,initial:165,value:""});
+ assert.match(html,/data-answer="goalWeightLb"/);assert.match(html,/value="" placeholder="165"/);
+ assert.equal(rulerValue("",18,100,30),30);assert.equal(rulerValue("0",0,11,8),0);assert.equal(rulerValue("172.5",1,1100,165),172.5);
+ const source=await read("js/onboarding/onboarding.js");assert.match(source,/bindMeasurementRulers\(body\)/);
+ for(const key of ["age","heightCm","heightFeet","heightInches","weightKg","weightLb","goalWeightKg","goalWeightLb"])assert.ok(source.includes('ruler("'+key+'"'),key);
+ assert.match(source,/button,\[data-ob-ruler\]/);
+});

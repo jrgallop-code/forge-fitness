@@ -96,6 +96,8 @@ jobs:
           PAYWALL_ENGINE=webkit node tests/onboarding-paywall-free.browser.mjs
           node tests/onboarding-motion.browser.mjs
           PAYWALL_ENGINE=webkit node tests/onboarding-motion.browser.mjs
+          node tests/onboarding-measurement-ruler.browser.mjs
+          PAYWALL_ENGINE=webkit node tests/onboarding-measurement-ruler.browser.mjs
       - run: node tests/muscle-map-viewport.browser.mjs
       - name: Verify logger title bounds and cardio thumbnail alignment
         run: node tests/logger-layout.browser.mjs
