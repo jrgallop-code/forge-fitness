@@ -1,4 +1,4 @@
-const CACHE_VERSION = "pwa-actual-goal-projection-20261222-1";
+const CACHE_VERSION = "pwa-workout-tutorial-retired-20261226-1";
 const CACHE_PREFIX = "level-up-";
 const SHELL_CACHE = `${CACHE_PREFIX}shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `${CACHE_PREFIX}runtime-${CACHE_VERSION}`;
@@ -33,8 +33,6 @@ const CORE_ASSETS = [
     "./css/progress-edge-layout.css?v=progress-edge-cards-1",
     "./css/appearance-volume-goals-fix.css?v=appearance-volume-goals-3",
     "./js/more/body-composition-health-records.js?v=body-comp-health-records-2",
-    "./js/more/interactive-workout-tutorial-v5.js?v=browser-form-guide-pointer-1",
-    "./js/dashboard/workout-tutorial-prompt.js?v=workout-tutorial-prompt-2",
     "./js/dashboard/dashboard-goal-timeline.js?v=goal-timeline-2",
     "./js/core/goal-timeline.js?v=actual-projection-1",
     "./js/progress/goal-trajectory-card.js?v=pwa-goal-carousel-2",

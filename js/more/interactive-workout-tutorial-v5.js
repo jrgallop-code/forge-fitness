@@ -101,7 +101,9 @@ let scrollStep = -1;
 let launchTimer = null;
 let positionFrame = null;
 
-install();
+// Allow a previously interrupted practice session to be restored without showing any tutorial UI.
+if (new URL(import.meta.url).searchParams.has("recoveryOnly")) recoverInterruptedTutorial();
+else install();
 
 function install() {
     ensureStyles();

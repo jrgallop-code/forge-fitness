@@ -17,8 +17,19 @@
     installWeeklyCheckInStatus();
     installMuscleMapColors();
     installMuscleMapRenderingFix();
-    installInteractiveWorkoutTutorial();
-    installWorkoutTutorialPrompt();
+    // Temporarily retire only the broken interactive workout logger lesson.
+    // Keep its implementation for a later repair and recover interrupted practice sessions.
+    const workoutTutorialEnabled = false;
+    if (workoutTutorialEnabled) {
+        installInteractiveWorkoutTutorial();
+        installWorkoutTutorialPrompt();
+    } else {
+        try {
+            if (sessionStorage.getItem("level_up_interactive_workout_tutorial_restore_v5")) {
+                installInteractiveWorkoutTutorial(true);
+            }
+        } catch { /* Storage unavailable; no workout tutorial is launched. */ }
+    }
     installInteractiveTutorialVisualFix();
 
     function installCloudBackupRecovery() {
@@ -140,11 +151,11 @@
         document.head.appendChild(script);
     }
 
-    function installInteractiveWorkoutTutorial() {
+    function installInteractiveWorkoutTutorial(recoveryOnly = false) {
         if (document.querySelector('script[data-interactive-workout-tutorial]')) return;
         const script = document.createElement("script");
         script.type = "module";
-        script.src = "js/more/interactive-workout-tutorial-v5.js?v=workout-overflow-rir-1";
+        script.src = `js/more/interactive-workout-tutorial-v5.js?v=workout-tutorial-retired-1${recoveryOnly ? "&recoveryOnly=1" : ""}`;
         script.dataset.interactiveWorkoutTutorial = "1";
         document.head.appendChild(script);
     }

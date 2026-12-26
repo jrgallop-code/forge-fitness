@@ -24,8 +24,8 @@ test("workout tutorial fingertip stays anchored to Form Guide in Safari browser 
     assert.match(tutorial, /translate\(-50%,-100%\)/);
 });
 
-test("startup and offline assets load the corrected modules", () => {
-    assert.match(safeguard, /interactive-workout-tutorial-v5\.js\?v=workout-overflow-rir-1/);
-    assert.match(worker, /CACHE_VERSION = "2026-09-19-342"/);
-    assert.match(worker, /interactive-workout-tutorial-v5\.js\?v=browser-form-guide-pointer-1/);
+test("startup preserves the archived tutorial and excludes its offline assets", () => {
+    assert.match(safeguard, /interactive-workout-tutorial-v5\.js\?v=workout-tutorial-retired-1/);
+    assert.match(worker, /CACHE_VERSION = "pwa-workout-tutorial-retired-20261226-1"/);
+    assert.doesNotMatch(worker, /interactive-workout-tutorial-v5\.js/);
 });
