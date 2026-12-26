@@ -1,5 +1,5 @@
 import {refreshVerifiedMembership,pendingReferralCode,savePendingReferral} from "../core/referral-membership.js";
-const rewards=[[3,"30 days of Pro"],[10,"1 year of Pro"],[25,"Lifetime Pro"]];
+const rewards=[[3,"3 months of Pro"],[10,"1 year of Pro"],[25,"Lifetime Pro"]];
 export function renderInviteFriends(){
 return `<section class="invite-friends-page" style="max-width:560px;margin:auto;color:var(--text);text-align:center;padding:12px 0 28px">
 <header style="display:flex;justify-content:space-between"><button class="secondary-btn" data-invite-back type="button" aria-label="Back" style="border-radius:50%;width:46px;height:46px">‹</button><button class="secondary-btn" data-invite-info type="button" aria-label="Referral information" style="border-radius:50%;width:46px;height:46px">ⓘ</button></header>
