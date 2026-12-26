@@ -40,6 +40,7 @@ export function renderSubscriptions(root,api){
  <p role="status"></p><div data-results></div></section>`;
  const q=s=>root.querySelector(s),box=q("[data-results]"),notice=q("[role=status]");
  let ticket=0;
+ const syncState={false:{},true:{}};
  async function load(){
   const id=++ticket, sandbox=q("[data-sandbox]").checked;
   box.replaceChildren();notice.textContent="Loading subscriptions…";
@@ -55,7 +56,9 @@ export function renderSubscriptions(root,api){
    box.innerHTML=`<div class="sub-stats">${stat(sandbox?"Active test plans":"Active paid",paid.length)}${stat("Active trials",people.filter(p=>p.status==="Trial").length)}${stat("Monthly paid",paid.filter(p=>p.plan==="monthly").length)}${stat("Annual paid",paid.filter(p=>p.plan==="annual").length)}</div>
    <section class="sub-trial"><header><h3>Trial renewal &amp; early cancellations</h3></header>
    ${data.trialRenewalTracking?'<div class="sub-stats">'+stat("Active trials · renewal off",trials.filter(nonrenewing).length)+stat("Recorded cancellations within 24h",people.filter(early).length)+stat("Active trials · renewal on",trials.filter(p=>p.trialRenewal?.autoRenew===true).length)+stat("Active trials · renewal unknown",trials.filter(p=>p.trialRenewal?.autoRenew==null).length)+'</div>':'<p>Trial renewal tracking not available yet.</p>'}
-   <p>Early cancellation means Apple reported auto-renewal disabled within 24 hours of trial start. Trial access remains active until expiry. Earlier events may be unavailable, and unknown renewal status is not counted as a cancellation. A later re-enable is shown in payment history. Counts reflect recorded Apple notifications, not a complete historical backfill.</p></section>
+   <p>Early cancellation means Apple reported auto-renewal disabled within 24 hours of trial start. Trial access remains active until expiry. Earlier events may be unavailable, and unknown renewal status is not counted as a cancellation. A later re-enable is shown in payment history. Counts reflect recorded Apple notifications, not a complete historical backfill.</p>
+   <div class="sub-filter"><button type="button" data-apple-current ${data.appleSyncConfigured?"":"disabled"}>Check renewal status with Apple</button><button type="button" data-apple-history ${data.appleSyncConfigured?"":"disabled"}>Recover cancellation history</button></div>
+   <p data-apple-result role="status"></p>${data.appleSyncConfigured?"<p>On-demand sync only. Current statuses do not establish the cancellation date; history recovers signed cancellation events where available.</p>":"<p>Apple Server API key setup required. Live notifications remain active.</p>"}</section>
    ${sandbox?"":`<section class="sub-money"><header><h3>Gross sales</h3><select aria-label="Revenue period" data-period>${periods.map(s=>`<option value="${s}">${month(s)}</option>`).join("")}</select></header>
    <div data-amounts></div><p>Estimated from verified Apple charges before fees or taxes. Refunds are shown separately in the month issued. Each currency is counted separately.</p>
    ${data.missing?`<p>${data.missing} unpriced transactions excluded.</p>`:""}</section>
@@ -67,6 +70,35 @@ export function renderSubscriptions(root,api){
    <select aria-label="Filter subscriptions" data-status><option>All statuses</option>${["Paid","Trial","Canceled within 24h","Trial · renewal off","Trial · renewal unknown","Expired","Revoked","Free offer","Unconfirmed"].map(s=>"<option>"+s+"</option>").join("")}</select></div>
    <p>Open a subscriber for payment history. Period end shows when access is due to expire. All dates are Atlantic time.</p>
    <div data-people></div><button data-more hidden>Show more</button>`;
+   const sync=syncState[sandbox],currentButton=q("[data-apple-current]"),historyButton=q("[data-apple-history]"),syncNotice=q("[data-apple-result]");
+   if(sync.after)currentButton.textContent="Continue checking renewal status";
+   if(sync.history?.paginationToken)historyButton.textContent="Continue recovering history";
+   syncNotice.textContent=sync.message||"";
+   async function appleSync(kind){
+    if(sync.busy)return;
+    sync.busy=true;currentButton.disabled=historyButton.disabled=true;
+    q("[data-sync]").disabled=true;q("[data-sandbox]").disabled=true;
+    syncNotice.textContent=kind==="current"?"Checking active trials with Apple…":"Recovering verified Apple cancellation events…";
+    try{
+     const body={kind,sandbox,...(kind==="current"?{after:sync.after||""}:sync.history||{})};
+     const result=await api("/v1/admin/subscriptions/apple-sync",{method:"POST",body});
+     if(kind==="current"){
+      sync.after=result.nextAfter||null;
+      sync.message="Current status: "+result.checked+" checked, "+result.updated+" verified updates, "+result.unavailable+" unavailable."+ (sync.after?" Continue to check the next batch.":"");
+     }else{
+      sync.history=result.nextToken?{startDate:result.startDate,endDate:result.endDate,paginationToken:result.nextToken}:null;
+      sync.message="Cancellation history: "+result.checked+" verified trial events, "+result.updated+" matched records, "+result.unavailable+" unavailable or unmatched."+ (sync.history?" Continue to recover the next page.":" History sync complete.");
+     }
+     if(ticket===id)await load();
+    }catch(e){
+     sync.message=e.message||"Apple sync failed.";
+     if(ticket===id)syncNotice.textContent=sync.message;
+    }finally{
+     sync.busy=false;
+     if(box.isConnected){q("[data-sync]").disabled=false;q("[data-sandbox]").disabled=false;const a=q("[data-apple-current]"),b=q("[data-apple-history]");if(a&&b&&data.appleSyncConfigured){a.disabled=b.disabled=false;}}
+    }
+   }
+   currentButton.onclick=()=>appleSync("current");historyButton.onclick=()=>appleSync("history");
    if(!sandbox){
     const form=q("[data-lifetime]");
     async function reservations(){

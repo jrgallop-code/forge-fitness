@@ -1,6 +1,6 @@
 import { renderWebsiteTraffic } from "./website-traffic.js?v=owner-traffic-3";
 import {renderReactivationCampaign} from "./reactivation-campaign.js?v=4";
-import {renderSubscriptions} from "./subscriptions.js?v=trial-renewal-1";
+import {renderSubscriptions} from "./subscriptions.js?v=apple-sync-1";
 import { renderCommunityAdmin } from "./community-admin.js?v=1";
 import { renderInstagram, initializeInstagram } from './instagram.js?v=drafts-20261028';
 import { renderFeatureRequests, initializeFeatureRequests } from "./feature-requests.js?v=owner-feature-review-1";

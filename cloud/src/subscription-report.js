@@ -32,13 +32,28 @@ export async function recordTrialRenewal(db,t,renewal,notification,now=Date.now(
     (!changed && notification?.notificationType!=="SUBSCRIBED") ||
     (changed && notification.subtype!==(status===0?"AUTO_RENEW_DISABLED":"AUTO_RENEW_ENABLED")))return;
  const disabled=changed&&status===0?observed:null;
- await db.prepare(`UPDATE subscription_sales SET
+ return applyTrialRenewal(db,t,status,observed,disabled);
+}
+// A signed current snapshot establishes the observed renewal status, never the
+// time the customer opted out. Preserve any separately verified cancellation.
+export async function recordTrialRenewalSnapshot(db,t,renewal,now=Date.now()){
+ const observed=renewal?.signedDate;
+ if(t.offerDiscountType!=="FREE_TRIAL" || ![0,1].includes(renewal?.autoRenewStatus) ||
+    renewal.originalTransactionId!==t.originalTransactionId || renewal.environment!==t.environment ||
+    !Number.isSafeInteger(observed) || observed<t.purchaseDate || observed>t.expiresDate || observed>now+300000 ||
+    t.expiresDate<=now || t.revocationDate!=null || t.isUpgraded===true)return false;
+ return applyTrialRenewal(db,t,renewal.autoRenewStatus,observed,null);
+}
+async function applyTrialRenewal(db,t,status,observed,disabled){
+ if(typeof t.appAccountToken!=="string"||!t.appAccountToken||!t.transactionId||!t.originalTransactionId)return false;
+ const result=await db.prepare(`UPDATE subscription_sales SET
  auto_renew_status=CASE WHEN renewal_observed_ms IS NULL OR ?>renewal_observed_ms THEN ? ELSE auto_renew_status END,
  renewal_observed_ms=MAX(COALESCE(renewal_observed_ms,0),?),
  trial_first_disabled_ms=CASE WHEN ? IS NULL THEN trial_first_disabled_ms
  WHEN trial_first_disabled_ms IS NULL THEN ? ELSE MIN(trial_first_disabled_ms,?) END
  WHERE environment=? AND transaction_id=? AND original_id=? AND account_token=? AND trial=1`)
  .bind(observed,status,observed,disabled,disabled,disabled,t.environment,t.transactionId,t.originalTransactionId,t.appAccountToken.toLowerCase()).run();
+ return Number(result?.meta?.changes??result?.changes??0)>0;
 }
 const trialRenewalFields=r=>({
  autoRenew:r.auto_renew_status==null?null:r.auto_renew_status===1,

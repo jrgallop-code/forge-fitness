@@ -2,6 +2,7 @@ import { readAiCoachSnapshot } from "./ai-coach-snapshot.js";
 import {reactivationCampaignRoute, publicReactivationRoute} from "./reactivation-campaign.js";
 import {sendLifetimeInvitation} from "./lifetime-invitation-email.js";
 import {subscriptionReport} from "./subscription-report.js";
+import {appleSubscriptionSync,appleSyncConfigured} from "./apple-subscription-sync.js";
 import {acceptApple,appleAccess} from "./apple-memberships.js";
 import { communityRoute } from "./community-programs.js";
 import { programReviewRoute } from "./program-reviews.js";
@@ -230,7 +231,12 @@ async function handleRequest(request, env, ctx) {
     }
     if (url.pathname === "/v1/admin/subscriptions" && request.method === "GET") {
         if (!isAdminUser(user, env)) return json({error:"Administrator access required."},403,request,env);
-        return json(await subscriptionReport(env.DB,url.searchParams.get("sandbox")==="1"),200,request,env);
+        return json({...await subscriptionReport(env.DB,url.searchParams.get("sandbox")==="1"),appleSyncConfigured:appleSyncConfigured(env)},200,request,env);
+    }
+    if (url.pathname === "/v1/admin/subscriptions/apple-sync" && request.method === "POST") {
+        if (!isAdminUser(user, env)) return json({error:"Administrator access required."},403,request,env);
+        const result=await appleSubscriptionSync(env,await readJson(request,8192));
+        return json(result,result.status,request,env);
     }
     if (url.pathname === "/v1/admin/membership/lifetime/pending" && ["GET","DELETE"].includes(request.method)) {
         if (!isAdminUser(user, env)) return json({error:"Administrator access required."},403,request,env);

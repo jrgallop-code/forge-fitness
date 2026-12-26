@@ -9,7 +9,7 @@ const root=Buffer.from("MIICQzCCAcmgAwIBAgIILcX8iNLFS5UwCgYIKoZIzj0EAwMwZzEbMBkG
 const bundle="com.leveluphypertrophy.app";
 const products=new Set(["levelup.pro.annual","levelup.pro.monthly"]);
 const verifiers=new Map();
-async function verifier(environment){
+export async function verifier(environment){
  const {SignedDataVerifier}=await import("@apple/app-store-server-library/dist/jws_verification.js");
  if(!verifiers.has(environment)){
   verifiers.set(environment,new SignedDataVerifier([root],false,environment,bundle,6810024008));
