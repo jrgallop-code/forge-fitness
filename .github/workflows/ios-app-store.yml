@@ -37,6 +37,8 @@ jobs:
         run: node --test tests/rest-timer-game.test.mjs tests/rest-timer-authority.test.mjs tests/rest-timer-cancellation.test.mjs
       - name: Verify adaptive onboarding and membership review
         run: node --test tests/adaptive-onboarding.test.mjs
+      - name: Verify Elevate theme accent and semantic status regressions
+        run: node --test tests/elevate-theme-leaks.test.mjs
       - name: Verify retired workout tutorial and retained walkthroughs
         run: node --test tests/workout-tutorial-retired.test.mjs tests/learn-level-up.test.mjs
       - name: Validate approved ChatGPT routine sync
@@ -86,6 +88,8 @@ jobs:
         run: |
           node --test tests/routine-builder-footer.test.mjs
           node tests/routine-builder-footer.browser.mjs
+      - name: Verify computed colours in Elevate Light and Dark
+        run: node tests/elevate-theme-leaks.browser.mjs
       - run: node tests/muscle-map-viewport.browser.mjs
       - name: Verify logger title bounds and cardio thumbnail alignment
         run: node tests/logger-layout.browser.mjs

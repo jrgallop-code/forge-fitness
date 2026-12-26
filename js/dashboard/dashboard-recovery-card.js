@@ -10,7 +10,7 @@ import { getAnatomyConfig } from "../core/anatomy-profile.js?v=female-recovery-p
 const SESSION_KEY = "forge_workout_sessions";
 const FRONT_ASSET = "assets/recovery/front-view.svg?v=recovery-front-vector-2";
 const BACK_ASSET = "assets/recovery/back-view.svg?v=recovery-back-vector-1";
-const STYLESHEET = "css/dashboard-recovery-card.css?v=dashboard-muscle-snapshot-2";
+const STYLESHEET = "css/dashboard-recovery-card.css?v=dashboard-muscle-snapshot-3";
 const TARGET_GREEN = "#45cb75";
 const SECONDARY_SET_CREDIT = 0.5;
 const NORMALIZATION_SETS = 12;

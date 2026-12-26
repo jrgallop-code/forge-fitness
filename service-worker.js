@@ -1,4 +1,4 @@
-const CACHE_VERSION = "adaptive-onboarding-20261226-5";
+const CACHE_VERSION = "elevate-theme-surfaces-20261226-6";
 const CACHE_PREFIX = "level-up-";
 const SHELL_CACHE = `${CACHE_PREFIX}shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `${CACHE_PREFIX}runtime-${CACHE_VERSION}`;

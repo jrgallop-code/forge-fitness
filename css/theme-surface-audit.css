@@ -1092,3 +1092,46 @@ html[data-theme] .routine-import-match > button {
     color: var(--warning-text) !important;
     -webkit-text-fill-color: var(--warning-text) !important;
 }
+
+
+/* Smart Swap, dashboard phase labels and workout performance: override the
+   generic muted-span rule only for intentional accents and semantic statuses. */
+html[data-theme] .session-smart-option .session-smart-option-reasons em,
+html[data-theme] .dashboard-weight-trend-card .dashboard-weight-phase-badge,
+html[data-theme] :is(.performance-dashboard-card,.performance-complete-card) .performance-pr,
+html[data-theme] .nutrition-current-phase-head b {
+    border-color: color-mix(in srgb, var(--accent) 35%, var(--line)) !important;
+    background: var(--accent-soft) !important;
+    color: var(--accent-text) !important;
+    -webkit-text-fill-color: var(--accent-text) !important;
+}
+html[data-theme] :is(.performance-dashboard-card,.performance-complete-card) .performance-score:not(.performance-baseline) {
+    border-color: color-mix(in srgb, var(--accent) 40%, var(--line)) !important;
+    background: var(--accent-soft) !important;
+}
+html[data-theme] :is(.performance-dashboard-card,.performance-complete-card) .performance-top {
+    border-left-color: var(--accent) !important;
+    background: var(--accent-soft) !important;
+}
+html[data-theme] :is(.performance-dashboard-card,.performance-complete-card) .performance-row-status.is-improved,
+html[data-theme] .dashboard-muscle-card.is-volume .dashboard-muscle-status {
+    color: var(--success-text) !important;
+    -webkit-text-fill-color: var(--success-text) !important;
+}
+html[data-theme] :is(.performance-dashboard-card,.performance-complete-card) .performance-row-status.is-declined {
+    color: var(--danger-text) !important;
+    -webkit-text-fill-color: var(--danger-text) !important;
+}
+html[data-theme] :is(.performance-dashboard-card,.performance-complete-card) .performance-row-status.is-maintained {
+    color: var(--text-secondary) !important;
+    -webkit-text-fill-color: var(--text-secondary) !important;
+}
+html[data-theme] :is(.performance-dashboard-card,.performance-complete-card) .performance-row-status:is(.is-new,.is-incomplete) {
+    color: var(--muted) !important;
+    -webkit-text-fill-color: var(--muted) !important;
+}
+html[data-theme] .dashboard-muscle-card .dashboard-muscle-link,
+html[data-theme] .dashboard-muscle-card .dashboard-muscle-link b {
+    color: var(--accent-text) !important;
+    -webkit-text-fill-color: var(--accent-text) !important;
+}

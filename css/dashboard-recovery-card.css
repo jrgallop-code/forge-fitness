@@ -15,10 +15,10 @@
     flex-direction: column;
     align-items: stretch;
     overflow: hidden;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border: 1px solid var(--card-border);
     border-radius: 17px;
-    background: rgba(255, 255, 255, 0.025);
-    color: #fff;
+    background: var(--card);
+    color: var(--text);
     text-align: left;
     cursor: pointer;
     appearance: none;
@@ -30,12 +30,12 @@
 }
 
 .dashboard-muscle-card:focus-visible {
-    outline: 2px solid var(--red, #e10600);
+    outline: 2px solid var(--accent);
     outline-offset: 2px;
 }
 
 .dashboard-muscle-card.is-volume:focus-visible {
-    outline-color: #45cb75;
+    outline-color: var(--accent);
 }
 
 .dashboard-muscle-copy {
@@ -65,7 +65,7 @@
 }
 
 .dashboard-muscle-card.is-volume .dashboard-muscle-status {
-    color: #8bdca8;
+    color: var(--success-text);
 }
 
 .dashboard-muscle-visual {
@@ -132,19 +132,19 @@
     align-items: center;
     gap: 4px;
     margin-top: 2px;
-    color: #fff;
+    color: var(--accent-text);
     font-size: 0.61rem;
     font-weight: 850;
 }
 
 .dashboard-muscle-link b {
-    color: var(--red, #e10600);
+    color: var(--accent-text);
     font-size: 0.92rem;
     line-height: 0.8;
 }
 
 .dashboard-muscle-card.is-volume .dashboard-muscle-link b {
-    color: #45cb75;
+    color: var(--accent-text);
 }
 
 @keyframes dashboard-muscle-front-cycle {

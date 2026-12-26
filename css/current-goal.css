@@ -37,7 +37,7 @@
     margin: 16px 0;
     font-size: 1.15rem;
 }
-.current-goal-route span { color: #e10600; }
+.current-goal-route span { color: var(--accent-text); }
 .current-goal-metrics,
 .current-goal-review {
     display: grid;
@@ -89,10 +89,10 @@
 .current-goal-pace {
     width: 100%;
     padding: 13px;
-    border: 1px solid rgba(255,255,255,.12);
+    border: 1px solid var(--line);
     border-radius: 14px;
-    background: rgba(255,255,255,.035);
-    color: #fff;
+    background: var(--surface-raised);
+    color: var(--text);
     text-align: left;
 }
 .current-goal-choice strong,
@@ -100,10 +100,11 @@
 .current-goal-choice small,
 .current-goal-pace small { display: block; }
 .current-goal-choice small,
-.current-goal-pace small { margin-top: 4px; color: rgba(255,255,255,.60); }
+.current-goal-pace small { margin-top: 4px; color: var(--muted); }
 .current-goal-pace.selected {
-    border-color: #e10600;
-    box-shadow: 0 0 0 1px rgba(225,6,0,.3), 0 0 24px rgba(139,0,0,.18);
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    box-shadow: 0 0 0 1px var(--accent-glow);
 }
 .current-goal-field {
     display: grid;
