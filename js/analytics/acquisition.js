@@ -77,7 +77,7 @@ export async function trackProductEvent(eventName,{eventKey,metadata={},occurred
     if(!token||!navigator.onLine){queueEvent(event);return false;}
     try{
         const response=await fetch(`${API_URL}/v1/events`,{method:"POST",headers:authHeaders(token),body:JSON.stringify(event)});
-        if(!response.ok)queueEvent(event);
+        if(!response.ok&&!(event.eventName.startsWith("onboarding_")&&response.status===400))queueEvent(event);
         return response.ok;
     }catch{queueEvent(event);return false;}
 }

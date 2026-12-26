@@ -35,6 +35,8 @@ jobs:
         run: node --test tests/single-day-workout-start.test.mjs
       - name: Verify retired arcade is absent and normal rest timers remain wired
         run: node --test tests/rest-timer-game.test.mjs tests/rest-timer-authority.test.mjs tests/rest-timer-cancellation.test.mjs
+      - name: Verify adaptive onboarding and membership review
+        run: node --test tests/adaptive-onboarding.test.mjs
       - name: Verify retired workout tutorial and retained walkthroughs
         run: node --test tests/workout-tutorial-retired.test.mjs tests/learn-level-up.test.mjs
       - name: Validate approved ChatGPT routine sync

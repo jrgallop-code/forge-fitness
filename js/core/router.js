@@ -5,9 +5,10 @@ import { renderWorkoutBuilder } from "../workouts/workout-ui.js?v=proven-templat
 import { initializeWorkoutBuilder } from "../workouts/workouts.js?v=saved-plan-edit-2";
 import { initializeOneOffWorkout } from "../workouts/one-off-workout.js?v=cardio-rpe-1";
 import { initializeWorkoutCatalogue } from "../workouts/workout-catalogue.js?v=proven-template-builder-1";
-import { initializeSmartBuild, openSmartBuild } from "../workouts/smart-build.js?v=smart-build-direct-open-1";
+import { initializeSmartBuild, openSmartBuild } from "../workouts/smart-build.js?v=adaptive-onboarding-1";
 import { initializeSmartBuildSupersetGuard } from "../workouts/smart-build-superset-guard.js?v=superset-clean-1";
 import { initializeRoutineImporter } from "../workouts/routine-importer.js?v=chatgpt-sync-2";
+import { renderFirstWeekChecklist } from "../dashboard/first-week-checklist.js";
 import { renderDashboard } from "../dashboard/dashboard-ui.js?v=dashboard-workout-flow-1";
 import { initializeDashboardNutritionTargets } from "../dashboard/nutrition-target-card.js?v=dashboard-food-log-route-20261122";
 import { renderWorkoutPerformanceDashboard, initializeWorkoutPerformance } from "../dashboard/workout-performance.js?v=exercise-history-performance-1";
@@ -38,7 +39,7 @@ import { renderCaloriesHub, initializeFoodLog } from "../nutrition/food-log.js?v
 import { initializeProteinTargetExplanation } from "../nutrition/protein-target-ui.js?v=protein-target-1";
 import { initializeNutritionPlanUI } from "../nutrition/nutrition-plan-ui-v4.js?v=current-goal-1-weekly-informational-checkin-1";
 import { initializeUnifiedGoalsCalories } from "../nutrition/unified-goals-calories.js?v=calorie-target-rounding-1";
-import { renderMore, initializeMore } from "../more/more-ui-v2.js?v=retire-arcade-1";
+import { renderMore, initializeMore } from "../more/more-ui-v2.js?v=adaptive-onboarding-1";
 import { renderWorkoutHistory, initializeWorkoutHistory } from "../workouts/workout-history.js?v=resume-workout-1";
 import { initializeWorkoutPrBadges } from "../workouts/workout-pr-badges.js?v=workout-pr-badges-2";
 import { initializeBackupManager } from "./backup-manager.js?v=backup-complete-7";
@@ -267,11 +268,12 @@ export function navigate(page, { tab = null } = {}) {
 
 function renderDashboardWithPerformance() {
     const dashboard = renderDashboard();
+    const firstWeek = renderFirstWeekChecklist();
     const statsPoint = '<section class="dashboard">';
     const detailPoint = '<section class="dashboard-detail-grid">';
     const withSchedule = dashboard.includes(statsPoint)
-        ? dashboard.replace(statsPoint, renderDashboardSchedule() + statsPoint)
-        : renderDashboardSchedule() + dashboard;
+        ? dashboard.replace(statsPoint, firstWeek + renderDashboardSchedule() + statsPoint)
+        : firstWeek + renderDashboardSchedule() + dashboard;
     return withSchedule.includes(detailPoint)
         ? withSchedule.replace(detailPoint, renderWorkoutPerformanceDashboard() + detailPoint)
         : withSchedule + renderWorkoutPerformanceDashboard();

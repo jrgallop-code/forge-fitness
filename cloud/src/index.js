@@ -30,7 +30,7 @@ const TRANSFER_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const APPLE_TOKEN_ISSUER = "https://appleid.apple.com";
 let appleKeyCache = { expiresAt: 0, keys: [] };
 const ACQUISITION_SOURCES = new Set(["instagram", "tiktok", "reddit", "youtube", "google_search", "friend_family", "app_recommendation", "other", "prefer_not_to_say"]);
-const CLIENT_EVENT_NAMES = new Set(["onboarding_completed", "workout_completed"]);
+const CLIENT_EVENT_NAMES = new Set(["onboarding_completed", "workout_completed", "onboarding_started", "onboarding_step_viewed", "onboarding_skipped", "onboarding_plan_created", "onboarding_first_action"]);
 const USAGE_EVENT_NAMES = new Set(["food_logged"]);
 
 export default {
@@ -2333,7 +2333,7 @@ async function getAdminAnalytics(user, url, request, env) {
     const activeSince = new Date(Date.now() - 7 * 86400000).toISOString();
     const timeZone = analyticsTimeZone(env);
     const today = localDayBounds(Date.now(), timeZone);
-    const [totals, usageSummary, platformAnalytics, acquisition, people, feedbackSummary, feedback, restaurantCatalogue, workoutSources] = await Promise.all([
+    const [totals, usageSummary, platformAnalytics, acquisition, people, feedbackSummary, feedback, restaurantCatalogue, workoutSources, onboardingFunnel] = await Promise.all([
         env.DB.prepare(`SELECT
             (SELECT COUNT(*) FROM users) AS total_users,
             (SELECT COUNT(*) FROM users WHERE created_at >= ?) AS new_users,
@@ -2411,7 +2411,8 @@ async function getAdminAnalytics(user, url, request, env) {
                 WHERE event_name = 'workout_completed' AND occurred_at >= ?
             )
             GROUP BY workout_source
-            ORDER BY workouts DESC`).bind(since).all()
+            ORDER BY workouts DESC`).bind(since).all(),
+        env.DB.prepare(`SELECT event_name, event_key, COUNT(DISTINCT user_id) AS users FROM product_events WHERE event_name IN (\'onboarding_started\',\'onboarding_step_viewed\',\'onboarding_skipped\',\'onboarding_plan_created\',\'onboarding_first_action\',\'onboarding_completed\') AND occurred_at >= ? AND event_key LIKE \'onboarding-v3%\' GROUP BY event_name, event_key`).bind(since).all()
     ]);
     const localTotals = { ...(totals || {}), repeat_users: usageSummary.repeatUsers };
     return json({
@@ -2428,7 +2429,8 @@ async function getAdminAnalytics(user, url, request, env) {
         feedbackSummary: feedbackSummary || {},
         feedback: feedback?.results || [],
         restaurantCatalogue,
-        workoutSources: workoutSources?.results || []
+        workoutSources: workoutSources?.results || [],
+        onboardingFunnel: onboardingFunnel?.results || []
     }, 200, request, env);
 }
 

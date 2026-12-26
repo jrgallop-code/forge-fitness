@@ -1,5 +1,5 @@
 import { renderInviteFriends, initializeInviteFriends } from "./invite-friends.js?v=1";
-import { simulatorAvailable, membershipMode, openMembershipOffer, openSubscriptionSettings } from "../core/membership-simulator.js";
+import { simulatorAvailable, membershipMode, openMembershipOffer, openSubscriptionSettings, openMembershipReviewSimulator } from "../core/membership-simulator.js";
 import { renderProgressiveOverloadSettings, initializeProgressiveOverloadSettings } from "./progressive-overload-settings.js?v=progressive-overload-toggle-1";
 import { openWhatsNew } from "../dashboard/whats-new.js?v=theme-sync-20261120";
 import { supportCardMarkup, initializeSupportControls } from "./contact-support.js?v=help-navigation-2";
@@ -74,6 +74,8 @@ export function renderMore() {
     </div>
     <div class="more-menu-group" data-more-group="app-data"><h3>Support &amp; data</h3>
     ${window.Capacitor?.getPlatform?.() === "ios" ? `<button class="more-menu-card" type="button" data-more-page="whats-new-release"><span class="more-menu-icon"><svg class="app-silhouette-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 2.3 7.7L22 12l-7.7 2.3L12 22l-2.3-7.7L2 12l7.7-2.3L12 2Z"/></svg></span><span><strong>What’s New</strong><small>See the latest iOS updates · Version 1.0.7</small></span></button>` : ""}
+    <button class="more-menu-card" type="button" data-more-page="membership-review" data-review-only style="display:none"><span class="more-menu-icon">${ICONS.account}</span><span><strong>Membership Simulator</strong><small>Preview the paywall and feature locks without changing membership.</small></span></button>
+    <button class="more-menu-card" type="button" data-more-page="onboarding-preview" data-review-only style="display:none"><span class="more-menu-icon">${ICONS.learn}</span><span><strong>Preview Onboarding</strong><small>Review the new setup without changing your data.</small></span></button>
     <button class="more-menu-card" type="button" data-more-page="learn"><span class="more-menu-icon">${ICONS.learn}</span><span><strong>Tutorials</strong><small>Restart in-app tutorials and open walkthroughs for workouts, nutrition and progress.</small></span></button>
     ${showChatGPTSync && isNativeIOS() ? `<button class="more-menu-card" type="button" data-more-page="chatgpt-sync"><span class="more-menu-icon">${ICONS.backup}</span><span><strong>Sync ChatGPT Workouts</strong><small role="status" data-chatgpt-sync-status>Manually check for approved workouts.</small></span></button>` : ""}
     <button class="more-menu-card" type="button" data-more-page="exports-backup"><span class="more-menu-icon">${ICONS.backup}</span><span><strong>Exports & Backup</strong><small>Export, restore and transfer your Level Up data with Google Drive.</small></span></button>
@@ -84,6 +86,9 @@ export function renderMore() {
 
 export function initializeMore() {
     initializeSupportControls();
+    const reviewButtons=[...document.querySelectorAll("[data-review-only]")];
+    if(reviewButtons.length){let owner=false;try{owner=JSON.parse(localStorage.getItem("level_up_cloud_account")||"null")?.isAdmin===true;}catch{}const reveal=()=>reviewButtons.forEach(b=>{if(b.isConnected)b.style.removeProperty("display");});if(owner)reveal();else void Promise.resolve(window.Capacitor?.Plugins?.LevelUpStoreKit?.testEnvironment?.()).then(result=>{if(result?.sandbox)reveal();}).catch(()=>{});}
+
     document.querySelectorAll("[data-more-page]").forEach(button => button.addEventListener("click", () => {
         const page = button.dataset.morePage;
         if (page === "chatgpt-sync") {
@@ -106,6 +111,7 @@ export function initializeMore() {
             return;
         }
         if (page === "membership") { openSubscriptionSettings(); return; }
+        if (page === "membership-review") { openMembershipReviewSimulator(); return; }
         if (page === "whats-new-release") { openWhatsNew({ force: true }); return; }
         if (page === "explore") {
             openExploreResearch();
@@ -154,6 +160,7 @@ export function initializeMore() {
             window.scrollTo({ top: 0, behavior: "smooth" });
             return;
         }
+        if (page === "onboarding-preview") { document.dispatchEvent(new CustomEvent("levelup:preview-onboarding")); return; }
         if (page === "profile-setup") {
             const content = document.getElementById("content");
             if (!content) return;

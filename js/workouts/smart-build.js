@@ -48,8 +48,7 @@ export function openSmartBuild(root=document){
   openWizard(root,{scroll:false});
   return !wizard.hidden&&stepHost.childElementCount>0;
 }
-function freshState(){
-  const prefs=getTrainingPreferences();
+function freshState(prefs=getTrainingPreferences()){
   const goalMap={build_muscle:"muscle",build_strength:"strength",maintain_muscle:"maintain",lose_fat_maintain_muscle:"maintain"};
   const experienceMap={new:"beginner",intermediate:"intermediate",experienced:"advanced",advanced:"advanced"};
   const days=[2,3,4,5,6].includes(Number(prefs.days))?Number(prefs.days):4;
@@ -348,6 +347,16 @@ function adjustSets(di,ei,delta){const item=state.generated?.days?.[di]?.exercis
 function calculateWeeklySets(program){const totals=Object.fromEntries(MUSCLES.map(m=>[m,0]));program.days.forEach(d=>d.exercises.forEach(x=>{if(totals[x.muscleGroup]!==undefined)totals[x.muscleGroup]+=Number(x.sets)||0;}));return totals;}
 function buildSummary(days){const totalSets=days.reduce((sum,d)=>sum+d.exercises.reduce((s,e)=>s+e.sets,0),0),counts=days.map(d=>d.exercises.length),priority=state.priorities.length?` Priority: ${state.priorities.join(", ")}.`:"",ss=state.supersets?" Accessory supersets are used only when pairings are low-interference.":"";return`${totalSets} working sets across ${days.length} days; ${Math.min(...counts)}–${Math.max(...counts)} exercises per session.${priority}${ss}`;}
 function makeGeneratedPlan(){const base=state.generated.baseTemplate||{},adaptedName=base.sourceName||base.name||"Level Up template",plan={id:`smart-${Date.now()}`,name:`Personalized — ${GOALS[state.goal].label}`,adaptedFrom:{id:base.id||"",name:adaptedName,templateName:base.name||adaptedName,url:base.sourceUrl||"",note:base.adjustments||""},sourceName:adaptedName,sourceUrl:base.sourceUrl||"",days:state.generated.days.map(d=>({name:d.name,exercises:d.exercises.map(item=>{const out={id:item.id,sets:item.sets,reps:item.reps};if(item.supersetGroup)out.supersetGroup=item.supersetGroup;return out;})})),smartBuild:{version:10,goal:state.goal,days:state.days,duration:state.duration,priorities:[...state.priorities],experience:state.experience,equipment:[...state.equipment],supersets:state.supersets,templateId:base.id||"",templateName:base.name||"",templateSourceName:adaptedName,templateSourceUrl:base.sourceUrl||"",createdAt:new Date().toISOString()}};return plan;}
+export function previewOnboardingPlan(prefs){
+  const previous={...state};
+  try {
+    Object.assign(state,freshState(prefs));
+    state.equipment=Array.isArray(prefs.equipment)&&prefs.equipment.length?[...prefs.equipment]:["Full Gym"];
+    state.generated=generateProgram();
+    if(!state.generated?.days?.length||state.generated.days.some(day=>!day.exercises?.length))return null;
+    return makeGeneratedPlan();
+  }finally{Object.assign(state,previous);}
+}
 export function createComplimentaryOnboardingPlan(){
   const prefs=getTrainingPreferences(),plans=readPlans();
   if(!prefs.onboardingComplete||prefs.onboardingMigrated||prefs.onboardingComplimentaryPlanId||plans.length)return false;
