@@ -45,6 +45,8 @@ try {
   await page.evaluate(()=>{document.querySelector(".exercise-metric-controls").classList.add("ep-metric-strip");testChart()});
   assert.equal(await categoryTrigger.isVisible(),false);
   assert.equal(await page.locator(".training-progress-tabs").isVisible(),false);
+  assert.equal(await page.locator(".ep-detail-options").isVisible(),false,"no options on exercises without filters");
+  assert.equal(await page.locator(".ep-detail-context-row").isVisible(),false);
   await page.locator(".ep-detail-header .progress-exercise-trigger").click();
   assert.equal(await page.locator(".ep-detail-header .progress-exercise-trigger").getAttribute("data-opened"),"true");
   assert.equal(await page.locator(".ep-chart-toolbar .exercise-metric-controls").count(),1);
@@ -74,17 +76,21 @@ try {
   await sheet.locator('[data-progress-choice="0"]').click();
   await sheet.waitFor({state:"hidden"});
   await page.waitForFunction(()=>document.querySelector("[data-exercise-range-select]").value==="0");
-  await page.evaluate(()=>{const select=document.querySelector("#exercise-equipment-filter");select.closest("label").hidden=false;select.innerHTML='<option value="all">All machines</option><option value="1">Cable station</option>';select.disabled=false;const ctx=document.createElement("div");ctx.id="exercise-strength-context";ctx.innerHTML='<button data-context="standalone" aria-pressed="true">Standalone</button><button data-context="superset" aria-pressed="false">Superset</button>';document.querySelector(".ep-detail-ready .analytics-card").append(ctx);ctx.onclick=e=>{for(const b of ctx.querySelectorAll("button"))b.setAttribute("aria-pressed",String(b===e.target))};});
+  await page.evaluate(()=>{const select=document.querySelector("#exercise-equipment-filter");select.closest("label").hidden=false;select.innerHTML='<option value="all">All machines</option><option value="1">Cable station</option>';select.disabled=false;const ctx=document.createElement("div");ctx.id="exercise-strength-context";ctx.innerHTML='<button data-context="standalone" aria-pressed="true">Standalone</button><button data-context="superset" aria-pressed="false">Superset</button>';document.querySelector(".ep-detail-ready .analytics-card").append(ctx);ctx.onclick=e=>{for(const b of ctx.querySelectorAll("button"))b.setAttribute("aria-pressed",String(b===e.target))};finishExerciseDetail(document.querySelector("#exercise-strength-chart-v2"));});
   await page.locator(".ep-detail-options").click();
   await sheet.getByRole("button",{name:"Cable station",exact:true}).click();
   assert.equal(await page.locator("#exercise-equipment-filter").inputValue(),"1");
   await sheet.getByRole("button",{name:"Superset",exact:true}).click();
   assert.equal(await page.locator('[data-context="superset"]').getAttribute("aria-pressed"),"true");
-  await sheet.getByRole("button",{name:"Zoom in",exact:true}).click();
+  assert.equal(await sheet.getByText("Chart zoom",{exact:true}).count(),0);
+  assert.equal(await sheet.getByRole("button",{name:/^(Zoom in|Zoom out|Reset zoom)$/}).count(),0);
+  await sheet.getByRole("button",{name:"Done",exact:true}).click();
   await sheet.waitFor({state:"hidden"});
+  // The chart still supports native pinch gestures, and timeframe selection resets it.
+  await page.evaluate(()=>{const canvas=document.querySelector(".ep-dedicated-chart canvas"),rect=canvas.getBoundingClientRect(),touch=(x)=>({clientX:rect.left+x,clientY:rect.top+80});for(const [type,touches] of [["touchstart",[touch(80),touch(120)]],["touchmove",[touch(40),touch(160)]],["touchend",[]]]){const e=new Event(type,{bubbles:true,cancelable:true});Object.defineProperty(e,"touches",{value:touches});Object.defineProperty(e,"changedTouches",{value:[]});canvas.dispatchEvent(e);}});
   await page.waitForFunction(()=>document.querySelector("[data-exercise-range-select]").value==="custom");
-  await page.locator(".ep-detail-options").click();
-  await sheet.getByRole("button",{name:"Reset zoom",exact:true}).click();
+  await rangeTrigger.click();
+  await sheet.locator('[data-progress-choice="0"]').click();
   await sheet.waitFor({state:"hidden"});
   await page.waitForFunction(()=>document.querySelector("[data-exercise-range-select]").value==="0");
   const chartBounds=await page.locator(".ep-dedicated-chart canvas").boundingBox();

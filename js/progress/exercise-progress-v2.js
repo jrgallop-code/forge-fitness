@@ -105,7 +105,7 @@ function installExerciseDetailShell(view) {
     if (!picker || !tabs || !back) return;
     const header = document.createElement("header");
     header.className = "ep-detail-header";
-    header.innerHTML = '<button type="button" class="ep-detail-back" aria-label="Back to lifting overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg></button><button type="button" class="ep-detail-options" aria-label="Exercise options" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3" fill="var(--card)"/><circle cx="15" cy="17" r="3" fill="var(--card)"/></svg></button>';
+    header.innerHTML = '<button type="button" class="ep-detail-back" aria-label="Back to lifting overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg></button><button type="button" class="ep-detail-options" hidden aria-label="Exercise options" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3" fill="var(--card)"/><circle cx="15" cy="17" r="3" fill="var(--card)"/></svg></button>';
     header.insertBefore(picker,header.lastElementChild);
     header.firstElementChild.addEventListener("click",()=>back.click());
     header.lastElementChild.addEventListener("click",()=>openExerciseDetailOptions(view));
@@ -117,10 +117,10 @@ function exerciseDetailControls(view) {
     const groups = selects.filter(([,s])=>s && !s.closest("label")?.hidden).map(([label,s])=>({label,choices:[...s.options].filter(o=>!o.hidden).map(o=>({label:o.textContent,selected:o.selected,disabled:o.disabled||s.disabled,action:()=>{s.value=o.value;s.dispatchEvent(new Event("change",{bubbles:true}));}}))}));
     const context = view.querySelector("#exercise-strength-context");
     if(context)groups.push({label:"Training context",choices:[...context.querySelectorAll("button[data-context]")].map(b=>({label:b.textContent,selected:b.getAttribute("aria-pressed")==="true",disabled:b.disabled,action:()=>b.click()}))});
-    return groups;
+    return groups.filter(group=>group.choices.filter(choice=>!choice.disabled).length>1);
 }
 function openExerciseDetailOptions(view) {
-    if(document.querySelector(".progress-choice-sheet[open]"))return;
+    if(!exerciseDetailControls(view).length||document.querySelector(".progress-choice-sheet[open]"))return;
     const dialog=document.createElement("dialog");
     dialog.className="progress-choice-sheet ep-options-sheet";
     dialog.setAttribute("aria-labelledby","ep-options-title");
@@ -129,8 +129,6 @@ function openExerciseDetailOptions(view) {
     function render(){
         groupsHost.replaceChildren();
         const groups=exerciseDetailControls(view);
-        const zooms=[["Zoom in","[data-ep-zoom=in]"],["Zoom out","[data-ep-zoom=out]"],["Reset zoom","[data-ep-reset]"]].map(([label,selector])=>({label,button:view.querySelector(selector)})).filter(x=>x.button);
-        if(zooms.length)groups.push({label:"Chart zoom",choices:zooms.map(({label,button})=>({label,action:()=>button.click(),close:true,disabled:button.disabled}))});
         for(const group of groups){
             const heading=document.createElement("h4");heading.textContent=group.label;
             const list=document.createElement("div");list.className="progress-choice-options";list.setAttribute("role","group");list.setAttribute("aria-label",group.label);
@@ -139,7 +137,7 @@ function openExerciseDetailOptions(view) {
                 const label=document.createElement("span");label.textContent=choice.label;row.append(label);
                 if(choice.selected!==undefined)row.setAttribute("aria-pressed",String(choice.selected));
                 if(choice.selected)row.insertAdjacentHTML("beforeend",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>');
-                row.addEventListener("click",()=>{choice.action();if(choice.close)dialog.close();else render();});list.append(row);
+                row.addEventListener("click",()=>{choice.action();if(exerciseDetailControls(view).length)render();else dialog.close();});list.append(row);
             }
             groupsHost.append(heading,list);
         }
@@ -161,9 +159,13 @@ function finishExerciseDetail(host) {
     if(note&&hint)hint.after(note);
     const comparison=view.querySelector("#exercise-volume-comparison");
     if(comparison&&!comparison.hidden)host.after(comparison);
+    const groups=exerciseDetailControls(view);
+    const options=view.querySelector(".ep-detail-options");
+    if(options)options.hidden=!groups.length;
     const row=host.querySelector(".ep-detail-context-row");
     if(row){
-        row.querySelector("[data-ep-context-summary]").textContent=exerciseDetailControls(view).map(g=>g.choices.find(o=>o.selected)?.label).filter(Boolean).join(" · ")||"All recorded sessions";
+        row.hidden=!groups.length;
+        row.querySelector("[data-ep-context-summary]").textContent=groups.map(g=>g.choices.find(o=>o.selected)?.label).filter(Boolean).join(" · ");
         const button=row.querySelector("button");button.onclick=()=>openExerciseDetailOptions(view);
     }
 }
