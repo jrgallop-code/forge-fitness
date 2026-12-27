@@ -144,6 +144,7 @@ function renderVisibleExerciseProgress() {
             option.textContent = hold ? ({volume:"Total time",strength:"Best hold",weight:"Added weight"}[option.value]) : ({volume:"Session Volume",strength:"Estimated 1RM",weight:"Weight & reps"}[option.value]);
         }
         metricSelect.value = hold ? "strength" : selectedMetric;
+        metricSelect.dispatchEvent(new Event("progress:selector-sync", {bubbles:true}));
     }
     if (hold) { document.getElementById("exercise-context-record")?.remove(); document.getElementById("exercise-strength-context")?.remove(); renderHoldProgress(host, history, select.value); return; }
     document.getElementById('hold-progress-filter')?.remove();
@@ -418,7 +419,10 @@ function filterRange(records) {
 function stripMetricSelect() { return document.querySelector("[data-exercise-metric-select]"); }
 function updateControls(hasMachineBreakdown = false) {
     const metricSelect = stripMetricSelect();
-    if (metricSelect) metricSelect.value = selectedMetric;
+    if (metricSelect) {
+        metricSelect.value = selectedMetric;
+        metricSelect.dispatchEvent(new Event("progress:selector-sync", {bubbles:true}));
+    }
     document.querySelectorAll("[data-exercise-metric]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.exerciseMetric === selectedMetric)));
     const note = document.getElementById("exercise-progress-note");
     if (!note) return;
