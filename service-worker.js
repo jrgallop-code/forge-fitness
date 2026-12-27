@@ -1,10 +1,10 @@
-const CACHE_VERSION = "compact-overview-20261226-17";
+const CACHE_VERSION = "volume-range-top-20261227-18";
 const CACHE_PREFIX = "level-up-";
 const SHELL_CACHE = `${CACHE_PREFIX}shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `${CACHE_PREFIX}runtime-${CACHE_VERSION}`;
 
 const CORE_ASSETS = [
-    "./css/progress-streamlined.css?v=5",
+    "./css/progress-streamlined.css?v=6",
     "./js/onboarding/onboarding-motion.js",
     "./js/onboarding/measurement-ruler.js",
     "./js/core/paywall-feature-previews.js",

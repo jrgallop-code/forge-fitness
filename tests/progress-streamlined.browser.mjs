@@ -52,6 +52,8 @@ try {
   await page.evaluate(()=>{testMuscleMount();testRangeSetup()});
   const volumeRange=page.locator("[data-volume-range-slot] .progress-choice-trigger");
   assert.equal(await volumeRange.isVisible(),true);
+  assert.equal(await page.locator("[data-volume-range-slot]").count(),1);
+  assert.equal(await volumeRange.evaluate(el=>Boolean(el.closest(".muscle-volume-range-toolbar")?.nextElementSibling?.matches("[data-seven-day-volume-root]"))),true,"volume timeframe appears before the muscle map and sets breakdown");
   assert.equal(await page.locator(".muscle-overview-toggle button").count(),3);
   await volumeRange.click();
   await overviewSheet.locator('[data-progress-choice="1m"]').click();

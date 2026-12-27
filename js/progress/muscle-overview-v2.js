@@ -309,10 +309,13 @@ function createVolumeContent() {
     content.className = "muscle-overview-volume-content";
     content.dataset.muscleOverviewVolumeContent = "true";
     content.innerHTML = `
+        <div class="muscle-volume-range-toolbar">
+            <span>Timeframe</span>
+            <div data-volume-range-slot></div>
+        </div>
         <div data-seven-day-volume-root></div>
         <div class="muscle-overview-more-heading">
             <h4>More Volume Analytics</h4>
-            <div data-volume-range-slot></div>
         </div>
     `;
     return content;
