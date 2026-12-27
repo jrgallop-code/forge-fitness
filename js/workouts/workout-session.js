@@ -1750,6 +1750,25 @@ function saveActiveWorkout(session) {
 }
 
 
+// The early save authority has already verified the history write and cleared
+// the active record. Optional native alarms and recap cannot affect that save.
+window.__levelUpAfterRecoveredWorkout = (completed, history, active, logger) => {
+    clearInterval(runtime.interval);
+    runtime.interval = null;
+    try {
+        if (active.restTimer?.timerId) void cancelNativeAlarm(`rest:${active.restTimer.timerId}`);
+        for (const exercise of active.exercises || []) for (const set of exercise.sets || []) if (set?.holdTimerKey) void cancelNativeAlarm(set.holdTimerKey);
+        void reconcileNativeRestAlarms();
+        window.dispatchEvent(new CustomEvent("levelup:rest-timer-dismissed"));
+    } catch (error) { console.warn("Recovered workout saved; timer cleanup failed", error); }
+    try { renderActiveWorkoutBanner(); } catch (error) { console.warn("Recovered workout saved; banner refresh failed", error); }
+    try {
+        if (isCircuit(completed)) showCircuitCompletion(completed);
+        else showCompletedWorkoutRecap(completed, history, { resumeWorkout: resumeCompletedWorkout });
+    } catch (error) { console.warn("Recovered workout saved; recap could not render", error); }
+    if (logger?.isConnected) logger.remove();
+};
+
 function clearActiveWorkout() {
 
     const timerId = getActiveWorkout()?.restTimer?.timerId;

@@ -9,6 +9,15 @@ export function renderExportBackup() {
         </section>
 
         <div class="exports-backup-page">
+        ${(() => {
+            try {
+                return globalThis.window?.__levelUpWorkoutFinishAuthority?.activeWorkout() ? `
+                <section class="section-card dashboard-backup">
+                    <div class="backup-copy"><h2>Recover active workout</h2><p>Save the workout already recorded on this device if Finish is not responding. Existing workout history is preserved.</p></div>
+                    <div class="backup-actions"><button class="primary-btn" type="button" data-recover-active-workout>Save recorded workout</button></div>
+                </section>` : "";
+            } catch { return ""; }
+        })()}
         <section class="section-card dashboard-backup">
             <div class="backup-icon">↓</div>
             <div class="backup-copy">
