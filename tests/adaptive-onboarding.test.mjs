@@ -16,7 +16,7 @@ test("new onboarding omits redundant age checkbox but retains age validation, dr
  assert.match(s,/if\(previewLaunch\)\{if\(builder\).*previewOnboardingPlan/s);
  assert.match(s,/createComplimentaryOnboardingPlan\(\)/);assert.match(s,/openWorkoutLogger\(plan,0,\{startImmediately:true\}\)/);
  assert.match(s,/AshleyNowadays/);assert.match(s,/AlisonMarieFitness/);assert.match(s,/Canadian App Store/);
- assert.match(more,/data-more-page="onboarding-preview"/);assert.match(smart,/finally\{Object.assign\(state,previous\);\}/);
+ assert.doesNotMatch(more,/data-more-page="onboarding-preview"|data-review-only|Preview Onboarding/);assert.match(smart,/finally\{Object.assign\(state,previous\);\}/);
  assert.match(s,/if\(onboardingIsHandled\(\)\)return false/);
 });
 test("membership uses current StoreKit pricing, actual comparison and non-blocking purchase footer",async()=>{
@@ -33,7 +33,7 @@ test("onboarding analytics are stage-only and the first-week card is real and di
  assert.match(admin,/Onboarding & activation/);
 });
 
-test("membership simulator is isolated from purchase and restore",async()=>{const [s,m]=await Promise.all([read("js/core/membership-simulator.js"),read("js/more/more-ui-v2.js")]);assert.match(s,/openMembershipReviewSimulator/);assert.match(s,/if\(preview\)\{note.textContent="Preview only — no purchase was made.";return;\}/);assert.match(s,/if\(preview\)\{note.textContent="Preview only — no restore request sent.";return;\}/);assert.match(s,/openMembershipOffer\(\{preview:true\}\)/);assert.match(m,/data-more-page="membership-review"/);});
+test("membership simulator is isolated from purchase and restore",async()=>{const [s,m]=await Promise.all([read("js/core/membership-simulator.js"),read("js/more/more-ui-v2.js")]);assert.match(s,/openMembershipReviewSimulator/);assert.match(s,/if\(preview\)\{note.textContent="Preview only — no purchase was made.";return;\}/);assert.match(s,/if\(preview\)\{note.textContent="Preview only — no restore request sent.";return;\}/);assert.match(s,/openMembershipOffer\(\{preview:true\}\)/);assert.doesNotMatch(m,/data-more-page="membership-review"|Membership Simulator|data-review-only/);assert.match(m,/data-more-page="membership"/);assert.match(m,/data-more-page="learn"/);});
 
 test("membership paywall includes feature images and attributed App Store social proof",async()=>{
  const s=await read("js/core/membership-simulator.js");
