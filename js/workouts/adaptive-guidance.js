@@ -788,7 +788,14 @@ window.addEventListener("click", event => {
     if (!logger || logger.dataset.editingSessionId || !guidanceEnabled() || !active) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    renderPostCheck(logger, active);
+    try {
+        renderPostCheck(logger, active);
+    } catch (error) {
+        // Feedback is optional. An incompatible resumed session must still save.
+        console.warn("Optional workout feedback could not open", error);
+        document.querySelector(".adaptive-post-flow")?.remove();
+        logger.dispatchEvent(new CustomEvent("levelup:complete-workout-requested"));
+    }
 }, true);
 
 document.addEventListener("click", event => {

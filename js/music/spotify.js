@@ -28,10 +28,11 @@ export function captureSetSong(set, persist, isCurrent = () => true) {
         if (song) { set.music = song; persist(); }
     });
     pending.add(operation);
-    operation.finally(() => { clearTimeout(timeout); pending.delete(operation); });
+    const cleanup = () => { clearTimeout(timeout); pending.delete(operation); };
+    operation.then(cleanup, error => { cleanup(); console.warn('Optional Spotify capture failed', error); });
     return operation;
 }
-export async function finishSongCaptures() { await Promise.all([...pending]); }
+export async function finishSongCaptures() { await Promise.allSettled([...pending]); }
 export async function disconnectSpotify() {
     generation += 1;
     await plugin()?.disconnect?.();

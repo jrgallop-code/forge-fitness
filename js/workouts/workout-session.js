@@ -892,33 +892,7 @@ function renderSessionExercises({
         bindRestTimerControls(logger);
     }
 
-    let completionRequested = false;
-    const completeWorkout = async () => {
-        if (completionRequested) return;
-        if (!editingSessionId && isCircuit(plan) && plan.days?.[Number(session.trainingDayIndex)||0]?.trainingContext === "circuit") {
-            const unfinished = session.exercises.some(e => !e.sets?.length || e.sets.some(s => !s.completed));
-            if (unfinished) {
-                const message = logger.querySelector("#session-message");
-                if (message) message.textContent = "Finish all exercises in every round before saving this circuit.";
-                return;
-            }
-        }
-        completionRequested = true;
-        await finishSongCaptures();
-        if (!editingSessionId && getActiveWorkout()?.id !== session.id) return;
-        saveCompletedSession({
-            plan,
-            logger,
-            session: !editingSessionId && isCircuit(plan) ? getActiveWorkout() || session : session,
-            editingSessionId
-        });
-    };
-
-    logger
-        .querySelector("#save-session-btn")
-        ?.addEventListener("click", completeWorkout);
-
-    logger.addEventListener("levelup:complete-workout-requested", completeWorkout);
+    bindWorkoutCompletion({ plan, logger, session, editingSessionId });
 
     logger
         .querySelector("#discard-session-btn")
@@ -936,6 +910,68 @@ function renderSessionExercises({
 
 }
 
+
+// Every re-render replaces the completion handler; a stale listener must not
+// finalize an older snapshot after a resume, update, or equipment change.
+function bindWorkoutCompletion({ plan, logger, session, editingSessionId }) {
+    const button = logger.querySelector("#save-session-btn");
+    if (logger.__levelUpCompletionHandler) {
+        logger.removeEventListener("levelup:complete-workout-requested", logger.__levelUpCompletionHandler);
+    }
+    const report = text => {
+        const message = logger.querySelector("#session-message");
+        if (message) {
+            message.textContent = text;
+            const header = logger.querySelector(".logger-compact-workout-header");
+            if (header) header.after(message);
+        }
+    };
+    const completeWorkout = async () => {
+        if (logger.__levelUpCompletionInFlight) return;
+        logger.__levelUpCompletionInFlight = true;
+        try {
+            // Flush any draft input before reading the persisted active workout.
+            logger.__levelUpFlushWorkoutDraft?.();
+            const active = editingSessionId ? session : getActiveWorkout();
+            if (!active || (!editingSessionId && active.id !== session.id)) {
+                report("This workout is no longer the active session. Resume your workout or check History.");
+                return;
+            }
+            const activePlan = editingSessionId ? plan : active.planSnapshot || plan;
+            if (!editingSessionId && isCircuit(activePlan) && activePlan.days?.[Number(active.trainingDayIndex)||0]?.trainingContext === "circuit") {
+                if (active.exercises.some(e => !e.sets?.length || e.sets.some(s => !s.completed))) {
+                    report("Finish all exercises in every round before saving this circuit.");
+                    return;
+                }
+            }
+            // Music metadata is optional: a rejected capture must never block the save.
+            try { await finishSongCaptures(); }
+            catch (error) { console.warn("Optional song capture failed", error); }
+            if (!logger.isConnected) return;
+            const latest = editingSessionId ? session : getActiveWorkout();
+            if (!latest || (!editingSessionId && latest.id !== session.id)) {
+                report("This workout changed while finishing. Resume it or check History, then try again.");
+                return;
+            }
+            saveCompletedSession({
+                plan: editingSessionId ? plan : latest.planSnapshot || activePlan,
+                logger,
+                session: latest,
+                editingSessionId
+            });
+        } catch (error) {
+            console.error("Workout completion failed", error);
+            report(editingSessionId || getActiveWorkout()?.id === session.id
+                ? "Could not finish saving. Your workout has not been discarded. Tap Finish to retry."
+                : "Could not open the completed workout. Check History before starting another workout.");
+        } finally {
+            logger.__levelUpCompletionInFlight = false;
+        }
+    };
+    logger.__levelUpCompletionHandler = completeWorkout;
+    button?.addEventListener("click", completeWorkout);
+    logger.addEventListener("levelup:complete-workout-requested", completeWorkout);
+}
 
 function bindEquipmentProfileEvents(logger) {
     if (logger.dataset.equipmentProfileEventsBound === "true") return;
@@ -1183,6 +1219,7 @@ function bindSessionInputs({
         draftTimer=setTimeout(()=>{draftTimer=null;if(logger.isConnected && getActiveWorkout()?.id===session.id)persist();},180);
     };
     const flushDraft=()=>{if(draftTimer!==null)persist();};
+    logger.__levelUpFlushWorkoutDraft = flushDraft;
     logger.addEventListener('focusout',flushDraft);
     logger.addEventListener('pointerdown',event=>{if(!event.target.closest('input,textarea'))flushDraft();},true);
     const flushOnHide=()=>{if(document.hidden&&logger.isConnected)flushDraft();};
