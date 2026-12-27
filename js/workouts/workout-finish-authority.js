@@ -96,20 +96,17 @@
         if (storage.getItem(ACTIVE) !== null) throw new Error('Workout was saved, but the active session could not be cleared.');
         return { completed, list, active: current };
     }
-    function notify(message, error = false) {
-        const prior = document.getElementById('levelup-workout-save-status'); prior?.remove();
-        const node = document.createElement('div'); node.id = 'levelup-workout-save-status'; node.setAttribute('role', error ? 'alert' : 'status');
-        Object.assign(node.style, {position:'fixed',top:'max(16px, env(safe-area-inset-top))',left:'12px',right:'12px',zIndex:'2147483647',background:error?'#8b2630':'#176740',color:'#fff',padding:'14px',borderRadius:'12px',display:'flex',alignItems:'center',gap:'12px',boxShadow:'0 4px 20px #0004'});
-        const label = document.createElement('span'); label.textContent = message; label.style.flex = '1'; node.append(label);
-        const close = document.createElement('button'); close.type='button'; close.textContent='Dismiss'; close.style.color='#fff'; close.addEventListener('click',()=>node.remove()); node.append(close); document.body.append(node);
+    // Keep technical diagnostics in the console, not in a permanent logger banner.
+    function showSaveFailure() {
+        window.alert('Could not finish your workout. Please try again. If the workout is still active, keep it and do not discard it.');
     }
     let busy = false;
-    function finish(logger, explicitRecovery = false) {
+    function finish(logger) {
         if (busy) return;
         busy = true;
         try {
             const initial = activeWorkout();
-            if (!initial) { notify('No active workout was found. Check your workout history.'); return; }
+            if (!initial) return;
             // A draft flush is best-effort, never an obstacle to saving already recorded sets.
             try { if (logger?.__levelUpSession?.id === initial.id) logger.__levelUpFlushWorkoutDraft?.(); } catch (error) { console.warn('Workout draft flush failed; using recorded storage', error); }
             const result = commit(localStorage, initial, logger);
@@ -118,11 +115,9 @@
             try { window.__levelUpAfterRecoveredWorkout?.(completed, list, active, logger); } catch (error) { console.warn('Workout saved; optional recap unavailable', error); }
             if (logger?.isConnected) {
                 logger.querySelectorAll('.logger-list-finish,#save-session-btn,#discard-session-btn').forEach(button => { button.disabled = true; });
-                const message = logger.querySelector('#session-message'); if (message) message.textContent='Workout saved to history.';
             }
-            notify(explicitRecovery ? 'Workout recovered and saved to History.' : 'Workout saved to History.');
             const recovery = document.querySelector('[data-recover-active-workout]'); if (recovery) recovery.hidden = true;
-        } catch (error) { console.error('Independent workout save failed', error); notify(`Workout could not finish: ${error?.message || 'Unknown storage error'}. Keep the workout and export a backup.`, true); }
+        } catch (error) { console.error('Independent workout save failed', error); showSaveFailure(); }
         finally { busy = false; }
     }
     // Register before all deferred/module scripts, so a superset or optional
@@ -135,7 +130,7 @@
         const logger = target.closest('#workout-session-logger') || (recovery ? document.getElementById('workout-session-logger') : null);
         if (!recovery && (!logger || logger.dataset.editingSessionId || logger.dataset.adaptiveDeloadPreview === 'true')) return;
         let active;
-        try { active = activeWorkout(); } catch (error) { notify('Active workout storage is unreadable. Export a backup before proceeding.', true); return; }
+        try { active = activeWorkout(); } catch (error) { console.error('Active workout storage could not be read', error); showSaveFailure(); return; }
         if (!active) return;
         if (!recovery && circuit(active) && typeof logger.__levelUpCompletionHandler === 'function') return;
         // Avoid accidentally saving a real session from a separate tutorial/preview.
@@ -151,7 +146,7 @@
             try { void logger.__levelUpCompletionHandler(); } catch (error) { console.warn('Normal completion failed; using independent save', error); }
             if (!activeWorkout() || activeWorkout()?.id !== active.id) return;
         }
-        finish(logger, recovery);
+        finish(logger);
     }, true);
     window.__levelUpWorkoutFinishAuthority = { activeWorkout, buildRecord, commit, hasSupersets };
 })();
