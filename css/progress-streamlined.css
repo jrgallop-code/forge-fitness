@@ -112,3 +112,72 @@ html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) #lifting-progr
 
 /* Hide optional filters when the exercise has no useful choices; keep the title centered. */
 #lifting-progress .ep-detail-header .ep-detail-options[hidden],#lifting-progress .ep-detail-context-row[hidden]{display:none!important}
+
+/* Compact overview: same graph-first visual language as exercise detail. */
+#lifting-progress .training-progress-view[data-view="overview"]{gap:8px!important}
+#lifting-progress .training-progress-view[data-view="overview"]>.overall-strength-index-card,
+#lifting-progress [data-muscle-strength-panel] .muscle-strength-card{background:transparent!important;border:0!important;box-shadow:none!important;padding:6px 4px!important;margin:0!important;min-width:0}
+#lifting-progress .overall-strength-index-header{display:grid!important;grid-template-columns:minmax(0,1fr) 30px minmax(0,auto);align-items:center;gap:3px!important;margin:0 0 6px!important}
+#lifting-progress .overall-strength-index-header h4{font-size:clamp(15px,4.4vw,20px)!important;line-height:1.2!important;margin:0!important;color:var(--text)!important}
+#lifting-progress .overview-info-button{padding:0!important;min-width:30px;min-height:44px!important;border:0!important;background:transparent!important;color:var(--muted)!important;box-shadow:none!important;font-size:19px!important}
+#lifting-progress .training-analytics-range-control:has([data-lifting-range-select]){display:flex!important;align-items:center;justify-content:flex-end;gap:0!important;padding:0!important;margin:0!important;width:auto!important;min-width:0;max-width:100%;border:0!important;background:transparent!important;box-shadow:none!important}
+#lifting-progress>.training-analytics-range-control:has([data-lifting-range-select]){display:none!important}
+#lifting-progress .training-analytics-range-control:has([data-lifting-range-select])>[data-training-analytics-range]{display:none!important}
+#lifting-progress :is([data-lifting-range-select],[data-strength-range]){font:700 14px system-ui;min-height:44px;max-width:100%;color:var(--accent-text,var(--accent))!important;border:0!important;background:transparent!important}
+#lifting-progress :is([data-lifting-range-select],[data-strength-range])[data-progress-choice-enhanced]{display:none!important}
+#lifting-progress :is([data-overview-range-slot],[data-volume-range-slot],.muscle-strength-toolbar) .progress-choice-trigger{display:inline-flex!important;align-items:center;justify-content:flex-end;gap:4px;min-height:44px!important;padding:5px 3px!important;color:var(--accent-text,var(--accent))!important;background:transparent!important;border:0!important;box-shadow:none!important;font-size:clamp(12px,3.7vw,16px)!important;font-weight:700!important;line-height:1.15;white-space:normal!important;text-align:right;letter-spacing:normal!important}
+#lifting-progress [data-overview-range-slot] .progress-choice-trigger .progress-choice-value{max-width:112px}
+#lifting-progress #overall-strength-index-chart-view{display:flex;flex-direction:column;gap:3px}
+#lifting-progress #overall-strength-index-summary.strength-index-summary{display:grid!important;gap:5px!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;text-align:left}
+#lifting-progress #overall-strength-index-summary .strength-index-summary__kicker{display:none!important}
+#lifting-progress #overall-strength-index-summary .strength-index-summary__metrics{justify-content:flex-start!important;align-items:baseline!important;gap:13px!important}
+#lifting-progress #overall-strength-index-summary .strength-index-summary__metrics>strong{font-size:clamp(32px,9.5vw,42px)!important;color:var(--text)!important}
+#lifting-progress #overall-strength-index-summary .strength-index-summary__change{justify-items:start!important;gap:2px}
+#lifting-progress #overall-strength-index-summary .strength-index-summary__change b{font-size:17px!important}
+#lifting-progress #overall-strength-index-summary .strength-index-summary__change.is-positive b{color:var(--success-text,var(--success))!important}
+#lifting-progress #overall-strength-index-summary .strength-index-summary__change.is-negative b{color:var(--danger-text,var(--danger))!important}
+#lifting-progress #overall-strength-index-summary .strength-index-summary__change.is-neutral b{color:var(--text)!important}
+#lifting-progress #overall-strength-index-summary :is(.strength-index-summary__change small,.strength-index-summary__context){font-size:12px!important;color:var(--muted)!important}
+#lifting-progress #overall-strength-index-chart,
+#lifting-progress [data-muscle-strength-chart]{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;width:100%!important;max-width:100%!important;height:224px!important;margin:4px 0 0!important}
+#lifting-progress .overview-method-sheet:not([open]){display:none!important}
+#lifting-progress .overview-method-sheet{color:var(--choice-text)!important}
+#lifting-progress .overview-method-sheet p,#lifting-progress .overview-method-sheet li{font-size:14px;line-height:1.5;margin:8px 0;color:var(--choice-text)!important}
+#lifting-progress .overview-method-sheet small{color:var(--choice-muted)!important}
+#lifting-progress .training-progress-view[data-view="overview"]>.training-progress-disclosure{margin:0!important;border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;box-shadow:none!important;background:transparent!important}
+#lifting-progress .training-progress-view[data-view="overview"]>.training-progress-disclosure>summary{min-height:48px!important;padding:8px 4px!important}
+#lifting-progress .training-progress-view[data-view="overview"] .training-summary-title-wrap strong{font-size:15px!important;color:var(--text)!important}
+#lifting-progress .training-progress-view[data-view="overview"] .training-summary-toggle{border:0!important;background:transparent!important;box-shadow:none!important;color:var(--muted)!important}
+#lifting-progress .training-progress-view[data-view="overview"] .training-summary-chevron{stroke:currentColor!important}
+#lifting-progress .overview-movement-row{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;width:100%;min-height:48px;padding:8px 4px!important;border:0!important;border-top:1px solid var(--line)!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;font-size:15px;font-weight:700;color:var(--text)!important}
+#lifting-progress .overview-movement-row span{font-size:22px;color:var(--muted)!important}
+
+/* Muscle pages share compact controls while keeping all anatomy assets and models. */
+#lifting-progress .muscle-overview-shell:not([hidden]){gap:0!important;margin:0 0 8px!important}
+#lifting-progress .muscle-overview-toggle{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:3px!important;padding:3px!important;border:1px solid var(--line)!important;border-radius:11px!important;background:transparent!important}
+#lifting-progress .muscle-overview-toggle button{min-width:0!important;min-height:42px!important;font-size:clamp(12px,3.8vw,15px)!important;border:0!important;border-radius:8px!important;box-shadow:none!important;padding:6px 4px!important;color:var(--muted)!important}
+#lifting-progress .muscle-overview-toggle button.active{background:color-mix(in srgb,var(--accent) 13%,transparent)!important;color:var(--accent-text,var(--accent))!important;border-bottom:2px solid var(--accent)!important}
+#lifting-progress .seven-day-volume-heading{margin:1px 0 6px!important;gap:6px!important;align-items:center!important}
+#lifting-progress .seven-day-volume-heading h4,#lifting-progress .muscle-strength-toolbar h4{font-size:clamp(16px,4.6vw,20px)!important;line-height:1.2!important;margin:0!important;color:var(--text)!important}
+#lifting-progress .seven-day-volume-heading p{font-size:12px!important;margin:3px 0 0!important}
+#lifting-progress .seven-day-volume-window{color:var(--muted)!important;background:transparent!important;border:0!important;padding:4px 0!important;font-size:12px!important}
+#lifting-progress .seven-day-volume-map-card,#lifting-progress .recovery-dual-layout .recovery-dual-map-card{border:0!important;box-shadow:none!important;background:transparent!important;padding:6px 4px!important}
+#lifting-progress .seven-day-volume-breakdown,#lifting-progress .recovery-dual-layout .recovery-breakdown-card{box-shadow:none!important;padding:10px 6px!important;border:0!important;border-top:1px solid var(--line)!important;background:transparent!important;border-radius:0!important;margin-top:8px!important}
+#lifting-progress .muscle-overview-more-heading{display:flex!important;align-items:center;justify-content:space-between;gap:8px!important;margin:10px 0 4px!important}
+#lifting-progress .muscle-overview-more-heading h4{font-size:16px!important;color:var(--text)!important;margin:0!important}
+#lifting-progress .recovery-map-header{margin:0!important;padding:0!important}
+#lifting-progress .recovery-map-header :is(h3,h4){font-size:20px!important;line-height:1.25!important;margin:0!important}
+#lifting-progress .recovery-dual-layout.recovery-map-shell{gap:8px!important}
+#lifting-progress .recovery-dual-layout .recovery-breakdown-heading{margin-bottom:6px!important}
+#lifting-progress .recovery-dual-layout .recovery-breakdown-heading h4{margin:0!important;font-size:18px!important;color:var(--text)!important}
+#lifting-progress .recovery-method-disclosure,#lifting-progress .muscle-strength-method,#lifting-progress .muscle-strength-contributions{margin:5px 0!important;padding:0!important;border-top:1px solid var(--line)!important;background:transparent!important}
+#lifting-progress :is(.recovery-method-disclosure,.muscle-strength-method,.muscle-strength-contributions)>summary{min-height:42px;padding:10px 2px;color:var(--accent-text,var(--accent))!important;font-size:13px;font-weight:700;cursor:pointer}
+#lifting-progress .recovery-method-disclosure .recovery-map-note{background:transparent!important;padding:4px 0!important;margin:0!important;border:0!important;box-shadow:none!important;font-size:12px!important;text-align:left!important}
+#lifting-progress .muscle-strength-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#lifting-progress .muscle-strength-picker .progress-exercise-trigger{min-height:44px!important;margin:3px 0!important;padding:8px!important;border-radius:10px!important}
+#lifting-progress [data-muscle-strength-panel]{min-width:0}
+#lifting-progress [data-muscle-strength-panel] [data-strength-detail]:not([hidden]){margin-bottom:4px!important}
+#lifting-progress [data-strength-anatomy-overview]{position:relative;min-width:0}
+#lifting-progress [data-muscle-strength-panel] .muscle-strength-summary{gap:6px!important;margin:4px 0!important}
+#lifting-progress [data-muscle-strength-panel] .muscle-strength-summary>div{padding:8px!important;box-shadow:none!important}
+#lifting-progress [data-muscle-strength-panel] .analytics-note{font-size:12px!important;line-height:1.4!important;margin:4px 0!important}

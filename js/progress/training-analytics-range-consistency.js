@@ -263,7 +263,7 @@ function renderOverallStrengthIndexForRangeMeasured() {
     }
 
     const latest = points[points.length - 1];
-    renderStrengthIndexSummary(summary, latest, rangeWindow.label);
+    renderStrengthIndexSummary(summary, latest, rangeWindow.label, points);
 
     const method = document.getElementById("overall-strength-index-method");
     if (method && !method.querySelector("[data-strength-range-note]")) {

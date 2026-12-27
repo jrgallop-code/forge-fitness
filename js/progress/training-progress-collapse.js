@@ -55,8 +55,10 @@ export function initializeTrainingProgressCollapse() {
 
     unwrapLegacyDisclosure(liftingProgress);
 
-    const existing = liftingProgress.querySelector(":scope > .training-progress-disclosure");
+    const overview=liftingProgress.querySelector('.training-progress-view[data-view="overview"]');
+    const existing = liftingProgress.querySelector(".training-progress-disclosure");
     if (existing) {
+        if(overview && existing.parentElement!==overview){const card=overview.querySelector(".overall-strength-index-card");if(card)card.after(existing);else overview.prepend(existing);}
         liftingProgress.classList.add("training-progress-collapse-ready");
         return true;
     }
@@ -99,7 +101,8 @@ export function initializeTrainingProgressCollapse() {
     details.append(summary, panel);
     header.replaceWith(details);
     const tabs = liftingProgress.querySelector(":scope > .training-progress-tabs");
-    if (tabs) tabs.after(details);
+    if(overview){const card=overview.querySelector(".overall-strength-index-card");if(card)card.after(details);else overview.prepend(details);}
+    else if (tabs) tabs.after(details);
     liftingProgress.classList.add("training-progress-collapse-ready");
     return true;
 }

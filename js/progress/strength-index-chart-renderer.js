@@ -30,6 +30,7 @@ function drawStrengthIndexChartMeasured(canvas, points) {
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
     context.clearRect(0, 0, width, height);
     const colors = themeChartColors();
+    const clean=!!canvas.closest(".overall-strength-index-card, [data-muscle-strength-panel]");
 
     const padding = { top: 24, right: 18, bottom: 40, left: 46 };
     const plotWidth = Math.max(1, width - padding.left - padding.right);
@@ -87,8 +88,7 @@ function drawStrengthIndexChartMeasured(canvas, points) {
     const baselineWidth = context.measureText(baselineLabel).width + 12;
     const baselineX = width - padding.right - baselineWidth;
     const baselineLabelY = Math.max(padding.top + 2, baselineY - 18);
-    context.fillStyle = colors.surface;
-    context.fillRect(baselineX, baselineLabelY, baselineWidth, 15);
+    if(!clean){context.fillStyle = colors.surface;context.fillRect(baselineX, baselineLabelY, baselineWidth, 15);}
     context.fillStyle = colors.text;
     context.textAlign = "center";
     context.fillText(baselineLabel, baselineX + baselineWidth / 2, baselineLabelY + 10.5);
@@ -99,7 +99,7 @@ function drawStrengthIndexChartMeasured(canvas, points) {
         y: yFor(point.value)
     }));
 
-    if (coordinates.length > 1) {
+    if (!clean && coordinates.length > 1) {
         const gradient = context.createLinearGradient(0, padding.top, 0, height - padding.bottom);
         gradient.addColorStop(0, colors.accentGlow);
         gradient.addColorStop(0.56, colors.accentGlow);
@@ -118,7 +118,7 @@ function drawStrengthIndexChartMeasured(canvas, points) {
     context.save();
     context.strokeStyle = colors.accent;
     context.shadowColor = colors.accentGlow;
-    context.shadowBlur = 8;
+    context.shadowBlur = clean ? 0 : 8;
     context.lineWidth = 3;
     context.lineJoin = "round";
     context.lineCap = "round";
@@ -152,12 +152,13 @@ function drawStrengthIndexChartMeasured(canvas, points) {
     context.fillText(formatShortDate(points.at(-1).date), width - padding.right, height - 14);
 }
 
-export function renderStrengthIndexSummary(target, latest, timeframeLabel = "") {
+export function renderStrengthIndexSummary(target, latest, timeframeLabel = "", points = []) {
     if (!target || !latest) return;
     const change = Number(latest.value) - 100;
     const sign = change > 0 ? "+" : "";
     const changeClass = change > 0 ? "is-positive" : change < 0 ? "is-negative" : "is-neutral";
-    const context = timeframeLabel ? `${timeframeLabel} view · ` : "";
+    const dates=points.length ? `${formatShortDate(points[0].date)}${points.length>1?" – "+formatShortDate(points.at(-1).date):""}` : "";
+    const context = dates ? `${dates} · ` : timeframeLabel ? `${timeframeLabel} view · ` : "";
 
     target.className = "strength-index-summary";
     target.innerHTML = `

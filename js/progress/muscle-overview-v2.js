@@ -221,9 +221,8 @@ function renderSevenDayVolumeMeasured() {
     root.innerHTML = `
         <div class="seven-day-volume-heading">
             <div>
-                <span class="eyebrow">MUSCLE VOLUME</span>
                 <h4>Sets per Muscle Group</h4>
-                <p>Last 7 days · Completed sets by muscle group.</p>
+                <p>Last 7 days</p>
             </div>
             <strong class="seven-day-volume-window">${escapeHtml(formatDateWindow(startDate, endDate))}</strong>
         </div>
@@ -296,11 +295,6 @@ function createSharedNav() {
     nav.dataset.muscleMode = "volume";
     nav.hidden = true;
     nav.innerHTML = `
-        <div class="muscle-overview-intro">
-            <span class="eyebrow">MUSCLE OVERVIEW</span>
-            <h4>See what you trained and how recovered you are</h4>
-            <p>Compare muscle volume, recovery and estimated strength progression.</p>
-        </div>
         <div class="muscle-overview-toggle" role="tablist" aria-label="Muscle overview mode">
             <button class="active" type="button" role="tab" aria-selected="true" data-muscle-overview-mode="volume">7-Day Volume</button>
             <button type="button" role="tab" aria-selected="false" data-muscle-overview-mode="recovery">Recovery</button>
@@ -317,8 +311,8 @@ function createVolumeContent() {
     content.innerHTML = `
         <div data-seven-day-volume-root></div>
         <div class="muscle-overview-more-heading">
-            <span class="eyebrow">LONGER-TERM ANALYTICS</span>
             <h4>More Volume Analytics</h4>
+            <div data-volume-range-slot></div>
         </div>
     `;
     return content;
@@ -712,13 +706,13 @@ function renderMuscleStrengthMeasured(root) {
  const configKey=mapKey+"|"+strengthSelected;
  if(root.__strengthKey===configKey && root.querySelector("[data-strength-detail]"))return;
  if(root.__strengthMapKey!==mapKey || !root.querySelector("[data-strength-detail]")){
-  root.innerHTML=`<div class="analytics-card muscle-strength-card"><h4>Muscle Strength</h4><p class="analytics-note">Estimated strength change across comparable exercises, not muscle growth.</p>
-  <label>Timeframe <select data-strength-range>${[["30","1 month"],["90","3 months"],["180","6 months"],["365","1 year"],["all","All time"]].map(([v,l])=>`<option value="${v}" ${v===strengthRange?"selected":""}>${l}</option>`).join("")}</select></label>
-  <div data-strength-anatomy-overview>
+  root.innerHTML=`<div class="analytics-card muscle-strength-card muscle-strength-controls"><div class="muscle-strength-toolbar"><h4>Muscle Strength</h4>
+  <div><select aria-label="Muscle strength timeframe" data-strength-range>${[["30","1 month"],["90","3 months"],["180","6 months"],["365","1 year"],["all","All time"]].map(([v,l])=>`<option value="${v}" ${v===strengthRange?"selected":""}>${l}</option>`).join("")}</select></div></div>
+  <div class="muscle-strength-picker"><select id="muscle-strength-group-select" aria-label="Muscle group" data-strength-group-picker>${names.map(name=>{const g=groups.find(x=>x.name===name);return `<option value="${escapeHtml(name)}" ${name===strengthSelected?"selected":""}>${escapeHtml(name)} · ${signed(g?.change)}${g?.stale?" · older":""}</option>`;}).join("")}</select></div>
+  </div><div class="analytics-card muscle-strength-card" data-strength-detail></div>
+  <div class="analytics-card muscle-strength-card muscle-strength-map-card" data-strength-anatomy-overview>
   <div class="muscle-strength-summary"><div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 6-6 4 4 8-9m-6 0h6v6"/></svg><span><strong>${valid.filter(g=>g.change>3&&!g.stale).length}/${valid.filter(g=>!g.stale).length}</strong> recent muscle groups improving</span></div><div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></svg><span><strong>${strengthTracks.length}</strong> historical exercise &amp; machine tracks analyzed</span></div></div>
-  <div data-strength-anatomy-host></div><p class="analytics-note">Green: improving · Red: declining · Accent: stable · Grey: older or insufficient data</p></div>
-  <div><label for="muscle-strength-group-select">Muscle group</label><select id="muscle-strength-group-select" data-strength-group-picker>${names.map(name=>{const g=groups.find(x=>x.name===name);return `<option value="${escapeHtml(name)}" ${name===strengthSelected?"selected":""}>${escapeHtml(name)} · ${signed(g?.change)}${g?.stale?" · older":""}</option>`;}).join("")}</select></div>
-  </div><div class="analytics-card muscle-strength-card" data-strength-detail></div>`;
+  <div data-strength-anatomy-host></div><p class="analytics-note">Green: improving · Red: declining · Accent: stable · Grey: older or insufficient data</p></div>`;
   root.__strengthMapKey=mapKey;
   root.__strengthGroups=groups;
   const select=root.querySelector("[data-strength-group-picker]");
@@ -745,9 +739,9 @@ function renderMuscleStrengthMeasured(root) {
  const detail=root.querySelector("[data-strength-detail]");
 
  detail.innerHTML=`<h4>${escapeHtml(strengthSelected||"Muscle")} strength</h4>
- ${active?.change!=null?`<strong style="font-size:28px;color:${tone(active.change)}">${signed(active.change)}</strong><p class="analytics-note">Index ${(100+active.change).toFixed(1)} · ${active.count} comparable exercises · ${active.confidence} confidence${active.stale?" · older data":""}</p><canvas class="training-chart" data-muscle-strength-chart aria-label="Muscle strength index over time"></canvas><h4>Exercise contributions</h4>`:"<p class='analytics-note'>More data needed: two comparable workout dates for at least one exercise in this timeframe. Try All time.</p>"}
- ${active?.tracks.map(t=>`<div class="muscle-strength-contribution"><span>${escapeHtml(t.name)}${t.machine?" · "+escapeHtml(t.machine):""}</span><strong style="color:${tone(t.change)}">${signed(t.change)}</strong></div>`).join("")||""}
- <details><summary>How this works</summary><p class="analytics-note">The group index starts at its earliest comparable exercise history and links rolling median estimated 1RM changes. New exercises enter without resetting the index. Two dates establish a preliminary trend. Sets of 1–15 reps are accepted; higher-rep estimates are less precise. Established exercises share equal weight in each index update; machine variants are normalized separately. Exercise breakdowns compare the first and latest qualifying samples. Warm-ups, drop sets, recorded supersets and bodyweight exercises are excluded. Older data is labeled, not erased. Changes within ±3% are shown as stable; this is a display threshold, not a validated clinical cutoff.</p></details>`;
+ ${active?.change!=null?`<strong style="font-size:28px;color:${tone(active.change)}">${signed(active.change)}</strong><p class="analytics-note">Index ${(100+active.change).toFixed(1)} · ${active.count} comparable exercises · ${active.confidence} confidence${active.stale?" · older data":""}</p><canvas class="training-chart" data-muscle-strength-chart aria-label="Muscle strength index over time"></canvas>`:"<p class='analytics-note'>More data needed: two comparable workout dates for at least one exercise in this timeframe. Try All time.</p>"}
+ ${active?.tracks?.length?`<details class="muscle-strength-contributions"><summary>Exercise contributions</summary>${active.tracks.map(t=>`<div class="muscle-strength-contribution"><span>${escapeHtml(t.name)}${t.machine?" · "+escapeHtml(t.machine):""}</span><strong style="color:${tone(t.change)}">${signed(t.change)}</strong></div>`).join("")}</details>`:""}
+ <details class="muscle-strength-method"><summary>How this works</summary><p class="analytics-note">Estimated strength change across comparable exercises is not a direct measure of muscle growth. The group index starts at its earliest comparable exercise history and links rolling median estimated 1RM changes. New exercises enter without resetting the index. Two dates establish a preliminary trend. Sets of 1–15 reps are accepted; higher-rep estimates are less precise. Established exercises share equal weight in each index update; machine variants are normalized separately. Exercise breakdowns compare the first and latest qualifying samples. Warm-ups, drop sets, recorded supersets and bodyweight exercises are excluded. Older data is labeled, not erased. Changes within ±3% are shown as stable; this is a display threshold, not a validated clinical cutoff.</p></details>`;
  const canvas=detail.querySelector("[data-muscle-strength-chart]");
  if(canvas&&active)drawStrengthIndexChart(canvas,active.points);
  if ((typeof isSimulatedLocked === "function" && isSimulatedLocked())) mountInlineProOverlay(root.querySelector("[data-strength-anatomy-overview]"),"Muscle strength details");

@@ -103,60 +103,36 @@ function ensureStrengthIndexCard() {
         <div class="analytics-card overall-strength-index-card">
             <div class="overall-strength-index-header">
                 <h4>Overall Strength Index</h4>
-                <button id="overall-strength-index-info-btn" class="secondary-btn" type="button" aria-controls="overall-strength-index-method-view" aria-expanded="false">
-                    ⓘ How this works
-                </button>
+                <button id="overall-strength-index-info-btn" class="overview-info-button" type="button" aria-label="How the Overall Strength Index works" aria-controls="overall-strength-index-method-view" aria-haspopup="dialog">ⓘ</button>
+                <div data-overview-range-slot></div>
             </div>
 
             <div id="overall-strength-index-chart-view">
-                <p class="analytics-note">
-                    Tracks standalone strength using one representative lift from each of six major movement categories. Superset sets stay in your training volume.
-                </p>
-                <canvas
-                    id="overall-strength-index-chart"
-                    class="training-chart"
-                    aria-label="Overall strength index over time"
-                ></canvas>
-                <p id="overall-strength-index-summary" class="analytics-note">
-                    100 = baseline strength. An index of 105 means overall estimated strength is about 5% above baseline; 95 means about 5% below baseline.
-                </p>
+                <div id="overall-strength-index-summary" class="analytics-note" aria-live="polite">Calculating strength index…</div>
+                <canvas id="overall-strength-index-chart" class="training-chart" aria-label="Overall strength index over time"></canvas>
             </div>
 
-            <div id="overall-strength-index-method-view" class="analytics-note overall-strength-index-info" hidden>
+            <dialog id="overall-strength-index-method-view" class="progress-choice-sheet ep-options-sheet overview-method-sheet" aria-labelledby="overall-method-title">
+                <header class="progress-choice-heading"><h3 id="overall-method-title">Overall Strength Index</h3><button type="button" id="overall-strength-index-back-btn" class="progress-choice-close" aria-label="Close explanation">×</button></header>
+                <p>Tracks standalone strength using representative lifts from six movement categories. Superset sets stay in training volume. Baseline 100 makes changes comparable across timeframes.</p>
                 <div id="overall-strength-index-method">
                     Level Up uses six representative movement categories. Each selected lift is normalized to its own first valid estimated 1RM, which equals 100, then the available category indexes are averaged.
                 </div>
-                <button id="overall-strength-index-back-btn" class="secondary-btn" type="button">
-                    ← Back to Strength Index
-                </button>
-            </div>
+            </dialog>
         </div>
+        <button type="button" class="overview-movement-row" aria-haspopup="dialog">Movement breakdown <span aria-hidden="true">›</span></button>
     `);
+    const snapshot=overview.querySelector(".training-progress-disclosure")||overview.parentElement.querySelector(":scope > .training-progress-disclosure");
+    if(snapshot)overview.querySelector(".overall-strength-index-card").after(snapshot);
 
-    const chartView = document.getElementById("overall-strength-index-chart-view");
-    const methodView = document.getElementById("overall-strength-index-method-view");
-    const infoButton = document.getElementById("overall-strength-index-info-btn");
-    const backButton = document.getElementById("overall-strength-index-back-btn");
-
-    const showMethod = () => {
-        if (!chartView || !methodView || !infoButton) return;
-        chartView.hidden = true;
-        methodView.hidden = false;
-        infoButton.hidden = true;
-        infoButton.setAttribute("aria-expanded", "true");
-    };
-
-    const showChart = () => {
-        if (!chartView || !methodView || !infoButton) return;
-        methodView.hidden = true;
-        chartView.hidden = false;
-        infoButton.hidden = false;
-        infoButton.setAttribute("aria-expanded", "false");
-        requestAnimationFrame(renderOverallStrengthIndex);
-    };
-
-    infoButton?.addEventListener("click", showMethod);
-    backButton?.addEventListener("click", showChart);
+    const methodView=document.getElementById("overall-strength-index-method-view");
+    const infoButton=document.getElementById("overall-strength-index-info-btn");
+    const movementButton=overview.querySelector(".overview-movement-row");
+    const openMethod=()=>{if(typeof methodView.showModal==="function"){if(!methodView.open)methodView.showModal();}else methodView.setAttribute("open","");};
+    infoButton?.addEventListener("click",openMethod);
+    movementButton?.addEventListener("click",openMethod);
+    document.getElementById("overall-strength-index-back-btn")?.addEventListener("click",()=>{if(typeof methodView.close==="function")methodView.close();else methodView.removeAttribute("open");});
+    methodView?.addEventListener("click",e=>{if(e.target===methodView)methodView.close?.();});
 }
 
 function renderOverallStrengthIndex() {
@@ -184,7 +160,7 @@ function renderOverallStrengthIndexMeasured() {
     }
 
     const latest = result.points[result.points.length - 1];
-    renderStrengthIndexSummary(summary, latest);
+    renderStrengthIndexSummary(summary, latest, "", result.points);
 }
 
 function updateMethodText(target, selectedCategories) {

@@ -16,6 +16,7 @@ const RANGE_OPTIONS = [
     { id: "all", label: "ALL", legacyDays: 0, bucket: "month" }
 ];
 
+const RANGE_LONG_LABELS = {"1w":"Last 7 days","1m":"Last month","3m":"Last 3 months","6m":"Last 6 months","1y":"Last year",all:"All time"};
 let setupQueued = false;
 let drawTimer = null;
 
@@ -46,6 +47,17 @@ function ensureControls() {
     return measureProgress("ensureControls", () => ensureControlsMeasured());
 }
 
+function rangeSlot(lifting) {
+    return lifting.querySelector('.training-progress-view[data-view="overview"]:not([hidden]) [data-overview-range-slot]') ||
+        lifting.querySelector('.training-progress-view[data-view="training"]:not([hidden]) [data-volume-range-slot]');
+}
+function syncCompactRange(controls, selected) {
+    const select = controls.querySelector("[data-lifting-range-select]");
+    if(select && select.value !== selected) {
+        select.value=selected;
+        select.dispatchEvent(new Event("progress:selector-sync",{bubbles:true}));
+    }
+}
 function ensureControlsMeasured() {
     const lifting = document.getElementById("lifting-progress");
     const tabs = lifting?.querySelector(".training-progress-tabs");
@@ -60,13 +72,18 @@ function ensureControlsMeasured() {
         controls.className = "training-analytics-range-control";
         controls.setAttribute("role", "group");
         controls.setAttribute("aria-label", "Lifting analytics timeframe");
-        controls.innerHTML = RANGE_OPTIONS.map(option => `
+        controls.innerHTML = `<select data-lifting-range-select aria-label="Lifting analytics timeframe">${RANGE_OPTIONS.map(option=>`<option value="${option.id}">${RANGE_LONG_LABELS[option.id]}</option>`).join("")}</select>`+RANGE_OPTIONS.map(option => `
             <button type="button" data-training-analytics-range="${option.id}" aria-pressed="false">${option.label}</button>
         `).join("");
+        controls.querySelector("[data-lifting-range-select]").addEventListener("change",event=>controls.querySelector(`[data-training-analytics-range="${event.target.value}"]`)?.click());
         tabs.insertAdjacentElement("beforebegin", controls);
     }
 
+    const slot=rangeSlot(lifting);
+    if(slot && controls.parentElement!==slot)slot.append(controls);
+    else if(!slot && controls.parentElement!==lifting)tabs.before(controls);
     const selected = readSelectedRange();
+    syncCompactRange(controls,selected);
     controls.querySelectorAll("[data-training-analytics-range]").forEach(button => {
         const pressed = String(button.dataset.trainingAnalyticsRange === selected);
         if (button.getAttribute("aria-pressed") !== pressed) button.setAttribute("aria-pressed", pressed);
@@ -96,6 +113,8 @@ function queueSetup() {
 function selectRange(range) {
     const option = getRangeOption(range);
     saveSelectedRange(option.id);
+    const controls=document.querySelector(".training-analytics-range-control");
+    if(controls)syncCompactRange(controls,option.id);
 
     document.querySelectorAll("[data-training-analytics-range]").forEach(button => {
         button.setAttribute("aria-pressed", String(button.dataset.trainingAnalyticsRange === option.id));
@@ -319,6 +338,7 @@ document.addEventListener("click", event => {
         event.target.closest('[data-page="progress"]') ||
         event.target.closest("#lifting-tab") ||
         event.target.closest(".training-progress-tab") ||
+        event.target.closest("[data-muscle-overview-mode]") ||
         event.target.closest("#load-training-demo") ||
         event.target.closest("#remove-training-demo")
     ) {
@@ -342,8 +362,9 @@ if (content) {
     new MutationObserver(() => {
         // Only mount missing controls; unrelated mutations must not reset draw timers.
         const lifting = content.querySelector("#lifting-progress");
-        if (lifting?.querySelector(".training-progress-tabs") &&
-            !lifting.querySelector(".training-analytics-range-control")) ensureControls();
+        if(!lifting?.querySelector(".training-progress-tabs"))return;
+        const controls=lifting.querySelector(".training-analytics-range-control"),slot=rangeSlot(lifting);
+        if(!controls||(slot&&controls.parentElement!==slot)||(!slot&&controls.parentElement!==lifting))ensureControls();
     }).observe(content, { childList: true, subtree: true });
 }
 

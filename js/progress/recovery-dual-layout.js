@@ -18,9 +18,7 @@ function ensureBreakdownHeading(detailsPanel) {
     heading = document.createElement("div");
     heading.className = "recovery-breakdown-heading";
     heading.innerHTML = `
-        <span class="eyebrow">RECOVERY BREAKDOWN</span>
         <h4>Muscle Readiness</h4>
-        <p>Current recovery by muscle group from your completed training.</p>
     `;
 
     const list = detailsPanel.querySelector("[data-recovery-detail-list]");
@@ -60,7 +58,13 @@ function buildDualMap(shell) {
         bodyGrid.appendChild(createFigure(back, "Back"));
         mapCard.appendChild(bodyGrid);
 
-        if (note) mapCard.appendChild(note);
+        if (note) {
+            const explanation=document.createElement("details");
+            explanation.className="recovery-method-disclosure";
+            explanation.innerHTML="<summary>How recovery is estimated</summary>";
+            explanation.append(note);
+            mapCard.append(explanation);
+        }
     }
 
     front.hidden = false;
@@ -68,6 +72,9 @@ function buildDualMap(shell) {
     front.style.display = "grid";
     back.style.display = "grid";
 
+    const headerDescription=shell.querySelector(".recovery-map-header p");
+    const explanation=mapCard.querySelector(".recovery-method-disclosure");
+    if(headerDescription&&explanation&&!explanation.contains(headerDescription))explanation.append(headerDescription);
     detailsPanel.classList.add("recovery-breakdown-card");
     ensureBreakdownHeading(detailsPanel);
     return true;
