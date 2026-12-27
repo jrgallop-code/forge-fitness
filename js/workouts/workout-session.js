@@ -911,6 +911,22 @@ function renderSessionExercises({
 }
 
 
+// Supersets toggle completion in their own set handler. Keep the rendered
+// set flags in sync for the current workout before the single canonical save.
+// Never copy rows from a different exercise or an outdated logger.
+function reconcileSupersetCompletion(session, plan, logger) {
+    const day = plan?.days?.[Number(session.trainingDayIndex) || 0];
+    if (isCircuit(plan) || !day?.exercises?.some(item => item?.supersetGroup)) return;
+    for (const card of logger.querySelectorAll(".session-exercise-card[data-exercise-index]")) {
+        const exercise = session.exercises?.[Number(card.dataset.exerciseIndex)];
+        if (!exercise || String(exercise.exerciseId) !== String(card.dataset.exerciseId)) continue;
+        for (const row of card.querySelectorAll(".session-set-row[data-set-index]")) {
+            const set = exercise.sets?.[Number(row.dataset.setIndex)];
+            if (set && row.querySelector(".complete-set-btn")) set.completed = row.classList.contains("completed");
+        }
+    }
+}
+
 // Every re-render replaces the completion handler; a stale listener must not
 // finalize an older snapshot after a resume, update, or equipment change.
 function bindWorkoutCompletion({ plan, logger, session, editingSessionId }) {
@@ -953,12 +969,9 @@ function bindWorkoutCompletion({ plan, logger, session, editingSessionId }) {
                 report("This workout changed while finishing. Resume it or check History, then try again.");
                 return;
             }
-            saveCompletedSession({
-                plan: editingSessionId ? plan : latest.planSnapshot || activePlan,
-                logger,
-                session: latest,
-                editingSessionId
-            });
+            const latestPlan = editingSessionId ? plan : latest.planSnapshot || activePlan;
+            if (!editingSessionId) reconcileSupersetCompletion(latest, latestPlan, logger);
+            saveCompletedSession({ plan: latestPlan, logger, session: latest, editingSessionId });
         } catch (error) {
             console.error("Workout completion failed", error);
             report(editingSessionId || getActiveWorkout()?.id === session.id
@@ -1623,7 +1636,10 @@ function saveCompletedSession({
 
     tagCircuitSession(completed, plan);
     const storageKey = sessionStorageKey(completed);
-    const sessions = isCircuit(completed) ? readCircuitSessions() : getSavedSessions();
+    // Read the original history without a repair write. If storage is invalid,
+    // fail safely rather than replacing the user's history with an empty array.
+    const sessions = JSON.parse(localStorage.getItem(storageKey) || "[]");
+    if (!Array.isArray(sessions)) throw new Error("Workout history is not an array");
     const index =
         sessions.findIndex(item =>
             item.id === completed.id

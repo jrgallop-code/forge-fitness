@@ -6,7 +6,6 @@ import { ACTIVE_WORKOUT_STORAGE_KEY } from "./workout-session.js?v=native-naviga
 import { getExerciseById } from "./exercise-library.js?v=exercise-library-catalogue-2";
 
 const TIMER_SETTINGS_KEY = "level_up_exercise_rest_settings";
-const SESSION_STORAGE_KEY = "forge_workout_sessions";
 let observer = null;
 
 function getActive() {
@@ -175,63 +174,6 @@ function scheduleReconcile(logger) {
     setTimeout(() => reconcileCompletionFromDom(logger), 0);
 }
 
-function getElapsedMs(active) {
-    const accumulated = Number(active?.accumulatedMs) || 0;
-    if (!active?.startedAt || active?.pausedAt) return accumulated;
-    return accumulated + Math.max(0, Date.now() - new Date(active.startedAt).getTime());
-}
-
-function getSavedSessions() {
-    try {
-        const sessions = JSON.parse(localStorage.getItem(SESSION_STORAGE_KEY) || "[]");
-        return Array.isArray(sessions) ? sessions : [];
-    } catch {
-        return [];
-    }
-}
-
-function completeSupersetSession(logger) {
-    reconcileCompletionFromDom(logger);
-    const active = getActive();
-    if (!active || !hasSupersets(active)) return false;
-
-    const durationMs = getElapsedMs(active);
-    const completed = {
-        id: String(active.id || `active-${Date.now()}`).replace(/^active-/, "session-"),
-        date: logger.querySelector("#session-date")?.value || active.date,
-        planId: active.planId,
-        planName: active.planName,
-        planSnapshot: JSON.parse(JSON.stringify(active.planSnapshot || {})),
-        trainingDayIndex: Number(active.trainingDayIndex) || 0,
-        trainingDayName: active.trainingDayName || getDay(active)?.name || "Workout",
-        startedAt: active.startedAt || null,
-        completedAt: new Date().toISOString(),
-        durationMs,
-        durationMinutes: Math.round(durationMs / 60000),
-        exercises: JSON.parse(JSON.stringify(active.exercises || []))
-    };
-
-    const sessions = getSavedSessions();
-    const existingIndex = sessions.findIndex(item => item.id === completed.id);
-    if (existingIndex >= 0) sessions[existingIndex] = completed;
-    else sessions.push(completed);
-
-    localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(sessions));
-    localStorage.removeItem(ACTIVE_WORKOUT_STORAGE_KEY);
-    document.getElementById("active-workout-banner")?.remove();
-
-    const message = logger.querySelector("#session-message");
-    if (message) message.textContent = "Workout completed and saved.";
-    const button = logger.querySelector("#save-session-btn");
-    if (button) {
-        button.textContent = "Workout Saved ✓";
-        button.disabled = true;
-    }
-
-    setTimeout(() => document.querySelector('.nav-btn[data-page="workout"]')?.click(), 350);
-    return true;
-}
-
 function annotateLogger(logger = document.getElementById("workout-session-logger")) {
     if (!logger || logger.dataset.editingSessionId) return;
     const active = getActive();
@@ -295,18 +237,9 @@ function handleClick(event) {
         return;
     }
 
-    const saveButton = event.target.closest?.("#save-session-btn");
-    if (saveButton) {
-        const logger = saveButton.closest("#workout-session-logger");
-        const active = getActive();
-        if (logger && !logger.dataset.editingSessionId && active && hasSupersets(active) && !isCircuit(active)) {
-            event.preventDefault();
-            event.stopPropagation();
-            event.stopImmediatePropagation();
-            completeSupersetSession(logger);
-        }
-        return;
-    }
+    // Finish always belongs to workout-session.js. Superset navigation and set
+    // handling must never intercept or write a second completed-workout record.
+    if (event.target.closest?.("#save-session-btn")) return;
 
     const button = event.target.closest?.(".complete-set-btn");
     if (!button) return;
