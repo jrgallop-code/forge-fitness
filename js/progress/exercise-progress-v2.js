@@ -8,7 +8,7 @@ import { UNIT_KINDS, displayMass, massUnit } from "../core/unit-system.js?v=gran
 import { getExerciseById } from "../workouts/exercise-library.js";
 import { calculateSetVolume } from "../workouts/volume-calculator.js?v=two-dumbbells-1";
 
-import { supportsEquipmentProfiles } from "../workouts/equipment-profiles.js";
+import { supportsEquipmentProfiles, getEquipmentProfiles } from "../workouts/equipment-profiles.js";
 
 const SESSION_STORAGE_KEY = "forge_workout_sessions";
 let unitListenerBound = false;
@@ -405,8 +405,12 @@ function getProfiles(records) {
 function updateEquipmentFilter(profiles) {
     const select=document.getElementById("exercise-equipment-filter");if(!select)return;
     const machine=supportsEquipmentProfiles(getExerciseById(selectedExerciseId));
-    select.closest("label").hidden=!machine||!profiles.length;
-    const options=[["all","All machines"],...profiles.map(p=>[p.id,p.name])];
+    select.closest("label").hidden=!machine;
+    // Keep individual saved machines selectable even when the current metric/context
+    // has no records for them. Comparison modes still require recorded data.
+    const choices=new Map(machine ? getEquipmentProfiles(selectedExerciseId).map(p=>[p.id,p.name]) : []);
+    for(const profile of profiles)choices.set(profile.id,profile.name);
+    const options=[["all","All machines"],...choices];
     if(profiles.length>1)options.push(["__separate","By machine"]);
     if(profiles.filter(p=>p.id!=="default").length>1)options.push(["__compare","Compare machines"]);
     const value=selectedMachineView==="compare"?"__compare":selectedMachineView==="separate"?"__separate":selectedEquipment;
@@ -414,7 +418,7 @@ function updateEquipmentFilter(profiles) {
     const next=options.map(([id,name])=>'<option value="'+escapeHtml(id)+'">'+escapeHtml(name)+'</option>').join("");
     if(select.innerHTML!==next)select.innerHTML=next;
     select.value=selectedMachineView==="compare"?"__compare":selectedMachineView==="separate"?"__separate":selectedEquipment;
-    select.disabled=profiles.length<2;
+    select.disabled=!machine||options.length<2;
 }
 
 function aggregateEquipmentRecords(records) {
