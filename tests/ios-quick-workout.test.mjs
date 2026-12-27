@@ -18,7 +18,8 @@ test('iOS Log Photos opens the dedicated Progress Photos destination', () => {
   const source = readFileSync('js/progress/progress-ui.js', 'utf8');
   const iconSource = source.slice(0, source.indexOf('import { renderCalorieStats'));
   assert.ok(iconSource.includes('function progressIcon'));
-  const renderPhoto = takeFunction(source, 'export function renderPhotosProgressDestination() {', '\nexport function renderProgress(');
+  // Evaluate the shared category renderer as well as the destination itself.
+  const renderSource = source.replace(/^import .*;\s*$/gm, '').replace(/^export /gm, '');
   const router = readFileSync('js/core/router.js', 'utf8');
   const app = readFileSync('js/app.js', 'utf8');
   const tabs = {};
@@ -36,10 +37,12 @@ test('iOS Log Photos opens the dedicated Progress Photos destination', () => {
   assert.equal(document.navigation.page, 'progress-photos', 'Log shortcut must not navigate to generic Progress');
   assert.equal(tabs.progress, true, 'Bottom Progress tab should be active');
 
-  const html = vm.runInNewContext(iconSource + '\n' + renderPhoto + '\nrenderPhotosProgressDestination()', {
+  const html = vm.runInNewContext(renderSource + '\nrenderPhotosProgressDestination()', {
     renderPhotoJournal: () => '<section class="photo-journal"><input id="photo-journal-date"><button id="save-photo-journal-btn">Save Photo</button></section>'
   });
   assert.match(html, /data-progress-destination="photo"/);
+  assert.match(html, /data-progress-category/);
+  assert.match(html, /<option value="photo" selected>Photos<\/option>/);
   assert.match(html, /id="photo-log-tab"/);
   assert.ok(html.includes('class="progress-tab active"'), 'Photos tab should be active initially');
   assert.match(html, /id="photo-log-progress"/);
