@@ -28,9 +28,12 @@ test("Dedicated Steps destination cannot show Progress overview or Lifting",()=>
  assert.ok(start>=0 && end>start);
  const iconSource=progress.slice(0,progress.indexOf("import { renderCalorieStats"));
  assert.ok(iconSource.includes("function progressIcon"));
- const renderer=runInNewContext(iconSource+"\n"+progress.slice(start,end).replace("export function","function")+"\nrenderStepsProgressDestination");
+ const renderSource=progress.replace(/^import .*;\s*$/gm,"").replace(/^export /gm,"");
+ const renderer=runInNewContext(renderSource+"\nrenderStepsProgressDestination");
  const html=renderer();
  assert.match(html,/data-progress-destination="steps"/);
+ assert.match(html,/data-progress-category/);
+ assert.match(html,/<option value="steps" selected>Steps<\/option>/);
  assert.match(html,/class="progress-tab active" id="steps-progress-tab"/);
  assert.match(html,/id="steps-progress"/);
  assert.match(html,/data-levelup-steps-detail/);
