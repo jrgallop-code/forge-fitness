@@ -78,3 +78,34 @@ html[data-theme="elevate-light"] .progress-choice-sheet{--choice-bg:#f8fafc;--ch
 .progress-choice-row svg{height:22px;width:22px;flex:0 0 22px;color:var(--choice-blue)}
 .progress-choice-row:disabled{opacity:.45;cursor:default}
 @media(prefers-reduced-motion:no-preference){.progress-choice-sheet[open]{animation:progress-choice-rise .2s cubic-bezier(.2,.8,.2,1) both}.progress-choice-sheet[open]::backdrop{animation:progress-choice-dim .2s ease both}@keyframes progress-choice-rise{from{transform:translateY(25px);opacity:0}to{transform:translateY(0);opacity:1}}@keyframes progress-choice-dim{from{opacity:0}to{opacity:1}}}
+
+/* Dedicated graph-first exercise detail, shared by both Elevate themes. */
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) #content>.progress-page:has(#lifting-progress:not([hidden]) .ep-detail-ready:not([hidden])){display:block!important}
+#content>.progress-page:has(#lifting-progress:not([hidden]) .ep-detail-ready:not([hidden]))>h2,
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) #content>.progress-page:has(#lifting-progress:not([hidden]) .ep-detail-ready:not([hidden]))>.progress-tabs,
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) #lifting-progress:has(.ep-detail-ready:not([hidden]))>.training-progress-tabs{display:none!important}
+#lifting-progress .ep-detail-ready .exercise-progress-controls,#lifting-progress .ep-detail-ready .exercise-chart-heading,#lifting-progress .ep-detail-ready #exercise-strength-context,#lifting-progress .ep-detail-ready #hold-progress-filter,#lifting-progress .ep-detail-ready .ep-zoom-disclosure{display:none!important}
+#lifting-progress .ep-detail-ready .ep-detail-header{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:5px;margin:0 0 5px}
+#lifting-progress .ep-detail-ready .ep-detail-header>button{min-height:44px!important;padding:8px!important;background:transparent!important;box-shadow:none!important;border:0!important;color:var(--accent-text,var(--accent))!important;border-radius:12px!important}
+#lifting-progress .ep-detail-header>button svg{height:23px;width:23px}
+#lifting-progress .ep-detail-ready .ep-detail-header .progress-exercise-trigger{display:flex!important;align-items:center;justify-content:center;gap:5px!important;color:var(--text)!important;text-align:center;font-size:clamp(15px,4.7vw,20px)!important;font-weight:750!important}
+#lifting-progress .ep-detail-header .progress-exercise-trigger>svg:first-child{display:none}
+#lifting-progress .ep-detail-header .pep-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lifting-progress .ep-detail-header .progress-exercise-trigger>svg:last-child{width:16px;height:16px;flex:0 0 16px}
+#lifting-progress .ep-detail-ready .ep-detail-tabs{margin:0 0 6px!important}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) #lifting-progress .ep-detail-ready .analytics-card:has(#exercise-strength-chart-v2){padding:4px 6px!important;margin:0!important}
+#lifting-progress .ep-detail-ready .ep-chart-toolbar{display:flex;align-items:center;justify-content:space-between;gap:4px;margin:0 0 4px}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) #lifting-progress .ep-detail-ready .ep-chart-toolbar .ep-metric-strip{flex:1 1 auto;min-width:0;border:0!important;margin:0!important;padding:0!important;background:transparent!important}
+#lifting-progress .ep-detail-ready .ep-chart-toolbar .ep-ranges{flex:0 1 auto;min-width:0;justify-content:flex-end;margin:0!important}
+#lifting-progress .ep-detail-ready .ep-ranges select[data-progress-choice-enhanced]{display:none!important}
+#lifting-progress .ep-detail-ready .ep-ranges .progress-choice-trigger{display:flex!important;align-items:center;justify-content:flex-end;gap:5px;padding:6px 4px!important;min-height:44px!important;color:var(--accent-text,var(--accent))!important;background:transparent!important;box-shadow:none!important;border:0!important;font-size:clamp(13px,3.8vw,16px)!important;font-weight:700!important;white-space:normal}
+#lifting-progress .ep-detail-ready .ep-chart-top>div:first-child{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;width:100%}
+#lifting-progress .ep-detail-ready .ep-chart-top [data-ep-label]{width:100%;font-size:12px!important}
+#lifting-progress .ep-detail-ready .ep-chart-top [data-ep-value]{font-size:clamp(25px,7.6vw,34px)!important;line-height:1.2}
+#lifting-progress .ep-detail-ready .ep-chart-top [data-ep-change]{font-size:13px!important}
+#lifting-progress .ep-detail-ready .ep-dedicated-chart canvas{height:224px!important}
+#lifting-progress .ep-detail-ready .ep-chart-hint{font-size:11px!important;margin:3px 0!important}
+#lifting-progress .ep-detail-ready .ep-detail-context-row:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);margin:8px 0;padding:4px 0;color:var(--muted);font-size:12px}
+#lifting-progress .ep-detail-context-row button{min-height:44px;padding:6px 7px;border:0!important;background:transparent!important;color:var(--accent-text,var(--accent))!important;font-weight:700;white-space:nowrap}
+.ep-option-groups h4{font-size:13px!important;margin:15px 2px 6px!important;color:var(--choice-muted)!important}
+.ep-options-done{display:block;width:100%;min-height:46px;margin:14px 0 0;border:0!important;border-radius:12px!important;color:var(--choice-blue)!important;background:var(--choice-selected)!important;font-weight:750!important}

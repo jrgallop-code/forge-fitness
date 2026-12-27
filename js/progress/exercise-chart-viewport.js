@@ -71,27 +71,29 @@ function styles(){
  .ep-hevy-compact .ep-records div{padding:7px 0}
  `;document.head.append(s);
 }
-export function mountExerciseChart(host,{records,valueFor,formatValue,detailFor,label,key,personalRecords=[],groupFor=null,groupNames={},normalize=false,recordsTitle="Personal Records"}){
+export function mountExerciseChart(host,{records,valueFor,formatValue,detailFor,headlineFor=null,label,key,personalRecords=[],groupFor=null,groupNames={},normalize=false,recordsTitle="Personal Records"}){
  styles();
  const data=records.map(r=>({record:r,time:dateOf(r.date),value:Number(valueFor(r)),group:groupFor?String(groupFor(r)):"single"})).filter(p=>Number.isFinite(p.time)&&Number.isFinite(p.value)).sort((a,b)=>a.time-b.time);
  const theme=document.documentElement.dataset.theme;
  const compact=["elevate-light","elevate-dark"].includes(theme);
- key=key+"|"+theme;
+ const detail=!!host.closest(".ep-detail-ready");
+ key=key+"|"+theme+"|"+detail;
  const old=host.__exerciseViewport;
  if(old?.key===key&&old.root.isConnected){old.update(data,personalRecords);return;}
  const priorRange=old?.getRange?.()??90;
  old?.dispose();
- host.innerHTML='<div class="exercise-chart-viewport"><div class="ep-chart-top"><div><small data-ep-label></small><strong data-ep-value>—</strong><small data-ep-change></small></div><details class="ep-zoom-disclosure"><summary aria-label="Chart zoom controls">Zoom</summary><div class="ep-zoom-actions"><button type="button" data-ep-zoom="out" aria-label="Zoom out">−</button><button type="button" data-ep-zoom="in" aria-label="Zoom in">+</button><button type="button" data-ep-reset aria-label="Reset chart zoom">Reset</button></div></details></div><div class="ep-ranges" aria-label="Exercise chart timeframe"></div><div class="ep-chart-selection" aria-live="polite"></div><canvas role="img"></canvas><div class="ep-chart-legend"></div><p class="ep-chart-hint">Pinch to zoom · drag to explore · tap for details</p><section class="ep-records"></section></div>';
+ host.innerHTML='<div class="exercise-chart-viewport"><div class="ep-chart-toolbar"></div><div class="ep-chart-top"><div><small data-ep-label></small><strong data-ep-value>—</strong><small data-ep-change></small></div><details class="ep-zoom-disclosure"><summary aria-label="Chart zoom controls">Zoom</summary><div class="ep-zoom-actions"><button type="button" data-ep-zoom="out" aria-label="Zoom out">−</button><button type="button" data-ep-zoom="in" aria-label="Zoom in">+</button><button type="button" data-ep-reset aria-label="Reset chart zoom">Reset</button></div></details></div><div class="ep-ranges" aria-label="Exercise chart timeframe"></div><div class="ep-chart-selection" aria-live="polite"></div><canvas role="img"></canvas><div class="ep-chart-legend"></div><p class="ep-chart-hint">Pinch to zoom · drag to explore · tap for details</p><div class="ep-detail-context-row" hidden><span data-ep-context-summary></span><button type="button" aria-haspopup="dialog">Options ›</button></div><section class="ep-records"></section></div>';
  const root=host.firstElementChild,canvas=root.querySelector("canvas"),ctx=canvas.getContext("2d"),rangeBar=root.querySelector(".ep-ranges"),selection=root.querySelector(".ep-chart-selection");
  if(!ctx)return;
  canvas.setAttribute("aria-label",label+" over time");
  root.querySelector("[data-ep-label]").textContent=label;
  root.classList.toggle("ep-hevy-compact",compact);
- if(compact){
+ if(detail){root.classList.add("ep-dedicated-chart");root.querySelector(".ep-chart-toolbar").append(rangeBar);root.querySelector(".ep-detail-context-row").hidden=false;}
+ if(compact&&!detail){
   rangeBar.setAttribute("role","group");
   rangeBar.innerHTML=ranges.map(([name,days],i)=>'<button type="button" data-days="'+days+'" aria-label="'+name+'" aria-pressed="false">'+["1M","3M","6M","1Y","All"][i]+'</button>').join("");
   // The value comes first, then timeframe, then the plot.
- }else rangeBar.innerHTML='<select aria-label="Timeframe">'+ranges.map(([name,days])=>'<option value="'+days+'">'+name+'</option>').join("")+'<option value="custom" disabled>Custom range</option></select>';
+ }else rangeBar.innerHTML='<select data-exercise-range-select aria-label="Chart timeframe">'+ranges.map(([name,days])=>'<option value="'+days+'">'+name+'</option>').join("")+'<option value="custom" disabled>Custom range</option></select>';
  const rangeSelect=rangeBar.querySelector("select"),legend=root.querySelector(".ep-chart-legend");
  const groupIds=[...new Set(data.map(p=>p.group))];
  const groupColor=g=>groupIds.length>1?colors[Math.max(0,groupIds.indexOf(g))%colors.length]:null;
@@ -108,7 +110,7 @@ export function mountExerciseChart(host,{records,valueFor,formatValue,detailFor,
  function draw(){
   if(disposed||!root.isConnected||root.closest("[hidden]"))return;
   const w=Math.round(canvas.clientWidth);if(w<100)return;
-  const h=compact?190:248,dpr=Math.min(2,devicePixelRatio||1),pw=Math.round(w*dpr),ph=Math.round(h*dpr);
+  const h=detail?224:compact?190:248,dpr=Math.min(2,devicePixelRatio||1),pw=Math.round(w*dpr),ph=Math.round(h*dpr);
   if(canvas.width!==pw)canvas.width=pw;if(canvas.height!==ph)canvas.height=ph;
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
   const cs=getComputedStyle(document.documentElement),color=(k,f)=>cs.getPropertyValue(k).trim()||f,accent=color("--accent","#3788fa"),muted=color("--muted","#888"),line=color("--line","#444");
@@ -134,10 +136,10 @@ export function mountExerciseChart(host,{records,valueFor,formatValue,detailFor,
    ctx.restore();
   }else{ctx.fillStyle=muted;ctx.textAlign="center";ctx.fillText("No sessions in this timeframe",w/2,h/2);}
   const latest=visible.at(-1),first=visible[0],change=latest&&first?.value>0&&visible.length>1?(latest.value/first.value-1)*100:null;
-  root.querySelector("[data-ep-value]").textContent=groupFor? (visible.length?new Set(visible.map(p=>p.group)).size+" machines":"—") : latest?formatValue(latest.value):"—";
+  root.querySelector("[data-ep-value]").textContent=groupFor? (visible.length?new Set(visible.map(p=>p.group)).size+" machines":"—") : latest?(headlineFor?headlineFor(latest.record):formatValue(latest.value)):"—";
   const changeEl=root.querySelector("[data-ep-change]");changeEl.textContent=normalize?"Change from first session in view":groupFor?"Individual machine performance":change===null?"":(change>0?"+":"")+change.toFixed(1)+"% in view";changeEl.style.color=groupFor?muted:change>0?color("--success-text","#35b978"):change<0?color("--danger-text","#ef4444"):muted;
   selection.textContent=picked?fmtDate(picked.time,30*DAY)+" · "+(groupFor?(groupNames[picked.group]||picked.group)+" · ":"")+detailFor(picked.record)+(normalize?" · "+formatValue(picked.value):""):"";
-  if(rangeSelect)rangeSelect.value=range===null?"custom":String(range);
+  if(rangeSelect){const next=range===null?"custom":String(range);if(rangeSelect.value!==next){rangeSelect.value=next;rangeSelect.dispatchEvent(new Event("progress:selector-sync",{bubbles:true}));}}
   else rangeBar.querySelectorAll("[data-days]").forEach(b=>b.setAttribute("aria-pressed",String(range!==null&&Number(b.dataset.days)===range)));
  }
  function pick(clientX){if(!coords.length)return;const x=clientX-canvas.getBoundingClientRect().left;picked=coords.reduce((a,b)=>Math.abs(a.x-x)<=Math.abs(b.x-x)?a:b);queue();}

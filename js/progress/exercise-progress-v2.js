@@ -96,6 +96,78 @@ function queueExerciseHistory(history,records){
  history.__exerciseHistoryRender=()=>renderHistory(history,records);
  if(!history.closest("[hidden]"))history.__exerciseHistoryRender();
 }
+// Dedicated exercise detail. Keep the original controls as the single source of truth.
+function installExerciseDetailShell(view) {
+    if (!view || typeof HTMLDialogElement === "undefined" || typeof HTMLDialogElement.prototype.showModal !== "function" || view.classList.contains("ep-detail-ready")) return;
+    const picker = view.querySelector(".progress-exercise-trigger");
+    const tabs = view.querySelector(".ep-detail-tabs");
+    const back = document.querySelector('.training-progress-tab[data-view="overview"]');
+    if (!picker || !tabs || !back) return;
+    const header = document.createElement("header");
+    header.className = "ep-detail-header";
+    header.innerHTML = '<button type="button" class="ep-detail-back" aria-label="Back to lifting overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg></button><button type="button" class="ep-detail-options" aria-label="Exercise options" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3" fill="var(--card)"/><circle cx="15" cy="17" r="3" fill="var(--card)"/></svg></button>';
+    header.insertBefore(picker,header.lastElementChild);
+    header.firstElementChild.addEventListener("click",()=>back.click());
+    header.lastElementChild.addEventListener("click",()=>openExerciseDetailOptions(view));
+    tabs.before(header);
+    view.classList.add("ep-detail-ready");
+}
+function exerciseDetailControls(view) {
+    const selects = [["Machine",view.querySelector("#exercise-equipment-filter")],["Hold load",view.querySelector("#hold-progress-filter select")]];
+    const groups = selects.filter(([,s])=>s && !s.closest("label")?.hidden).map(([label,s])=>({label,choices:[...s.options].filter(o=>!o.hidden).map(o=>({label:o.textContent,selected:o.selected,disabled:o.disabled||s.disabled,action:()=>{s.value=o.value;s.dispatchEvent(new Event("change",{bubbles:true}));}}))}));
+    const context = view.querySelector("#exercise-strength-context");
+    if(context)groups.push({label:"Training context",choices:[...context.querySelectorAll("button[data-context]")].map(b=>({label:b.textContent,selected:b.getAttribute("aria-pressed")==="true",disabled:b.disabled,action:()=>b.click()}))});
+    return groups;
+}
+function openExerciseDetailOptions(view) {
+    if(document.querySelector(".progress-choice-sheet[open]"))return;
+    const dialog=document.createElement("dialog");
+    dialog.className="progress-choice-sheet ep-options-sheet";
+    dialog.setAttribute("aria-labelledby","ep-options-title");
+    dialog.innerHTML='<button type="button" class="progress-choice-handle" aria-label="Dismiss options"><span></span></button><header class="progress-choice-heading"><h3 id="ep-options-title">Exercise options</h3><button type="button" class="progress-choice-close" aria-label="Close options">×</button></header><div class="ep-option-groups"></div><button type="button" class="ep-options-done">Done</button>';
+    const groupsHost=dialog.querySelector(".ep-option-groups");
+    function render(){
+        groupsHost.replaceChildren();
+        const groups=exerciseDetailControls(view);
+        const zooms=[["Zoom in","[data-ep-zoom=in]"],["Zoom out","[data-ep-zoom=out]"],["Reset zoom","[data-ep-reset]"]].map(([label,selector])=>({label,button:view.querySelector(selector)})).filter(x=>x.button);
+        if(zooms.length)groups.push({label:"Chart zoom",choices:zooms.map(({label,button})=>({label,action:()=>button.click(),close:true,disabled:button.disabled}))});
+        for(const group of groups){
+            const heading=document.createElement("h4");heading.textContent=group.label;
+            const list=document.createElement("div");list.className="progress-choice-options";list.setAttribute("role","group");list.setAttribute("aria-label",group.label);
+            for(const choice of group.choices){
+                const row=document.createElement("button");row.type="button";row.className="progress-choice-row";row.disabled=!!choice.disabled;
+                const label=document.createElement("span");label.textContent=choice.label;row.append(label);
+                if(choice.selected!==undefined)row.setAttribute("aria-pressed",String(choice.selected));
+                if(choice.selected)row.insertAdjacentHTML("beforeend",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>');
+                row.addEventListener("click",()=>{choice.action();if(choice.close)dialog.close();else render();});list.append(row);
+            }
+            groupsHost.append(heading,list);
+        }
+        if(!groups.length)groupsHost.textContent="No additional filters for this exercise.";
+    }
+    dialog.querySelectorAll(".progress-choice-handle,.progress-choice-close,.ep-options-done").forEach(b=>b.addEventListener("click",()=>dialog.close()));
+    dialog.addEventListener("click",e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientY<r.top||e.clientX<r.left||e.clientX>r.right)dialog.close();}});
+    dialog.addEventListener("close",()=>dialog.remove(),{once:true});
+    document.body.append(dialog);render();dialog.showModal();
+}
+function finishExerciseDetail(host) {
+    const view=host.closest(".ep-detail-ready");
+    if(!view)return;
+    const toolbar=host.querySelector(".ep-chart-toolbar");
+    const strip=view.querySelector(".exercise-metric-controls");
+    if(toolbar&&strip)toolbar.prepend(strip);
+    const note=view.querySelector("#exercise-progress-note");
+    const hint=host.querySelector(".ep-chart-hint");
+    if(note&&hint)hint.after(note);
+    const comparison=view.querySelector("#exercise-volume-comparison");
+    if(comparison&&!comparison.hidden)host.after(comparison);
+    const row=host.querySelector(".ep-detail-context-row");
+    if(row){
+        row.querySelector("[data-ep-context-summary]").textContent=exerciseDetailControls(view).map(g=>g.choices.find(o=>o.selected)?.label).filter(Boolean).join(" · ")||"All recorded sessions";
+        const button=row.querySelector("button");button.onclick=()=>openExerciseDetailOptions(view);
+    }
+}
+
 function installExerciseDetailTabs(){
  const history=document.getElementById("exercise-history-body"),host=document.getElementById("exercise-strength-chart-v2");
  const view=host?.closest(".training-progress-view"),summary=host?.closest(".analytics-card"),historyCard=history?.closest(".analytics-card");
@@ -103,6 +175,7 @@ function installExerciseDetailTabs(){
  const tabs=document.createElement("div");tabs.className="ep-detail-tabs";tabs.setAttribute("role","tablist");
  tabs.innerHTML='<button type="button" role="tab" aria-selected="true" data-ep-tab="summary">Summary</button><button type="button" role="tab" aria-selected="false" data-ep-tab="history">History</button>';
  summary.before(tabs);historyCard.hidden=true;
+ installExerciseDetailShell(view);
  tabs.addEventListener("click",event=>{const button=event.target.closest("[data-ep-tab]");if(!button)return;const showHistory=button.dataset.epTab==="history";summary.hidden=showHistory;historyCard.hidden=!showHistory;tabs.querySelectorAll("button").forEach(b=>b.setAttribute("aria-selected",String(b===button)));if(showHistory)history.__exerciseHistoryRender?.();else renderExerciseProgressV2();});
 }
 
@@ -131,6 +204,8 @@ function renderVisibleExerciseProgress() {
     const titleText = select.value ? (getExerciseById(select.value)?.name || select.value) : "Exercise Progress";
     if (title && title.textContent !== titleText) title.textContent = titleText;
     placeExerciseMetricStrip(host);
+    const noteBeforeChart = document.getElementById('exercise-progress-note');
+    if (noteBeforeChart && host.contains(noteBeforeChart)) host.before(noteBeforeChart);
     const hold = isStaticHold(select.value);
     document.querySelectorAll('[data-exercise-metric]').forEach(button => {
         const metric = button.dataset.exerciseMetric;
@@ -146,7 +221,7 @@ function renderVisibleExerciseProgress() {
         metricSelect.value = hold ? "strength" : selectedMetric;
         metricSelect.dispatchEvent(new Event("progress:selector-sync", {bubbles:true}));
     }
-    if (hold) { document.getElementById("exercise-context-record")?.remove(); document.getElementById("exercise-strength-context")?.remove(); renderHoldProgress(host, history, select.value); return; }
+    if (hold) { document.getElementById("exercise-context-record")?.remove(); document.getElementById("exercise-strength-context")?.remove(); renderHoldProgress(host, history, select.value); finishExerciseDetail(host); return; }
     document.getElementById('hold-progress-filter')?.remove();
     history.previousElementSibling?.classList.remove('hold-best-history');
     document.getElementById('exercise-volume-comparison')?.classList.remove('hold-progress-summary');
@@ -183,7 +258,7 @@ function renderVisibleExerciseProgress() {
         });
         renderEquipmentLegend([],normalized?"Compare change from each machine's own first session in the visible range.":"Individual machine loads are shown separately on the same chart.");
         queueExerciseHistory(history,records);
-        placeExerciseMetricStrip(host);
+        finishExerciseDetail(host);
         return;
     }
 
@@ -201,7 +276,7 @@ function renderVisibleExerciseProgress() {
         hasMachineBreakdown ? "Combined line — machines are not differentiated." : ""
     );
     queueExerciseHistory(history, selectedEquipment === "all" && hasMachineBreakdown ? allRecords : equipmentRecords);
-    placeExerciseMetricStrip(host);
+    finishExerciseDetail(host);
 }
 
 function updateMachineViewControls(visible, canCompare) {
@@ -722,6 +797,7 @@ function renderSvgChart(host, records) {
     mountExerciseChart(host,{
         records,valueFor,label,key:[selectedExerciseId,selectedMetric,selectedEquipment,selectedStrengthContext,unit].join("|"),
         formatValue:value=>Number(value).toLocaleString(undefined,{maximumFractionDigits:1})+" "+unit,
+        headlineFor:selectedMetric==="weight"?record=>formatSet(record.weightSet):null,
         detailFor:record=>isVolume?formatVolume(record.sessionVolume)+" · "+record.completedSets+" sets":selectedMetric==="weight"?formatSet(record.weightSet):formatMass(record.estimatedOneRepMax,1)+" · "+formatSet(record.bestSet),
         personalRecords:records.length?[["Max Weight",formatMass(max("heaviestWeight"),1)],["Estimated 1RM",formatMass(max("estimatedOneRepMax"),1)],["Session Volume",formatVolume(max("sessionVolume"))]]:[]
     });

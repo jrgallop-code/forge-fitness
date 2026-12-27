@@ -52,7 +52,7 @@ document.addEventListener("levelup:progress-tab-selected", event => {
 /* The selects remain the authoritative inputs for routing and chart updates.
    These presentation-only buttons open a theme-aware modal instead of the
    platform picker. No changes to values, availability or entitlements. */
-const progressChoiceSelector = "[data-progress-category], [data-exercise-metric-select]";
+const progressChoiceSelector = "[data-progress-category], [data-exercise-metric-select], [data-exercise-range-select]";
 const progressChoiceTriggers = new WeakMap();
 const progressCheckMark = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>';
 const progressChevron = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
@@ -73,10 +73,10 @@ function openProgressChoice(select, trigger) {
     dialog.className = "progress-choice-sheet";
     dialog.setAttribute("aria-labelledby", "progress-choice-title");
     dialog.innerHTML = '<button type="button" class="progress-choice-handle" aria-label="Dismiss options"><span></span></button><header class="progress-choice-heading"><h3 id="progress-choice-title"></h3><button type="button" class="progress-choice-close" aria-label="Close options">×</button></header><div class="progress-choice-options"></div>';
-    dialog.querySelector("h3").textContent = isCategory ? "Progress category" : "Chart metric";
+    dialog.querySelector("h3").textContent = isCategory ? "Progress category" : select.hasAttribute("data-exercise-range-select") ? "Chart timeframe" : "Chart metric";
     const list = dialog.querySelector(".progress-choice-options");
     list.setAttribute("role", "group");
-    list.setAttribute("aria-label", isCategory ? "Progress categories" : "Exercise metrics");
+    list.setAttribute("aria-label", isCategory ? "Progress categories" : select.hasAttribute("data-exercise-range-select") ? "Chart timeframes" : "Exercise metrics");
     let selectedRow;
     for (const option of select.options) {
         if (option.hidden) continue;
@@ -160,7 +160,7 @@ if (progressChoiceContent) {
             if (node.nodeType !== 1 || node.matches?.(".progress-choice-trigger")) continue;
             mountProgressChoices(node);
         }
-        const openSheet = document.querySelector(".progress-choice-sheet[open]");
+        const openSheet = document.querySelector(".progress-choice-sheet:not(.ep-options-sheet)[open]");
         if (openSheet && !progressChoiceContent.querySelector(".progress-choice-trigger[aria-expanded=true]")) openSheet.close();
     }).observe(progressChoiceContent, {childList:true, subtree:true});
 }
