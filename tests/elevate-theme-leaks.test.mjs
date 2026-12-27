@@ -42,5 +42,9 @@ test('late theme audit protects accents against generic muted span overrides and
   assert.match(css,/\.performance-row-status\.is-declined \{[\s\S]*?color: var\(--danger-text\) !important/);
   assert.match(css,/\.dashboard-muscle-link b \{[\s\S]*?color: var\(--accent-text\) !important/);
   assert.ok(Number(html.match(/theme-surface-audit\.css\?v=theme-surface-audit-(\d+)/)?.[1])>=16);
-  assert.match(read('service-worker.js'),/CACHE_VERSION\s*=\s*"[^"\n]+-20261226-(?:[6-9]|[1-9]\d+)"/);
+  // The cache must be at least as new as the theme fix, not pinned to its release day.
+  const version=read('service-worker.js').match(/CACHE_VERSION\s*=\s*"[^"\n]+-(\d{8})-([1-9]\d*)"/);
+  assert.ok(version,'Cache version must include a release date and positive revision');
+  const [,releaseDate,revision]=version;
+  assert.ok(releaseDate>'20261226'||(releaseDate==='20261226'&&Number(revision)>=6),'Cache version must not predate the theme fix');
 });
