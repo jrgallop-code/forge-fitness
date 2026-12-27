@@ -1,4 +1,4 @@
-import { mountExerciseChart } from "./exercise-chart-viewport.js";
+import { mountExerciseChart } from "./exercise-chart-viewport.js?v=progress-streamlined-1";
 import { measureProgress } from "./progress-diagnostics.js";
 import { exerciseThumbnail } from "../workouts/exercise-thumbnails.js";
 import { exerciseContext, eligibleStrengthSet } from "../workouts/strength-context.js";
@@ -73,6 +73,10 @@ function bindControls() {
     });
     const metricControls = document.querySelector(".exercise-metric-controls");
     metricControls?.classList.add("ep-metric-strip");
+    bindOnce(metricControls?.querySelector("[data-exercise-metric-select]"), "change", event => {
+        selectedMetric = event.target.value;
+        renderExerciseProgressV2();
+    });
     installExerciseDetailTabs();
     document.querySelectorAll("[data-exercise-metric]").forEach(button => bindOnce(button, "click", () => {
         selectedMetric = button.dataset.exerciseMetric;
@@ -85,8 +89,8 @@ function bindControls() {
 }
 
 function placeExerciseMetricStrip(host){
- const strip=document.querySelector(".exercise-metric-controls"),records=host.querySelector(".ep-records");
- if(strip&&records&&strip.nextElementSibling!==records)records.before(strip);
+ const strip=document.querySelector(".exercise-metric-controls");
+ if(strip&&strip.nextElementSibling!==host)host.before(strip);
 }
 function queueExerciseHistory(history,records){
  history.__exerciseHistoryRender=()=>renderHistory(history,records);
@@ -126,13 +130,21 @@ function renderVisibleExerciseProgress() {
     const title = document.getElementById("exercise-progress-title");
     const titleText = select.value ? (getExerciseById(select.value)?.name || select.value) : "Exercise Progress";
     if (title && title.textContent !== titleText) title.textContent = titleText;
-    const strip=document.querySelector(".exercise-metric-controls");if(strip&&host.contains(strip))host.before(strip);
+    placeExerciseMetricStrip(host);
     const hold = isStaticHold(select.value);
     document.querySelectorAll('[data-exercise-metric]').forEach(button => {
         const metric = button.dataset.exerciseMetric;
         button.hidden = hold && metric !== 'strength';
         button.textContent = hold ? ({volume:'Total time', strength:'Best hold', weight:'Added weight'}[metric]) : ({volume:'Session Volume', strength:'Estimated 1RM', weight:'Weight & reps'}[metric]);
     });
+    const metricSelect = stripMetricSelect();
+    if (metricSelect) {
+        for (const option of metricSelect.options) {
+            option.hidden = option.disabled = hold && option.value !== "strength";
+            option.textContent = hold ? ({volume:"Total time",strength:"Best hold",weight:"Added weight"}[option.value]) : ({volume:"Session Volume",strength:"Estimated 1RM",weight:"Weight & reps"}[option.value]);
+        }
+        metricSelect.value = hold ? "strength" : selectedMetric;
+    }
     if (hold) { document.getElementById("exercise-context-record")?.remove(); document.getElementById("exercise-strength-context")?.remove(); renderHoldProgress(host, history, select.value); return; }
     document.getElementById('hold-progress-filter')?.remove();
     history.previousElementSibling?.classList.remove('hold-best-history');
@@ -403,7 +415,10 @@ function filterRange(records) {
     });
 }
 
+function stripMetricSelect() { return document.querySelector("[data-exercise-metric-select]"); }
 function updateControls(hasMachineBreakdown = false) {
+    const metricSelect = stripMetricSelect();
+    if (metricSelect) metricSelect.value = selectedMetric;
     document.querySelectorAll("[data-exercise-metric]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.exerciseMetric === selectedMetric)));
     const note = document.getElementById("exercise-progress-note");
     if (!note) return;

@@ -35,3 +35,16 @@ document.addEventListener("click", event => {
 });
 
 window.addEventListener("resize", () => centerActiveTab(), { passive: true });
+
+const progressCategoryButtons = {lifting:"lifting-tab",weight:"weight-tab",nutrition:"nutrition-progress-tab",photo:"photo-log-tab",cardio:"cardio-progress-tab",steps:"steps-progress-tab"};
+document.addEventListener("change", event => {
+    const selector=event.target.closest?.("[data-progress-category]");
+    if (!selector) return;
+    const strip=selector.closest(".progress-tabs");
+    const button=[...strip.querySelectorAll(".progress-tab")].find(tab=>tab.dataset.progressDestinationTab===selector.value||tab.id===progressCategoryButtons[selector.value]);
+    button?.click();
+});
+document.addEventListener("levelup:progress-tab-selected", event => {
+    const selector=event.target.querySelector?.("[data-progress-category]");
+    if(selector) selector.value=event.detail.name;
+});

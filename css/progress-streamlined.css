@@ -1,0 +1,47 @@
+/* Level Up Progress: compact, equally weighted navigation, both Elevate themes. */
+.progress-page .progress-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) .progress-page>.progress-tabs{
+ display:flex!important;align-items:stretch;gap:2px!important;padding:3px!important;margin:8px 0 10px!important;overflow-x:auto!important;scrollbar-width:none;min-height:0!important;
+}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) .progress-page>.progress-tabs>.progress-tab{
+ flex:1 0 auto!important;min-width:0!important;min-height:40px!important;padding:7px 6px!important;font-size:clamp(11px,3.1vw,14px)!important;white-space:nowrap;justify-content:center!important;gap:0!important;
+}
+.progress-page>.progress-tabs>.progress-tab .app-inline-icon{display:none!important}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) #lifting-progress>.training-progress-tabs{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px!important;padding:3px!important;margin:0 0 12px!important;overflow:visible!important;width:100%;box-sizing:border-box}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) #lifting-progress>.training-progress-tabs>.training-progress-tab{width:100%!important;min-width:0!important;min-height:42px!important;justify-content:center!important;padding:6px 4px!important;font-size:clamp(13px,3.6vw,16px)!important;white-space:nowrap}
+#lifting-progress:not(:has(.training-progress-view[data-view="overview"]:not([hidden])))>.training-progress-disclosure{display:none!important}
+#lifting-progress .training-progress-view[data-view="exercises"] .exercise-progress-controls{margin:0 0 6px!important;gap:0!important;padding:0!important}
+#lifting-progress .training-progress-view[data-view="exercises"] .exercise-progress-controls label{position:relative;display:block;margin:0!important}
+#lifting-progress .training-progress-view[data-view="exercises"] .progress-exercise-trigger{min-height:46px!important;margin:0!important;padding:10px 12px!important;border-radius:12px!important}
+#lifting-progress .training-progress-view[data-view="exercises"] .ep-detail-tabs{margin:4px 0 8px!important}
+#lifting-progress .training-progress-view[data-view="exercises"] .ep-detail-tabs button{min-height:42px!important;font-size:14px!important}
+#lifting-progress .training-progress-view[data-view="exercises"] .exercise-chart-heading:not(:has(label:not([hidden]))){display:none!important}
+#lifting-progress .training-progress-view[data-view="exercises"] .exercise-chart-heading{margin:0 0 6px!important}
+#lifting-progress .training-progress-view[data-view="exercises"] .exercise-chart-note{margin:3px 0 6px!important;font-size:11px!important;line-height:1.4!important}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) #lifting-progress .training-progress-view[data-view="exercises"] .analytics-card:has(#exercise-strength-chart-v2){padding:6px 10px!important}
+#lifting-progress .training-progress-view[data-view="exercises"] .exercise-metric-controls.ep-metric-strip{display:flex!important;gap:3px!important;padding:3px!important;margin:6px 0 8px!important;background:var(--surface-raised,var(--card))!important;border:1px solid var(--line);border-radius:10px;overflow:visible!important}
+#lifting-progress .training-progress-view[data-view="exercises"] .ep-metric-strip button{flex:1 1 0!important;min-width:0!important;min-height:40px!important;white-space:normal!important;font-size:clamp(11px,3vw,13px)!important;padding:4px 2px!important;border-radius:7px!important;line-height:1.15}
+#lifting-progress .training-progress-view[data-view="exercises"] .ep-metric-strip button[hidden]{display:none!important}
+#lifting-progress .training-progress-view[data-view="exercises"] .ep-ranges{gap:3px!important;margin:0 0 6px!important}
+#lifting-progress .training-progress-view[data-view="exercises"] .ep-ranges button{flex:1 1 0!important;min-width:0!important;min-height:40px!important;padding:4px!important;border-radius:8px!important}
+#lifting-progress .training-progress-view[data-view="exercises"] .ep-chart-top{margin:0!important}
+#lifting-progress .training-progress-view[data-view="exercises"] .ep-chart-selection:empty{display:none}
+@media(prefers-reduced-motion:no-preference){.progress-page .progress-tab,.progress-page .training-progress-tab,.progress-page .ep-detail-tabs button,.progress-page .ep-metric-strip button{transition:background-color .16s ease,color .16s ease,border-color .16s ease}}
+
+/* The mockup's compact category and metric menus replace the crowded button rows.
+   Keep the legacy tab buttons as the existing navigation/analytics event targets. */
+.progress-page .progress-category-selector,.progress-page [data-exercise-metric-select]{display:none}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) #content>.progress-page{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;column-gap:8px}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) #content>.progress-page>*{grid-column:1/-1;min-width:0}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) #content>.progress-page>h2{grid-column:1;grid-row:1;align-self:center;margin:0!important;font-size:clamp(19px,6vw,28px)!important}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) #content>.progress-page>.progress-tabs:has([data-progress-category]){grid-column:2;grid-row:1;align-self:center;width:auto!important;max-width:100%;margin:0!important;padding:0!important;border:0!important;background:transparent!important;overflow:visible!important;min-height:0!important}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) .progress-page>.progress-tabs:has([data-progress-category])>.progress-tab{display:none!important}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) .progress-page .progress-category-selector{display:block!important;margin:0!important}
+.progress-category-selector select,.progress-page [data-exercise-metric-select]{min-height:42px;color:var(--text);background:var(--surface-raised,var(--card));border:1px solid var(--line);border-radius:10px;font-size:14px;font-weight:650;padding:8px;max-width:100%}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) #lifting-progress .training-progress-tabs{margin-top:12px!important}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) #lifting-progress .ep-metric-strip:has([data-exercise-metric-select]){border:0!important;background:transparent!important;padding:0!important;margin:4px 0!important}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) #lifting-progress [data-exercise-metric-select]{display:block!important;width:auto;max-width:100%;min-width:0}
+html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) #lifting-progress .ep-metric-strip:has([data-exercise-metric-select])>button{display:none!important}
+
+#lifting-progress .ep-zoom-actions [data-ep-reset]{font-size:12px;padding-inline:4px;min-width:44px}
+@media(max-width:360px){#content>.progress-page>h2 .app-inline-icon{display:none!important}.progress-category-selector select{font-size:13px;padding:6px}}

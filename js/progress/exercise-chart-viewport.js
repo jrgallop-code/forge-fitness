@@ -34,6 +34,11 @@ function styles(){
  .ep-chart-top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}
  .ep-chart-top strong{font-size:23px;font-variant-numeric:tabular-nums;color:var(--heading)}
  .ep-chart-top small{display:block;color:var(--muted);font-size:11px}
+ .ep-zoom-disclosure{position:relative;align-self:flex-start;margin-top:2px}
+ .ep-zoom-disclosure summary{list-style:none;display:flex;align-items:center;justify-content:center;min-height:36px;padding:0 11px;border:1px solid var(--line);border-radius:9px;color:var(--muted);font-size:12px;font-weight:650;cursor:pointer}
+ .ep-zoom-disclosure summary::-webkit-details-marker{display:none}
+ .ep-zoom-actions{display:flex;justify-content:flex-end;gap:4px;margin-top:4px}
+ .ep-zoom-disclosure[open] summary{color:var(--accent)}
  .ep-chart-top button{border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text);min-width:36px;min-height:36px;font-size:18px}
  .ep-chart-hint{font-size:11px;color:var(--muted);text-align:center;margin:8px 0 0}
  .ep-chart-selection{min-height:20px;color:var(--text-secondary);font-size:12px;font-variant-numeric:tabular-nums}
@@ -76,7 +81,7 @@ export function mountExerciseChart(host,{records,valueFor,formatValue,detailFor,
  if(old?.key===key&&old.root.isConnected){old.update(data,personalRecords);return;}
  const priorRange=old?.getRange?.()??90;
  old?.dispose();
- host.innerHTML='<div class="exercise-chart-viewport"><div class="ep-chart-top"><div><small data-ep-label></small><strong data-ep-value>—</strong><small data-ep-change></small></div><div><button type="button" data-ep-zoom="out" aria-label="Zoom out">−</button> <button type="button" data-ep-zoom="in" aria-label="Zoom in">+</button></div></div><div class="ep-ranges" aria-label="Exercise chart timeframe"></div><div class="ep-chart-selection" aria-live="polite"></div><canvas role="img"></canvas><div class="ep-chart-legend"></div><p class="ep-chart-hint">Pinch to zoom · drag to explore · tap for details</p><section class="ep-records"></section></div>';
+ host.innerHTML='<div class="exercise-chart-viewport"><div class="ep-chart-top"><div><small data-ep-label></small><strong data-ep-value>—</strong><small data-ep-change></small></div><details class="ep-zoom-disclosure"><summary aria-label="Chart zoom controls">Zoom</summary><div class="ep-zoom-actions"><button type="button" data-ep-zoom="out" aria-label="Zoom out">−</button><button type="button" data-ep-zoom="in" aria-label="Zoom in">+</button><button type="button" data-ep-reset aria-label="Reset chart zoom">Reset</button></div></details></div><div class="ep-ranges" aria-label="Exercise chart timeframe"></div><div class="ep-chart-selection" aria-live="polite"></div><canvas role="img"></canvas><div class="ep-chart-legend"></div><p class="ep-chart-hint">Pinch to zoom · drag to explore · tap for details</p><section class="ep-records"></section></div>';
  const root=host.firstElementChild,canvas=root.querySelector("canvas"),ctx=canvas.getContext("2d"),rangeBar=root.querySelector(".ep-ranges"),selection=root.querySelector(".ep-chart-selection");
  if(!ctx)return;
  canvas.setAttribute("aria-label",label+" over time");
@@ -85,16 +90,16 @@ export function mountExerciseChart(host,{records,valueFor,formatValue,detailFor,
  if(compact){
   rangeBar.setAttribute("role","group");
   rangeBar.innerHTML=ranges.map(([name,days],i)=>'<button type="button" data-days="'+days+'" aria-label="'+name+'" aria-pressed="false">'+["1M","3M","6M","1Y","All"][i]+'</button>').join("");
-  root.prepend(rangeBar);
+  // The value comes first, then timeframe, then the plot.
  }else rangeBar.innerHTML='<select aria-label="Timeframe">'+ranges.map(([name,days])=>'<option value="'+days+'">'+name+'</option>').join("")+'<option value="custom" disabled>Custom range</option></select>';
  const rangeSelect=rangeBar.querySelector("select"),legend=root.querySelector(".ep-chart-legend");
  const groupIds=[...new Set(data.map(p=>p.group))];
  const groupColor=g=>groupIds.length>1?colors[Math.max(0,groupIds.indexOf(g))%colors.length]:null;
  for(const g of groupIds){if(groupIds.length<2)break;const item=document.createElement("span"),dot=document.createElement("i");dot.style.background=groupColor(g);item.append(dot,document.createTextNode(groupNames[g]||g));legend.append(item);}
  rangeSelect?.addEventListener("change",()=>reset(Number(rangeSelect.value)));
- let points=data,pr=personalRecords,range=90,start=0,end=0,domainStart=0,domainEnd=0,picked=null,frame=0,disposed=false,coords=[],geometry=null;
+ let points=data,pr=personalRecords,range=90,lastPreset=priorRange,start=0,end=0,domainStart=0,domainEnd=0,picked=null,frame=0,disposed=false,coords=[],geometry=null;
  const controller=new AbortController(),signal=controller.signal;
- function reset(days){range=days;domainEnd=Math.max(Date.now(),points.at(-1)?.time||0);domainStart=Math.min(points[0]?.time||domainEnd-DAY,domainEnd-30*DAY);end=domainEnd;start=days?Math.max(domainStart,end-days*DAY):domainStart;picked=null;queue();}
+ function reset(days){lastPreset=days;range=days;domainEnd=Math.max(Date.now(),points.at(-1)?.time||0);domainStart=Math.min(points[0]?.time||domainEnd-DAY,domainEnd-30*DAY);end=domainEnd;start=days?Math.max(domainStart,end-days*DAY):domainStart;picked=null;queue();}
  function setWindow(a,b){const full=domainEnd-domainStart,span=clamp(b-a,Math.min(3*DAY,full),full);start=clamp(a,domainStart,domainEnd-span);end=start+span;range=null;picked=null;queue();}
  function zoom(f,anchor=.5){const span=end-start,center=start+span*anchor;setWindow(center-span*f*anchor,center+span*f*(1-anchor));}
  function queue(){if(!frame&&!disposed)frame=requestAnimationFrame(()=>{frame=0;draw();});}
@@ -140,7 +145,7 @@ export function mountExerciseChart(host,{records,valueFor,formatValue,detailFor,
  const touchStart=e=>{if(e.touches.length===2){const a=e.touches[0],b=e.touches[1];gesture={pinch:true,d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),start,end,anchor:clamp(((a.clientX+b.clientX)/2-canvas.getBoundingClientRect().left-(geometry?.left||48))/Math.max(1,(geometry?.right||300)-(geometry?.left||48)),0,1)};}else if(e.touches.length===1)gesture={x:e.touches[0].clientX,y:e.touches[0].clientY,start,end,axis:null};};
  const touchMove=e=>{if(!gesture)return;if(gesture.pinch&&e.touches.length===2){e.preventDefault();const a=e.touches[0],b=e.touches[1],factor=gesture.d/Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)),span=gesture.end-gesture.start,center=gesture.start+span*gesture.anchor;setWindow(center-span*factor*gesture.anchor,center+span*factor*(1-gesture.anchor));}else if(!gesture.pinch&&e.touches.length===1){const dx=e.touches[0].clientX-gesture.x,dy=e.touches[0].clientY-gesture.y;if(!gesture.axis&&Math.max(Math.abs(dx),Math.abs(dy))>7)gesture.axis=Math.abs(dx)>Math.abs(dy)?"x":"y";if(gesture.axis==="x"){e.preventDefault();const delta=-dx/Math.max(1,(geometry?.right||300)-(geometry?.left||48))*(gesture.end-gesture.start);setWindow(gesture.start+delta,gesture.end+delta);}}};
  canvas.addEventListener("touchstart",touchStart,{passive:true,signal});canvas.addEventListener("touchmove",touchMove,{passive:false,signal});canvas.addEventListener("touchend",e=>{if(gesture&&!gesture.pinch&&!gesture.axis&&e.changedTouches.length)pick(e.changedTouches[0].clientX);gesture=null;},{signal});canvas.addEventListener("touchcancel",()=>gesture=null,{signal});canvas.addEventListener("click",e=>pick(e.clientX),{signal});
- root.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.days!==undefined)reset(Number(b.dataset.days));if(b.dataset.epZoom)zoom(b.dataset.epZoom==="in"?.65:1.55);},{signal});
+ root.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.days!==undefined)reset(Number(b.dataset.days));if(b.dataset.epZoom)zoom(b.dataset.epZoom==="in"?.65:1.55);if(b.hasAttribute("data-ep-reset"))reset(lastPreset);},{signal});
  const resize=typeof ResizeObserver==="function"?new ResizeObserver(queue):null;resize?.observe(canvas);
  function renderRecords(){const el=root.querySelector(".ep-records");el.replaceChildren();if(!pr.length){el.hidden=true;return;}el.hidden=false;const h=document.createElement("h4");h.textContent=recordsTitle;el.append(h);for(const [name,value] of pr){const row=document.createElement("div"),a=document.createElement("span"),b=document.createElement("strong");a.textContent=name;b.textContent=value;row.append(a,b);el.append(row);}}
  host.__exerciseViewport={key,root,getRange(){return range;},dispose(){disposed=true;controller.abort();resize?.disconnect();if(frame)cancelAnimationFrame(frame);},update(next,records){const changed=JSON.stringify(next.map(p=>[p.time,p.value]))!==JSON.stringify(points.map(p=>[p.time,p.value]));points=next;pr=records;if(changed)reset(range??90);renderRecords();queue();}};

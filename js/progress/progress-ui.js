@@ -3,6 +3,11 @@ function progressIcon(name) { return `<svg class="app-inline-icon" viewBox="0 0 
 import { renderCalorieStats } from "../nutrition/calorie-stats.js?v=progress-insight-rate-1";
 import { renderPhotoJournal } from "./photo-journal.js?v=progress-photo-share-1";
 
+const progressCategories = [["lifting","Lifting"],["weight","Weight"],["nutrition","Nutrition"],["photo","Photos"],["cardio","Cardio"],["steps","Steps"]];
+function renderProgressCategory(selected) {
+    return `<label class="progress-category-selector"><span class="progress-sr-only">Progress category</span><select aria-label="Progress category" data-progress-category>${progressCategories.map(([key,label])=>`<option value="${key}" ${key===selected?"selected":""}>${label}</option>`).join("")}</select></label>`;
+}
+
 // Direct Dashboard Steps destination: a genuine Progress → Steps surface.
 // Do not mount Weight, Lifting, or the general Progress overview on this route.
 export function renderStepsProgressDestination() {
@@ -10,6 +15,7 @@ export function renderStepsProgressDestination() {
       <section class="section-card progress-page progress-steps-destination" data-progress-destination="steps">
         <h2>${progressIcon("chart")} Progress</h2>
         <div class="progress-tabs" data-initial-tab="steps" data-current-tab="steps" role="tablist" aria-label="Progress sections">
+          ${renderProgressCategory("steps")}
           <button type="button" class="progress-tab" data-progress-destination-tab="weight" role="tab" aria-selected="false">${progressIcon("weight")} Weight</button>
           <button type="button" class="progress-tab" data-progress-destination-tab="lifting" role="tab" aria-selected="false">${progressIcon("lifting")} Lifting</button>
           <button type="button" class="progress-tab" data-progress-destination-tab="nutrition" role="tab" aria-selected="false">Nutrition</button>
@@ -42,6 +48,7 @@ export function renderPhotosProgressDestination() {
       <section class="section-card progress-page progress-photo-destination" data-progress-destination="photo">
         <h2>${progressIcon("chart")} Progress</h2>
         <div class="progress-tabs" data-initial-tab="photo" data-current-tab="photo" role="tablist" aria-label="Progress sections">
+          ${renderProgressCategory("photo")}
           ${tabs.map(([name, label]) => `<button type="button"
               class="progress-tab ${name === "photo" ? "active" : ""}"
               ${name === "photo" ? 'id="photo-log-tab"' : ""}
@@ -64,12 +71,8 @@ export function renderProgress({ initialTab = "lifting" } = {}) {
 
             <h2>${progressIcon("chart")} Progress</h2>
 
-            <p class="section-description">
-                Track weight, lifting, nutrition, cardio, daily steps and progress photos over time.
-            </p>
-
-
-            <div class="progress-tabs" data-initial-tab="${initialTab}" data-current-tab="${initialTab}">
+            <div class="progress-tabs" data-initial-tab="${initialTab}" data-current-tab="${initialTab}" role="tablist" aria-label="Progress sections">
+          ${renderProgressCategory(initialTab)}
 
                 <button
                     class="progress-tab ${activeTab("weight")}"
@@ -424,9 +427,9 @@ export function renderProgress({ initialTab = "lifting" } = {}) {
                     <div class="exercise-progress-controls">
 
                         <label>
-                            Exercise
+                            <span class="progress-sr-only">Exercise</span>
 
-                            <select id="exercise-progress-select"></select>
+                            <select id="exercise-progress-select" aria-label="Exercise"></select>
                         </label>
 
                     </div>
@@ -434,7 +437,7 @@ export function renderProgress({ initialTab = "lifting" } = {}) {
                     <div class="analytics-card">
 
                         <div class="exercise-chart-heading">
-                            <h4 id="exercise-progress-title">
+                            <h4 id="exercise-progress-title" class="progress-sr-only">
                                 Exercise Progress
                             </h4>
                             <label hidden>
@@ -444,6 +447,9 @@ export function renderProgress({ initialTab = "lifting" } = {}) {
                         </div>
 
                         <div class="exercise-metric-controls" aria-label="Exercise progress metric">
+                            <select data-exercise-metric-select aria-label="Exercise progress metric">
+                                <option value="volume">Session Volume</option><option value="strength">Estimated 1RM</option><option value="weight">Weight &amp; reps</option>
+                            </select>
                             <button type="button" data-exercise-metric="volume" aria-pressed="true">Session Volume</button>
                             <button type="button" data-exercise-metric="strength" aria-pressed="false">Estimated 1RM</button>
                             <button type="button" data-exercise-metric="weight" aria-pressed="false">Weight &amp; reps</button>

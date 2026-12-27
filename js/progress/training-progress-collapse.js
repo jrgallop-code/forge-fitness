@@ -98,6 +98,8 @@ export function initializeTrainingProgressCollapse() {
 
     details.append(summary, panel);
     header.replaceWith(details);
+    const tabs = liftingProgress.querySelector(":scope > .training-progress-tabs");
+    if (tabs) tabs.after(details);
     liftingProgress.classList.add("training-progress-collapse-ready");
     return true;
 }
