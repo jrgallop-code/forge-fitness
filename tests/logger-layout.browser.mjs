@@ -72,4 +72,40 @@ try {
     console.log(`Logger header and sets fit at ${width}px; all thumbnails aligned.`);
     await page.close();
   }
+  // Click the real compact Finish control with a custom superset in a mounted
+  // browser DOM. Use the production completion and persistence functions,
+  // with isolated fixture storage and optional services stubbed out.
+  const page=await browser.newPage({viewport:{width:393,height:844}});
+  await page.route('https://levelup-fixture.test/',route=>route.fulfill({contentType:'text/html',body:'<section id="workout-session-logger"><div class="logger-compact-workout-header"><button class="logger-list-finish">Finish</button></div><div id="session-message"></div><article class="session-exercise-card" data-exercise-index="0" data-exercise-id="custom-curl"><div class="session-set-row completed" data-set-index="0"><button class="complete-set-btn">✓</button></div></article><article class="session-exercise-card" data-exercise-index="1" data-exercise-id="triceps"><div class="session-set-row completed" data-set-index="0"><button class="complete-set-btn">✓</button></div></article><button id="save-session-btn" hidden>Complete Workout</button></section>'}));
+  await page.goto('https://levelup-fixture.test/');
+  const workout=await read('js/workouts/workout-session.js');
+  const block=(start,end)=>workout.slice(workout.indexOf(start),workout.indexOf(end,workout.indexOf(start)));
+  await page.addScriptTag({content:`
+    const plan={id:'custom-plan',name:'Custom arms',days:[{name:'Arms',exercises:[{id:'custom-curl',supersetGroup:'A'},{id:'triceps',supersetGroup:'A'}]}]};
+    const session={id:'active-browser-test',status:'in_progress',date:'2026-12-27',planId:plan.id,planSnapshot:plan,trainingDayIndex:0,exercises:[{exerciseId:'custom-curl',equipmentProfileId:'machine-1',sets:[{weight:50,reps:15,completed:false}]},{exerciseId:'triceps',sets:[{weight:60,reps:12,completed:true}]}]};
+    const key='level_up_active_workout', history='forge_workout_sessions';
+    localStorage.setItem(key,JSON.stringify(session));localStorage.setItem(history,JSON.stringify([{id:'previous'}]));
+    const getActiveWorkout=()=>JSON.parse(localStorage.getItem(key)||'null');
+    const isCircuit=()=>false,finishSongCaptures=()=>new Promise(()=>{}),stopHoldTimer=()=>{},getWorkoutElapsedMs=()=>3600000,clone=x=>JSON.parse(JSON.stringify(x)),classifyWorkoutSource=()=> 'manual_builder',getLocalDateValue=()=>session.date,tagCircuitSession=()=>{},sessionStorageKey=()=>history,resolveSessionExerciseIdentity=e=>({exerciseId:e.exerciseId}),clearActiveWorkout=()=>localStorage.removeItem(key),renderActiveWorkoutBanner=()=>{},resumeCompletedWorkout=()=>{};
+    const showCompletedWorkoutRecap=completed=>{document.body.dataset.recap=completed.id;};
+    ${block('function reconcileSupersetCompletion(', 'function bindEquipmentProfileEvents(')}
+    ${block('function enrichCompletedExercise(', 'function renderSessionExercises(')}
+    ${block('function saveCompletedSession(', 'function saveActiveWorkout(')}
+    const logger=document.getElementById('workout-session-logger');logger.__levelUpSession=session;
+    bindWorkoutCompletion({plan,logger,session,editingSessionId:null});
+    // A replacement hidden button cannot break the real visible Finish.
+    const old=logger.querySelector('#save-session-btn');old.replaceWith(old.cloneNode(true));
+  `});
+  await page.locator('.logger-list-finish').click();
+  const result=await page.evaluate(()=>({history:JSON.parse(localStorage.getItem('forge_workout_sessions')),active:localStorage.getItem('level_up_active_workout'),recap:document.body.dataset.recap}));
+  assert.equal(result.active,null);
+  assert.equal(result.recap,'session-browser-test');
+  assert.equal(result.history.length,2);
+  assert.equal(result.history[0].id,'previous');
+  assert.equal(result.history[1].exercises[0].sets[0].completed,true);
+  assert.equal(result.history[1].exercises[0].sets[0].reps,15);
+  assert.equal(result.history[1].exercises[0].supersetGroup,'A');
+  assert.equal(result.history[1].exercises[0].equipmentProfileId,'machine-1');
+  await page.close();
+  console.log('Visible Finish saves custom superset history and opens recap even with a replaced hidden button and hanging optional native service.');
 } finally { await browser.close(); }

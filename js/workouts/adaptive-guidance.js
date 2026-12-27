@@ -414,9 +414,12 @@ function startWorkoutFromRecovery({ skipped = false } = {}) {
 function finishWorkoutFromCheckIn({ skipped = false } = {}) {
     const logger = document.getElementById("workout-session-logger");
     if (!logger) return;
-    dispatchSessionGuidance(logger, { postCompleted: true, postSkipped: skipped });
-    document.querySelector(".adaptive-post-flow")?.remove();
-    logger.dispatchEvent(new CustomEvent("levelup:complete-workout-requested"));
+    try { dispatchSessionGuidance(logger, { postCompleted: true, postSkipped: skipped }); }
+    catch (error) { console.warn("Optional workout feedback could not save", error); }
+    finally {
+        document.querySelector(".adaptive-post-flow")?.remove();
+        logger.dispatchEvent(new CustomEvent("levelup:complete-workout-requested"));
+    }
 }
 
 function handleRirChoice(button) {
@@ -774,29 +777,25 @@ function refreshCoachSummary(button) {
     renderCoachSummary(recap);
 }
 
-window.addEventListener("click", event => {
-    const completeButton = event.target.closest?.("#save-session-btn");
-    if (!completeButton) return;
-    const logger = completeButton.closest("#workout-session-logger");
-    if (logger?.dataset.adaptiveDeloadPreview === "true") {
+window.addEventListener("levelup:before-workout-completion", event => {
+    const logger = event.target.closest?.("#workout-session-logger");
+    if (!logger) return;
+    if (logger.dataset.adaptiveDeloadPreview === "true") {
         event.preventDefault();
-        event.stopImmediatePropagation();
         exitDeloadPreview();
         return;
     }
-    const active = readActive();
-    if (!logger || logger.dataset.editingSessionId || !guidanceEnabled() || !active) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
     try {
+        const active = readActive();
+        if (logger.dataset.editingSessionId || !guidanceEnabled() || !active || active.adaptiveGuidance?.postCompleted) return;
         renderPostCheck(logger, active);
+        if (document.querySelector(".adaptive-post-flow")) event.preventDefault();
     } catch (error) {
-        // Feedback is optional. An incompatible resumed session must still save.
+        // Never cancel the real save when optional feedback cannot open.
         console.warn("Optional workout feedback could not open", error);
         document.querySelector(".adaptive-post-flow")?.remove();
-        logger.dispatchEvent(new CustomEvent("levelup:complete-workout-requested"));
     }
-}, true);
+});
 
 document.addEventListener("click", event => {
     if (event.target.closest?.("[data-adaptive-exit-deload-preview]")) {

@@ -23,7 +23,20 @@ function saveActive(active) {
     active.updatedAt = new Date().toISOString();
     localStorage.setItem(ACTIVE_WORKOUT_STORAGE_KEY, JSON.stringify(active));
     const logger = document.getElementById("workout-session-logger");
-    if (logger?.__levelUpSession?.id === active.id) refreshLiveWorkoutSummary(logger, active);
+    const live = logger?.__levelUpSession;
+    if (live?.id === active.id) {
+        // The core logger retains its own draft object. Keep its set flags
+        // synchronized so later input, notes or timer saves cannot erase a
+        // completed superset round.
+        active.exercises?.forEach((exercise, index) => {
+            const target = live.exercises?.[index];
+            if (!target || target.exerciseId !== exercise.exerciseId) return;
+            exercise.sets?.forEach((set, setIndex) => {
+                if (target.sets?.[setIndex]) target.sets[setIndex].completed = set.completed;
+            });
+        });
+        refreshLiveWorkoutSummary(logger, active);
+    }
 }
 
 function getDay(active) {
@@ -154,12 +167,12 @@ function getNextRoundTarget(active, members, completedSetIndex) {
 function reconcileCompletionFromDom(logger = document.getElementById("workout-session-logger")) {
     if (!logger || logger.dataset.editingSessionId) return;
     const active = getActive();
-    if (!active || !hasSupersets(active)) return;
+    if (!active || !hasSupersets(active) || logger.__levelUpSession?.id !== active.id || !logger.isConnected) return;
 
     logger.querySelectorAll(".session-exercise-card[data-exercise-index]").forEach(card => {
         const exerciseIndex = Number(card.dataset.exerciseIndex);
         const state = active.exercises?.[exerciseIndex];
-        if (!state?.sets?.length) return;
+        if (!state?.sets?.length || String(state.exerciseId) !== String(card.dataset.exerciseId)) return;
         card.querySelectorAll(".session-set-row[data-set-index]").forEach(row => {
             const setIndex = Number(row.dataset.setIndex);
             if (!state.sets[setIndex]) return;

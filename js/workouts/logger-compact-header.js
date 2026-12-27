@@ -104,7 +104,7 @@ export function ensureCompactHeader(logger) {
             </div>
         `;
         logger.prepend(header);
-        header.querySelector(".logger-list-finish")?.addEventListener("click", () => logger.querySelector("#save-session-btn")?.click());
+        // Finish is handled directly by workout-session.js; never proxy to a hidden button.
     }
 
     const timeGroup = header.querySelector(".logger-compact-time-group");

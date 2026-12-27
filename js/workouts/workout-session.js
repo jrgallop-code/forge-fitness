@@ -755,6 +755,9 @@ function renderSessionExercises({
     // a completed workout being edited. Completed edits are only written back
     // when the user presses Update Saved Workout.
     logger.__levelUpSession = session;
+    // Bind Finish before optional logger enhancements can fail. Both visible
+    // Finish buttons use this one delegated handler, even if their DOM changes.
+    bindWorkoutCompletion({ plan, logger, session, editingSessionId });
     // Build the header in the same render as the logger, before scroll restoration.
     ensureCompactHeader(logger);
     logger.__levelUpPlan = plan;
@@ -892,8 +895,6 @@ function renderSessionExercises({
         bindRestTimerControls(logger);
     }
 
-    bindWorkoutCompletion({ plan, logger, session, editingSessionId });
-
     logger
         .querySelector("#discard-session-btn")
         ?.addEventListener(
@@ -930,24 +931,32 @@ function reconcileSupersetCompletion(session, plan, logger) {
 // Every re-render replaces the completion handler; a stale listener must not
 // finalize an older snapshot after a resume, update, or equipment change.
 function bindWorkoutCompletion({ plan, logger, session, editingSessionId }) {
-    const button = logger.querySelector("#save-session-btn");
     if (logger.__levelUpCompletionHandler) {
         logger.removeEventListener("levelup:complete-workout-requested", logger.__levelUpCompletionHandler);
     }
+    // A new render can replace the logger during an asynchronous native music
+    // callback. Lock by session across all cache-busted module instances.
+    const completionLocks = window.__levelUpWorkoutCompletionLocks ??= new Set();
+    const lockKey = editingSessionId || session.id;
+    const currentLogger = () => {
+        const mounted = document.getElementById("workout-session-logger");
+        return mounted?.__levelUpSession?.id === session.id ? mounted : logger;
+    };
     const report = text => {
-        const message = logger.querySelector("#session-message");
-        if (message) {
+        const target = currentLogger();
+        const message = target.querySelector("#session-message");
+        if (message && target.isConnected) {
             message.textContent = text;
-            const header = logger.querySelector(".logger-compact-workout-header");
+            const header = target.querySelector(".logger-compact-workout-header");
             if (header) header.after(message);
-        }
+        } else if (typeof window.alert === "function") window.alert(text);
     };
     const completeWorkout = async () => {
-        if (logger.__levelUpCompletionInFlight) return;
-        logger.__levelUpCompletionInFlight = true;
+        if (completionLocks.has(lockKey)) return;
+        completionLocks.add(lockKey);
         try {
-            // Flush any draft input before reading the persisted active workout.
-            logger.__levelUpFlushWorkoutDraft?.();
+            const target = currentLogger();
+            target.__levelUpFlushWorkoutDraft?.();
             const active = editingSessionId ? session : getActiveWorkout();
             if (!active || (!editingSessionId && active.id !== session.id)) {
                 report("This workout is no longer the active session. Resume your workout or check History.");
@@ -960,30 +969,39 @@ function bindWorkoutCompletion({ plan, logger, session, editingSessionId }) {
                     return;
                 }
             }
-            // Music metadata is optional: a rejected capture must never block the save.
-            try { await finishSongCaptures(); }
+            // Capture completion flags before a timer, superset transition or
+            // async music plugin can replace this logger. The durable history
+            // write does not depend on any optional native/plugin operation.
+            if (!editingSessionId) reconcileSupersetCompletion(active, activePlan, target);
+            saveCompletedSession({ plan: activePlan, logger: target, session: active, editingSessionId });
+            // Already captured tracks are in the snapshot above; late optional
+            // metadata must not delay, undo, or resurrect a completed workout.
+            try { Promise.resolve(finishSongCaptures()).catch(error => console.warn("Optional song capture failed", error)); }
             catch (error) { console.warn("Optional song capture failed", error); }
-            if (!logger.isConnected) return;
-            const latest = editingSessionId ? session : getActiveWorkout();
-            if (!latest || (!editingSessionId && latest.id !== session.id)) {
-                report("This workout changed while finishing. Resume it or check History, then try again.");
-                return;
-            }
-            const latestPlan = editingSessionId ? plan : latest.planSnapshot || activePlan;
-            if (!editingSessionId) reconcileSupersetCompletion(latest, latestPlan, logger);
-            saveCompletedSession({ plan: latestPlan, logger, session: latest, editingSessionId });
         } catch (error) {
             console.error("Workout completion failed", error);
             report(editingSessionId || getActiveWorkout()?.id === session.id
                 ? "Could not finish saving. Your workout has not been discarded. Tap Finish to retry."
                 : "Could not open the completed workout. Check History before starting another workout.");
         } finally {
-            logger.__levelUpCompletionInFlight = false;
+            completionLocks.delete(lockKey);
         }
     };
     logger.__levelUpCompletionHandler = completeWorkout;
-    button?.addEventListener("click", completeWorkout);
     logger.addEventListener("levelup:complete-workout-requested", completeWorkout);
+    if (!logger.__levelUpFinishClickBound) {
+        logger.__levelUpFinishClickBound = true;
+        logger.addEventListener("click", event => {
+            const button = event.target.closest?.(".logger-list-finish, #save-session-btn");
+            if (!button || button.disabled) return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            // The optional coach may cancel only if it actually opened a
+            // feedback screen (or exited a deliberate deload preview).
+            const before = new CustomEvent("levelup:before-workout-completion", { bubbles: true, cancelable: true });
+            if (logger.dispatchEvent(before)) void logger.__levelUpCompletionHandler();
+        }, true);
+    }
 }
 
 function bindEquipmentProfileEvents(logger) {
@@ -1672,7 +1690,8 @@ function saveCompletedSession({
                 : "Workout completed and saved.";
     }
 
-    renderActiveWorkoutBanner();
+    try { renderActiveWorkoutBanner(); }
+    catch (error) { console.warn("Workout saved, but active banner could not refresh", error); }
     if (!editingSessionId && isCircuit(completed)) {
         try { showCircuitCompletion(completed); }
         catch (error) {
@@ -1694,7 +1713,10 @@ function saveCompletedSession({
                 logger.querySelector("[data-retry-workout-summary]")?.remove();
             } catch (error) {
                 console.error("Workout saved, but summary could not render", error);
-                if (message) message.textContent = "Workout saved. Your summary couldn't open. Tap below to retry.";
+                if (message) {
+                    message.textContent = "Workout saved. Your summary couldn't open. Tap below to retry.";
+                    logger.querySelector(".logger-compact-workout-header")?.after(message);
+                }
                 if (!logger.querySelector("[data-retry-workout-summary]")) {
                     const retry = document.createElement("button");
                     retry.type = "button";
@@ -1702,7 +1724,8 @@ function saveCompletedSession({
                     retry.dataset.retryWorkoutSummary = "true";
                     retry.textContent = "Open workout summary";
                     retry.addEventListener("click", showSummary);
-                    logger.appendChild(retry);
+                    if (message?.after) message.after(retry);
+                    else logger.appendChild(retry);
                 }
             }
         };
