@@ -1,9 +1,10 @@
-const CACHE_VERSION = "active-workout-recovery-20261227-23";
+const CACHE_VERSION = "storage-capacity-20261227-24";
 const CACHE_PREFIX = "level-up-";
 const SHELL_CACHE = `${CACHE_PREFIX}shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `${CACHE_PREFIX}runtime-${CACHE_VERSION}`;
 
 const CORE_ASSETS = [
+    "./js/core/storage-capacity.js?v=1",
     "./js/workouts/workout-finish-authority.js?v=1",
     "./css/progress-streamlined.css?v=6",
     "./js/onboarding/onboarding-motion.js",

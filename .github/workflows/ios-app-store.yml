@@ -28,7 +28,7 @@ jobs:
         with:
           node-version: 24
       - name: Verify independent workout recovery and persistence
-        run: node --test tests/workout-finish-authority.test.mjs tests/workout-completion-resilience.test.mjs
+        run: node --test tests/workout-finish-authority.test.mjs tests/workout-completion-resilience.test.mjs tests/storage-capacity.test.mjs
       - name: Validate authoritative app metric publishing
         run: node --test tests/published-app-metrics.test.mjs
       - name: Verify Hotel Travel catalogue and artwork sizing
@@ -105,6 +105,10 @@ jobs:
         run: node tests/progress-streamlined.browser.mjs
       - name: Verify logger title bounds and cardio thumbnail alignment
         run: node tests/logger-layout.browser.mjs
+      - name: Verify workout storage recovery in Firefox and WebKit
+        run: |
+          node tests/storage-capacity.browser.mjs
+          STORAGE_ENGINE=webkit node tests/storage-capacity.browser.mjs
       - name: Verify ranked workout shelves fit both Elevate themes
         run: node tests/workout-ranked-rail.browser.mjs
       - name: Verify Hotel Travel card parity across Elevate themes
