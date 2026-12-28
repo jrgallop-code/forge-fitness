@@ -18,8 +18,8 @@ test("service metrics count unique recorded sign-ins and latest backups without 
  assert.doesNotMatch(sql,/payload|usage_events|product_events|engagement|\bINSERT\b|\bUPDATE\b/i);
 });
 test("operational counts are independent, not merged into the active-user analytics totals",()=>{
- assert.match(worker,/const operationalService = await getOperationalServiceSummary/);
- assert.match(worker,/operationalService,\s*daily:/);
+ assert.match(worker,/getOperationalServiceSummary\(env\.DB, today, activeSince\)/);
+ assert.match(worker,/operationalService,\s*businessMetrics,\s*daily:/);
  const totals=worker.match(/const localTotals = \{[^\n]+/)[0];
  assert.doesNotMatch(totals,/operationalService/);
 });

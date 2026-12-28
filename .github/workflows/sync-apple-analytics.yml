@@ -1,0 +1,50 @@
+name: Sync Apple aggregate analytics
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 11 * * *'
+  workflow_run:
+    workflows: ["Deploy Cloudflare Worker"]
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: level-up-apple-analytics
+  cancel-in-progress: false
+jobs:
+  sync:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Validate aggregate report importer
+        run: node --test cloud/tests/apple-aggregate-analytics.test.mjs
+      - name: Fetch only Apple's standard aggregate reports
+        id: fetch
+        continue-on-error: true
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_ANALYTICS_KEY_ID || secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_ANALYTICS_ISSUER_ID || secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_ANALYTICS_PRIVATE_KEY || secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+        run: node scripts/import-apple-analytics.mjs "$RUNNER_TEMP/apple-analytics.sql"
+      - name: Save private aggregate totals to existing D1
+        working-directory: cloud
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          ./node_modules/.bin/wrangler d1 execute DB --remote --file "$RUNNER_TEMP/apple-analytics.sql" --yes
+      - name: Remove temporary report output
+        if: always()
+        run: rm -f "$RUNNER_TEMP/apple-analytics.sql"
+      - name: Report authorization or sync failure
+        if: steps.fetch.outcome == 'failure'
+        run: exit 1

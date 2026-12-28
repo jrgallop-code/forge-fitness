@@ -468,8 +468,21 @@ async function handleRequest(request, env, ctx) {
         return getBackup(user.id, request, env);
     }
     if (url.pathname === "/v1/backup" && request.method === "PUT") {
-        const body = await readJson(request, MAX_BACKUP_BYTES + 64 * 1024);
-        return putBackup(user.id, body, request, env);
+        // Record only aggregate service reliability outcomes. No account, content,
+        // device, or analytics identifiers are stored in this counter.
+        let status = 500;
+        try {
+            const body = await readJson(request, MAX_BACKUP_BYTES + 64 * 1024);
+            const response = await putBackup(user.id, body, request, env);
+            status = response.status;
+            return response;
+        } catch(error) {
+            status = error instanceof HttpError ? error.status : 500;
+            throw error;
+        } finally {
+            const record = recordBackupOutcome(env.DB, localDateKey(Date.now(),analyticsTimeZone(env)),status).catch(()=>{});
+            if(ctx?.waitUntil) ctx.waitUntil(record); else await record;
+        }
     }
     if (url.pathname === "/v1/account" && request.method === "DELETE") {
         try {
@@ -2820,7 +2833,7 @@ async function getLocalUsageSummary(env, since, timeZone) {
             FROM product_events
             WHERE occurred_at >= ? AND event_name = 'workout_completed'`).bind(since).all(),
         env.DB.prepare(`SELECT user_id, event_name, event_key, occurred_at FROM product_events WHERE occurred_at >= ? AND event_key LIKE 'onboarding-v3%' AND event_name IN ('onboarding_started','onboarding_step_viewed','onboarding_skipped','onboarding_plan_created','onboarding_first_action','onboarding_completed','onboarding_paywall_viewed','onboarding_membership_choice')`).bind(since).all(),
-        env.DB.prepare(`SELECT user_id,day,MAX(last_seen_at) AS last_seen_at FROM daily_engagement WHERE day >= ? GROUP BY user_id,day`).bind(localDateKey(since,timeZone)).all(),
+        env.DB.prepare(`SELECT user_id,day,MAX(last_seen_at) AS last_seen_at,MAX(CASE WHEN kind='workout' THEN last_seen_at END) AS workout_at,MAX(CASE WHEN kind='food' THEN last_seen_at END) AS food_at FROM daily_engagement WHERE day >= ? GROUP BY user_id,day`).bind(localDateKey(since,timeZone)).all(),
         env.DB.prepare(`SELECT user_id,day FROM daily_weight_engagement WHERE day >= ?`).bind(localDateKey(since,timeZone)).all()
     ]);
     const days = new Map();
@@ -2850,7 +2863,7 @@ async function getLocalUsageSummary(env, since, timeZone) {
         if(!activeDaysByUser.has(event.user_id))activeDaysByUser.set(event.user_id,new Set());
         activeDaysByUser.get(event.user_id).add(event.day);
     }
-    const onboardingSummary=summarizeOnboarding({events:onboarding?.results||[],usage:usage?.results||[],workouts:workouts?.results||[],dateKey:value=>localDateKey(value,timeZone),today:localDateKey(new Date(),timeZone)});
+    const onboardingSummary=summarizeOnboarding({events:onboarding?.results||[],usage:usage?.results||[],workouts:workouts?.results||[],reportedDays:basicDays?.results||[],dateKey:value=>localDateKey(value,timeZone),today:localDateKey(new Date(),timeZone)});
     return {
         onboardingSummary,
         activeDaysByUser,lastBasicSeen,lastBasicDay,
@@ -3338,6 +3351,35 @@ async function sendAdminIosLaunchServiceNotice(user, request, env) {
     }
 }
 
+async function recordBackupOutcome(db,day,status) {
+    const column=status>=200&&status<300?"successful":status===409?"conflicts":status>=400&&status<500?"rejected":"failed";
+    await db.prepare(`INSERT INTO backup_service_daily(day,${column}) VALUES(?,1)
+       ON CONFLICT(day) DO UPDATE SET ${column}=${column}+1`).bind(day).run();
+}
+async function getAggregateBusinessMetrics(db,today,since,now) {
+    const [apple,status,backup,subscriptions]=await Promise.all([
+        db.prepare("SELECT report,granularity,day,processing_day,metrics_json FROM apple_aggregate_analytics WHERE day>=? ORDER BY day DESC,report,granularity LIMIT 1500").bind(since.slice(0,10)).all(),
+        db.prepare("SELECT checked_at,state,report_count FROM apple_analytics_sync_status WHERE id=1").first(),
+        db.prepare("SELECT day,successful,conflicts,rejected,failed FROM backup_service_daily WHERE day>=? ORDER BY day DESC").bind(since.slice(0,10)).all(),
+        db.prepare(`WITH trials AS (
+           SELECT account_token,original_id,purchased_ms,expires_ms,trial_first_disabled_ms FROM subscription_sales
+           WHERE environment='Production' AND trial=1 AND purchased_ms>=? AND purchased_ms<=?
+        ), cohort AS (
+           SELECT *, EXISTS(SELECT 1 FROM subscription_sales s
+                WHERE s.environment='Production' AND s.account_token=trials.account_token AND s.original_id=trials.original_id
+                AND s.trial=0 AND s.price_milli>0 AND s.purchased_ms>=trials.purchased_ms AND s.purchased_ms<=?
+                AND s.revoked_ms IS NULL) AS converted
+           FROM trials
+        )
+        SELECT COUNT(*) AS trials,COUNT(CASE WHEN purchased_ms>=? AND purchased_ms<? THEN 1 END) AS trials_today,
+        COUNT(CASE WHEN trial_first_disabled_ms IS NOT NULL THEN 1 END) AS trials_renewal_disabled,
+        COUNT(CASE WHEN expires_ms<=? THEN 1 END) AS matured_trials,
+        COUNT(CASE WHEN expires_ms<=? AND converted THEN 1 END) AS converted_matured_trials
+        FROM cohort`).bind(Date.parse(since),now,now,Date.parse(today.start),Date.parse(today.end),now,now).first()
+    ]);
+    return {apple:{rows:(apple.results||[]).map(({metrics_json,...r})=>({...r,metrics:JSON.parse(metrics_json)})),status:status||null},backup:backup.results||[],subscriptions:subscriptions||{}};
+}
+
 // Operational service counters use existing account and backup metadata only.
 // They describe service demand and reliability, not app openings or user behaviour.
 async function getOperationalServiceSummary(db, today, since) {
@@ -3498,7 +3540,10 @@ async function getAdminAnalytics(user, url, request, env) {
         UNION ALL SELECT user_id,day=? AS today FROM daily_engagement WHERE day>=?
         UNION ALL SELECT user_id,day=? AS today FROM daily_weight_engagement WHERE day>=?
     ) SELECT COUNT(DISTINCT user_id) AS confirmed_7d,COUNT(DISTINCT CASE WHEN today THEN user_id END) AS confirmed_today FROM observed`).bind(today.start,today.end,activeSince,today.date,localDateKey(activeSince,timeZone),today.date,localDateKey(activeSince,timeZone)).first();
-    const operationalService = await getOperationalServiceSummary(env.DB, today, activeSince);
+    const [operationalService,businessMetrics] = await Promise.all([
+        getOperationalServiceSummary(env.DB, today, activeSince),
+        getAggregateBusinessMetrics(env.DB,today,since,Date.now())
+    ]);
     const localTotals = { ...(totals || {}), repeat_users: usageSummary.repeatUsers, ...confirmed };
     return json({
         days,
@@ -3509,6 +3554,7 @@ async function getAdminAnalytics(user, url, request, env) {
         totals: localTotals,
         engagementCoverage,
         operationalService,
+        businessMetrics,
         daily: usageSummary.daily,
         platformAnalytics,
         acquisition: acquisition?.results || [],
