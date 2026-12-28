@@ -1,4 +1,4 @@
-const CACHE_VERSION = "onboarding-replay-20261228-26";
+const CACHE_VERSION = "progress-header-20261228-27";
 const CACHE_PREFIX = "level-up-";
 const SHELL_CACHE = `${CACHE_PREFIX}shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `${CACHE_PREFIX}runtime-${CACHE_VERSION}`;
@@ -6,7 +6,7 @@ const RUNTIME_CACHE = `${CACHE_PREFIX}runtime-${CACHE_VERSION}`;
 const CORE_ASSETS = [
     "./js/core/storage-capacity.js?v=1",
     "./js/workouts/workout-finish-authority.js?v=2",
-    "./css/progress-streamlined.css?v=7",
+    "./css/progress-streamlined.css?v=8",
     "./js/onboarding/onboarding-motion.js",
     "./js/onboarding/measurement-ruler.js",
     "./js/core/paywall-feature-previews.js",

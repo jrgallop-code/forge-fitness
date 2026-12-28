@@ -33,6 +33,16 @@ try {
   assert.ok(await page.locator("#overall-strength-index-summary").evaluate(el=>el.nextElementSibling.id==="overall-strength-index-chart"));
   assert.match(await page.locator("#overall-strength-index-summary").innerText(),/156\.0/);
   assert.ok(await page.locator(".overall-strength-index-card").evaluate(el=>el.nextElementSibling.classList.contains("training-progress-disclosure")));
+  const assertOverviewAboveFold=async(label)=>{
+   // User interaction with dialogs must not make a below-fold chart pass by scrolling.
+   await page.evaluate(()=>window.scrollTo({top:0,left:0,behavior:"instant"}));
+   assert.equal(await page.evaluate(()=>window.scrollY),0);
+   const box=await page.locator("#overall-strength-index-chart").boundingBox();
+   assert.ok(box&&box.y>=0&&box.y+box.height<620,`overview chart above fold (${label}, ${theme}, ${width}px): ${JSON.stringify(box)}`);
+   const icon=page.locator(".progress-page>h2 .app-inline-icon");
+   if(await icon.isVisible()){const rect=await icon.boundingBox();assert.ok(rect.width<=24&&rect.height<=24,"Progress heading icon remains compact");}
+  };
+  await assertOverviewAboveFold("initial");
   const overviewRange=page.locator("[data-overview-range-slot] .progress-choice-trigger");
   await overviewRange.click();
   const overviewSheet=page.locator(".progress-choice-sheet[open]");
@@ -46,8 +56,7 @@ try {
   await page.locator("#overall-strength-index-back-btn").click();
   assert.equal(await page.locator("#overall-strength-index-method-view").isVisible(),false);
   assert.equal(await page.locator(".overview-movement-row").count(),0,"Movement breakdown is available only through the info button");
-  const overviewChart=await page.locator("#overall-strength-index-chart").boundingBox();
-  assert.ok(overviewChart.y+overviewChart.height<620,"overview chart above fold");
+  await assertOverviewAboveFold("after dialogs");
   await page.locator('.training-progress-tab[data-view="training"]').click();
   await page.evaluate(()=>{testMuscleMount();testRangeSetup()});
   const volumeRange=page.locator("[data-volume-range-slot] .progress-choice-trigger");
