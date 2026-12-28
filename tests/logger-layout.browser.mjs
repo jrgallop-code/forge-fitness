@@ -117,6 +117,8 @@ try {
   await rescuePage.addScriptTag({content:await read('js/workouts/workout-finish-authority.js')});
   await rescuePage.evaluate(()=>{
     window.addEventListener('click',event=>{if(event.target.closest('.logger-list-finish,#save-session-btn'))event.stopImmediatePropagation();},true);
+    window.recoveredRecaps=[];
+    window.__levelUpAfterRecoveredWorkout=completed=>window.recoveredRecaps.push(completed.id);
     window.seedRecovery=(id)=>{
       const active={id:'active-'+id,status:'in_progress',date:'2026-12-27',pausedAt:'2026-12-27T17:07:00Z',accumulatedMs:3180000,planId:'custom',trainingDayName:'Day 3 — Chest / Arms / Core',planSnapshot:{id:'custom',days:[{exercises:[{id:'curl',supersetGroup:'A'},{id:'pushdown',supersetGroup:'A'},{id:'back'}]}]},exercises:[{exerciseId:'curl',sets:[{weight:50,reps:12,completed:true}]},{exerciseId:'pushdown',sets:[{weight:60,reps:12,completed:true}]},{exerciseId:'back',sets:[{completed:false}]}]};
       localStorage.setItem('level_up_active_workout',JSON.stringify(active));
@@ -128,17 +130,18 @@ try {
   });
   await rescuePage.locator('.logger-list-finish').click();
   assert.equal(await rescuePage.evaluate(()=>localStorage.getItem('level_up_active_workout')),null);
-  await rescuePage.locator('#levelup-workout-save-status button').click();
+  assert.equal(await rescuePage.locator('#levelup-workout-save-status').count(),0,'successful Finish stays silent; no obsolete status dialog');
   await rescuePage.evaluate(()=>window.seedRecovery('second'));
   await rescuePage.locator('#save-session-btn').click();
   assert.equal(await rescuePage.evaluate(()=>localStorage.getItem('level_up_active_workout')),null);
-  await rescuePage.locator('#levelup-workout-save-status button').click();
+  assert.equal(await rescuePage.locator('#levelup-workout-save-status').count(),0,'successful Finish stays silent; no obsolete status dialog');
   await rescuePage.evaluate(()=>window.seedRecovery('third'));
   await rescuePage.evaluate(()=>document.querySelector('[data-recover-active-workout]').hidden=false);
   rescuePage.once('dialog',d=>d.accept());
   await rescuePage.locator('[data-recover-active-workout]').click();
   const restored=await rescuePage.evaluate(()=>JSON.parse(localStorage.getItem('forge_workout_sessions')));
   assert.deepEqual(restored.map(r=>r.id),['old','session-first','session-second','session-third']);
+  assert.deepEqual(await rescuePage.evaluate(()=>window.recoveredRecaps),['session-first','session-second','session-third']);
   assert.equal(restored[3].exercises[2].sets[0].completed,false);
   assert.equal(await rescuePage.evaluate(()=>localStorage.getItem('level_up_active_workout')),null);
   console.log('Early Finish and independent recovery save preserve partial custom superset workouts despite swallowed clicks or broken logger callbacks.');

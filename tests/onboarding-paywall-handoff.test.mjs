@@ -63,14 +63,29 @@ test("an admin replay can display the same paywall even with existing Pro, witho
   assert.deepEqual(calls,["render","offer"]);
  }
 });
-test("the replay entry is native, server-admin and sandbox gated on display and activation",async()=>{
+test("the read-only replay entry uses server-admin status, not StoreKit sandbox state",async()=>{
  const ui=readFileSync(new URL("../js/more/account-cloud-ui.js",import.meta.url),"utf8");
  const access=readFileSync(new URL("../js/core/referral-membership.js",import.meta.url),"utf8");
- assert.match(ui,/if\(!card\|\|!button\|\|!token\|\|!isNativeIOS\(\)\)return/);
- assert.match(ui,/if\(!await canTestPurchases\(\)\|\|!card\.isConnected/);
- assert.match(ui,/getSession\(\)\?\.token!==token\|\|!await canTestPurchases\(\)/);
- assert.match(ui,/levelup:preview-onboarding/);
- assert.doesNotMatch(ui,/setPurchaseTest\(true\)/);
+ const source=ui.slice(ui.indexOf("function initializeOnboardingReplay()"),ui.indexOf("function initializeGoogleButton"));
+ assert.match(ui,/account\?\.isAdmin!==true\|\|!isNativeIOS\(\)/);
+ assert.doesNotMatch(source,/canTestPurchases|testEnvironment|setPurchaseTest/);
  assert.match(access,/if\(!environment\?\.sandbox\)throw/);
  assert.match(access,/user\?\.isAdmin===true/);
+ for(const scenario of ["admin","not-admin","changed-account","expired-session","offline"]){
+  const calls=[];let trigger, token="session";
+  const card={hidden:false,isConnected:true},button={disabled:false,addEventListener:(_,fn)=>{trigger=fn;}},status={textContent:""};
+  const profile={id:"owner",isAdmin:true};
+  const ctx={document:{getElementById:id=>id==="account-onboarding-replay"?card:id.endsWith("-start")?button:status,dispatchEvent:e=>calls.push(e.type)},isNativeIOS:()=>true,getSession:()=>({token}),readJson:()=>profile,ACCOUNT_KEY:"account",CustomEvent:class{constructor(type){this.type=type;}},api:async path=>{
+   assert.equal(path,"/v1/me");
+   if(scenario==="offline")throw Error("offline");
+   if(scenario==="expired-session")token="other";
+   return {user:{id:scenario==="changed-account"?"someone-else":"owner",isAdmin:scenario!=="not-admin"}};
+  }};
+  vm.runInNewContext(source+"\ninitializeOnboardingReplay()",ctx);
+  await trigger();
+  assert.equal(button.disabled,false);
+  assert.deepEqual(calls,scenario==="admin"?["levelup:preview-onboarding"]:[],scenario);
+  if(scenario==="offline")assert.match(status.textContent,/Unable to verify admin access/);
+  if(["not-admin","changed-account","expired-session"].includes(scenario))assert.equal(card.hidden,true);
+ }
 });

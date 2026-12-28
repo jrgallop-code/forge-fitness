@@ -1,6 +1,6 @@
 import {loadBasicChoice,setBasicChoice} from "../privacy/basic-engagement.js";
 import { openMembershipOffer, simulatorAvailable } from "../core/membership-simulator.js";
-import { membershipDetails, restoreSubscription, store, refreshVerifiedMembership, canTestPurchases } from "../core/referral-membership.js";
+import { membershipDetails, restoreSubscription, store, refreshVerifiedMembership } from "../core/referral-membership.js";
 import {
     clearLocalAppData,
     createBackupSnapshot,
@@ -47,7 +47,7 @@ export function renderAccountCloud() {
         </div>
     </section>
     ${nativeIOS ? `<section class="section-card" id="account-onboarding-replay" hidden>
-        <span class="eyebrow">TESTFLIGHT · ADMIN ONLY</span><h3>Onboarding verification</h3>
+        <span class="eyebrow">ADMIN ONLY · READ-ONLY PREVIEW</span><h3>Onboarding verification</h3>
         <p>Replay new-user onboarding and the current Pro paywall. Your data, membership and production analytics will not be changed.</p>
         <button class="secondary-btn" id="account-onboarding-replay-start" type="button">Replay onboarding &amp; paywall</button>
         <p id="account-onboarding-replay-status" role="status"></p>
@@ -104,26 +104,30 @@ export function initializeAccountCloud({ onBack } = {}) {
     document.getElementById("account-analytics-consent")?.addEventListener("change", updateAnalyticsChoice);
     document.getElementById("account-sqlite-check")?.addEventListener("click", inspectOnDeviceHistory);
     renderSession();
-    void initializeOnboardingReplay();
+    initializeOnboardingReplay();
     window.removeEventListener("levelup:cloud-backup-state-changed", updateVisibleBackupStatus);
     window.addEventListener("levelup:cloud-backup-state-changed", updateVisibleBackupStatus);
     if (getSession()?.token) refreshAccount();
     else initializeGoogleButton();
 }
 
-async function initializeOnboardingReplay() {
+function initializeOnboardingReplay() {
     const card=document.getElementById("account-onboarding-replay"),button=document.getElementById("account-onboarding-replay-start"),status=document.getElementById("account-onboarding-replay-status");
-    const token=getSession()?.token;
-    if(!card||!button||!token||!isNativeIOS())return;
-    if(!await canTestPurchases()||!card.isConnected||getSession()?.token!==token)return;
-    card.hidden=false;
+    if(!card||!button||!isNativeIOS())return;
     button.addEventListener("click",async()=>{
+        const token=getSession()?.token,account=readJson(ACCOUNT_KEY);
+        if(!token||!account?.id||account.isAdmin!==true){card.hidden=true;return;}
         button.disabled=true;
+        if(status)status.textContent="Checking admin access…";
         try{
-            if(getSession()?.token!==token||!await canTestPurchases()||getSession()?.token!==token){card.hidden=true;return;}
+            // This is a read-only UI replay, not a purchase test. No StoreKit
+            // environment check or membership override is needed or performed.
+            const {user}=await api("/v1/me");
+            if(getSession()?.token!==token||user?.id!==account.id||user?.isAdmin!==true){card.hidden=true;return;}
             if(!card.isConnected)return;
-            window.document.dispatchEvent(new CustomEvent("levelup:preview-onboarding"));
-        }catch{if(status)status.textContent="Unable to verify TestFlight access. Reopen Account & Cloud.";}
+            if(status)status.textContent="";
+            document.dispatchEvent(new CustomEvent("levelup:preview-onboarding"));
+        }catch{if(status)status.textContent="Unable to verify admin access. Check your connection and try again.";}
         finally{button.disabled=false;}
     });
 }
@@ -321,7 +325,8 @@ function renderSession() {
     const session = getSession();
     const account = readJson(ACCOUNT_KEY);
     const signedIn = Boolean(session?.token && account?.email);
-    if(!signedIn)document.getElementById("account-onboarding-replay")?.setAttribute("hidden","");
+    // refreshAccount receives isAdmin directly from the authenticated cloud profile.
+    document.getElementById("account-onboarding-replay")?.toggleAttribute("hidden",!signedIn||account?.isAdmin!==true||!isNativeIOS());
     updateMembershipCard();
     document.getElementById("account-cloud-actions")?.toggleAttribute("hidden", !signedIn);
     document.getElementById("account-cloud-delete-section")?.toggleAttribute("hidden", !signedIn);

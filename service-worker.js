@@ -1,4 +1,4 @@
-const CACHE_VERSION = "progress-header-20261228-27";
+const CACHE_VERSION = "admin-replay-20261228-28";
 const CACHE_PREFIX = "level-up-";
 const SHELL_CACHE = `${CACHE_PREFIX}shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `${CACHE_PREFIX}runtime-${CACHE_VERSION}`;
