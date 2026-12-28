@@ -1,7 +1,7 @@
 import { getAllExercises } from "./exercise-library.js?v=exercise-library-catalogue-2";
 import { parseRoutineText } from "./routine-import-parser.js?v=exercise-match-1";
 import { formatSetCredits, getWeeklyPlanVolume } from "./plan-muscle-volume.js?v=plan-volume-shared-1";
-import { extractSharedWorkoutCode, getSharedWorkoutStats, importSharedWorkoutPackage, resolveSharedWorkoutFromText } from "./workout-sharing.js?v=pwa-share-workout-1";
+import { extractSharedWorkoutCode, importSharedWorkoutPackage, resolveSharedWorkoutFromText, mountSharedWorkoutOverview } from "./workout-sharing.js?v=pwa-share-workout-1";
 
 const PLAN_KEY = "forge_workout_plans";
 const EXAMPLE = `Push Day
@@ -164,24 +164,15 @@ function renderSharedWorkoutReview(page) {
   const stage = page.querySelector("[data-routine-import-stage]");
   const packageValue = importState?.sharedPackage;
   if (!stage || !packageValue) return;
-  const plan = packageValue.plan;
-  const stats = getSharedWorkoutStats(packageValue);
   stage.innerHTML = `<div class="routine-import-review">
-    <div class="routine-import-review-head">
-      <div><span class="eyebrow">SHARED WORKOUT</span><h3>${escapeHtml(plan.name)}</h3><p>This is a Level Up workout package. Its template settings will be preserved when you add it.</p></div>
-      <button class="secondary-btn" type="button" data-routine-back>← Back</button>
-    </div>
-    <div class="routine-import-summary">
-      <div><span class="eyebrow">WORKOUT SUMMARY</span><h4>${stats.days} days · ${stats.exercises} exercises</h4><p>${stats.workingSets} weekly working sets</p><small>Personal workout history, PRs and previous loads are not included.</small></div>
-    </div>
-    <div class="routine-import-days">
-      ${plan.days.map((day, dayIndex) => `<section class="routine-import-day"><div class="routine-import-day-head"><span class="eyebrow">DAY ${dayIndex + 1}</span><h4>${escapeHtml(day.name)}</h4></div><div class="routine-import-exercises">${day.exercises.map(item => `<article class="routine-import-exercise"><div class="routine-import-match"><div><strong>${escapeHtml(getAllExercises().find(exercise => exercise.id === item.id)?.name || packageValue.customExercises?.find(exercise => exercise.id === item.id)?.name || item.id)}</strong><small>${Number(item.sets) || 0} sets${item.reps ? ` · ${escapeHtml(item.reps)} reps` : ""}</small></div></div></article>`).join("")}</div></section>`).join("")}
-    </div>
+    <div class="routine-import-review-head"><span class="eyebrow">Shared workout</span><button class="secondary-btn" type="button" data-routine-back>← Back</button></div>
+    <div data-shared-overview></div>
     <div class="routine-import-savebar">
       <div><strong>Ready to add</strong><small>An independent copy will be added to My Workouts.</small></div>
       <button class="primary-btn" type="button" data-routine-save-shared>Add to My Workouts</button>
     </div>
   </div>`;
+  void mountSharedWorkoutOverview(stage.querySelector("[data-shared-overview]"), packageValue);
 }
 
 function saveSharedRoutine(button, page) {

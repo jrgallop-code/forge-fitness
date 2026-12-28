@@ -64,7 +64,7 @@ const WORKOUT_SHARE_PRIVATE_KEYS = new Set([
     "workoutHistory", "history", "sessions", "completedWorkouts", "prs",
     "personalRecords", "progressHistory", "progressionHistory",
     "previousWeight", "previousReps", "lastWeight", "lastReps",
-    "loggedWeight", "weightHistory"
+    "loggedWeight", "weightHistory", "weight", "weightLb", "weightKg", "equipmentProfileId", "originalText", "sourceVideo", "smartBuild", "notes", "personalNotes"
 ]);
 const WORKOUT_SHARE_DANGEROUS_KEYS = new Set(["__proto__", "prototype", "constructor"]);
 const APPLE_TOKEN_ISSUER = "https://appleid.apple.com";
@@ -584,25 +584,23 @@ function workoutShareLanding(rawCode) {
     const deepLink = "leveluphypertrophy://workout/import?id=" + encodeURIComponent(code);
     const appStore = "https://apps.apple.com/ca/app/level-up-workout-nutrition/id6810024008";
     const webApp = "https://app.leveluphypertrophy.com/?workoutShare=" + encodeURIComponent(code);
-    const html =
-        '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
-        '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' +
-        '<meta name="theme-color" content="#09090b"><title>Open Level Up Workout</title>' +
-        '<style>:root{color-scheme:dark;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif}*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:max(24px,env(safe-area-inset-top)) 18px max(24px,env(safe-area-inset-bottom));background:radial-gradient(circle at 50% -10%,rgba(239,24,33,.15),transparent 30rem),#09090b;color:#f7f7f8}main{width:min(100%,430px);padding:28px 22px;border:1px solid rgba(255,255,255,.1);border-radius:24px;background:#151519;box-shadow:0 24px 70px rgba(0,0,0,.42);text-align:center}.mark{display:grid;place-items:center;width:58px;height:58px;margin:0 auto 18px;border-radius:17px;background:#df141e;color:#fff;font-size:29px;font-weight:950}h1{margin:0;font-size:28px}p{margin:10px auto 22px;color:#b8b8c0;font-size:15px;line-height:1.5}a{display:grid;place-items:center;width:100%;min-height:50px;border-radius:13px;font-weight:800;text-decoration:none}.open{background:#df141e;color:#fff}.store{margin-top:10px;border:1px solid rgba(255,255,255,.12);background:#242429;color:#fff}small{display:block;margin-top:18px;color:#85858e;font-size:12px;line-height:1.45}</style></head>' +
-        '<body><main><div class="mark" aria-hidden="true">L</div><h1>Shared Level Up Workout</h1>' +
-        '<p>Open this workout in Level Up, review it, then add your own copy to My Workouts.</p>' +
-        '<a class="open" href="' + deepLink + '">Open in Level Up App</a>' +
-        '<a class="store" href="' + webApp + '">Open Level Up Web App</a>' +
-        '<a class="store" href="' + appStore + '">Get Level Up on the App Store</a>' +
-        '<small>Share code: ' + code + '</small></main></body></html>';
-
+    const html = `<!doctype html><html lang="en"><head><meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+        <meta name="theme-color" content="#f7f8fa" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#0d0d0f" media="(prefers-color-scheme:dark)">
+        <meta name="description" content="Review a shared Level Up workout, including its training plan, muscle focus and exercise breakdown.">
+        <meta property="og:title" content="Shared workout · Level Up"><meta property="og:description" content="Explore the workout and add your own copy to Level Up."><meta property="og:image" content="https://leveluphypertrophy.com/favicon.png">
+        <link rel="icon" href="https://leveluphypertrophy.com/favicon.png"><title>Shared workout | Level Up</title>
+        <style>:root{color-scheme:light dark;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Arial,sans-serif;--bg:#f7f8fa;--card:#fff;--line:#dce1e8;--ink:#111318;--muted:#5e6878;--accent:#2466cf;--soft:#e8f0fc}*{box-sizing:border-box}body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);padding:max(24px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom));display:grid;place-items:center}main{width:min(100%,460px);background:var(--card);border:1px solid var(--line);border-radius:24px;padding:28px 22px;box-shadow:0 12px 36px #1829470d}.brand{display:flex;align-items:center;gap:12px;font-weight:850;font-size:22px;letter-spacing:-.045em}.brand img{width:52px;height:52px;border-radius:14px;display:block}h1{font-size:30px;line-height:1.13;letter-spacing:-.045em;margin:28px 0 10px}p{font-size:16px;line-height:1.55;color:var(--muted);margin:0 0 24px}.actions{display:grid;gap:10px}a,button{display:flex;justify-content:center;align-items:center;min-height:52px;padding:12px 16px;border:1px solid var(--line);border-radius:12px;font:inherit;font-weight:750;color:var(--ink);background:var(--card);text-decoration:none;text-align:center;cursor:pointer}.open{background:#347ff1;border-color:#347ff1;color:#071426}.preview{background:var(--soft);color:var(--accent);border-color:transparent}small{display:block;color:var(--muted);font-size:13px;margin-top:20px;text-align:center}a:focus-visible,button:focus-visible{outline:3px solid #75abff;outline-offset:3px}[hidden]{display:none!important}@media(prefers-color-scheme:dark){:root{--bg:#0d0d0f;--card:#16171a;--line:#303138;--ink:#f4f5f8;--muted:#a5a8b2;--accent:#80b4ff;--soft:#192a40}}</style></head>
+        <body><main><div class="brand"><img src="https://leveluphypertrophy.com/assets/level-up-site-logo.svg?v=elevate-109" alt="" width="52" height="52"><span>Level Up</span></div><h1>Your next workout starts here.</h1>
+        <p>Review the complete shared workout and add your own copy to My Workouts.</p>
+        <div class="actions"><a class="open" href="${deepLink}">View workout in Level Up</a>
+        <a class="preview" href="${webApp}">View workout in browser</a>
+        <a href="${appStore}">Download Level Up on the App Store</a></div>
+        <small>Share code: ${code}</small></main></body></html>`;
     return new Response(html, {
-        status: 200,
-        headers: {
-            "Content-Type": "text/html; charset=utf-8",
-            "Cache-Control": "no-store",
-            "X-Content-Type-Options": "nosniff",
-            "Referrer-Policy": "no-referrer"
+        status: 200, headers: {
+            "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer"
         }
     });
 }

@@ -251,7 +251,7 @@ function inferPlanFromScreen(screen) {
     return getSavedPlans().find(plan => plan?.name === name) || null;
 }
 
-function enhancePlanDetails(screen) {
+export function enhancePlanDetails(screen) {
     if (!screen || screen.dataset.planTargetMapReady === "true") return;
     const plan = inferPlanFromScreen(screen);
     if (!plan) return;
@@ -260,11 +260,34 @@ function enhancePlanDetails(screen) {
     const guide = screen.querySelector(".plan-day-swipe-guide");
     if (!originalScroller) return;
 
+    // Shared links are read-only: put both figures and the complete set
+    // breakdown above the vertical workout list instead of carousel pages.
+    if (screen.__sharedPreviewExercises) {
+        const volume = getWeeklyPlanVolume(plan, screen.__sharedPreviewExercises);
+        const summary = document.createElement("section");
+        summary.className = "shared-plan-muscle-summary";
+        summary.innerHTML = `<style>
+          [data-shared-overview] .plan-detail-days{display:grid!important;grid-template-columns:minmax(0,1fr);overflow:visible!important;gap:12px;scroll-snap-type:none!important}
+          [data-shared-overview] .plan-detail-days>.plan-detail-day{width:100%!important;max-width:100%!important;min-width:0!important;flex:none!important}
+          .shared-plan-muscle-summary{border:1px solid var(--line);border-radius:16px;padding:12px;margin:12px 0;min-width:0}
+          .shared-plan-muscle-summary .plan-target-map-slide{display:grid;grid-template-columns:1fr 1fr;gap:8px;min-height:0!important;width:100%!important;max-width:none!important;min-width:0!important;background:transparent!important;border:0!important;padding:0!important}
+          .shared-plan-muscle-summary .plan-target-map-slide svg{width:100%!important;height:190px!important;max-height:190px}
+          .shared-plan-muscle-summary .plan-target-map-slide figure{margin:0;text-align:center}
+          .shared-plan-muscle-summary .plan-muscle-breakdown-slide{width:100%!important;max-width:none!important;min-width:0!important;min-height:0!important;border:0!important;padding:12px 0!important;background:transparent!important}
+          .shared-plan-muscle-summary .plan-muscle-breakdown-list{max-height:none!important;overflow:visible!important}
+        </style><h3>Muscle Focus</h3><div class="plan-target-map-slide"><figure>${anatomyMarkup("front")}<figcaption>Front</figcaption></figure><figure>${anatomyMarkup("back")}<figcaption>Back</figcaption></figure></div>${renderSetRangeLegend()}${renderMuscleBreakdownSlide(volume)}`;
+        originalScroller.insertAdjacentElement("beforebegin",summary);
+        guide?.remove();
+        applyPlanVolume(screen,volume);
+        screen.dataset.planTargetMapReady = "true";
+        return true;
+    }
+
     // Clone the day scroller to retain the existing day markup while removing the
     // original day-only scroll listener. Form Guide clicks remain delegated by the screen.
     const scroller = originalScroller.cloneNode(true);
     scroller.setAttribute("aria-label", "Plan target maps and workout days");
-    const volume = getWeeklyPlanVolume(plan);
+    const volume = getWeeklyPlanVolume(plan, screen.__sharedPreviewExercises);
     scroller.insertAdjacentHTML("afterbegin", `${renderTargetMapSlide("front")}${renderTargetMapSlide("back")}${renderMuscleBreakdownSlide(volume)}`);
     originalScroller.replaceWith(scroller);
 

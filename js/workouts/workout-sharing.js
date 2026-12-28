@@ -1,3 +1,4 @@
+import { getPlanArtwork } from "./workout-art-manifest.js?v=workout-art-direction-1";
 import { getAllExercises } from "./exercise-library.js?v=exercise-library-catalogue-2";
 
 const PLAN_STORAGE_KEY = "forge_workout_plans";
@@ -28,7 +29,7 @@ const PRIVATE_KEYS = new Set([
     "lastWeight",
     "lastReps",
     "loggedWeight",
-    "weightHistory"
+    "weightHistory", "weight", "weightLb", "weightKg", "equipmentProfileId", "originalText", "sourceVideo", "smartBuild", "notes", "personalNotes"
 ]);
 const DANGEROUS_KEYS = new Set(["__proto__", "prototype", "constructor"]);
 
@@ -138,6 +139,11 @@ function normalizePackage(input) {
 export function createSharedWorkoutPackage(plan) {
     const portablePlan = clonePortable(plan);
     if (!portablePlan || typeof portablePlan !== "object") throw new Error("Workout could not be prepared for sharing.");
+    // Keep the sender's displayed artwork even after removing the private plan ID.
+    const cover = getPlanArtwork(plan).src;
+    if (!portablePlan.programDetails?.coverImage && cover) {
+        portablePlan.programDetails = { ...portablePlan.programDetails, coverImage: cover };
+    }
     delete portablePlan.id;
 
     const packageValue = normalizePackage({
@@ -377,7 +383,17 @@ function ensureStyles() {
         .plan-detail-overflow-menu button{width:100%;border:0;background:transparent;color:var(--text);-webkit-text-fill-color:var(--text);text-align:left;padding:.7rem .8rem;border-radius:.6rem;font:inherit}
         .plan-detail-overflow-menu button:active{background:var(--accent-soft)}
         .shared-workout-overlay{position:fixed;inset:0;z-index:40050;background:rgba(0,0,0,.64);display:grid;align-items:end;padding:1rem}
-        .shared-workout-sheet{width:min(100%,34rem);max-height:min(84vh,44rem);overflow:auto;margin:0 auto;background:var(--surface);color:var(--text);border:1px solid var(--card-border,var(--line));border-radius:1.2rem;padding:1rem;box-shadow:var(--shadow)}
+        .shared-workout-sheet{width:min(100%,44rem);max-height:calc(100dvh - max(2rem,env(safe-area-inset-top)));overflow:auto;overscroll-behavior:contain;margin:0 auto;background:var(--surface);color:var(--text);border:1px solid var(--card-border,var(--line));border-radius:1.2rem;padding:1rem;box-shadow:var(--shadow)}
+        .shared-workout-sheet [data-shared-overview]{min-width:0}
+        [data-shared-overview] #workout-plan-detail-screen{position:relative!important;inset:auto!important;max-width:100%;min-width:0;margin:0!important;padding:0!important}
+        [data-shared-overview] .plan-detail-header.has-share-menu{padding-right:0}
+        [data-shared-overview] .plan-detail-day{cursor:default!important}
+        .shared-workout-heading{display:flex;align-items:center;justify-content:space-between;gap:.7rem;margin-bottom:12px}
+        .shared-workout-heading .eyebrow{margin:0}
+        .shared-workout-heading button{min-height:44px;width:44px;border-radius:50%;font-size:1.2rem;border:1px solid var(--line);color:var(--text);background:var(--surface-raised)}
+        .shared-workout-sheet [data-shared-workout-add]{background:#347ff1!important;color:#081525!important}
+        .shared-workout-sheet [data-shared-workout-add]:disabled{opacity:.65}
+        .shared-workout-sheet{--accent:#347ff1;--accent-text:#347ff1;--accent-soft:#347ff122}
         .shared-workout-sheet h2{margin:.25rem 0 .3rem;font-size:1.35rem;color:var(--heading)}
         .shared-workout-sheet p{margin:.2rem 0 .9rem;color:var(--text-secondary)}
         .shared-workout-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin:.9rem 0}
@@ -389,7 +405,7 @@ function ensureStyles() {
         .shared-workout-day{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.72rem .8rem;border:1px solid var(--line);border-radius:.75rem;background:var(--surface-raised);color:var(--text)}
         .shared-workout-day strong{color:var(--heading)}
         .shared-workout-day span{font-size:.78rem;color:var(--muted)}
-        .shared-workout-actions{display:grid;grid-template-columns:1fr 1.25fr;gap:.6rem;position:sticky;bottom:-1rem;padding:.7rem 0 calc(1rem + env(safe-area-inset-bottom));background:var(--surface)}
+        .shared-workout-actions{display:grid;grid-template-columns:1fr;gap:.5rem;position:sticky;z-index:10;bottom:-1rem;padding:.7rem 0 calc(1rem + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line)}
         @media (min-width:700px){.shared-workout-overlay{align-items:center}}
     `;
     document.head.appendChild(style);
@@ -414,37 +430,57 @@ function navigateToImportedPlan(planId) {
     window.setTimeout(() => openCard(), 80);
 }
 
+// Use the same read-only overview that renders regular workout plans. If a
+// cached client cannot load that module, retain a complete textual day list.
+export async function mountSharedWorkoutOverview(host, packageValue) {
+    const normalized = normalizePackage(packageValue);
+    if (!host || !normalized) return false;
+    const stats = getSharedWorkoutStats(normalized);
+    const { plan, customExercises } = normalized;
+    const custom = new Map(customExercises.map(exercise => [String(exercise.id), exercise]));
+    const library = new Map(getAllExercises().map(exercise => [String(exercise.id), exercise]));
+    host.innerHTML = `<h2>${escapeHtml(plan.name)}</h2>
+        <p>${escapeHtml(plan.description || "")}</p>
+        <div class="shared-workout-stats"><div><strong>${stats.days}</strong><span>Days</span></div><div><strong>${stats.exercises}</strong><span>Exercises</span></div><div><strong>${stats.workingSets}</strong><span>Sets</span></div></div>
+        ${plan.days.map(day => `<section><h3>${escapeHtml(day.name)}</h3><ul>${day.exercises.map(exercise => `<li>${escapeHtml(custom.get(exercise.id)?.name || library.get(exercise.id)?.name || exercise.id)} · ${Number(exercise.sets)||0} sets${exercise.reps ? " × "+escapeHtml(exercise.reps) : ""}</li>`).join("")}</ul></section>`).join("")}`;
+    try {
+        const { renderSharedProgramPreview } = await import("./workout-plan-details.js?v=pwa-workout-sharing-1");
+        if (!host.isConnected) return false;
+        const fallback = host.innerHTML;
+        host.replaceChildren();
+        try {
+            const screen = renderSharedProgramPreview(host, plan, custom);
+            if (!screen) throw new Error("Workout overview unavailable");
+            return true;
+        } catch (error) {
+            host.innerHTML = fallback;
+            throw error;
+        }
+    } catch (error) {
+        console.warn("Using shared workout text preview:", error);
+        return false;
+    }
+}
+
 export function presentSharedWorkoutPreview(packageValue) {
     const normalized = normalizePackage(packageValue);
     if (!normalized) return false;
     ensureStyles();
     closeSharedWorkoutPreview();
-
-    const stats = getSharedWorkoutStats(normalized);
     const overlay = document.createElement("div");
     overlay.className = "shared-workout-overlay";
     overlay.dataset.sharedWorkoutOverlay = "";
     overlay.innerHTML = `
-        <section class="shared-workout-sheet" role="dialog" aria-modal="true" aria-labelledby="shared-workout-title">
-            <span class="eyebrow">SHARED WORKOUT</span>
-            <h2 id="shared-workout-title">${escapeHtml(normalized.plan.name)}</h2>
-            <p>Review the workout, then add an independent copy to My Workouts.</p>
-            <div class="shared-workout-stats">
-                <div><strong>${stats.days}</strong><span>Days</span></div>
-                <div><strong>${stats.exercises}</strong><span>Exercises</span></div>
-                <div><strong>${stats.workingSets}</strong><span>Working sets</span></div>
-            </div>
-            <div class="shared-workout-days">
-                ${normalized.plan.days.map((day, index) => `<div class="shared-workout-day"><strong>Day ${index + 1}: ${escapeHtml(day.name)}</strong><span>${day.exercises.length} exercise${day.exercises.length === 1 ? "" : "s"}</span></div>`).join("")}
-            </div>
+        <section class="shared-workout-sheet" role="dialog" aria-modal="true" aria-label="Shared workout: ${escapeHtml(normalized.plan.name)}">
+            <header class="shared-workout-heading"><span class="eyebrow">Shared workout</span><button type="button" data-shared-workout-cancel aria-label="Close workout preview">×</button></header>
+            <div data-shared-overview></div>
             <div class="shared-workout-actions">
-                <button class="secondary-btn" type="button" data-shared-workout-cancel>Cancel</button>
                 <button class="primary-btn" type="button" data-shared-workout-add>Add to My Workouts</button>
             </div>
         </section>
     `;
-
     document.body.appendChild(overlay);
+    void mountSharedWorkoutOverview(overlay.querySelector('[data-shared-overview]'), normalized);
     overlay.querySelector("[data-shared-workout-cancel]")?.addEventListener("click", closeSharedWorkoutPreview);
     overlay.addEventListener("click", event => {
         if (event.target === overlay) closeSharedWorkoutPreview();
@@ -515,6 +551,14 @@ async function handleWebShareQuery() {
     if (typeof window === "undefined") return;
     try {
         const url = new URL(window.location.href);
+        const token = url.searchParams.get("workoutShareData");
+        if (token) {
+            url.searchParams.delete("workoutShareData");
+            window.history.replaceState({}, "", url.pathname + url.search + url.hash);
+            const embedded = decodeSharedWorkoutToken(token);
+            if (embedded) presentSharedWorkoutPreview(embedded);
+            return;
+        }
         const code = String(url.searchParams.get("workoutShare") || "").toUpperCase();
         if (!/^[A-Z2-9]{7}$/.test(code)) return;
 

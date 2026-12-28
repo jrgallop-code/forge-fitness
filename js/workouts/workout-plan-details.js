@@ -1,3 +1,4 @@
+import { enhancePlanDetails } from "./workout-plan-target-map.js?v=plan-volume-shared-1";
 import { getPlanArtwork } from "./workout-art-manifest.js?v=workout-art-direction-1";
 import { isStaticHold, holdTarget } from "./static-holds.js";
 import { getPresetPlan } from "./workout-plans.js";
@@ -213,8 +214,8 @@ function getPlanStats(plan) {
     };
 }
 
-function exerciseName(id) {
-    return getExerciseById(id)?.name || String(id || "Exercise")
+function exerciseName(id, previewExercises) {
+    return previewExercises?.get(String(id))?.name || getExerciseById(id)?.name || String(id || "Exercise")
         .split("-")
         .map(word => word ? word[0].toUpperCase() + word.slice(1) : word)
         .join(" ");
@@ -379,7 +380,7 @@ function overviewSupersets(exercises) {
     return labels;
 }
 
-function renderDay(day, index) {
+function renderDay(day, index, previewExercises) {
     const exercises = Array.isArray(day?.exercises) ? day.exercises : [];
     const supersets = overviewSupersets(exercises);
 
@@ -396,15 +397,15 @@ function renderDay(day, index) {
             <div class="plan-detail-exercise-list">
                 ${exercises.length ? exercises.map((exercise, exerciseIndex) => {
                     const superset = supersets.get(exerciseIndex);
-                    const hasGuide = Boolean(getExerciseGuide(exercise?.id));
+                    const hasGuide = !previewExercises && Boolean(getExerciseGuide(exercise?.id));
                     const tag = hasGuide ? "button" : "div";
                     return `
-                    <${tag} class="plan-detail-exercise-row ${superset ? "is-overview-superset" : ""} ${hasGuide ? "has-exercise-guide" : ""}" ${hasGuide ? `type="button" data-exercise-guide="${escapeHtml(exercise.id)}" aria-label="Open ${escapeHtml(exerciseName(exercise.id))} exercise guide"` : ""}>
+                    <${tag} class="plan-detail-exercise-row ${superset ? "is-overview-superset" : ""} ${hasGuide ? "has-exercise-guide" : ""}" ${hasGuide ? `type="button" data-exercise-guide="${escapeHtml(exercise.id)}" aria-label="Open ${escapeHtml(exerciseName(exercise.id, previewExercises))} exercise guide"` : ""}>
                         <span class="plan-detail-exercise-thumb" aria-hidden="true">
                             ${exerciseThumbnail(exercise?.id)}
                         </span>
                         <span class="plan-detail-exercise-copy">
-                            <span class="plan-detail-exercise-name">${escapeHtml(exerciseName(exercise?.id))}${hasGuide ? '<span class="exercise-guide-label">Form guide</span>' : ""}</span>
+                            <span class="plan-detail-exercise-name">${escapeHtml(exerciseName(exercise?.id, previewExercises))}${hasGuide ? '<span class="exercise-guide-label">Form guide</span>' : ""}</span>
                             ${superset ? `<span class="plan-overview-superset-label">Superset ${superset.label} · ${superset.label}${superset.position}</span>` : ""}
                             <span class="plan-detail-exercise-target">
                                 ${Number(exercise?.sets) || 0} sets
@@ -457,8 +458,12 @@ function renderSimilarPlans(plan) {
     return unique.sort((a,b) => score(b)-score(a)).slice(0,5);
 }
 
-function showPlanDetails({ plan, type, card }) {
-    const page = document.querySelector(".workout-page");
+export function renderSharedProgramPreview(host, plan, previewExercises = new Map()) {
+    return showPlanDetails({ plan, type: "shared", card: null, previewHost: host, previewExercises });
+}
+function showPlanDetails({ plan, type, card, previewHost, previewExercises }) {
+    const preview = Boolean(previewHost);
+    const page = previewHost || document.querySelector(".workout-page");
     if (!page) return;
 
     page.querySelector("#workout-plan-detail-screen")?.remove();
@@ -466,9 +471,13 @@ function showPlanDetails({ plan, type, card }) {
     const stats = getPlanStats(plan);
     const days = Array.isArray(plan?.days) ? plan.days : [];
     const screen = document.createElement("section");
-    const artwork = type === "template" ? getPlanArtwork(plan) : null;
-    const related = renderSimilarPlans(plan);
+    const cover = plan.programDetails?.coverImage;
+    const safeCover = typeof cover === "string" && (/^assets\/program-covers\/[a-z0-9/-]+\.webp(?:\?v=[a-zA-Z0-9-]+)?$/.test(cover) || (cover.length <= 45000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(cover)));
+    const fallbackArtwork = getPlanArtwork(plan);
+    const artwork = preview ? (safeCover ? { src: cover } : fallbackArtwork) : type === "template" ? fallbackArtwork : null;
+    const related = preview ? [] : renderSimilarPlans(plan);
     screen.__levelUpOverviewPlan = plan;
+    screen.__sharedPreviewExercises = previewExercises;
     screen.id = "workout-plan-detail-screen";
     screen.className = "workout-plan-detail-screen";
     screen.innerHTML = `
@@ -483,9 +492,9 @@ function showPlanDetails({ plan, type, card }) {
                     <button type="button" data-share-workout>Share Workout</button>
                 </div>
             </div>
-            <span class="eyebrow">${type === "template" ? "LEVEL UP TEMPLATE" : "WORKOUT PLAN"}</span>
+            <span class="eyebrow">${type === "shared" ? "SHARED WORKOUT" : type === "template" ? "LEVEL UP TEMPLATE" : "WORKOUT PLAN"}</span>
             <h2>${escapeHtml(plan?.name || "Workout Plan")}</h2>
-            ${plan?.description ? `<details class="plan-detail-description"><summary>About this program</summary><p>${escapeHtml(plan.description)}</p></details>` : ""}
+            ${plan?.description || preview ? `<details class="plan-detail-description" ${preview ? "open" : ""}><summary>About this program</summary><p>${escapeHtml(plan.description || "No description was provided with this workout.")}</p></details>` : ""}
             ${type === "template" && plan?.sourceUrl ? `<a class="plan-source-link" href="${escapeHtml(plan.sourceUrl)}" target="_blank" rel="noopener noreferrer">View documented training source ↗</a>` : ""}
         </div>
 
@@ -498,7 +507,7 @@ function showPlanDetails({ plan, type, card }) {
 
         <h3 class="plan-detail-section-title">Workout breakdown</h3>
         <div class="plan-detail-days" aria-label="Workout days">
-            ${days.map(renderDay).join("")}
+            ${days.map((day,index)=>renderDay(day,index,previewExercises)).join("")}
         </div>
 
         ${days.length > 1 ? `
@@ -519,6 +528,17 @@ function showPlanDetails({ plan, type, card }) {
     `;
 
     page.appendChild(screen);
+    if (preview) {
+        screen.querySelector(".plan-detail-back")?.remove();
+        screen.querySelector(".plan-detail-overflow")?.remove();
+        screen.querySelector(".plan-detail-bottom-actions")?.remove();
+        screen.querySelectorAll("[data-start-plan-day]").forEach(button => button.remove());
+        screen.querySelectorAll("[data-plan-day-index]").forEach(day => day.style.cursor="default");
+        const image = screen.querySelector(".plan-detail-art img");
+        image?.addEventListener("error", () => { if (image.getAttribute("src") !== fallbackArtwork.src) image.src = fallbackArtwork.src; else image.hidden = true; });
+        enhancePlanDetails(screen);
+        return screen;
+    }
     page.classList.add("showing-plan-details");
 
     initializeDayCarousel(screen, days.length);

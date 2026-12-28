@@ -1,4 +1,4 @@
-const CACHE_VERSION = "pwa-actual-goal-projection-20261222-1";
+const CACHE_VERSION = "shared-workout-overview-20261228-web";
 const CACHE_PREFIX = "level-up-";
 const SHELL_CACHE = `${CACHE_PREFIX}shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `${CACHE_PREFIX}runtime-${CACHE_VERSION}`;
