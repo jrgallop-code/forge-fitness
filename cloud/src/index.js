@@ -288,25 +288,41 @@ async function handleRequest(request, env, ctx) {
         return websiteTrafficSummary(url,request,env);
     }
     if (url.pathname === "/v1/engagement/consent" && request.method === "GET") {
-        const preference = await env.DB.prepare("SELECT allowed FROM engagement_preferences WHERE user_id=?").bind(user.id).first();
-        return json({allowed:preference ? Number(preference.allowed)===1 : null},200,request,env);
+        const preference = await env.DB.prepare("SELECT allowed,action_flags FROM engagement_preferences WHERE user_id=?").bind(user.id).first();
+        return json({allowed:preference ? Number(preference.allowed)===1 : null,actionFlags:Number(preference?.allowed)===1&&Number(preference?.action_flags)===1},200,request,env);
     }
     if (url.pathname === "/v1/engagement/consent" && request.method === "PUT") {
         const body = await readJson(request, 1024);
         if (typeof body?.allowed !== "boolean") return json({error:"Explicit choice required."},400,request,env);
-        await env.DB.prepare("INSERT INTO engagement_preferences(user_id,allowed,updated_at) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET allowed=excluded.allowed,updated_at=excluded.updated_at").bind(user.id,Number(body.allowed),new Date().toISOString()).run();
-        return json({ok:true},200,request,env);
+        if (body.actionFlags !== undefined && typeof body.actionFlags !== "boolean") return json({error:"Explicit action choice required."},400,request,env);
+        // Legacy consent is not expanded: only the new explicit action choice grants the richer scope.
+        const flags=body.allowed&&body.actionFlags===true;
+        await env.DB.prepare("INSERT INTO engagement_preferences(user_id,allowed,updated_at,action_flags) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET allowed=excluded.allowed,updated_at=excluded.updated_at,action_flags=CASE WHEN excluded.allowed=0 THEN 0 WHEN ?=1 THEN excluded.action_flags ELSE engagement_preferences.action_flags END").bind(user.id,Number(body.allowed),new Date().toISOString(),Number(flags),Number(body.actionFlags!==undefined)).run();
+        const saved=await env.DB.prepare("SELECT allowed,action_flags FROM engagement_preferences WHERE user_id=?").bind(user.id).first();
+        return json({ok:true,actionFlags:Number(saved?.allowed)===1&&Number(saved?.action_flags)===1},200,request,env);
     }
     if (url.pathname === "/v1/engagement" && request.method === "POST") {
-        const preference = await env.DB.prepare("SELECT allowed FROM engagement_preferences WHERE user_id=?").bind(user.id).first();
+        const preference = await env.DB.prepare("SELECT allowed,action_flags FROM engagement_preferences WHERE user_id=?").bind(user.id).first();
         if (Number(preference?.allowed)!==1) return json({error:"Engagement permission required."},403,request,env);
         const body = await readJson(request,1024);
         const kind = body?.kind;
-        if (!["active","workout","food","weight"].includes(kind)) return json({error:"Invalid engagement kind."},400,request,env);
+        const isFunnel=["onboarding_started","onboarding_completed","onboarding_paywall_viewed","onboarding_membership_choice"].includes(kind);
+        if (!isFunnel&&!["active","workout","food","weight"].includes(kind)) return json({error:"Invalid engagement kind."},400,request,env);
+        if ((isFunnel||kind==="workout"||kind==="food")&&Number(preference?.action_flags)!==1) return json({error:"Basic action permission required."},403,request,env);
         const now = new Date().toISOString();
         const day = localDateKey(now,analyticsTimeZone(env));
-        if (kind === "weight") await env.DB.prepare("INSERT INTO daily_weight_engagement(user_id,day) VALUES(?,?) ON CONFLICT(user_id,day) DO NOTHING").bind(user.id,day).run();
-        else await env.DB.prepare("INSERT INTO daily_engagement(user_id,day,kind) VALUES(?,?,?) ON CONFLICT(user_id,day,kind) DO NOTHING").bind(user.id,day,kind).run();
+        if (isFunnel) {
+            const stage=body?.stage||"";
+            if (kind==="onboarding_membership_choice"?!["trial_selected","paid_selected","free","pro_confirmed"].includes(stage):stage!=="") return json({error:"Invalid engagement stage."},400,request,env);
+            await insertProductEvent(env,user.id,kind,"onboarding-v3"+(stage?"-"+stage:""),now,stage?{stage}:{});
+        } else if (kind === "weight") await env.DB.prepare("INSERT INTO daily_weight_engagement(user_id,day) VALUES(?,?) ON CONFLICT(user_id,day) DO NOTHING").bind(user.id,day).run();
+        else {
+            // Earlier app-date consent does not authorize exact times.
+            const timestamp=Number(preference.action_flags)===1?now:null;
+            await env.DB.prepare(`INSERT INTO daily_engagement(user_id,day,kind,first_seen_at,last_seen_at) VALUES(?,?,?,?,?)
+            ON CONFLICT(user_id,day,kind) DO UPDATE SET first_seen_at=COALESCE(daily_engagement.first_seen_at,excluded.first_seen_at),last_seen_at=excluded.last_seen_at
+            WHERE excluded.last_seen_at IS NOT NULL AND (daily_engagement.last_seen_at IS NULL OR (excluded.kind='active' AND daily_engagement.last_seen_at <= ?))`).bind(user.id,day,kind,timestamp,timestamp,new Date(Date.now()-30*60*1000).toISOString()).run();
+        }
         return json({ok:true},200,request,env);
     }
     if (url.pathname === "/v1/admin/daily-activity" && request.method === "GET") {
@@ -329,7 +345,8 @@ async function handleRequest(request, env, ctx) {
                 GROUP BY user_id
             ), basic AS (
                 SELECT user_id, MAX(CASE WHEN kind='workout' THEN 1 ELSE 0 END) AS workout_flag,
-                MAX(CASE WHEN kind='food' THEN 1 ELSE 0 END) AS food_flag
+                MAX(CASE WHEN kind='food' THEN 1 ELSE 0 END) AS food_flag,
+                MIN(first_seen_at) AS first_seen_at, MAX(last_seen_at) AS last_seen_at
                 FROM daily_engagement WHERE day=? GROUP BY user_id
             ), signins AS (
                 SELECT user_id, MAX(created_at) AS latest
@@ -345,6 +362,8 @@ async function handleRequest(request, env, ctx) {
                 CASE WHEN signins.user_id IS NOT NULL THEN 1 ELSE 0 END AS signed_in,
                 CASE WHEN u.last_active_at >= bounds.start AND u.last_active_at < bounds.end THEN 1 ELSE 0 END AS account_activity,
                 CASE WHEN usage.user_id IS NOT NULL OR workouts.user_id IS NOT NULL THEN 1 ELSE 0 END AS analytics_activity,
+                basic.first_seen_at AS first_basic_activity_at,basic.last_seen_at AS last_basic_activity_at,
+                NULLIF(MAX(COALESCE(basic.last_seen_at,''),COALESCE(usage.latest,''),COALESCE(workouts.latest,''),COALESCE(signins.latest,''),CASE WHEN u.last_active_at>=bounds.start AND u.last_active_at<bounds.end THEN u.last_active_at ELSE '' END),'') AS last_observed_at,
                 MAX(COALESCE(usage.food_logs,0),COALESCE(basic.food_flag,0)) AS food_logs, MAX(COALESCE(workouts.workout_logs,0),COALESCE(basic.workout_flag,0)) AS workout_logs, CASE WHEN basic.user_id IS NOT NULL THEN 1 ELSE 0 END AS basic_activity
             FROM users u CROSS JOIN bounds
             LEFT JOIN usage ON usage.user_id = u.id LEFT JOIN workouts ON workouts.user_id = u.id
@@ -375,9 +394,10 @@ async function handleRequest(request, env, ctx) {
             if(existing){existing.weight_logs=1;existing.is_active=1;}
             else {const entry={...row,is_active:1,is_new:Number(row.created_at>=selectedDay.start&&row.created_at<selectedDay.end),food_logs:0,workout_logs:0,weight_logs:1};users.push(entry);byId.set(row.user_id,entry);}
         }
-        const coverage = await env.DB.prepare('SELECT COUNT(*) AS total, SUM(CASE WHEN p.allowed=1 THEN 1 ELSE 0 END) AS basic_enabled FROM users u LEFT JOIN engagement_preferences p ON p.user_id=u.id').first();
-        const selfPreference = await env.DB.prepare('SELECT allowed FROM engagement_preferences WHERE user_id=?').bind(user.id).first();
+        const coverage = await env.DB.prepare('SELECT COUNT(*) AS total, SUM(CASE WHEN p.allowed=1 THEN 1 ELSE 0 END) AS basic_enabled, SUM(CASE WHEN p.allowed=1 AND p.action_flags=1 THEN 1 ELSE 0 END) AS basic_actions_enabled, SUM(CASE WHEN p.allowed=0 THEN 1 ELSE 0 END) AS basic_declined, SUM(CASE WHEN p.allowed IS NULL THEN 1 ELSE 0 END) AS basic_unset FROM users u LEFT JOIN engagement_preferences p ON p.user_id=u.id').first();
+        const selfPreference = await env.DB.prepare('SELECT allowed,action_flags FROM engagement_preferences WHERE user_id=?').bind(user.id).first();
         const selfBackup = await env.DB.prepare('SELECT updated_at FROM backups WHERE user_id=?').bind(user.id).first();
+        coverage.no_confirmed_record=Math.max(0,Number(coverage.total||0)-users.filter(row=>Number(row.is_active)===1).length);
         coverage.owner_permission = selfPreference ? Number(selfPreference.allowed)===1 : null;
         coverage.owner_backup_updated_at = selfBackup?.updated_at || null;
         return json({selectedDay:{date:selectedDay.date,coverage,activeUsers:users.filter(row=>Number(row.is_active)===1).length,newUsers:users.filter(row=>Number(row.is_new)===1).length,workoutUsers:users.filter(row=>Number(row.workout_logs)>0).length,foodUsers:users.filter(row=>Number(row.food_logs)>0).length,weightUsers:users.filter(row=>Number(row.weight_logs)>0).length,users}},200,request,env);
@@ -2792,14 +2812,16 @@ async function getRestaurantCatalogueAdminData(env) {
 }
 
 async function getLocalUsageSummary(env, since, timeZone) {
-    const [usage, workouts, onboarding] = await Promise.all([
+    const [usage, workouts, onboarding, basicDays, weightDays] = await Promise.all([
         env.DB.prepare(`SELECT user_id, event_name, occurred_at
             FROM usage_events
             WHERE occurred_at >= ? AND event_name IN ('app_active', 'food_logged')`).bind(since).all(),
         env.DB.prepare(`SELECT user_id, occurred_at
             FROM product_events
             WHERE occurred_at >= ? AND event_name = 'workout_completed'`).bind(since).all(),
-        env.DB.prepare(`SELECT user_id, event_name, event_key, occurred_at FROM product_events WHERE occurred_at >= ? AND event_key LIKE 'onboarding-v3%' AND event_name IN ('onboarding_started','onboarding_step_viewed','onboarding_skipped','onboarding_plan_created','onboarding_first_action','onboarding_completed','onboarding_paywall_viewed','onboarding_membership_choice')`).bind(since).all()
+        env.DB.prepare(`SELECT user_id, event_name, event_key, occurred_at FROM product_events WHERE occurred_at >= ? AND event_key LIKE 'onboarding-v3%' AND event_name IN ('onboarding_started','onboarding_step_viewed','onboarding_skipped','onboarding_plan_created','onboarding_first_action','onboarding_completed','onboarding_paywall_viewed','onboarding_membership_choice')`).bind(since).all(),
+        env.DB.prepare(`SELECT user_id,day,MAX(last_seen_at) AS last_seen_at FROM daily_engagement WHERE day >= ? GROUP BY user_id,day`).bind(localDateKey(since,timeZone)).all(),
+        env.DB.prepare(`SELECT user_id,day FROM daily_weight_engagement WHERE day >= ?`).bind(localDateKey(since,timeZone)).all()
     ]);
     const days = new Map();
     const activeDaysByUser = new Map();
@@ -2819,9 +2841,19 @@ async function getLocalUsageSummary(env, since, timeZone) {
         activeDaysByUser.get(event.user_id).add(day.day);
     }
     for (const event of workouts?.results || []) dayFor(event.occurred_at).workouts += 1;
+    const lastBasicSeen=new Map(),lastBasicDay=new Map();
+    for(const event of [...(basicDays?.results||[]),...(weightDays?.results||[])]){
+        if(event.last_seen_at&&event.last_seen_at>(lastBasicSeen.get(event.user_id)||""))lastBasicSeen.set(event.user_id,event.last_seen_at);
+        if(event.day>(lastBasicDay.get(event.user_id)||""))lastBasicDay.set(event.user_id,event.day);
+        if(!days.has(event.day))days.set(event.day,{day:event.day,activeUsers:new Set(),foods:0,workouts:0});
+        days.get(event.day).activeUsers.add(event.user_id);
+        if(!activeDaysByUser.has(event.user_id))activeDaysByUser.set(event.user_id,new Set());
+        activeDaysByUser.get(event.user_id).add(event.day);
+    }
     const onboardingSummary=summarizeOnboarding({events:onboarding?.results||[],usage:usage?.results||[],workouts:workouts?.results||[],dateKey:value=>localDateKey(value,timeZone),today:localDateKey(new Date(),timeZone)});
     return {
         onboardingSummary,
+        activeDaysByUser,lastBasicSeen,lastBasicDay,
         daily: [...days.values()].sort((a, b) => a.day.localeCompare(b.day)).map(day => ({
             day: day.day,
             active_users: day.activeUsers.size,
@@ -3445,7 +3477,13 @@ async function getAdminAnalytics(user, url, request, env) {
             .bind(IOS_LAUNCH_CAMPAIGN_KEY).first(),
         getResendIosLaunchProviderStatus(env)
     ]);
-    const localTotals = { ...(totals || {}), repeat_users: usageSummary.repeatUsers };
+    const engagementCoverage=await env.DB.prepare(`SELECT COUNT(*) AS total,SUM(CASE WHEN p.allowed=1 THEN 1 ELSE 0 END) AS basic_enabled,SUM(CASE WHEN p.allowed=1 AND p.action_flags=1 THEN 1 ELSE 0 END) AS basic_actions_enabled,SUM(CASE WHEN p.allowed=0 THEN 1 ELSE 0 END) AS basic_declined,SUM(CASE WHEN p.allowed IS NULL THEN 1 ELSE 0 END) AS basic_unset FROM users u LEFT JOIN engagement_preferences p ON p.user_id=u.id`).first();
+    const confirmed=await env.DB.prepare(`WITH observed AS (
+        SELECT id AS user_id,last_active_at>=? AND last_active_at<? AS today FROM users WHERE last_active_at>=?
+        UNION ALL SELECT user_id,day=? AS today FROM daily_engagement WHERE day>=?
+        UNION ALL SELECT user_id,day=? AS today FROM daily_weight_engagement WHERE day>=?
+    ) SELECT COUNT(DISTINCT user_id) AS confirmed_7d,COUNT(DISTINCT CASE WHEN today THEN user_id END) AS confirmed_today FROM observed`).bind(today.start,today.end,activeSince,today.date,localDateKey(activeSince,timeZone),today.date,localDateKey(activeSince,timeZone)).first();
+    const localTotals = { ...(totals || {}), repeat_users: usageSummary.repeatUsers, ...confirmed };
     return json({
         days,
         since,
@@ -3453,10 +3491,11 @@ async function getAdminAnalytics(user, url, request, env) {
         today: today.date,
         updatedAt: new Date().toISOString(),
         totals: localTotals,
+        engagementCoverage,
         daily: usageSummary.daily,
         platformAnalytics,
         acquisition: acquisition?.results || [],
-        people: people?.results || [],
+        people: people?.results?.map(row=>({...row,active_days:usageSummary.activeDaysByUser.get(row.id)?.size||0,last_basic_day:usageSummary.lastBasicDay.get(row.id)||null,latest_activity_at:[row.latest_activity_at,usageSummary.lastBasicSeen.get(row.id)].filter(Boolean).sort().at(-1)||null})).sort((a,b)=>String(b.latest_activity_at||"").localeCompare(String(a.latest_activity_at||""))) || [],
         feedbackSummary: feedbackSummary || {},
         feedback: feedback?.results || [],
         workoutSources: workoutSources?.results || [],
