@@ -27,6 +27,9 @@ let backupRequestedWhileInFlight = false;
 let syncStarted = false;
 let authBlocked = false;
 let rejectedSessionToken = null;
+let authRetryAt = 0;
+const AUTH_RECHECK_MS = 5 * 60 * 1000;
+let loggerDeferredAt = 0;
 let retryDelayMs = 5_000;
 const MAX_RETRY_DELAY_MS = 5 * 60 * 1000;
 
@@ -34,6 +37,7 @@ function initializeCloudBackgroundSync() {
     window.addEventListener("levelup:cloud-session-started", () => {
         authBlocked = false;
         rejectedSessionToken = null;
+        authRetryAt = 0;
         startCloudBackgroundSync();
     });
     window.addEventListener("levelup:analytics-consent-changed", event => {
@@ -100,6 +104,7 @@ function startCloudBackgroundSync() {
     window.addEventListener("levelup:cloud-sync-complete", () => {
         authBlocked = false;
         rejectedSessionToken = null;
+        authRetryAt = 0;
         retryDelayMs = 5_000;
         pendingRetryDelayMs = null;
         scheduleBackup(0);
@@ -176,7 +181,11 @@ function bindNativeLifecycleBackup() {
 }
 
 function workoutLoggerVisible() {
-    return document.visibilityState === "visible" && !!document.querySelector("#workout-session-logger");
+    const logger = document.querySelector("#workout-session-logger");
+    return document.visibilityState === "visible" && !!logger &&
+        !logger.closest("[hidden], [aria-hidden='true']") &&
+        logger.getClientRects().length > 0 &&
+        window.getComputedStyle(logger).visibility !== "hidden";
 }
 function scheduleBackup(delay) {
     recoverSessionIfChanged();
@@ -237,12 +246,18 @@ async function runAutomaticBackup() {
         return;
     }
     if (authBlocked || isRecoveryLaunch() || isLocalDataSandbox() || !navigator.onLine || !getSession()) return;
-    if (workoutLoggerVisible()) { scheduleBackup(15000); return; }
+    if (workoutLoggerVisible()) {
+        // Keep normal logger interaction responsive, but never indefinitely defer
+        // persisted fitness data because a logger remains mounted.
+        if (!loggerDeferredAt) loggerDeferredAt = Date.now();
+        if (Date.now() - loggerDeferredAt < 60_000) { scheduleBackup(15000); return; }
+    }
+    loggerDeferredAt = 0;
     backupInFlight = true;
 
     try {
         if (isLocalDataSandbox()) return;
-        const backup = await createBackupSnapshot();
+        const backup = await withSnapshotDeadline(createBackupSnapshot(), 60_000);
         if (isLocalDataSandbox()) return;
         verifyBackupSnapshot(backup);
         const fingerprint = await backupFingerprint(backup);
@@ -350,7 +365,9 @@ async function runAutomaticBackup() {
     }
     catch (error) {
         if (error.status === 401) {
-            markAuthenticationRequired();
+            // A late response for an old session must not block the new one.
+            if (error.sessionToken && error.sessionToken !== getSession()?.token) scheduleBackup(750);
+            else markAuthenticationRequired();
         }
         else if (error.code === "backup_safety_block") {
             saveAutoState({
@@ -502,12 +519,23 @@ async function backupFingerprint(backup) {
         .join("");
 }
 
+async function withSnapshotDeadline(snapshot, ms) {
+    let timer;
+    try {
+        return await Promise.race([snapshot, new Promise((_, reject) => {
+            timer = window.setTimeout(() => reject(new Error("Backup snapshot timed out; retrying.")), ms);
+        })]);
+    } finally {
+        window.clearTimeout(timer);
+    }
+}
+
 async function api(path, { method = "GET", body } = {}) {
     const token = getSession()?.token;
     if (!token) throw Object.assign(new Error("Sign in required."), { status: 401 });
     const response = await fetch(`${API_URL}${path}`, {
         method,
-        signal: AbortSignal.timeout(30_000),
+        signal: AbortSignal.timeout(method === "PUT" ? 90_000 : 45_000),
         headers: {
             "Authorization": `Bearer ${token}`,
             "Content-Type": "application/json"
@@ -519,6 +547,7 @@ async function api(path, { method = "GET", body } = {}) {
     if (!response.ok) {
         throw Object.assign(new Error(payload.error || "Cloud request failed."), {
             status: response.status,
+            sessionToken: token,
             code: payload.code || "",
             payload
         });
@@ -543,9 +572,14 @@ function isLocalDataSandbox() {
 function recoverSessionIfChanged() {
     if (!authBlocked) return;
     const currentToken = getSession()?.token || null;
-    if (!currentToken || currentToken === rejectedSessionToken) return;
+    if (!currentToken) return;
+    // A temporary 401 may occur even though a persistent session is still
+    // valid. Recheck the exact same token at a bounded interval; the server
+    // remains the authority and a revoked token can never upload.
+    if (currentToken === rejectedSessionToken && Date.now() < authRetryAt) return;
     authBlocked = false;
     rejectedSessionToken = null;
+    authRetryAt = 0;
     retryDelayMs = 5_000;
     scheduleBackup(750);
 }
@@ -562,6 +596,7 @@ let pendingRetryDelayMs = null;
 function markAuthenticationRequired() {
     rejectedSessionToken = getSession()?.token || null;
     authBlocked = true;
+    authRetryAt = Date.now() + AUTH_RECHECK_MS;
     window.clearTimeout(backupTimer);
     backupTimer = null;
     backupDueAt = 0;

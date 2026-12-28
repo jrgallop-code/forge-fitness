@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
+import vm from "node:vm";
 
 const source = fs.readFileSync("js/account/cloud-background-sync.js", "utf8");
 
@@ -59,4 +60,42 @@ test("manual success resumes blocked automatic sync", () => {
 test("activity endpoint does not disable backup authentication", () => {
     const activity = source.slice(source.indexOf("async function recordActivity()"), source.indexOf("async function runAutomaticBackup()"));
     assert.doesNotMatch(activity, /markAuthenticationRequired\(/);
+});
+
+test("a retained workout logger cannot prevent automatic backups indefinitely", () => {
+    assert.match(source, /logger\.getClientRects\(\)\.length > 0/);
+    assert.match(source, /Date\.now\(\) - loggerDeferredAt < 60_000/);
+});
+
+test("authentication failures are rechecked without bypassing server authentication", () => {
+    assert.match(source, /currentToken === rejectedSessionToken && Date\.now\(\) < authRetryAt/);
+    assert.match(source, /authRetryAt = Date\.now\(\) \+ AUTH_RECHECK_MS/);
+    assert.match(source, /error\.sessionToken !== getSession\(\)\?\.token/);
+});
+
+test("snapshot hangs release the automatic backup and uploads have more time", () => {
+    assert.match(source, /withSnapshotDeadline\(createBackupSnapshot\(\), 60_000\)/);
+    assert.match(source, /Promise\.race/);
+    assert.match(source, /method === "PUT" \? 90_000 : 45_000/);
+});
+
+test("same-session authentication retry respects cooldown then resumes automatically", () => {
+    const helper = source.slice(source.indexOf("function recoverSessionIfChanged()"), source.indexOf("function scheduleRetryAfterFailure()"));
+    let now = 1000, scheduled = [];
+    const context = vm.createContext({authBlocked:true, rejectedSessionToken:"persisted", authRetryAt:301000, retryDelayMs:10000, Date:{now:()=>now}, getSession:()=>({token:"persisted"}), scheduleBackup:d=>scheduled.push(d)});
+    vm.runInContext(helper+"\nrecoverSessionIfChanged()", context);
+    assert.equal(context.authBlocked,true);
+    now=301000;
+    vm.runInContext("recoverSessionIfChanged()",context);
+    assert.equal(context.authBlocked,false);
+    assert.deepEqual(scheduled,[750]);
+});
+
+test("a logger hidden in the DOM does not defer backups", () => {
+    const helper=source.slice(source.indexOf("function workoutLoggerVisible()"),source.indexOf("function scheduleBackup("));
+    const logger={closest:()=>null,getClientRects:()=>[]};
+    const ctx=vm.createContext({document:{visibilityState:"visible",querySelector:()=>logger},window:{getComputedStyle:()=>({visibility:"visible"})}});
+    assert.equal(vm.runInContext(helper+"\nworkoutLoggerVisible()",ctx),false);
+    logger.getClientRects=()=>[{}];
+    assert.equal(vm.runInContext("workoutLoggerVisible()",ctx),true);
 });

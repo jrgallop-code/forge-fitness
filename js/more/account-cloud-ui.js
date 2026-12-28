@@ -1,4 +1,4 @@
-import {loadBasicChoice,setBasicChoice} from "../privacy/basic-engagement.js";
+import {loadBasicChoice,loadBasicActionChoice,setBasicChoice} from "../privacy/basic-engagement.js";
 import { openMembershipOffer, simulatorAvailable } from "../core/membership-simulator.js";
 import { membershipDetails, restoreSubscription, store, refreshVerifiedMembership } from "../core/referral-membership.js";
 import {
@@ -54,9 +54,10 @@ export function renderAccountCloud() {
     </section>` : ""}
     <section class="section-card account-cloud-privacy">
         <span class="eyebrow">PRIVACY</span><h3>App activity and privacy</h3>
-        <p>Help improve Level Up by optionally sharing app-use dates, weigh-in activity, workout completion and food-logging events, program use and feature analytics. Actual weight values, entered foods, measurements and photos are not shared as analytics. Core features and backups work regardless of your choice.</p>
+        <p>Basic activity and detailed analytics are independent. Core features and backups work regardless of your choice.</p>
         <div class="account-analytics-choice">
-            <label><input id="account-analytics-consent" type="checkbox" disabled><span>Share usage analytics<small id="account-analytics-status" aria-live="polite">Checking your preferences…</small></span></label>
+            <label><input id="account-analytics-consent" type="checkbox" disabled><span>Detailed analytics<small id="account-analytics-status" aria-live="polite">Workout and program details, food-logging events, appearance and acquisition.</small></span></label>
+            <details><summary>Basic activity privacy settings</summary><p>Share app-use times, whether you logged a workout, food or a weigh-in, and onboarding and paywall interactions. No workout names, entered foods or weight values are sent as basic activity.</p><label><input id="account-basic-engagement" type="checkbox" disabled><span>Share basic activity<small id="account-basic-status" aria-live="polite">Checking your preferences…</small></span></label><button class="secondary-btn" id="account-basic-review" type="button" hidden>Allow basic action indicators</button></details>
         </div>
     </section>
     <section class="section-card account-cloud-transfer" id="account-cloud-transfer-section" hidden>
@@ -102,6 +103,8 @@ export function initializeAccountCloud({ onBack } = {}) {
     document.getElementById("account-cloud-transfer-copy")?.addEventListener("click", copyTransferCode);
     document.getElementById("account-cloud-open-login")?.addEventListener("click", openAccountLogin);
     document.getElementById("account-analytics-consent")?.addEventListener("change", updateAnalyticsChoice);
+    document.getElementById("account-basic-engagement")?.addEventListener("change", updateBasicActivity);
+    document.getElementById("account-basic-review")?.addEventListener("click", () => void updateBasicActivity({currentTarget:{checked:true}}));
     document.getElementById("account-sqlite-check")?.addEventListener("click", inspectOnDeviceHistory);
     renderSession();
     initializeOnboardingReplay();
@@ -280,19 +283,16 @@ function openAccountLogin() {
     window.location.reload();
 }
 
-async function updateAnalyticsChoice(event) {
-    const box = event.currentTarget;
-    const allowed = Boolean(box.checked);
-    box.disabled = true;
-    if (!allowed) setAnalyticsConsent(false);
-    try {
-        await setBasicChoice(allowed);
-        if (allowed) setAnalyticsConsent(true);
-        await renderAnalyticsChoice(Boolean(getSession()?.token));
-    } catch {
-        await renderAnalyticsChoice(Boolean(getSession()?.token));
-        setText("account-analytics-status", "Could not save both preferences. Try again.");
-    }
+function updateAnalyticsChoice(event) {
+    setAnalyticsConsent(Boolean(event.currentTarget.checked));
+    void renderAnalyticsChoice(Boolean(getSession()?.token));
+}
+async function updateBasicActivity(event) {
+    const allowed=Boolean(event.currentTarget.checked);
+    const box=document.getElementById("account-basic-engagement");
+    if(box)box.disabled=true;
+    try{await setBasicChoice(allowed);await renderAnalyticsChoice(Boolean(getSession()?.token));}
+    catch{await renderAnalyticsChoice(Boolean(getSession()?.token));setText("account-basic-status","Could not save basic activity preference. Try again.");}
 }
 
 async function createTransferCode() {
@@ -342,25 +342,21 @@ function renderSession() {
     const badges = { "newer-cloud-backup": "NEWER COPY", "safety-blocked": "BACKUP PAUSED", "auth-required": "SIGN IN NEEDED", "retry-pending": "RETRY PENDING", synced: "AUTO BACKUP" };
     setText("account-cloud-badge", signedIn ? badges[autoState?.status] || "AUTO BACKUP" : "LOCAL ONLY");
     renderAnalyticsChoice(signedIn);
-    const basic=document.getElementById("account-basic-engagement");if(basic){basic.disabled=true;basic.checked=false;if(signedIn)void loadBasicChoice().then(value=>{if(basic.isConnected){basic.checked=value===true;basic.disabled=false;}});}
+
 }
 
 async function renderAnalyticsChoice(signedIn) {
-    const checkbox = document.getElementById("account-analytics-consent");
-    if (!checkbox) return;
-    checkbox.disabled = true;
-    checkbox.indeterminate = false;
-    checkbox.checked = false;
-    if (!signedIn) { setText("account-analytics-status", "Sign in to change sharing preferences."); return; }
-    const basic = await loadBasicChoice();
-    if (!checkbox.isConnected) return;
-    const detailed = analyticsAllowed();
-    checkbox.checked = basic === true && detailed;
-    checkbox.indeterminate = (basic === true) !== detailed;
-    checkbox.disabled = false;
-    setText("account-analytics-status", checkbox.indeterminate
-        ? "Partially enabled. Choose on to share both, or off to stop both."
-        : checkbox.checked ? "On · turn off at any time." : "Off · core features and backup still work.");
+    const detailed=document.getElementById("account-analytics-consent"),basic=document.getElementById("account-basic-engagement"),review=document.getElementById("account-basic-review");
+    if(!detailed||!basic)return;
+    const token=getSession()?.token;
+    detailed.disabled=!signedIn;detailed.checked=signedIn&&analyticsAllowed();basic.disabled=true;basic.checked=false;if(review)review.hidden=true;
+    setText("account-analytics-status",signedIn?(detailed.checked?"On · detailed activity only.":"Off · basic activity choice is unchanged."):"Sign in to change your preferences.");
+    if(!signedIn){setText("account-basic-status","Sign in to change your preferences.");return;}
+    const allowed=await loadBasicChoice(),flags=await loadBasicActionChoice();
+    if(!basic.isConnected||getSession()?.token!==token)return;
+    basic.checked=allowed===true;basic.disabled=false;
+    if(review)review.hidden=!(allowed===true&&!flags);
+    setText("account-basic-status",allowed===true?(flags?"On · activity times and simple action indicators.":"On · existing app-use permission retained. Review to include simple action indicators."):"Off · no basic usage reporting.");
 }
 
 function updateVisibleBackupStatus(event) {

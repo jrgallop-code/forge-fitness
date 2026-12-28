@@ -7,6 +7,8 @@ import { getAllExercises } from "../workouts/exercise-library.js?v=onboarding-1"
 import { getTrainingPreferences, saveTrainingPreferences, markOnboardingComplete, markOnboardingSkipped, onboardingIsHandled } from "../core/training-preferences.js?v=onboarding-1";
 import { getUnitPreferences, setUnitPreferences, poundsToKilograms, kilogramsToPounds, inchesToCentimeters, centimetersToInches } from "../core/unit-system.js?v=granular-units-1";
 import { renderMusclePriorityChoice } from "../workouts/muscle-priority-visual.js?v=female-back-regions-1";
+import {reportBasicFunnel} from "../privacy/basic-engagement.js";
+import {analyticsAllowed} from "../privacy/analytics-consent.js?v=app-review-privacy-1";
 import { initializeAcquisitionTracking, saveReportedSource, trackProductEvent } from "../analytics/acquisition.js?v=adaptive-onboarding-1";
 import { APPEARANCE_THEMES, applyAppearanceTheme, getAppearanceTheme, resolveAppearanceTheme } from "../core/appearance-theme.js?v=appearance-themes-3";
 import { WEEKDAY_ORDER, defaultTrainingDays, normalizeTrainingDays, trainingDaysForCount } from "../workouts/onboarding-schedule.js?v=onboarding-training-days-1";
@@ -97,7 +99,7 @@ function legacyScreenKeys(){return ["welcome","goal","experience","schedule","du
 function screenKeys(){return adaptive?onboardingScreens(answers?.intent):legacyScreenKeys();}
 function currentScreen(){return screenKeys()[step]}
 function saveDraft(){if(!adaptive||previewLaunch||step>=screenKeys().length)return;try{localStorage.setItem(DRAFT_KEY,JSON.stringify({version:3,screen:currentScreen(),answers}));}catch{}}
-function trackStage(name,stage=""){if(previewLaunch||!adaptive)return;void trackProductEvent(name,{eventKey:"onboarding-v3"+(stage?"-"+stage:""),metadata:stage?{stage}:{} });}
+function trackStage(name,stage=""){if(previewLaunch||!adaptive)return;if(!analyticsAllowed()){void reportBasicFunnel(name,stage);return;}void trackProductEvent(name,{eventKey:"onboarding-v3"+(stage?"-"+stage:""),metadata:stage?{stage}:{} });}
 function enterStep(){saveDraft();if(currentScreen())trackStage("onboarding_step_viewed",currentScreen());}
 function intentScreen(){return `<section class="onboarding-screen ob-intent">${intro("","What brings you here?","Choose what you want to focus on. You can change this anytime.")}<div class="onboarding-option-stack">${[["training","Training","Build or track your workouts."],["nutrition","Nutrition","Log food and understand your nutrition trends."],["both","Training & nutrition","Bring your workouts and nutrition together."]].map(([id,label,copy])=>choice("intent",id,label,answers.intent===id,copy)).join("")}</div></section>`;}
 function socialProof(){return `<section class="onboarding-screen ob-social">${intro("THE LEVEL UP COMMUNITY","Real feedback from lifters.","See what people are saying on the App Store.")}<div class="ob-rating"><span aria-label="5 out of 5 stars">★★★★★</span><strong>5.0 / 5</strong><small>4 ratings · Canadian App Store · Dec 26, 2026</small></div><article class="ob-review"><strong>Game changer!</strong><p>“It's like having a personal coach in my pocket.”</p><small>— AshleyNowadays · App Store</small></article><article class="ob-review"><strong>Great way to track</strong><p>“Thoughtfully designed and laid out”</p><small>— AlisonMarieFitness · App Store</small></article><a class="ob-review-link" href="https://apps.apple.com/ca/app/level-up-workout-nutrition/id6810024008" target="_blank" rel="noopener">Read App Store reviews ↗</a></section>`;}

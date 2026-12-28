@@ -44,8 +44,9 @@ export function initializeAnalyticsConsentPrompt() {
     const show = () => {
         if (!document.body || document.getElementById("level-up-analytics-consent")) return;
         document.body.insertAdjacentHTML("beforeend", consentMarkup());
-        document.getElementById("level-up-analytics-allow")?.addEventListener("click", () => finishChoice(true));
-        document.getElementById("level-up-analytics-decline")?.addEventListener("click", () => finishChoice(false));
+        document.getElementById("level-up-analytics-allow")?.addEventListener("click", () => finishChoice(true,true));
+        document.getElementById("level-up-analytics-decline")?.addEventListener("click", () => finishChoice(false,false));
+        document.getElementById("level-up-analytics-basic")?.addEventListener("click", () => finishChoice(true,false));
     };
     if (document.body) show();
     else document.addEventListener("DOMContentLoaded", show, { once: true });
@@ -69,12 +70,12 @@ function hasSignedInSession() {
     }
 }
 
-async function finishChoice(allowed) {
+async function finishChoice(basicAllowed,detailedAllowed) {
     const panel = document.getElementById("level-up-analytics-consent");
     const buttons = [...(panel?.querySelectorAll("button") || [])];
     buttons.forEach(button => button.disabled = true);
-    if (!allowed) setAnalyticsConsent(false);
-    try { await setBasicChoice(allowed); if (allowed) setAnalyticsConsent(true); }
+    if (!detailedAllowed) setAnalyticsConsent(false);
+    try { await setBasicChoice(basicAllowed); if (detailedAllowed) setAnalyticsConsent(true); }
     catch { buttons.forEach(button => button.disabled = false); const status = panel?.querySelector("[data-consent-status]"); if (status) status.textContent = "Could not save your choice. Please try again."; return; }
     document.getElementById("level-up-analytics-consent")?.remove();
     document.documentElement.classList.remove("level-up-consent-open");
@@ -86,10 +87,12 @@ function consentMarkup() {
         <section class="analytics-consent-card">
             <span class="eyebrow">YOUR PRIVACY</span>
             <h2 id="analytics-consent-title">Your privacy</h2>
-            <p>Level Up retains account sign-in records. You may optionally share usage analytics to help improve the app.</p>
-            <p>Usage analytics include app-use dates, weigh-in activity, workout completion details, program use, food-logging events, appearance and acquisition source. Entered foods, weight values, measurements and photos are not sent as analytics.</p>
+            <p>Level Up retains account sign-in records. Choose what else to share to help improve the app.</p>
+            <p><strong>Basic activity:</strong> account-linked app-use times and daily yes/no workout, food and weigh-in activity, plus onboarding completion and paywall or trial-button interactions. No workout names, foods or measurements.</p>
+            <p><strong>Detailed analytics:</strong> workout completion details, program use, food-logging events, appearance and acquisition source. Entered foods, weight values, measurements and photos are not sent as analytics. You can change either choice in Account &amp; Cloud.</p>
             <div class="analytics-consent-actions">
-                <button class="primary-btn" id="level-up-analytics-allow" type="button">Share usage analytics</button>
+                <button class="primary-btn" id="level-up-analytics-allow" type="button">Share basic and detailed analytics</button>
+                <button class="secondary-btn" id="level-up-analytics-basic" type="button">Share basic activity only</button>
                 <button class="secondary-btn" id="level-up-analytics-decline" type="button">No thanks</button>
             </div>
             <p data-consent-status role="status"></p>
