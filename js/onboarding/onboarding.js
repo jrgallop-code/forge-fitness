@@ -188,13 +188,13 @@ function shouldOfferMembership(){return simulatorAvailable()&&!hasVerifiedPro();
 function openOnboardingMembership(){
  if(!shouldOfferMembership())return finishRoute("home");
  if(document.getElementById("membership-simulator-dialog"))return;
- trackStage("onboarding_paywall_viewed");
- openMembershipOffer({onboarding:true,complimentaryPlanReady:Boolean(getTrainingPreferences().onboardingComplimentaryPlanId),nutritionEnabled:answers.trackNutrition===true,onOfferAction:action=>trackStage("onboarding_membership_choice",action),onSelect:selection=>{
+ const presented=openMembershipOffer({onboarding:true,complimentaryPlanReady:Boolean(getTrainingPreferences().onboardingComplimentaryPlanId),nutritionEnabled:answers.trackNutrition===true,onOfferAction:action=>trackStage("onboarding_membership_choice",action),onSelect:selection=>{
   trackStage("onboarding_membership_choice",selection==="pro"?"pro_confirmed":"free");
   if(!manualLaunch&&selection==="free"&&answers.trackNutrition===true)setMaintenanceUpdateMode("track");
    if(adaptive&&selection==="pro"&&answers.trackNutrition===true&&answers.nutritionMode==="coach")setMaintenanceUpdateMode(answers.coachUpdateMode==="automatic"?"automatic":"review");
   finishRoute("home");
  }});
+ if(presented)trackStage("onboarding_paywall_viewed");
 }
 function renderCompletion(){if(adaptive)return adaptiveCompletion();
  const goal=PRIMARY_GOALS.find(([v])=>v===answers.primaryGoal)?.[1]||"Personal progress",exp=EXPERIENCES.find(([v])=>v===answers.experience)?.[1]||"Personalized",setup=TRAINING_SETUPS.find(([v])=>v===answers.trainingSetup)?.[1]||"Your equipment",priority=answers.priorities.length?answers.priorities.join(" · "):"Balanced development",trainingDayNames=normalizeTrainingDays(answers.trainingDays).map(day=>WEEKDAYS[day][2]).join(" · ");
@@ -302,6 +302,8 @@ async function completeAdaptive(){
  }catch(err){completionStorageWarning=true;console.warn("Onboarding setup incomplete",err);}
  finally{finishing=false;}
  step=screenKeys().length;render();
+ // Present the current illustrated membership offer immediately after a real, saved setup.
+ if(!previewLaunch&&!completionStorageWarning&&shouldOfferMembership())openOnboardingMembership();
 }
 async function complete(){
  const referralCode=String(overlay?.querySelector("#onboarding-referral-code")?.value||answers.referralCode||"").trim().toUpperCase();

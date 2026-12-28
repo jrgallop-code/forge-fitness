@@ -5,13 +5,18 @@ const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const html=read('index.html');
 const css=[...html.matchAll(/href="(css\/[^"?]+\.css)(?:\?[^"]*)?"/g)].map(m=>m[1]).filter(p=>existsSync(new URL('../'+p,import.meta.url))).map(read).join('\n');
 const code=read('js/core/membership-simulator.js').replace(/^import .*\n/gm,'').replace(/^export \{membershipMode\};\n/m,'').replace(/\bexport /g,'');
+const visuals=read('js/core/paywall-feature-previews.js').replace(/^export /gm,'');
 const engine=process.env.PAYWALL_ENGINE==='webkit'?webkit:firefox;
 const browser=await engine.launch({headless:true});
 try{
  for(const [width,height,theme,unavailable] of [[320,568,'elevate-light',false],[320,568,'elevate-dark',true],[375,667,'elevate-dark',true],[375,667,'elevate-light',false],[390,844,'elevate-dark',false],[390,844,'elevate-light',false]]){
   const page=await browser.newPage({viewport:{width,height}});
   await page.setContent('<!doctype html><html data-theme="'+theme+'" data-theme-mode="'+(theme.endsWith('light')?'light':'dark')+'"><head><style>'+css+'</style></head><body></body></html>');
-  await page.addScriptTag({content:'window.Capacitor={getPlatform:()=>"ios"}; window.purchaseCalls=0; window.selection=null; const testingPurchases=()=>true,hasVerifiedPro=()=>false,membershipMode=()=>"free",productIds=["levelup.pro.annual","levelup.pro.monthly"],store=()=>({products:async()=>{'+(unavailable?'throw Error("offline");':'return {products:productIds.map(id=>({id,displayPrice:"$5.99",purchaseEnabled:true,introTrialEligible:true}))};')+'}}),startSubscription=()=>{window.purchaseCalls++;},restoreSubscription=()=>{window.purchaseCalls++;},refreshVerifiedMembership=()=>{},paywallFeatureVisual=()=>"<span>Feature preview</span>";'+code+'\nopenMembershipOffer({onboarding:true,complimentaryPlanReady:true,onSelect:s=>window.selection=s});'});
+  await page.addScriptTag({content:'window.Capacitor={getPlatform:()=>"ios"}; window.purchaseCalls=0; window.selection=null; const testingPurchases=()=>true,hasVerifiedPro=()=>false,membershipMode=()=>"free",productIds=["levelup.pro.annual","levelup.pro.monthly"],store=()=>({products:async()=>{'+(unavailable?'throw Error("offline");':'return {products:productIds.map(id=>({id,displayPrice:"$5.99",purchaseEnabled:true,introTrialEligible:true}))};')+'}}),startSubscription=()=>{window.purchaseCalls++;},restoreSubscription=()=>{window.purchaseCalls++;},refreshVerifiedMembership=()=>{},paywallFeatureVisual=(()=>{ '+visuals+'\nreturn paywallFeatureVisual;})();'+code+'\nopenMembershipOffer({onboarding:true,complimentaryPlanReady:true,onSelect:s=>window.selection=s});'});
+  assert.equal(await page.locator('.sim-pro-highlights .sim-pro-visual').count(),8);
+  assert.ok(await page.locator('.sim-pro-visual--muscle svg polyline').count());
+  assert.ok(await page.locator('.sim-pro-visual--volume svg image[href$="front-view.svg"]').count());
+  assert.ok(await page.locator('.sim-pro-visual--premium img[src$="strength-big-three.webp"]').count());
   await page.getByRole('button',{name:unavailable?'Plans unavailable':'Start 14-day free trial'}).waitFor();
   const visibility=await page.evaluate(()=>{
    const d=document.querySelector('#membership-simulator-dialog'),free=d.querySelector('[data-sim-continue]'),primary=d.querySelector('[data-sim-trial]'),scroll=d.querySelector('.sim-paywall-scroll'),actions=d.querySelector('.sim-purchase-actions');
