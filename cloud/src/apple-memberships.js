@@ -1,4 +1,5 @@
 import {recordSale,recordTrialRenewal} from "./subscription-report.js";
+import {recordCampaignRedemption} from "./apple-offer-campaign.js";
 import {accountUUID} from "./apple-account.js";
 export {accountUUID};
 import { Buffer } from "node:buffer";
@@ -67,7 +68,10 @@ export async function acceptApple(db,body,userId){
    if(signedRenewal)renewal=await verify.verifyAndDecodeRenewalInfo(signedRenewal);
   }
  }catch{return false}
+ // Capture verified push redemptions before account association; never grant access from this ledger.
+ const tracked=push?await recordCampaignRedemption(db,transaction):null;
  const ok=await recordApple(db,transaction,push?null:await accountUUID(userId),reversed);
+ if(ok&&!push)await recordCampaignRedemption(db,transaction);
  if(ok&&renewal)await recordTrialRenewal(db,transaction,renewal,payload);
- return ok;
+ return ok||Boolean(push&&tracked?.matched&&!transaction.appAccountToken);
 }

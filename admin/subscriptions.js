@@ -32,6 +32,18 @@ function referralSection(data){
  return `<section><header><h3>Pro access &amp; referrals</h3></header><div class="sub-stats">${stat("Unique active Pro",data.activePro)}${stat("Active referral Pro",r.active)}${stat("Lifetime referral Pro",r.lifetime)}${stat("Complimentary Pro",data.complimentary)}${stat("Referral sign-ups",r.signups)}${stat("Qualified referrals",r.qualified)}${stat("Rewards granted",r.grants)}${stat("Expired referral Pro",r.expired)}</div><p>Referral access includes lifetime rewards; membership categories may overlap. Unique active Pro is deduplicated. Referral rewards generate no sales.</p><h3>Referral members</h3>${people||"<p>No referral grants recorded.</p>"}</section>`;
 }
 
+function campaignSection(data,sandbox){
+ const c=data.campaign;
+ if(!c)return '<section><header><h3>Offer code analytics</h3></header><p>Campaign tracking is not available yet.</p></section>';
+ return `<section class="sub-money"><header><h3>Offer code analytics · ${esc(c.code)}</h3></header>
+ <p>${sandbox?"Sandbox redemptions only.":"New Year 2027 · one free month · Apple offer code"}</p>
+ <div class="sub-stats">${stat("Verified redemptions",c.recorded)}${sandbox?"":stat("Campaign cap",c.limit)}${stat("Latest redemption",date(c.latest,true))}</div>
+ <p>Recorded unique Apple subscription redemptions, not ad clicks or app sign-ups. Apple reports the offer reference; this campaign currently has one custom code. Earlier events may need history recovery.</p>
+ <h4>Redemptions by day · Atlantic time</h4>
+ <div class="sub-history">${c.daily.length?'<ul>'+c.daily.map(d=>'<li><span>'+esc(d.day)+'</span><b>'+Number(d.count)+'</b></li>').join("")+'</ul>':"<p>No verified redemptions recorded yet.</p>"}</div>
+ <div class="sub-filter"><button type="button" data-campaign-sync ${data.appleSyncConfigured?"":"disabled"}>Recover offer redemptions from Apple</button></div>
+ <p data-campaign-result role="status"></p>${data.appleSyncConfigured?"":"<p>App Store Server API key setup required for history recovery. Verified live notifications still count.</p>"}</section>`;
+}
 export function renderSubscriptions(root,api){
  root.innerHTML=`<section class="subs">
  <header><div><small>LEVEL UP PRO · APPLE</small><h2>Subscriptions</h2></div>
@@ -54,6 +66,7 @@ export function renderSubscriptions(root,api){
    const current=key(asOf);
    const periods=["All time",...new Set([current,...amounts.map(a=>a.period).filter(s=>s!=="All time").sort().reverse()])];
    box.innerHTML=`<div class="sub-stats">${stat(sandbox?"Active test plans":"Active paid",paid.length)}${stat("Active trials",people.filter(p=>p.status==="Trial").length)}${stat("Monthly paid",paid.filter(p=>p.plan==="monthly").length)}${stat("Annual paid",paid.filter(p=>p.plan==="annual").length)}</div>
+   ${campaignSection(data,sandbox)}
    <section class="sub-trial"><header><h3>Trial renewal &amp; early cancellations</h3></header>
    ${data.trialRenewalTracking?'<div class="sub-stats">'+stat("Active trials · renewal off",trials.filter(nonrenewing).length)+stat("Recorded cancellations within 24h",people.filter(early).length)+stat("Active trials · renewal on",trials.filter(p=>p.trialRenewal?.autoRenew===true).length)+stat("Active trials · renewal unknown",trials.filter(p=>p.trialRenewal?.autoRenew==null).length)+'</div>':'<p>Trial renewal tracking not available yet.</p>'}
    <p>Early cancellation means Apple reported auto-renewal disabled within 24 hours of trial start. Trial access remains active until expiry. Earlier events may be unavailable, and unknown renewal status is not counted as a cancellation. A later re-enable is shown in payment history. Counts reflect recorded Apple notifications, not a complete historical backfill.</p>
@@ -99,6 +112,24 @@ export function renderSubscriptions(root,api){
     }
    }
    currentButton.onclick=()=>appleSync("current");historyButton.onclick=()=>appleSync("history");
+   const campaignButton=q("[data-campaign-sync]"),campaignNotice=q("[data-campaign-result]");
+   if(campaignButton){
+    if(sync.campaign?.paginationToken)campaignButton.textContent="Continue recovering offer redemptions";
+    campaignNotice.textContent=sync.campaignMessage||"";
+    campaignButton.onclick=async()=>{
+     if(sync.busy)return;
+     sync.busy=true;campaignButton.disabled=currentButton.disabled=historyButton.disabled=true;
+     q("[data-sync]").disabled=q("[data-sandbox]").disabled=true;
+     campaignNotice.textContent="Recovering verified Apple offer redemptions…";
+     try{
+      const result=await api("/v1/admin/subscriptions/apple-sync",{method:"POST",body:{kind:"campaign",sandbox,...(sync.campaign||{})}});
+      sync.campaign=result.nextToken?{startDate:result.startDate,endDate:result.endDate,paginationToken:result.nextToken}:null;
+      sync.campaignMessage=result.updated+" newly recorded · "+result.checked+" matching verified events · "+result.unavailable+" unavailable."+ (sync.campaign?" Continue for the next page.":" History page complete.");
+      if(ticket===id)await load();
+     }catch(e){sync.campaignMessage=e.message||"Offer history recovery failed.";if(ticket===id)campaignNotice.textContent=sync.campaignMessage;}
+     finally{sync.busy=false;if(box.isConnected){q("[data-sync]").disabled=q("[data-sandbox]").disabled=false;for(const selector of ["[data-campaign-sync]","[data-apple-current]","[data-apple-history]"]){const btn=q(selector);if(btn&&data.appleSyncConfigured)btn.disabled=false;}}}
+    };
+   }
    if(!sandbox){
     const form=q("[data-lifetime]");
     async function reservations(){

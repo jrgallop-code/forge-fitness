@@ -1,4 +1,5 @@
 import {accountUUID} from "./apple-account.js";
+import {campaignReport} from "./apple-offer-campaign.js";
 
 export async function recordSale(db,t,account,reversed=false){
  const trial=t.offerDiscountType==="FREE_TRIAL";
@@ -139,6 +140,7 @@ export async function subscriptionReport(db,sandbox=false){
   for(const id of ids)tokens.add(await accountUUID(id));
   activePro=tokens.size;
  }
- return {trialRenewalTracking:true,referrals,activePro,complimentary,sandbox,asOf:now,founders:policy?.founders??0,cutoff:policy?.founding_cutoff_utc,
+ const campaign=await campaignReport(db,env);
+ return {campaign,trialRenewalTracking:true,referrals,activePro,complimentary,sandbox,asOf:now,founders:policy?.founders??0,cutoff:policy?.founding_cutoff_utc,
   people:[...people.values()],amounts:[...amounts.values()],missing};
 }
