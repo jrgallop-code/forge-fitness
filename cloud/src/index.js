@@ -3338,6 +3338,21 @@ async function sendAdminIosLaunchServiceNotice(user, request, env) {
     }
 }
 
+// Operational service counters use existing account and backup metadata only.
+// They describe service demand and reliability, not app openings or user behaviour.
+async function getOperationalServiceSummary(db, today, since) {
+    return db.prepare(`WITH signins AS (
+         SELECT COUNT(DISTINCT CASE WHEN created_at >= ? THEN user_id END) AS accounts_signed_in_today,
+                COUNT(DISTINCT user_id) AS accounts_signed_in_7d
+         FROM sessions WHERE created_at >= ? AND created_at < ?
+    ), backup_recency AS (
+         SELECT COUNT(CASE WHEN updated_at >= ? THEN 1 END) AS accounts_backed_up_today,
+                COUNT(*) AS accounts_backed_up_7d
+         FROM backups WHERE updated_at >= ? AND updated_at < ?
+    )
+    SELECT * FROM signins CROSS JOIN backup_recency`).bind(today.start, since, today.end, today.start, since, today.end).first();
+}
+
 async function getAdminAnalytics(user, url, request, env) {
     if (!isAdminUser(user, env)) return json({ error: "Admin access required." }, 403, request, env);
     const requestedDays = Number(url.searchParams.get("days") || 30);
@@ -3483,6 +3498,7 @@ async function getAdminAnalytics(user, url, request, env) {
         UNION ALL SELECT user_id,day=? AS today FROM daily_engagement WHERE day>=?
         UNION ALL SELECT user_id,day=? AS today FROM daily_weight_engagement WHERE day>=?
     ) SELECT COUNT(DISTINCT user_id) AS confirmed_7d,COUNT(DISTINCT CASE WHEN today THEN user_id END) AS confirmed_today FROM observed`).bind(today.start,today.end,activeSince,today.date,localDateKey(activeSince,timeZone),today.date,localDateKey(activeSince,timeZone)).first();
+    const operationalService = await getOperationalServiceSummary(env.DB, today, activeSince);
     const localTotals = { ...(totals || {}), repeat_users: usageSummary.repeatUsers, ...confirmed };
     return json({
         days,
@@ -3492,6 +3508,7 @@ async function getAdminAnalytics(user, url, request, env) {
         updatedAt: new Date().toISOString(),
         totals: localTotals,
         engagementCoverage,
+        operationalService,
         daily: usageSummary.daily,
         platformAnalytics,
         acquisition: acquisition?.results || [],
