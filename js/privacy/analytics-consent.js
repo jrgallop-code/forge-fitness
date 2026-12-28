@@ -87,9 +87,9 @@ function consentMarkup() {
         <section class="analytics-consent-card">
             <span class="eyebrow">YOUR PRIVACY</span>
             <h2 id="analytics-consent-title">Your privacy</h2>
-            <p>Level Up retains account sign-in records. Choose what else to share to help improve the app.</p>
-            <p><strong>Basic activity:</strong> account-linked app-use times and daily yes/no workout, food and weigh-in activity, plus onboarding completion and paywall or trial-button interactions. No workout names, foods or measurements.</p>
-            <p><strong>Detailed analytics:</strong> workout completion details, program use, food-logging events, appearance and acquisition source. Entered foods, weight values, measurements and photos are not sent as analytics. You can change either choice in Account &amp; Cloud.</p>
+            <p>Help us understand how Level Up is used and improve the features you rely on. We never sell your data. Basic activity and detailed analytics are independent choices.</p>
+            <p><strong>Basic activity:</strong> account-linked app-use times, daily yes/no workout, food and weigh-in activity, and onboarding or membership offer interactions. No workout names, exercises, food names or weight values.</p>
+            <p><strong>Detailed analytics:</strong> workout completion details, program use, food-logging events, appearance and acquisition source. Entered foods, weight values, measurements and photos are not sent as analytics. Either choice can be changed in Account &amp; Cloud. Declining does not affect core app features or cloud backup.</p>
             <div class="analytics-consent-actions">
                 <button class="primary-btn" id="level-up-analytics-allow" type="button">Share basic and detailed analytics</button>
                 <button class="secondary-btn" id="level-up-analytics-basic" type="button">Share basic activity only</button>
