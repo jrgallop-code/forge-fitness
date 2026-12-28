@@ -185,9 +185,38 @@
   min-height: 44px;
   box-sizing: border-box;
 }
-#workout-session-logger[data-exercise-layout="scroll"] .logger-guide-thumbnail .routine-thumbnail {
+/* Fill the outer square rather than sizing a nested grid track to its SVG. */
+#workout-session-logger .logger-guide-thumbnail {
+  position: relative;
+}
+#workout-session-logger .logger-guide-thumbnail > .routine-thumbnail {
+  position: absolute !important;
+  inset: 0;
+  width: auto !important;
+  height: auto !important;
+  min-width: 0;
+  min-height: 0;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-sizing: border-box;
+}
+#workout-session-logger .logger-guide-thumbnail > .routine-thumbnail > img {
+  display: block;
   width: 100% !important;
   height: 100% !important;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  object-fit: contain !important;
+  object-position: center;
+  background: #fff;
 }
 #workout-session-logger[data-exercise-layout="scroll"] :is(.compact-exercise-header > .logger-exercise-title,.compact-exercise-header > h4,.cardio-session-action-header > h4) {
   grid-area: title;

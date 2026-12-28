@@ -22,7 +22,8 @@ const styles = (await Promise.all([...paths,'css/workout-mode.css','css/machine-
   }
 }))).filter(Boolean);
 const title = 'Chest-Supported Incline Dumbbell Row With Neutral Grip';
-const thumbnail = '<button class="logger-form-guide-btn logger-guide-thumbnail" aria-label="Form guide"><span>↗</span></button>';
+const portrait = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="50" height="100"><rect width="50" height="100" fill="white"/></svg>');
+const thumbnail = '<button class="logger-form-guide-btn logger-guide-thumbnail" aria-label="Form guide"><span class="routine-thumbnail" style="position:relative;display:inline-grid;place-items:center;width:44px;height:44px;overflow:hidden"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M3 10h18" stroke="currentColor"/></svg><img src="' + portrait + '" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1"></span></button>';
 const toggle = '<button class="logger-exercise-collapse-toggle"><span class="logger-exercise-set-count">0/3</span><span class="logger-exercise-chevron"></span></button>';
 const card = (cardio,collapsed) => {
  const header = cardio ? `<div class="cardio-session-action-header">${thumbnail}<h4>Indoor Rower</h4><button class="session-inline-swap">Smart Swap</button>${toggle}</div>` : `<div class="compact-exercise-header">${thumbnail}<div class="logger-exercise-title"><h4>${title}</h4><small class="logger-exercise-position">Exercise 3 of 7</small></div><div class="compact-exercise-actions"><button class="logger-form-guide-btn logger-machine-profile-btn"><svg viewBox="0 0 24 24"><path d="M4 21V3h12"/></svg></button><button class="exercise-timer-btn">◷</button><button class="exercise-more-btn">•••</button></div>${toggle}</div>`;
@@ -44,11 +45,18 @@ try {
       const rowItems=[...row.children].map(rect);
       const heads=[...open.querySelector('.session-set-header').children].map(e=>rect(e));
       const summary=document.querySelector('.logger-live-summary'),pinned=document.querySelector('.logger-compact-workout-header');
-      return {summary:rect(summary),pinned:rect(pinned),summaryCells:[...summary.children].map(rect),thumbs:cards.map(c=>rect(c.querySelector('.logger-guide-thumbnail'))),cardRects:cards.map(rect),title:rect(title),position:rect(position),menu:rect(open.querySelector('.exercise-more-btn')),closedMenu:rect(closed.querySelector('.exercise-more-btn')),closedHeader:rect(closed.querySelector('.compact-exercise-header')),timer:rect(open.querySelector('.exercise-timer-btn')),machine:rect(open.querySelector('.logger-machine-profile-btn')),row:rect(row),rowItems,heads,font:getComputedStyle(title).fontSize,header:rect(open.querySelector('.compact-exercise-header'))};
+      const thumbnailImages=cards.map(c=>{const button=c.querySelector('.logger-guide-thumbnail'),wrapper=button.querySelector('.routine-thumbnail'),image=wrapper.querySelector('img');return {clientWidth:button.clientWidth,clientHeight:button.clientHeight,wrapper:rect(wrapper),image:rect(image),border:getComputedStyle(wrapper).borderWidth,fit:getComputedStyle(image).objectFit};});
+      return {thumbnailImages,summary:rect(summary),pinned:rect(pinned),summaryCells:[...summary.children].map(rect),thumbs:cards.map(c=>rect(c.querySelector('.logger-guide-thumbnail'))),cardRects:cards.map(rect),title:rect(title),position:rect(position),menu:rect(open.querySelector('.exercise-more-btn')),closedMenu:rect(closed.querySelector('.exercise-more-btn')),closedHeader:rect(closed.querySelector('.compact-exercise-header')),timer:rect(open.querySelector('.exercise-timer-btn')),machine:rect(open.querySelector('.logger-machine-profile-btn')),row:rect(row),rowItems,heads,font:getComputedStyle(title).fontSize,header:rect(open.querySelector('.compact-exercise-header'))};
     });
     for(const thumb of metrics.thumbs) {
       assert.ok(Math.abs(thumb.left-metrics.thumbs[0].left)<1,`thumbnail x differs at ${width}px`);
       assert.ok(Math.abs(thumb.width-44)<1,`thumbnail size differs at ${width}px`);
+    }
+    for (const t of metrics.thumbnailImages) {
+      assert.ok(Math.abs(t.wrapper.width-t.clientWidth)<1 && Math.abs(t.wrapper.height-t.clientHeight)<1,`thumbnail does not fill its outer frame at ${width}px`);
+      assert.deepEqual(t.image,t.wrapper,`image does not fill its thumbnail at ${width}px`);
+      assert.equal(t.border,'0px');
+      assert.equal(t.fit,'contain');
     }
     assert.ok(metrics.summary.bottom<=metrics.pinned.bottom+1,`summary spills from pinned header at ${width}px`);
     for(let i=1;i<metrics.summaryCells.length;i++)assert.ok(metrics.summaryCells[i-1].right<=metrics.summaryCells[i].left+0.5,`summary cells overlap at ${width}px`);
