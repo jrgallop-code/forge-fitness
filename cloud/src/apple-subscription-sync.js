@@ -1,6 +1,7 @@
 import {verifier} from "./apple-memberships.js";
 import {recordTrialRenewal,recordTrialRenewalSnapshot} from "./subscription-report.js";
 import {Buffer} from "node:buffer";
+import {CAMPAIGN_START,recordCampaignRedemption} from "./apple-offer-campaign.js";
 
 const day=86400000;
 const BUNDLE="com.leveluphypertrophy.app";
@@ -80,26 +81,45 @@ export async function syncTrialHistory(db,request,verify,environment,{startDate,
  }
  return {checked,updated,unavailable,nextToken:result.hasMore&&typeof result.paginationToken==="string"?result.paginationToken:null,startDate,endDate};
 }
+// One bounded page per owner request; verified SUBSCRIBED events include first-time offer-code purchases.
+export async function syncCampaignHistory(db,request,verify,environment,{startDate,endDate,paginationToken},now=Date.now()){
+ const query={startDate,endDate,notificationType:"SUBSCRIBED"};
+ const result=await request("/inApps/v1/notifications/history"+(paginationToken?"?paginationToken="+encodeURIComponent(paginationToken):""),query);
+ let checked=0,updated=0,unavailable=0;
+ for(const item of result.notificationHistory??[]){
+  try{
+   const n=await verify.verifyAndDecodeNotification(item.signedPayload);
+   if(n.notificationType!=="SUBSCRIBED"||n.data?.environment!==environment||!n.data?.signedTransactionInfo)continue;
+   const t=await verify.verifyAndDecodeTransaction(n.data.signedTransactionInfo);
+   if(t.environment!==environment)continue;
+   const match=await recordCampaignRedemption(db,t,now);
+   if(match.matched)checked++;
+   if(match.added)updated++;
+  }catch{unavailable++;}
+ }
+ return {checked,updated,unavailable,nextToken:result.hasMore&&typeof result.paginationToken==="string"?result.paginationToken:null,startDate,endDate};
+}
 export async function appleSubscriptionSync(env,body,now=Date.now()){
  if(!appleSyncConfigured(env))return {status:503,error:"App Store Server API credentials are not configured. Add APP_STORE_SERVER_ISSUER_ID, APP_STORE_SERVER_KEY_ID and APP_STORE_SERVER_PRIVATE_KEY as Cloudflare Worker secrets."};
  const sandbox=body?.sandbox===true,environment=sandbox?"Sandbox":"Production";
  const kind=body?.kind;
- if(!["current","history"].includes(kind))return {status:400,error:"Select current or history sync."};
+ if(!["current","history","campaign"].includes(kind))return {status:400,error:"Select current, history or campaign sync."};
  const after=body?.after??"";
  if(typeof after!=="string"||after.length>128||(/[^0-9]/.test(after)))return {status:400,error:"Invalid sync cursor."};
  const token=body?.paginationToken??"";
  if(typeof token!=="string"||token.length>2048)return {status:400,error:"Invalid history cursor."};
  const horizon=(sandbox?30:180)*day;
  // A fixed date range across pages; allow a one-hour pagination margin for clock differences.
- const startDate=body?.startDate??now-horizon+3600000;
+ const startDate=body?.startDate??(kind==="campaign"?Math.max(CAMPAIGN_START,now-horizon+3600000):now-horizon+3600000);
  const endDate=body?.endDate??now;
- if(kind==="history"&&(!Number.isSafeInteger(startDate)||!Number.isSafeInteger(endDate)||startDate<now-horizon||endDate>now+60000||startDate>=endDate))return {status:400,error:"History cursor expired. Start a fresh history sync."};
+ if(kind!=="current"&&(!Number.isSafeInteger(startDate)||!Number.isSafeInteger(endDate)||startDate<now-horizon||endDate>now+60000||startDate>=endDate))return {status:400,error:"History cursor expired. Start a fresh history sync."};
  let makeToken;
  try{makeToken=await makeTokenFactory(env);}catch{return {status:503,error:"App Store Server API private key is invalid. Check the Worker secret."};}
  try{
   const verify=await verifier(environment);
   const request=(path,data)=>appleRequest(makeToken,sandbox,path,data);
-  const result=kind==="current"?await syncTrialCurrent(env.DB,request,verify,environment,after,now):await syncTrialHistory(env.DB,request,verify,environment,{startDate,endDate,paginationToken:token},now);
+  const range={startDate,endDate,paginationToken:token};
+  const result=kind==="current"?await syncTrialCurrent(env.DB,request,verify,environment,after,now):kind==="campaign"?await syncCampaignHistory(env.DB,request,verify,environment,range,now):await syncTrialHistory(env.DB,request,verify,environment,range,now);
   if(result.errors?.some(status=>status===401||status===403))return {status:502,error:safeRequestError(401)};
   return {status:200,...result};
  }catch(error){return {status:502,error:safeRequestError(error.appleStatus)};}
