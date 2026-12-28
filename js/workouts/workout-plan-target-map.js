@@ -269,7 +269,7 @@ export function enhancePlanDetails(screen) {
 
     const scroller = originalScroller;
     scroller.setAttribute("aria-label", "Workout days");
-    const volume = getWeeklyPlanVolume(plan);
+    const volume = getWeeklyPlanVolume(plan, screen.__sharedPreviewExercises);
     const summary = document.createElement("div");
     summary.className = "plan-vertical-muscle-summary";
     summary.innerHTML = `<section class="plan-detail-day plan-vertical-anatomy"><h3>Muscle Focus</h3><div class="plan-vertical-figures">${anatomyMarkup("front",volume,plan.standaloneWorkout)}${anatomyMarkup("back",volume,plan.standaloneWorkout)}</div></section>${renderMuscleBreakdownSlide(volume)}<div class="plan-compact-legend">${renderSetRangeLegend()}</div>`;

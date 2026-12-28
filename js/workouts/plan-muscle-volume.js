@@ -35,8 +35,9 @@ function getSetCount(exercise) {
     return Number.isFinite(count) && count > 0 ? count : 0;
 }
 
-export function getExerciseImpacts(exercise) {
-    const definition = getExerciseById(exercise?.id || exercise?.exerciseId);
+export function getExerciseImpacts(exercise, previewExercises) {
+    const id = exercise?.id || exercise?.exerciseId;
+    const definition = previewExercises?.get(String(id)) || getExerciseById(id);
     let primary = [];
     let secondary = [];
 
@@ -69,7 +70,7 @@ export function getExerciseImpacts(exercise) {
     return impacts;
 }
 
-export function getWeeklyPlanVolume(plan) {
+export function getWeeklyPlanVolume(plan, previewExercises) {
     const volume = new Map();
     const days = Array.isArray(plan?.days) ? plan.days : [];
 
@@ -79,7 +80,7 @@ export function getWeeklyPlanVolume(plan) {
             const sets = getSetCount(exercise);
             if (!sets) return;
 
-            getExerciseImpacts(exercise).forEach((credit, group) => {
+            getExerciseImpacts(exercise, previewExercises).forEach((credit, group) => {
                 volume.set(group, (volume.get(group) || 0) + sets * credit);
             });
         });

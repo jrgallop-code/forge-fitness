@@ -222,8 +222,8 @@ function getPlanStats(plan) {
     };
 }
 
-function exerciseName(id) {
-    return getExerciseById(id)?.name || String(id || "Exercise")
+function exerciseName(id, previewExercises) {
+    return previewExercises?.get(String(id))?.name || getExerciseById(id)?.name || String(id || "Exercise")
         .split("-")
         .map(word => word ? word[0].toUpperCase() + word.slice(1) : word)
         .join(" ");
@@ -367,7 +367,7 @@ function overviewSupersets(exercises) {
     return labels;
 }
 
-function renderDay(day, index, standalone = false) {
+function renderDay(day, index, standalone = false, previewExercises) {
     const exercises = Array.isArray(day?.exercises) ? day.exercises : [];
     const supersets = overviewSupersets(exercises);
 
@@ -384,15 +384,15 @@ function renderDay(day, index, standalone = false) {
             <div class="plan-detail-exercise-list">
                 ${exercises.length ? exercises.map((exercise, exerciseIndex) => {
                     const superset = supersets.get(exerciseIndex);
-                    const hasGuide = Boolean(getExerciseGuide(exercise?.id));
+                    const hasGuide = !previewExercises && Boolean(getExerciseGuide(exercise?.id));
                     const tag = hasGuide ? "button" : "div";
                     return `
-                    <${tag} class="plan-detail-exercise-row ${superset ? "is-overview-superset" : ""} ${hasGuide ? "has-exercise-guide" : ""}" ${hasGuide ? `type="button" data-exercise-guide="${escapeHtml(exercise.id)}" aria-label="Open ${escapeHtml(exerciseName(exercise.id))} exercise guide"` : ""}>
+                    <${tag} class="plan-detail-exercise-row ${superset ? "is-overview-superset" : ""} ${hasGuide ? "has-exercise-guide" : ""}" ${hasGuide ? `type="button" data-exercise-guide="${escapeHtml(exercise.id)}" aria-label="Open ${escapeHtml(exerciseName(exercise.id, previewExercises))} exercise guide"` : ""}>
                         <span class="plan-detail-exercise-thumb" aria-hidden="true">
-                            ${exerciseThumbnail(getExerciseById(exercise?.id) || exercise)}
+                            ${exerciseThumbnail(previewExercises?.get(String(exercise?.id)) || getExerciseById(exercise?.id) || exercise)}
                         </span>
                         <span class="plan-detail-exercise-copy">
-                            <span class="plan-detail-exercise-name">${escapeHtml(exerciseName(exercise?.id))}${hasGuide ? '<span class="exercise-guide-label">Form guide</span>' : ""}</span>
+                            <span class="plan-detail-exercise-name">${escapeHtml(exerciseName(exercise?.id, previewExercises))}${hasGuide ? '<span class="exercise-guide-label">Form guide</span>' : ""}</span>
                             ${superset ? `<span class="plan-overview-superset-label">Superset ${superset.label} · ${superset.label}${superset.position}</span>` : ""}
                             <span class="plan-detail-exercise-target">
                                 ${exercise.cardioTarget?.durationMinutes ? `Cardio · ${escapeHtml(exercise.cardioTarget.durationMinutes)} min` : day.trainingContext === "circuit" ? escapeHtml(isStaticHold(exercise) ? holdTarget(exercise.reps) : `${exercise.reps} reps per round`) : `${Number(exercise?.sets) || 0} sets${exercise?.reps ? ` × ${escapeHtml(isStaticHold(exercise) ? holdTarget(exercise.reps) : `${exercise.reps} reps`)}` : ""}`}
@@ -442,9 +442,9 @@ function planInfoIcon(kind) {
  const paths={days:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4M17 3v4M3 10h18"/>',sets:'<path d="M3 9v6M6 6v12M6 12h12M18 6v12M21 9v6"/>',exercises:'<path d="M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1"/>',level:'<path d="M4 20v-5M9 20V10M14 20V6M19 20V3"/>',time:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',equipment:'<path d="M3 9v6M6 6v12M6 12h12M18 6v12M21 9v6"/>'};
  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[kind]+'</svg>';
 }
-function renderPlanInfo(plan,stats) {
+function renderPlanInfo(plan,stats,previewExercises) {
  const metadata=inferredProgramDetails(plan);
- const equipment=(metadata.equipment!=="Not specified" && metadata.equipment) || plan.equipment || [...new Set((plan.days||[]).flatMap(d=>(d.exercises||[]).map(e=>getExerciseById(e.id)?.equipment)).filter(Boolean))].join(", ");
+ const equipment=(metadata.equipment!=="Not specified" && metadata.equipment) || plan.equipment || [...new Set((plan.days||[]).flatMap(d=>(d.exercises||[]).map(e=>(previewExercises?.get(String(e.id)) || getExerciseById(e.id))?.equipment)).filter(Boolean))].join(", ");
  const standalone=Boolean(plan.standaloneWorkout);
  const values=[...(standalone?[["days",stats.days,"Sessions"],["time","Standalone","Workout type"]]:[["days",stats.days,"Days / week"],["time",plan.durationWeeks ? plan.durationWeeks+" weeks" : "","Program length"]]),["exercises",stats.exercises,"Exercises"],["sets",stats.workingSets,"Working sets"],["level",plan.programDetails?.focus||(plan.smartBuild?metadata.focus:plan.trainingType),"Training focus"],["level",(metadata.difficulty!=="Not specified" && metadata.difficulty)||plan.level,"Experience"],["time",standalone && plan.minutes ? plan.minutes+" min" : plan.estimatedMinutes ? String(plan.estimatedMinutes)+" min" : plan.durationMinutes ? String(plan.durationMinutes)+" min" : plan.smartBuild?.duration ? String(plan.smartBuild.duration)+" min" : "","Session estimate"],["equipment",standalone && plan.equipmentLabel ? plan.equipmentLabel : Array.isArray(equipment)?equipment.join(", "):equipment,"Equipment"]];
  return values.filter(x=>x[1]!==""&&x[1]!=null).map(([icon,value,label])=>`<div>${planInfoIcon(icon)}<span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join("");
@@ -586,7 +586,10 @@ export function openStandaloneWorkoutDetails(plan,{backLabel="All Plans",onStart
     if (!plan?.standaloneWorkout || plan.days?.length !== 1 || typeof onStart !== "function") return;
     return showPlanDetails({plan,type:"standalone",card:null,backLabel,onStandaloneStart:onStart});
 }
-function showPlanDetails({ plan, type, card, previewHost, backLabel="All Plans", onStandaloneStart, onBack }) {
+export function renderSharedProgramPreview(host, plan, previewExercises = new Map()) {
+    return showPlanDetails({ plan, type: "shared", card: null, previewHost: host, previewExercises });
+}
+function showPlanDetails({ plan, type, card, previewHost, previewExercises, backLabel="All Plans", onStandaloneStart, onBack }) {
     const preview=Boolean(previewHost);
     const standalone=type === "standalone";
     const page = previewHost || document.querySelector(".workout-page");
@@ -600,10 +603,12 @@ function showPlanDetails({ plan, type, card, previewHost, backLabel="All Plans",
 
     const locked = !preview && programLocked(plan);
     const stats = getPlanStats(plan);
-    const artwork=getPlanArtwork(plan);
+    const matchingTemplate = type === "shared" && !plan.programDetails?.coverImage && !plan.sourceTemplateId ? presetPlans.find(candidate => candidate.name === plan.name && JSON.stringify(candidate.days?.map(day=>day.exercises?.map(e=>e.id))) === JSON.stringify(plan.days?.map(day=>day.exercises?.map(e=>e.id)))) : null;
+    const artwork=getPlanArtwork(matchingTemplate || plan);
     const days = Array.isArray(plan?.days) ? plan.days : [];
     const screen = document.createElement("section");
     screen.__levelUpOverviewPlan = plan;
+    screen.__sharedPreviewExercises = previewExercises;
     screen.id = "workout-plan-detail-screen";
     if (standalone) screen.dataset.standaloneWorkout = "true";
     screen.className = "workout-plan-detail-screen";
@@ -619,17 +624,17 @@ function showPlanDetails({ plan, type, card, previewHost, backLabel="All Plans",
                     ${type === "custom" ? `<button type="button" data-share-workout>Share Workout</button>` : ""}
                 </div>
             </div>
-            <div class="plan-illustrated-header">${type === "template" || standalone || plan.sourceTemplateId ? programTierBadge(plan) : ""}${ratedArtwork(plan,programCoverMarkup(plan) || `<img src="${escapeHtml(artwork.src)}" alt="" loading="lazy">`)}<div><span class="eyebrow">${(String(plan?.sourceTemplateId || plan?.id || "").startsWith("reddit-") || String(plan?.sourceTemplateId || plan?.id || "") === "metallicadpa-ppl-adapted") ? "REDDIT COMMUNITY SERIES" : String(plan?.sourceTemplateId || plan?.id || "").startsWith("signature-") ? "PREMIUM · SIGNATURE SERIES" : type === "community" ? "COMMUNITY PROGRAM" : type === "template" ? "LEVEL UP TEMPLATE" : standalone ? "HOTEL TRAVEL SERIES" : "WORKOUT PLAN"}</span><h2>${escapeHtml(plan?.name || "Workout Plan")}</h2>${ratingSlot(plan)}<p>${escapeHtml((String(plan.sourceTemplateId || plan.id || "").startsWith("reddit-") || String(plan.sourceTemplateId || plan.id || "") === "metallicadpa-ppl-adapted") ? (plan.sourceLabel && !/level up/i.test(plan.sourceLabel) ? plan.sourceLabel : plan.sourceName || "Reddit community contributors") : plan.subtitle || (type === "template" || standalone || plan.sourceTemplateId ? "By Level Up" : "Your routine"))}</p></div></div>
+            <div class="plan-illustrated-header">${type === "template" || standalone || plan.sourceTemplateId ? programTierBadge(plan) : ""}${ratedArtwork(plan,programCoverMarkup(plan) || `<img src="${escapeHtml(artwork.src)}" alt="" loading="lazy">`)}<div><span class="eyebrow">${(String(plan?.sourceTemplateId || plan?.id || "").startsWith("reddit-") || String(plan?.sourceTemplateId || plan?.id || "") === "metallicadpa-ppl-adapted") ? "REDDIT COMMUNITY SERIES" : String(plan?.sourceTemplateId || plan?.id || "").startsWith("signature-") ? "PREMIUM · SIGNATURE SERIES" : type === "shared" ? "SHARED WORKOUT" : type === "community" ? "COMMUNITY PROGRAM" : type === "template" ? "LEVEL UP TEMPLATE" : standalone ? "HOTEL TRAVEL SERIES" : "WORKOUT PLAN"}</span><h2>${escapeHtml(plan?.name || "Workout Plan")}</h2>${ratingSlot(plan)}<p>${escapeHtml((String(plan.sourceTemplateId || plan.id || "").startsWith("reddit-") || String(plan.sourceTemplateId || plan.id || "") === "metallicadpa-ppl-adapted") ? (plan.sourceLabel && !/level up/i.test(plan.sourceLabel) ? plan.sourceLabel : plan.sourceName || "Reddit community contributors") : plan.subtitle || (type === "shared" ? "Shared with you" : type === "template" || standalone || plan.sourceTemplateId ? "By Level Up" : "Your routine"))}</p></div></div>
             ${renderRoutineSourcePreview(plan)}
             ${type === "template" && plan?.sourceUrl ? `<a class="plan-source-link" href="${escapeHtml(plan.sourceUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(plan.sourceName || "View documented training source")} ↗</a>` : ""}
         </div>
 
-        <div class="plan-detail-stats plan-info-grid">${renderPlanInfo(plan,stats)}</div>
+        <div class="plan-detail-stats plan-info-grid">${renderPlanInfo(plan,stats,previewExercises)}</div>
         ${type === "template" || standalone || plan.sourceTemplateId ? `<p class="program-access-message is-${programTier(plan)}">${escapeHtml(programAccessMessage(plan))}</p>` : ""}
-        ${renderProgramAbout(plan, type, locked)}
+        ${renderProgramAbout(plan, type, locked) || (type === "shared" ? `<details class="plan-detail-panel plan-about"><summary>About this workout</summary><p>No description was provided with this workout.</p></details>` : "")}
         <h3 class="plan-workouts-title">Workout breakdown</h3>
         <div class="plan-detail-days" aria-label="Workout days" ${locked ? "hidden" : ""}>
-            ${locked ? "" : days.map((day,index)=>renderDay(day,index,standalone)).join("")}
+            ${locked ? "" : days.map((day,index)=>renderDay(day,index,standalone,previewExercises)).join("")}
         </div>
         ${locked ? `<section class="plan-detail-panel" data-program-pro-lock></section>` : ""}
 
@@ -660,6 +665,10 @@ function showPlanDetails({ plan, type, card, previewHost, backLabel="All Plans",
         if(type==="community"){const reviews=document.createElement("section");reviews.className="plan-detail-panel";reviews.dataset.luProgramReviews="";screen.append(reviews);mountProgramReviews(screen,plan);}else screen.querySelector("[data-lu-program-reviews]")?.remove();
         screen.querySelector("[data-similar-programs]")?.remove();
         if (!enhancePlanDetails(screen)) initializeDayCarousel(screen,days.length);
+        if (type === "shared") {
+            screen.querySelector(".plan-about")?.setAttribute("open", "");
+            screen.querySelectorAll("[data-plan-day-index]").forEach(day => day.style.cursor="default");
+        }
         return screen;
     }
     page.classList.add("showing-plan-details");

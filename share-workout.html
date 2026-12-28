@@ -1,52 +1,16 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#09090b">
-  <title>Open Level Up Workout</title>
-  <style>
-    :root{color-scheme:dark;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif}
-    *{box-sizing:border-box}
-    body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:max(24px,env(safe-area-inset-top)) 18px max(24px,env(safe-area-inset-bottom));background:radial-gradient(circle at 50% -10%,rgba(239,24,33,.15),transparent 30rem),#09090b;color:#f7f7f8}
-    main{width:min(100%,430px);padding:28px 22px;border:1px solid rgba(255,255,255,.1);border-radius:24px;background:#151519;box-shadow:0 24px 70px rgba(0,0,0,.42);text-align:center}
-    .mark{display:grid;place-items:center;width:58px;height:58px;margin:0 auto 18px;border-radius:17px;background:#df141e;color:#fff;font-size:29px;font-weight:950;letter-spacing:-.06em}
-    h1{margin:0;font-size:28px;letter-spacing:-.04em}
-    p{margin:10px auto 22px;color:#b8b8c0;font-size:15px;line-height:1.5}
-    a,button{width:100%;min-height:50px;border-radius:13px;font:inherit;font-weight:800;cursor:pointer}
-    button{border:0;background:#df141e;color:#fff}
-    a{display:grid;place-items:center;margin-top:10px;border:1px solid rgba(255,255,255,.12);background:#242429;color:#fff;text-decoration:none}
-    small{display:block;margin-top:18px;color:#85858e;font-size:12px;line-height:1.45}
-    [hidden]{display:none!important}
-  </style>
-</head>
-<body>
-  <main>
-    <div class="mark" aria-hidden="true">L</div>
-    <h1>Shared Level Up Workout</h1>
-    <p id="copy">Open this workout in the Level Up iPhone app, then review it before adding it to My Workouts.</p>
-    <button id="open" type="button">Open in Level Up</button>
-    <a id="store" href="https://apps.apple.com/ca/app/level-up-workout-nutrition/id6810024008">Get Level Up on the App Store</a>
-    <small id="status">If Level Up is already installed, tap “Open in Level Up.”</small>
-  </main>
-  <script>
-    (() => {
-      const token = new URLSearchParams(location.search).get("data") || "";
-      const valid = /^[A-Za-z0-9_-]{20,100000}$/.test(token);
-      const button = document.getElementById("open");
-      const status = document.getElementById("status");
-      if (!valid) {
-        button.hidden = true;
-        document.getElementById("copy").textContent = "This workout link is incomplete or no longer valid.";
-        status.textContent = "Ask the sender to share the workout again.";
-        return;
-      }
-      const deepLink = "leveluphypertrophy://workout/import?data=" + token;
-      button.addEventListener("click", () => {
-        status.textContent = "Opening Level Up…";
-        location.href = deepLink;
-      });
-    })();
-  </script>
-</body>
-</html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f7f8fa" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#0d0d0f" media="(prefers-color-scheme:dark)"><link rel="icon" href="https://leveluphypertrophy.com/favicon.png"><title>Shared workout | Level Up</title><style>:root{color-scheme:light dark;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Arial,sans-serif;--bg:#f7f8fa;--card:#fff;--line:#dce1e8;--ink:#111318;--muted:#5e6878;--accent:#2466cf;--soft:#e8f0fc}*{box-sizing:border-box}body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);padding:max(24px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom));display:grid;place-items:center}main{width:min(100%,460px);background:var(--card);border:1px solid var(--line);border-radius:24px;padding:28px 22px;box-shadow:0 12px 36px #1829470d}.brand{display:flex;align-items:center;gap:12px;font-weight:850;font-size:22px;letter-spacing:-.045em}.brand img{width:52px;height:52px;border-radius:14px;display:block}h1{font-size:30px;line-height:1.13;letter-spacing:-.045em;margin:28px 0 10px}p{font-size:16px;line-height:1.55;color:var(--muted);margin:0 0 24px}.actions{display:grid;gap:10px}a,button{display:flex;justify-content:center;align-items:center;min-height:52px;padding:12px 16px;border:1px solid var(--line);border-radius:12px;font:inherit;font-weight:750;color:var(--ink);background:var(--card);text-decoration:none;text-align:center;cursor:pointer}.open{background:#347ff1;border-color:#347ff1;color:#071426}.preview{background:var(--soft);color:var(--accent);border-color:transparent}small{display:block;color:var(--muted);font-size:13px;margin-top:20px;text-align:center}a:focus-visible,button:focus-visible{outline:3px solid #75abff;outline-offset:3px}[hidden]{display:none!important}@media(prefers-color-scheme:dark){:root{--bg:#0d0d0f;--card:#16171a;--line:#303138;--ink:#f4f5f8;--muted:#a5a8b2;--accent:#80b4ff;--soft:#192a40}}</style></head>
+<body><main><div class="brand"><img src="https://leveluphypertrophy.com/assets/level-up-site-logo.svg?v=elevate-109" alt="" width="52" height="52"><span>Level Up</span></div><h1>Your next workout starts here.</h1><p id="copy">Review the complete shared workout and add your own copy to My Workouts.</p><div class="actions"><button class="open" id="open" type="button">View workout in Level Up</button><a class="preview" id="browser" hidden>View workout in browser</a><a href="https://apps.apple.com/ca/app/level-up-workout-nutrition/id6810024008">Download Level Up on the App Store</a></div><small id="status" role="status"></small></main><script>
+(() => {
+ const token = new URLSearchParams(location.search).get("data") || "";
+ const button = document.getElementById("open"), status = document.getElementById("status"), browser = document.getElementById("browser");
+ if (!/^[A-Za-z0-9_-]{20,100000}$/.test(token)) {
+  button.hidden = true;
+  document.getElementById("copy").textContent = "This workout link is incomplete or no longer valid.";
+  status.textContent = "Ask the sender to share the workout again.";
+  return;
+ }
+ browser.href = "https://app.leveluphypertrophy.com/?workoutShareData=" + encodeURIComponent(token);
+ browser.hidden = false;
+ button.addEventListener("click", () => { status.textContent = "Opening Level Up…"; location.href = "leveluphypertrophy://workout/import?data=" + token; });
+})();
+</script></body></html>

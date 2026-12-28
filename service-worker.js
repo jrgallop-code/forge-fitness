@@ -1,4 +1,4 @@
-const CACHE_VERSION = "progress-overview-cleanup-20261227-26";
+const CACHE_VERSION = "shared-workout-overview-20261228-ios";
 const CACHE_PREFIX = "level-up-";
 const SHELL_CACHE = `${CACHE_PREFIX}shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `${CACHE_PREFIX}runtime-${CACHE_VERSION}`;
