@@ -36,6 +36,7 @@ test("owner revenue counts verified renewals once, separates currency, sandbox, 
  const db=new DatabaseSync(':memory:');
  for(const name of ["apple_memberships","subscription_revenue"])db.exec(readFileSync(new URL("../migrations/20261214_"+name+".sql",import.meta.url),"utf8"));
  db.exec(readFileSync(new URL("../migrations/20261225_trial_renewal_status.sql",import.meta.url),"utf8"));
+ db.exec(readFileSync(new URL("../migrations/20261228_apple_offer_campaign.sql",import.meta.url),"utf8"));
  db.exec("CREATE TABLE users(id TEXT PRIMARY KEY,email,display_name);INSERT INTO users VALUES('one','one@example.com','Test'); CREATE TABLE membership_policy(id,founding_cutoff_utc);INSERT INTO membership_policy VALUES(1,NULL);CREATE TABLE membership_entitlements(user_id,tier);");
  for(const name of ["20261213_referral_foundation","20261213_z_referral_pro_access"])db.exec(readFileSync(new URL("../migrations/"+name+".sql",import.meta.url),"utf8"));
  db.exec("INSERT INTO growth_pro_grants(grant_key,user_id,days) VALUES('invite:one','one',30)");
