@@ -30,6 +30,7 @@ for(const intent of ["training","nutrition","both"]){
   const {calls,prefs,options}=await run(intent);
   assert.equal(prefs.onboardingComplete,true);
   assert.equal(options.onboarding,true);
+  assert.equal(options.preview,false);
   assert.equal(options.complimentaryPlanReady,intent!=="nutrition");
   assert.equal(options.nutritionEnabled,intent!=="training");
   assert.ok(calls.indexOf("onboarding_completed")<calls.indexOf("render"));
@@ -41,8 +42,8 @@ for(const intent of ["training","nutrition","both"]){
   assert.ok(calls.includes("onboarding_membership_choice:free"));
  });
 }
-test("previews, verified Pro, non-iOS and failed setup do not auto-present or count the offer",async()=>{
- for(const config of [{preview:true},{pro:true},{native:false},{storageFails:true},{alreadyOpen:true}]){
+test("verified Pro, non-iOS and failed setup do not auto-present or count the real offer",async()=>{
+ for(const config of [{pro:true},{native:false},{storageFails:true},{alreadyOpen:true}]){
   const {calls}=await run("both",config);
   assert.ok(!calls.includes("offer"),JSON.stringify(config));assert.ok(!calls.includes("onboarding_paywall_viewed"));
  }
@@ -50,4 +51,26 @@ test("previews, verified Pro, non-iOS and failed setup do not auto-present or co
 test("failed presentation does not count as a paywall impression",async()=>{
  const {calls}=await run("nutrition",{opens:false});
  assert.ok(calls.includes("offer"));assert.ok(!calls.includes("onboarding_paywall_viewed"));
+});
+
+test("an admin replay can display the same paywall even with existing Pro, without saving or counting impressions",async()=>{
+ for(const intent of ["training","nutrition","both"]){
+  const {calls,prefs,options}=await run(intent,{preview:true,pro:true});
+  assert.equal(prefs.onboardingComplete,undefined);
+  assert.equal(options.preview,true);assert.equal(options.onboarding,true);
+  assert.equal(options.complimentaryPlanReady,intent!=="nutrition");
+  assert.equal(options.nutritionEnabled,intent!=="training");
+  assert.deepEqual(calls,["render","offer"]);
+ }
+});
+test("the replay entry is native, server-admin and sandbox gated on display and activation",async()=>{
+ const ui=readFileSync(new URL("../js/more/account-cloud-ui.js",import.meta.url),"utf8");
+ const access=readFileSync(new URL("../js/core/referral-membership.js",import.meta.url),"utf8");
+ assert.match(ui,/if\(!card\|\|!button\|\|!token\|\|!isNativeIOS\(\)\)return/);
+ assert.match(ui,/if\(!await canTestPurchases\(\)\|\|!card\.isConnected/);
+ assert.match(ui,/getSession\(\)\?\.token!==token\|\|!await canTestPurchases\(\)/);
+ assert.match(ui,/levelup:preview-onboarding/);
+ assert.doesNotMatch(ui,/setPurchaseTest\(true\)/);
+ assert.match(access,/if\(!environment\?\.sandbox\)throw/);
+ assert.match(access,/user\?\.isAdmin===true/);
 });

@@ -1,6 +1,6 @@
 import {loadBasicChoice,setBasicChoice} from "../privacy/basic-engagement.js";
 import { openMembershipOffer, simulatorAvailable } from "../core/membership-simulator.js";
-import { membershipDetails, restoreSubscription, store, refreshVerifiedMembership } from "../core/referral-membership.js";
+import { membershipDetails, restoreSubscription, store, refreshVerifiedMembership, canTestPurchases } from "../core/referral-membership.js";
 import {
     clearLocalAppData,
     createBackupSnapshot,
@@ -46,6 +46,12 @@ export function renderAccountCloud() {
             <span id="account-cloud-updated">Your current data remains stored on this device.</span>
         </div>
     </section>
+    ${nativeIOS ? `<section class="section-card" id="account-onboarding-replay" hidden>
+        <span class="eyebrow">TESTFLIGHT · ADMIN ONLY</span><h3>Onboarding verification</h3>
+        <p>Replay new-user onboarding and the current Pro paywall. Your data, membership and production analytics will not be changed.</p>
+        <button class="secondary-btn" id="account-onboarding-replay-start" type="button">Replay onboarding &amp; paywall</button>
+        <p id="account-onboarding-replay-status" role="status"></p>
+    </section>` : ""}
     <section class="section-card account-cloud-privacy">
         <span class="eyebrow">PRIVACY</span><h3>App activity and privacy</h3>
         <p>Help improve Level Up by optionally sharing app-use dates, weigh-in activity, workout completion and food-logging events, program use and feature analytics. Actual weight values, entered foods, measurements and photos are not shared as analytics. Core features and backups work regardless of your choice.</p>
@@ -98,10 +104,28 @@ export function initializeAccountCloud({ onBack } = {}) {
     document.getElementById("account-analytics-consent")?.addEventListener("change", updateAnalyticsChoice);
     document.getElementById("account-sqlite-check")?.addEventListener("click", inspectOnDeviceHistory);
     renderSession();
+    void initializeOnboardingReplay();
     window.removeEventListener("levelup:cloud-backup-state-changed", updateVisibleBackupStatus);
     window.addEventListener("levelup:cloud-backup-state-changed", updateVisibleBackupStatus);
     if (getSession()?.token) refreshAccount();
     else initializeGoogleButton();
+}
+
+async function initializeOnboardingReplay() {
+    const card=document.getElementById("account-onboarding-replay"),button=document.getElementById("account-onboarding-replay-start"),status=document.getElementById("account-onboarding-replay-status");
+    const token=getSession()?.token;
+    if(!card||!button||!token||!isNativeIOS())return;
+    if(!await canTestPurchases()||!card.isConnected||getSession()?.token!==token)return;
+    card.hidden=false;
+    button.addEventListener("click",async()=>{
+        button.disabled=true;
+        try{
+            if(getSession()?.token!==token||!await canTestPurchases()||getSession()?.token!==token){card.hidden=true;return;}
+            if(!card.isConnected)return;
+            window.document.dispatchEvent(new CustomEvent("levelup:preview-onboarding"));
+        }catch{if(status)status.textContent="Unable to verify TestFlight access. Reopen Account & Cloud.";}
+        finally{button.disabled=false;}
+    });
 }
 
 function initializeGoogleButton(attempt = 0) {
@@ -297,6 +321,7 @@ function renderSession() {
     const session = getSession();
     const account = readJson(ACCOUNT_KEY);
     const signedIn = Boolean(session?.token && account?.email);
+    if(!signedIn)document.getElementById("account-onboarding-replay")?.setAttribute("hidden","");
     updateMembershipCard();
     document.getElementById("account-cloud-actions")?.toggleAttribute("hidden", !signedIn);
     document.getElementById("account-cloud-delete-section")?.toggleAttribute("hidden", !signedIn);

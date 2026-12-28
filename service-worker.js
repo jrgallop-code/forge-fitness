@@ -1,4 +1,4 @@
-const CACHE_VERSION = "onboarding-paywall-20261228-25";
+const CACHE_VERSION = "onboarding-replay-20261228-26";
 const CACHE_PREFIX = "level-up-";
 const SHELL_CACHE = `${CACHE_PREFIX}shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `${CACHE_PREFIX}runtime-${CACHE_VERSION}`;
