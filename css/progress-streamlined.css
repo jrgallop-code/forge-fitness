@@ -149,8 +149,6 @@ html:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) #lifting-progr
 #lifting-progress .training-progress-view[data-view="overview"] .training-summary-title-wrap strong{font-size:15px!important;color:var(--text)!important}
 #lifting-progress .training-progress-view[data-view="overview"] .training-summary-toggle{border:0!important;background:transparent!important;box-shadow:none!important;color:var(--muted)!important}
 #lifting-progress .training-progress-view[data-view="overview"] .training-summary-chevron{stroke:currentColor!important}
-#lifting-progress .overview-movement-row{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;width:100%;min-height:48px;padding:8px 4px!important;border:0!important;border-top:1px solid var(--line)!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;font-size:15px;font-weight:700;color:var(--text)!important}
-#lifting-progress .overview-movement-row span{font-size:22px;color:var(--muted)!important}
 
 /* Muscle pages share compact controls while keeping all anatomy assets and models. */
 #lifting-progress .muscle-overview-shell:not([hidden]){gap:0!important;margin:0 0 8px!important}

@@ -120,17 +120,14 @@ function ensureStrengthIndexCard() {
                 </div>
             </dialog>
         </div>
-        <button type="button" class="overview-movement-row" aria-haspopup="dialog">Movement breakdown <span aria-hidden="true">›</span></button>
     `);
     const snapshot=overview.querySelector(".training-progress-disclosure")||overview.parentElement.querySelector(":scope > .training-progress-disclosure");
     if(snapshot)overview.querySelector(".overall-strength-index-card").after(snapshot);
 
     const methodView=document.getElementById("overall-strength-index-method-view");
     const infoButton=document.getElementById("overall-strength-index-info-btn");
-    const movementButton=overview.querySelector(".overview-movement-row");
     const openMethod=()=>{if(typeof methodView.showModal==="function"){if(!methodView.open)methodView.showModal();}else methodView.setAttribute("open","");};
     infoButton?.addEventListener("click",openMethod);
-    movementButton?.addEventListener("click",openMethod);
     document.getElementById("overall-strength-index-back-btn")?.addEventListener("click",()=>{if(typeof methodView.close==="function")methodView.close();else methodView.removeAttribute("open");});
     methodView?.addEventListener("click",e=>{if(e.target===methodView)methodView.close?.();});
 }

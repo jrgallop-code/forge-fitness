@@ -42,11 +42,10 @@ try {
   assert.equal(await page.locator("#progress-range").inputValue(),"0");
   await page.locator("#overall-strength-index-info-btn").click();
   assert.equal(await page.locator("#overall-strength-index-method-view").isVisible(),true);
+  assert.match(await page.locator("#overall-strength-index-method-view").innerText(),/six movement categories/);
   await page.locator("#overall-strength-index-back-btn").click();
   assert.equal(await page.locator("#overall-strength-index-method-view").isVisible(),false);
-  await page.locator(".overview-movement-row").click();
-  assert.equal(await page.locator("#overall-strength-index-method-view").isVisible(),true);
-  await page.locator("#overall-strength-index-back-btn").click();
+  assert.equal(await page.locator(".overview-movement-row").count(),0,"Movement breakdown is available only through the info button");
   const overviewChart=await page.locator("#overall-strength-index-chart").boundingBox();
   assert.ok(overviewChart.y+overviewChart.height<620,"overview chart above fold");
   await page.locator('.training-progress-tab[data-view="training"]').click();
