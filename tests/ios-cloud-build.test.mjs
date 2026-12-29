@@ -68,7 +68,7 @@ test("App Store signing refuses unsafe bulk certificate rotation", () => {
 test("signing recovery recognizes a verified upload even if another workflow job failed", () => {
   assert.match(signingScript, /j\.name === 'verify-testflight' && j\.status === 'completed' && j\.conclusion === 'success'/);
   assert.match(signingScript, /uploadedAndVerified = signing\?\.conclusion === 'success' && uploads\.some\(s => s\.conclusion === 'success'\) && verifiedTestFlight/);
-  assert.match(signingScript, /if \(uploadedAndVerified \|\| abandonedWithoutUpload\)/);
+  assert.match(signingScript, /if \(uploadedAndVerified \|\| abandonedWithoutUpload \|\| interruptedBeforeArchive\)/);
   assert.match(signingScript, /if \(pending\.length\)/);
   assert.match(signingScript, /!\['2PQXW64273', '4VZXM6R4DW'\]\.includes\(item\.id\)/);
 });
@@ -82,4 +82,27 @@ test("signing recovery resolves the original signed upload when verification was
     assert.match(signingScript, /verifiedRelease809 = '51085312266-1'/);
     assert.match(signingScript, /Prior profile bundle mismatch/);
     assert.match(signingScript, /Certificate rotation is blocked/);
+});
+
+test("interrupted signing recovery requires cancellation before archive and upload begin", () => {
+    const start = signingScript.indexOf("const archive = steps.find");
+    const end = signingScript.indexOf("if (uploadedAndVerified || abandonedWithoutUpload || interruptedBeforeArchive)", start);
+    assert.ok(start >= 0 && end > start);
+    const check = new Function("run", "job", "steps", "signing", "uploads", signingScript.slice(start, end) + "\nreturn Boolean(interruptedBeforeArchive);");
+    const run = { conclusion: "cancelled" }, job = { conclusion: "cancelled" };
+    const archive = { name: "Archive signed Level Up app", status: "pending", conclusion: null };
+    const upload = { name: "Upload build to App Store Connect", status: "pending", conclusion: null };
+    const signing = { status: "in_progress", conclusion: null };
+    assert.equal(check(run, job, [archive], signing, [upload]), true);
+    assert.equal(check(run, job, [archive], { conclusion: "cancelled" }, [upload]), true);
+    assert.equal(check(run, job, [{ ...archive, started_at: "2026-12-28T22:45:00Z" }], signing, [upload]), false);
+    assert.equal(check(run, job, [archive], signing, [{ ...upload, status: "in_progress", started_at: "2026-12-28T22:45:00Z" }]), false);
+    assert.equal(check(run, job, [], signing, [upload]), false);
+    assert.equal(check(run, job, [archive], signing, []), false);
+    assert.equal(check({ conclusion: "failure" }, job, [archive], signing, [upload]), false);
+    assert.equal(check(run, job, [archive], { conclusion: "failure" }, [upload]), false);
+    assert.match(signingScript, /Prior profile bundle mismatch/);
+    assert.match(signingScript, /candidates\.length !== 1/);
+    assert.match(signingScript, /item\.attributes\?\.serialNumber === expectedSerial/);
+    assert.match(signingScript, /if \(pending\.length\)/);
 });
