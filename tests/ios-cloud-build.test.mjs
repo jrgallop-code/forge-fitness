@@ -133,6 +133,7 @@ test("orphan recovery verifies exact interrupted run, certificate issuance and a
   });
   assert.equal((await makeCheck()(makeInputs())).id,certificate.id);
   assert.equal(await makeCheck("2026-12-28T21:44:38Z")(makeInputs()),null);
+  assert.equal((await makeCheck("2026-12-28T22:34:38Z")(makeInputs())).id,certificate.id);
   assert.equal(await makeCheck()(makeInputs({job:{steps:job.steps.map(s=>s.name.startsWith("Upload")?{...s,started_at:"2026-12-28T22:45:00Z"}:s)}})),null);
   const linked=makeInputs();linked.appleApi=async url=>url.startsWith("/certificates/")?{data:certificate}:{data:[{id:"other-app-profile",relationships:{certificates:{data:[{id:certificate.id}],meta:{paging:{total:1}}}}}]};
   assert.equal(await makeCheck()(linked),null);

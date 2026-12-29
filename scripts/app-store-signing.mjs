@@ -129,9 +129,20 @@ async function verifyInterruptedOrphan({ appleApi = api, githubFetch = fetch, re
       !attr.certificateContent) return reject('live certificate identity mismatch', {id:cert?.id,certificateType:attr?.certificateType,serialMatches:attr?.serialNumber===serial,expirationMatches:Date.parse(attr?.expirationDate)===Date.parse(expiration),hasPublicCertificate:!!attr?.certificateContent});
   const x509 = new X509Certificate(Buffer.from(attr.certificateContent,'base64'));
   const issued = Date.parse(x509.validFrom);
-  if (!Number.isFinite(issued) || issued < start || issued > end ||
-      x509.serialNumber.toUpperCase() !== serial) return reject('certificate issuance outside cancelled release interval', {issued:x509.validFrom,start:new Date(start).toISOString(),end:new Date(end).toISOString(),serialMatches:x509.serialNumber.toUpperCase()===serial});
-  console.log('Verified certificate issuance inside cancelled CI release interval. Checking account provisioning profiles.');
+  // Previous verified Level Up CI certificates consistently have their
+  // validity dates backdated by ten minutes relative to the creation call.
+  // Require the unadjusted or exact ten-minute-adjusted timestamp to land
+  // inside this cancelled signing interval (not an arbitrary wider window).
+  const inside = value => Number.isFinite(value) && value >= start && value <= end;
+  const timestampMatches = inside(issued) || inside(issued + 10*60*1000);
+  const normalizedSerial = value => String(value || '').replace(/[:\s]/g,'').toUpperCase().replace(/^0+(?=[0-9A-F])/,'');
+  const serialMatches = normalizedSerial(x509.serialNumber) === normalizedSerial(serial);
+  console.log('Interrupted CI certificate public evidence:', JSON.stringify({issued:x509.validFrom,start:new Date(start).toISOString(),end:new Date(end).toISOString(),timestampMatches,serialMatches,apiSerial:serial,x509Serial:x509.serialNumber}));
+  if (!timestampMatches) return reject('certificate issuance outside cancelled release interval');
+  // Continue the read-only profile census even if two representations of a
+  // serial disagree; the certificate remains ineligible for rotation.
+  if (!serialMatches) console.log('Public X.509 and Apple API serials disagree; checking profile references without authorizing revocation.');
+  console.log('Verified certificate validity timing matches cancelled CI release. Checking account provisioning profiles.');
 
   // Walk ALL account provisioning profiles, not merely Level Up profiles.
   // If any profile references the candidate, or a relationship is incomplete,
@@ -175,6 +186,7 @@ async function verifyInterruptedOrphan({ appleApi = api, githubFetch = fetch, re
   }
   if (!checked) return reject('no profiles returned: cannot verify complete inventory');
   console.log('Verified interrupted CI certificate has no account profile references:', certificateId, 'profiles checked:', checked);
+  if (!serialMatches) return reject('unresolved public certificate serial mismatch');
   return { id: certificateId, serial, expiration:attr.expirationDate };
 }
 
