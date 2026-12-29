@@ -92,6 +92,7 @@ export async function subscriptionReport(db,sandbox=false){
  FROM subscription_sales WHERE environment=? ORDER BY purchased_ms DESC`).bind(env).all();
  const policy=await db.prepare("SELECT founding_cutoff_utc,(SELECT COUNT(*) FROM membership_entitlements WHERE tier='founder') AS founders FROM membership_policy WHERE id=1").first();
  const people=new Map();
+ const accountDirectory=new Map();
  const now=Date.now();
  for(const r of rows){
   const current=people.get(r.account_token);
@@ -103,8 +104,9 @@ export async function subscriptionReport(db,sandbox=false){
  if(people.size){
   const {results:users}=await db.prepare("SELECT id,email,display_name FROM users").all();
   for(let i=0;i<users.length;i+=50)await Promise.all(users.slice(i,i+50).map(async u=>{
-   const person=people.get(await accountUUID(u.id));
-   if(person){person.name=u.display_name||"Level Up member";person.email=u.email;}
+   const token=await accountUUID(u.id);
+   const person=people.get(token);
+   if(person){person.name=u.display_name||"Level Up member";person.email=u.email;accountDirectory.set(token,{id:u.id,name:person.name,email:u.email||""});}
   }));
  }
  const amounts=new Map();
@@ -140,7 +142,7 @@ export async function subscriptionReport(db,sandbox=false){
   for(const id of ids)tokens.add(await accountUUID(id));
   activePro=tokens.size;
  }
- const campaign=await campaignReport(db,env);
+ const campaign=await campaignReport(db,env,{accountDirectory});
  return {campaign,trialRenewalTracking:true,referrals,activePro,complimentary,sandbox,asOf:now,founders:policy?.founders??0,cutoff:policy?.founding_cutoff_utc,
   people:[...people.values()],amounts:[...amounts.values()],missing};
 }

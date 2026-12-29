@@ -3,6 +3,7 @@ import { readAiCoachSnapshot } from "./ai-coach-snapshot.js";
 import {reactivationCampaignRoute, publicReactivationRoute} from "./reactivation-campaign.js";
 import {sendLifetimeInvitation} from "./lifetime-invitation-email.js";
 import {subscriptionReport} from "./subscription-report.js";
+import {campaignReport} from "./apple-offer-campaign.js";
 import {appleSubscriptionSync,appleSyncConfigured} from "./apple-subscription-sync.js";
 import {acceptApple,appleAccess} from "./apple-memberships.js";
 import { communityRoute } from "./community-programs.js";
@@ -3540,9 +3541,14 @@ async function getAdminAnalytics(user, url, request, env) {
         UNION ALL SELECT user_id,day=? AS today FROM daily_engagement WHERE day>=?
         UNION ALL SELECT user_id,day=? AS today FROM daily_weight_engagement WHERE day>=?
     ) SELECT COUNT(DISTINCT user_id) AS confirmed_7d,COUNT(DISTINCT CASE WHEN today THEN user_id END) AS confirmed_today FROM observed`).bind(today.start,today.end,activeSince,today.date,localDateKey(activeSince,timeZone),today.date,localDateKey(activeSince,timeZone)).first();
-    const [operationalService,businessMetrics] = await Promise.all([
+    // Analytics' people list is limited to 500. Reuse it only if complete;
+    // otherwise campaignReport reads the lightweight identity directory itself.
+    const listedUsers=people?.results;
+    const campaignUsers=listedUsers&&listedUsers.length===Number(totals?.total_users)?listedUsers:undefined;
+    const [operationalService,businessMetrics,promoCampaign] = await Promise.all([
         getOperationalServiceSummary(env.DB, today, activeSince),
-        getAggregateBusinessMetrics(env.DB,today,since,Date.now())
+        getAggregateBusinessMetrics(env.DB,today,since,Date.now()),
+        campaignReport(env.DB,"Production",{users:campaignUsers}).catch(()=>{console.warn("Promo campaign report unavailable");return null;})
     ]);
     const localTotals = { ...(totals || {}), repeat_users: usageSummary.repeatUsers, ...confirmed };
     return json({
@@ -3555,6 +3561,7 @@ async function getAdminAnalytics(user, url, request, env) {
         engagementCoverage,
         operationalService,
         businessMetrics,
+        promoCampaign,
         daily: usageSummary.daily,
         platformAnalytics,
         acquisition: acquisition?.results || [],

@@ -1,3 +1,4 @@
+import { renderPromoRedemptions } from "./promo-redemptions.js?v=1";
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const timeZone="America/Halifax";
 const date=(n,full=false)=>n?new Date(typeof n==="string"&&/^\d{4}-\d{2}-\d{2} \d/.test(n)?n.replace(" ","T")+"Z":n).toLocaleString("en-CA",{timeZone,dateStyle:"medium",...(full?{timeStyle:"short"}:{})}):"—";
@@ -39,6 +40,7 @@ function campaignSection(data,sandbox){
  <p>${sandbox?"Sandbox redemptions only.":"New Year 2027 · one free month · Apple offer code"}</p>
  <div class="sub-stats">${stat("Verified redemptions",c.recorded)}${sandbox?"":stat("Campaign cap",c.limit)}${stat("Latest redemption",date(c.latest,true))}</div>
  <p>Recorded unique Apple subscription redemptions, not ad clicks or app sign-ups. Apple reports the offer reference; this campaign currently has one custom code. Earlier events may need history recovery.</p>
+ ${renderPromoRedemptions(c)}
  <h4>Redemptions by day · Atlantic time</h4>
  <div class="sub-history">${c.daily.length?'<ul>'+c.daily.map(d=>'<li><span>'+esc(d.day)+'</span><b>'+Number(d.count)+'</b></li>').join("")+'</ul>':"<p>No verified redemptions recorded yet.</p>"}</div>
  <div class="sub-filter"><button type="button" data-campaign-sync ${data.appleSyncConfigured?"":"disabled"}>Recover offer redemptions from Apple</button></div>
