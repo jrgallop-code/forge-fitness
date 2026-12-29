@@ -189,10 +189,22 @@ async function createSigningAssets() {
             s.conclusion === 'skipped' ||
             (run.conclusion === 'cancelled' && job?.conclusion === 'cancelled' && s.conclusion == null && !s.started_at)
           );
-          if (uploadedAndVerified || abandonedWithoutUpload) {
+          // Cancellation can interrupt profile creation after Apple has minted
+          // the certificate but before the signing step reports success. Treat
+          // it as a candidate only when neither archive nor upload ever began.
+          // An exact app provisioning profile and active certificate identity
+          // must still be verified below before any revocation.
+          const archive = steps.find(s => s.name === 'Archive signed Level Up app');
+          const neverStarted = s => s && !s.started_at && (s.conclusion === 'skipped' ||
+            (s.conclusion == null && ['pending','queued'].includes(s.status)));
+          const interruptedBeforeArchive = run.conclusion === 'cancelled' && job?.conclusion === 'cancelled' &&
+            signing && (signing.conclusion === 'cancelled' || (signing.conclusion == null && signing.status === 'in_progress')) &&
+            neverStarted(archive) && uploads.length > 0 && uploads.every(neverStarted);
+          if (uploadedAndVerified || abandonedWithoutUpload || interruptedBeforeArchive) {
             const label = `${run.id}-${run.run_attempt || 1}`;
             if (!verifiedRuns.includes(label)) verifiedRuns.unshift(label);
-            console.log(uploadedAndVerified ? 'Verified completed TestFlight upload despite another failed job:' : 'Verified abandoned signing run with no upload:', label);
+            console.log(uploadedAndVerified ? 'Verified completed TestFlight upload despite another failed job:' :
+              interruptedBeforeArchive ? 'Interrupted signing before archive or upload; checking exact profile:' : 'Verified abandoned signing run with no upload:', label);
           }
         }
       }
@@ -322,6 +334,8 @@ async function createSigningAssets() {
     await new Promise(resolve => setTimeout(resolve, 1500));
     certificate = await api('/certificates', certificateRequest);
   }
+  // Record only the public certificate identifier for future cancelled-run recovery.
+  console.log('Created temporary Level Up CI distribution certificate:', certificate.data.id);
   writeFileSync(certificatePath, Buffer.from(certificate.data.attributes.certificateContent, 'base64'));
   writeFileSync(statePath, JSON.stringify({ certificateId: certificate.data.id }));
 
