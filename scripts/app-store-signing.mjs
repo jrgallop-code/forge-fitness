@@ -92,39 +92,46 @@ async function verifyInterruptedOrphan({ appleApi = api, githubFetch = fetch, re
   const certificateId = '8S5S8BGQ2A';
   const serial = '23402CDAE87DE5E16D1385F7DBA8A70';
   const expiration = '2027-12-28T22:44:38.000+00:00';
-  if (!repository || !githubToken) return null;
+  const reject = (reason, details = {}) => { console.log('Interrupted CI certificate verification stopped:', reason, JSON.stringify(details)); return null; };
+  if (!repository || !githubToken) return reject('missing GitHub repository or token');
   const headers = { Authorization: `Bearer ${githubToken}`, Accept: 'application/vnd.github+json' };
   const root = `https://api.github.com/repos/${repository}/actions`;
+  // Use the same list/attempt endpoints already proven by the preceding
+  // exact-profile recovery. They are scoped to this branch and exact run.
   const [runResponse, jobResponse] = await Promise.all([
-    githubFetch(`${root}/runs/${runId}`, {headers}),
-    githubFetch(`${root}/jobs/${jobId}`, {headers})
+    githubFetch(`${root}/workflows/ios-app-store.yml/runs?branch=ios%2Fcapacitor-app-store&status=completed&per_page=100`, {headers}),
+    githubFetch(`${root}/runs/${runId}/attempts/1/jobs?per_page=100`, {headers})
   ]);
-  if (!runResponse.ok || !jobResponse.ok) return null;
-  const run = await runResponse.json(), job = await jobResponse.json();
-  if (String(run.id) !== runId || run.head_branch !== 'ios/capacitor-app-store' || run.conclusion !== 'cancelled' ||
-      String(job.run_id) !== runId || job.id !== jobId || job.conclusion !== 'cancelled' ||
-      job.name !== 'Sign and upload to App Store Connect') return null;
+  if (!runResponse.ok || !jobResponse.ok) return reject('GitHub evidence fetch', {runStatus:runResponse.status,jobStatus:jobResponse.status});
+  const runs = (await runResponse.json()).workflow_runs || [];
+  const jobs = (await jobResponse.json()).jobs || [];
+  const run = runs.find(candidate => String(candidate.id) === runId);
+  const job = jobs.find(candidate => String(candidate.id) === String(jobId));
+  if (!run || !job || (run.head_branch && run.head_branch !== 'ios/capacitor-app-store') || run.conclusion !== 'cancelled' ||
+      (job.run_id != null && String(job.run_id) !== runId) || job.conclusion !== 'cancelled' ||
+      job.name !== 'Sign and upload to App Store Connect') return reject('exact cancelled release identity', {runFound:!!run,jobFound:!!job,runConclusion:run?.conclusion,jobConclusion:job?.conclusion,branch:run?.head_branch});
   const steps = job.steps || [];
   const signing = steps.find(s => s.name === 'Create temporary App Store signing assets');
   const archive = steps.find(s => s.name === 'Archive signed Level Up app');
   const upload = steps.find(s => s.name === 'Upload build to App Store Connect');
   const untouched = s => s && !s.started_at && (s.conclusion === 'skipped' || (s.conclusion == null && ['pending','queued'].includes(s.status)));
   if (!signing || !(signing.conclusion === 'cancelled' || (signing.conclusion == null && signing.status === 'in_progress')) ||
-      !untouched(archive) || !untouched(upload)) return null;
-  const start = Date.parse(signing.started_at), end = Date.parse(signing.completed_at || job.completed_at || run.updated_at);
-  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return null;
+      !untouched(archive) || !untouched(upload)) return reject('interrupted step evidence', {signing:signing?.status,signingConclusion:signing?.conclusion,archive:archive?.status,archiveConclusion:archive?.conclusion,archiveStarted:archive?.started_at,upload:upload?.status,uploadConclusion:upload?.conclusion,uploadStarted:upload?.started_at});
+  const start = Date.parse(signing.started_at || job.started_at || run.run_started_at || run.created_at), end = Date.parse(signing.completed_at || job.completed_at || run.updated_at);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start || end-start>2*60*60*1000) return reject('missing or unbounded release timestamp', {signingStarted:signing.started_at,jobStarted:job.started_at,runStarted:run.run_started_at,runCreated:run.created_at,signingCompleted:signing.completed_at,jobCompleted:job.completed_at,runUpdated:run.updated_at});
   // Retrieve the exact certificate, and use the signed X.509 validity date,
   // not an inference from its expiry or a matching display name.
   const cert = (await appleApi(`/certificates/${certificateId}`))?.data;
   const attr = cert?.attributes;
   if (cert?.id !== certificateId || attr?.certificateType !== 'DISTRIBUTION' ||
-      attr.serialNumber !== serial || attr.expirationDate !== expiration ||
+      attr.serialNumber !== serial || Date.parse(attr.expirationDate) !== Date.parse(expiration) ||
       !(attr.name === 'John Gallop' || String(attr.displayName || '').includes('John Gallop')) ||
-      !attr.certificateContent) return null;
+      !attr.certificateContent) return reject('live certificate identity mismatch', {id:cert?.id,certificateType:attr?.certificateType,serialMatches:attr?.serialNumber===serial,expirationMatches:Date.parse(attr?.expirationDate)===Date.parse(expiration),hasPublicCertificate:!!attr?.certificateContent});
   const x509 = new X509Certificate(Buffer.from(attr.certificateContent,'base64'));
   const issued = Date.parse(x509.validFrom);
   if (!Number.isFinite(issued) || issued < start || issued > end ||
-      x509.serialNumber.toUpperCase() !== serial) return null;
+      x509.serialNumber.toUpperCase() !== serial) return reject('certificate issuance outside cancelled release interval', {issued:x509.validFrom,start:new Date(start).toISOString(),end:new Date(end).toISOString(),serialMatches:x509.serialNumber.toUpperCase()===serial});
+  console.log('Verified certificate issuance inside cancelled CI release interval. Checking account provisioning profiles.');
 
   // Walk ALL account provisioning profiles, not merely Level Up profiles.
   // If any profile references the candidate, or a relationship is incomplete,
@@ -139,14 +146,14 @@ async function verifyInterruptedOrphan({ appleApi = api, githubFetch = fetch, re
   const visited = new Set();
   let checked = 0;
   while (endpoint) {
-    if (visited.has(endpoint) || visited.size >= 100) return null;
+    if (visited.has(endpoint) || visited.size >= 100) return reject('incomplete profile pagination');
     visited.add(endpoint);
     const page = await appleApi(endpoint);
-    if (!Array.isArray(page?.data)) return null;
+    if (!Array.isArray(page?.data)) return reject('invalid Apple profiles response');
     for (const profile of page.data) {
-      if (!profile.id) return null;
+      if (!profile.id) return reject('missing profile ID');
       const relationship = profile.relationships?.certificates;
-      if (Array.isArray(relationship?.data) && relationship.data.some(item => item.id === certificateId)) return null;
+      if (Array.isArray(relationship?.data) && relationship.data.some(item => item.id === certificateId)) return reject('certificate referenced by an account profile', {profileId: profile.id});
       // Some included relationships are truncated or omitted. Read the complete
       // certificate-ID relationship separately unless completeness is explicit.
       const total = relationship?.meta?.paging?.total;
@@ -154,10 +161,11 @@ async function verifyInterruptedOrphan({ appleApi = api, githubFetch = fetch, re
         let rel = `/profiles/${encodeURIComponent(profile.id)}/relationships/certificates?limit=200`;
         const relVisited = new Set();
         while (rel) {
-          if (relVisited.has(rel) || relVisited.size >= 100) return null;
+          if (relVisited.has(rel) || relVisited.size >= 100) return reject('incomplete certificate relationship pagination');
           relVisited.add(rel);
           const result = await appleApi(rel);
-          if (!Array.isArray(result?.data) || result.data.some(item => item.id === certificateId)) return null;
+          if (!Array.isArray(result?.data)) return reject('invalid account profile certificate relationship');
+          if (result.data.some(item => item.id === certificateId)) return reject('certificate referenced by an account profile', {profileId:profile.id});
           rel = nextEndpoint(result.links?.next);
         }
       }
@@ -165,9 +173,9 @@ async function verifyInterruptedOrphan({ appleApi = api, githubFetch = fetch, re
     }
     endpoint = nextEndpoint(page.links?.next);
   }
-  if (!checked) return null;
+  if (!checked) return reject('no profiles returned: cannot verify complete inventory');
   console.log('Verified interrupted CI certificate has no account profile references:', certificateId, 'profiles checked:', checked);
-  return { id: certificateId, serial, expiration };
+  return { id: certificateId, serial, expiration:attr.expirationDate };
 }
 
 async function createSigningAssets() {
@@ -568,6 +576,10 @@ async function inspectDistributionCertificates() {
 const command = process.argv[2];
 if (command === 'inspect-certificates') {
   await inspectDistributionCertificates();
+} else if (command === 'diagnose-interrupted-orphan') {
+  const result = await verifyInterruptedOrphan();
+  console.log('Read-only orphan diagnosis:', result ? 'verified' : 'not verified; no certificate changes');
+  if (!result) process.exitCode = 1;
 } else if (command === 'verify-auth') {
   const bundleIdentifier = required('APP_BUNDLE_IDENTIFIER');
   const result = await api(`/bundleIds?filter%5Bidentifier%5D=${encodeURIComponent(bundleIdentifier)}&limit=20`);

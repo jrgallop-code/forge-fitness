@@ -1,0 +1,39 @@
+name: Diagnose iOS signing certificate
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - ios/capacitor-app-store
+    paths:
+      - .github/ios-signing-diagnostic-now
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ios-app-store-release
+  cancel-in-progress: false
+jobs:
+  diagnostics:
+    name: Read-only signing evidence
+    runs-on: ubuntu-latest
+    environment: app-store
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Inspect only the interrupted CI certificate and provisioning references
+        shell: bash
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          umask 077
+          export AUTH_KEY_PATH="$(mktemp)"
+          trap 'rm -f "$AUTH_KEY_PATH"' EXIT
+          printf '%s' "$APP_STORE_CONNECT_PRIVATE_KEY" > "$AUTH_KEY_PATH"
+          unset APP_STORE_CONNECT_PRIVATE_KEY
+          node scripts/app-store-signing.mjs diagnose-interrupted-orphan

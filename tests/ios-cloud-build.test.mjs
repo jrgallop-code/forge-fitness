@@ -123,7 +123,7 @@ test("orphan recovery verifies exact interrupted run, certificate issuance and a
   const certificate={id:"8S5S8BGQ2A",attributes:{certificateType:"DISTRIBUTION",serialNumber:serial,expirationDate:"2027-12-28T22:44:38.000+00:00",name:"John Gallop",certificateContent:"YQ=="}};
   const makeInputs=(opts={})=>({
     repository:"jrgallop-code/forge-fitness",githubToken:"test",
-    githubFetch:async url=>({ok:true,json:async()=>url.includes("/jobs/")?{...job,...opts.job}:run}),
+    githubFetch:async url=>({ok:true,json:async()=>url.includes("/attempts/")?{jobs:[{...job,...opts.job}]}:{workflow_runs:[run]}}),
     appleApi:async url=>{
       if(url.startsWith("/certificates/"))return {data:certificate};
       if(url.startsWith("/profiles?"))return {data:[{id:"profile-a",relationships:{certificates:{data:[],meta:{paging:{total:0}}}}}],links:opts.next?{next:"https://api.appstoreconnect.apple.com/v1/profiles?page=2"}:{}};
