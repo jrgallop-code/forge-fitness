@@ -13,7 +13,7 @@ import { renderDashboardSchedule, initializeWorkoutSchedule } from "../workouts/
 import { initializeWorkoutLandingLive } from "../workouts/workout-landing-live.js?v=pwa-workout-sharing-1";
 import { initializeWorkoutLandingLivePolish } from "../workouts/workout-landing-live-polish.js?v=workout-landing-live-polish-2";
 import { renderProgress } from "../progress/progress-ui.js?v=weight-reps-progress-1";
-import { initializeMonthlyReports, initializeMonthlyReportDashboardPrompt } from "../progress/monthly-report.js?v=monthly-lifecycle-1";
+import { initializeMonthlyReports, initializeMonthlyReportDashboardPrompt } from "../progress/monthly-report.js?v=monthly-report-route-1";
 import { initializeWeightTracker } from "../progress/weight-tracker.js?v=pwa-oct02-parity-1";
 import { initializeCardioAnalytics } from "../progress/cardio-analytics.js?v=theme-accent-calendar-1";
 import { initializeWeightProgressCompact } from "../progress/weight-progress-compact.js?v=negative-zero-fixed-20261123";
@@ -84,7 +84,7 @@ if ("scrollRestoration" in history) {
     history.scrollRestoration = "manual";
 }
 
-export function navigate(page) {
+export function navigate(page, { reportMonth = null, reportOrigin = "more" } = {}) {
     const content = document.getElementById("content");
     if (!content) return;
     if (["nutrition", "energy"].includes(page) && !isNutritionEnabled()) page = "home";
@@ -132,7 +132,19 @@ export function navigate(page) {
                 break;
             }
             case "progress":
-                content.innerHTML = renderProgress(); safeInitialize("Weight tracker", initializeWeightTracker); safeInitialize("Compact weight progress", initializeWeightProgressCompact); safeInitialize("Training progress", initializeTrainingProgress); safeInitialize("Exercise session volume", initializeExerciseProgressV2); safeInitialize("Overall strength index", initializeOverallStrengthIndex); safeInitialize("Weekly muscle volume", initializeWeeklyMuscleVolume); safeInitialize("Muscle recovery map", initializeMuscleRecoveryMap); if (isNutritionEnabled()) { safeInitialize("Nutrition stats", () => initializeCalorieStats(content)); safeInitialize("Weight and carbs chart", () => initializeWeightCarbsChart(content)); } safeInitialize("Cardio analytics", () => initializeCardioAnalytics(content)); safeInitialize("Workout PR badges", initializeWorkoutPrBadges); safeInitialize("Monthly reports", () => initializeMonthlyReports(content)); if (muscleMode) routeDestination = initializeMuscleOverviewDestination(muscleMode); break;
+                content.innerHTML = renderProgress(); safeInitialize("Weight tracker", initializeWeightTracker); safeInitialize("Compact weight progress", initializeWeightProgressCompact); safeInitialize("Training progress", initializeTrainingProgress); safeInitialize("Exercise session volume", initializeExerciseProgressV2); safeInitialize("Overall strength index", initializeOverallStrengthIndex); safeInitialize("Weekly muscle volume", initializeWeeklyMuscleVolume); safeInitialize("Muscle recovery map", initializeMuscleRecoveryMap); if (isNutritionEnabled()) { safeInitialize("Nutrition stats", () => initializeCalorieStats(content)); safeInitialize("Weight and carbs chart", () => initializeWeightCarbsChart(content)); } safeInitialize("Cardio analytics", () => initializeCardioAnalytics(content)); safeInitialize("Workout PR badges", initializeWorkoutPrBadges); if (muscleMode) routeDestination = initializeMuscleOverviewDestination(muscleMode); break;
+            case "monthly-reports": {
+                const backPage = reportOrigin === "home" ? "home" : "more";
+                const selectNav = selected => document.querySelectorAll(".nav-btn[data-page]")
+                    .forEach(button => button.classList.toggle("active", button.dataset.page === selected));
+                selectNav("more");
+                initializeMonthlyReports(content, {
+                    monthKey: reportMonth,
+                    backLabel: backPage === "home" ? "Dashboard" : "More",
+                    onBack: () => { selectNav(backPage); navigate(backPage); }
+                });
+                break;
+            }
             case "sleep":
                 content.innerHTML = `<section class="section-card"><div class="training-progress-header"><div><span class="eyebrow">RECOVERY</span><h2>Sleep</h2><p>Track sleep duration, quality and recovery notes.</p></div></div>${renderSleepTracker()}</section>`; safeInitialize("Sleep tracker", initializeSleepTracker); break;
             case "measurements":

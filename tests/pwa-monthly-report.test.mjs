@@ -4,7 +4,7 @@ import test from "node:test";
 
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
 
-test("PWA wires monthly reports into Progress, Dashboard, and More", async () => {
+test("PWA opens monthly reports independently from More and Dashboard", async () => {
     const [router, more, app] = await Promise.all([
         read("js/core/router.js"),
         read("js/more/more-ui-v2.js"),
@@ -13,8 +13,10 @@ test("PWA wires monthly reports into Progress, Dashboard, and More", async () =>
     assert.match(router, /initializeMonthlyReports/);
     assert.match(router, /initializeMonthlyReportDashboardPrompt/);
     assert.match(more, /data-more-page="monthly-reports"/);
-    assert.match(more, /level_up_monthly_report_open_hub_v1/);
-    assert.match(app, /router\.js\?v=pwa-monthly-reports-2/);
+    assert.match(more, /navigate\("monthly-reports"\)/);
+    assert.doesNotMatch(more, /level_up_monthly_report_open_hub_v1/);
+    assert.match(router, /case "monthly-reports":/);
+    assert.match(app, /reportMonth: event\.detail\?\.reportMonth/);
 });
 
 test("PWA monthly reports use browser-native share and printable PDF output", async () => {
@@ -31,8 +33,8 @@ test("PWA monthly reports use browser-native share and printable PDF output", as
 
 test("PWA cache includes monthly report styling", async () => {
     const worker = await read("service-worker.js");
-    assert.match(worker, /2026-09-24-pwa-startup-recovery-349/);
-    assert.match(worker, /monthly-report\.css\?v=pwa-monthly-reports-1/);
+    assert.match(worker, /monthly-reports-dedicated-20261228-web/);
+    assert.match(worker, /monthly-report\.css\?v=pwa-monthly-reports-2/);
 });
 
 test("monthly report chart dependencies expose the shared renderers", async () => {

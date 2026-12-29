@@ -135,8 +135,7 @@ export function initializeMore() {
             return;
         }
         if (page === "monthly-reports") {
-            localStorage.setItem("level_up_monthly_report_open_hub_v1", "1");
-            navigate("progress");
+            navigate("monthly-reports");
             return;
         }
         if (page === "app-features") {
