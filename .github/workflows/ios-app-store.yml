@@ -31,6 +31,8 @@ jobs:
         run: node --test tests/workout-finish-authority.test.mjs tests/workout-completion-resilience.test.mjs tests/storage-capacity.test.mjs
       - name: Verify direct Monthly Reports navigation
         run: node --test tests/monthly-reports-navigation.test.mjs
+      - name: Verify shared exercise graph machine and context filters
+        run: node --test tests/exercise-progress-shared-filters.test.mjs tests/strength-context.test.mjs tests/weight-reps-progress.test.mjs
       - name: Validate authoritative app metric publishing
         run: node --test tests/published-app-metrics.test.mjs
       - name: Verify Hotel Travel catalogue and artwork sizing

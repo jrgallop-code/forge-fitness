@@ -46,6 +46,11 @@ test('chart retains all working sets and separates superset strength records', a
  const supersets=getExerciseRecords('dumbbell-curl',{metric:'strength',context:'superset'});
  assert.equal(supersets.length,1); assert.equal(supersets[0].bestSet.weight,30);
  assert.equal(getExerciseRecords('dumbbell-curl',{metric:'strength',context:'all'}).length,3);
+ for (const metric of ['volume','strength','weight']) {
+  assert.equal(getExerciseRecords('dumbbell-curl',{metric,context:'standalone'}).length,2);
+  assert.equal(getExerciseRecords('dumbbell-curl',{metric,context:'superset'}).length,1);
+  assert.equal(getExerciseRecords('dumbbell-curl',{metric,context:'all'}).length,3);
+ }
 });
 
 test('context controls stay absent until this exercise has recorded superset work',async()=>{
@@ -53,22 +58,22 @@ test('context controls stay absent until this exercise has recorded superset wor
  let removed=0, inserted=0;
  globalThis.document={getElementById:()=>({remove(){removed++;}})};
  globalThis.localStorage={getItem:()=>JSON.stringify([session('10',exercise(20))])};
- updateStrengthContextControls('dumbbell-curl',{before(){inserted++;}},'strength');
+ updateStrengthContextControls('dumbbell-curl',{before(){inserted++;}});
  assert.equal(removed,1); assert.equal(inserted,0);
  // An unrelated exercise's superset must not add tabs to this exercise.
  globalThis.localStorage={getItem:()=>JSON.stringify([session('10',{...exercise(20),exerciseId:'other'},'A')])};
- updateStrengthContextControls('dumbbell-curl',{before(){inserted++;}},'strength');
+ updateStrengthContextControls('dumbbell-curl',{before(){inserted++;}});
  assert.equal(inserted,0);
 });
 
 
-test('recorded supersets reveal three compact context tabs on strength views',async()=>{
+test('recorded supersets reveal the same three context tabs for all graphs',async()=>{
  const {updateStrengthContextControls}=await import('../js/progress/exercise-progress-v2.js');
  const nodes=[];
  const element=()=>({children:[],dataset:{},setAttribute(){},addEventListener(){},appendChild(node){this.children.push(node);},querySelectorAll(){return this.children.filter(node=>node.dataset.context);}});
  globalThis.document={getElementById:()=>null,createElement:element};
  globalThis.localStorage={getItem:()=>JSON.stringify([session('10',exercise(20),'A')])};
- updateStrengthContextControls('dumbbell-curl',{before(node){nodes.push(node);}},'strength');
+ updateStrengthContextControls('dumbbell-curl',{before(node){nodes.push(node);}});
  assert.equal(nodes.length,1);
- assert.deepEqual(nodes[0].children.filter(node=>node.dataset.context).map(node=>node.textContent),['Standalone','Superset','All']);
+ assert.deepEqual(nodes[0].children.filter(node=>node.dataset.context).map(node=>node.textContent),['Standalone','Superset','All contexts']);
 });

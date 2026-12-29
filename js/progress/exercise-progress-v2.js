@@ -13,7 +13,7 @@ import { supportsEquipmentProfiles, getEquipmentProfiles } from "../workouts/equ
 const SESSION_STORAGE_KEY = "forge_workout_sessions";
 let unitListenerBound = false;
 let selectedMetric = "volume";
-let selectedStrengthContext = "standalone";
+let selectedStrengthContext = "all";
 let selectedEquipment = "all";
 let selectedExerciseId = "";
 let selectedMachineView = "combined";
@@ -29,8 +29,7 @@ export function initializeExerciseProgressV2() {
         oldCanvas.replaceWith(host);
     }
     if (!document.getElementById("exercise-strength-chart-v2")) return;
-    selectedEquipment = "all";
-    selectedMachineView = "combined";
+    // Remounting the same exercise must not reset its filters.
     addAllHistoryExercises();
     bindControls();
     renderExerciseProgressV2();
@@ -84,6 +83,7 @@ function bindControls() {
     }));
     document.querySelectorAll("[data-machine-view]").forEach(button => bindOnce(button, "click", () => {
         selectedMachineView = button.dataset.machineView || "combined";
+        selectedEquipment = "all";
         renderExerciseProgressV2();
     }));
 }
@@ -227,15 +227,14 @@ function renderVisibleExerciseProgress() {
     document.getElementById('hold-progress-filter')?.remove();
     history.previousElementSibling?.classList.remove('hold-best-history');
     document.getElementById('exercise-volume-comparison')?.classList.remove('hold-progress-summary');
-    if (selectedExerciseId !== select.value) selectedStrengthContext = "standalone";
-    updateStrengthContextControls(select.value, host);
-    const allRecords = getExerciseRecords(select.value).filter(record => selectedMetric !== "weight" || record.weightSet);
-    const profiles = getProfiles(allRecords);
-    if (selectedExerciseId !== select.value) {
-        selectedExerciseId = select.value;
-        selectedEquipment = "all";
-        selectedMachineView = "combined";
-    }
+    selectExerciseFilters(select.value);
+    // Choices come from all recorded working sets, not from the active graph.
+    // A chart with no matching sets must not change the user's filters.
+    const availability = getExerciseFilterAvailability(select.value);
+    const profiles = availability.profiles;
+    updateStrengthContextControls(select.value, host, availability);
+    const allRecords = getExerciseRecords(select.value, { metric: selectedMetric, context: selectedStrengthContext })
+        .filter(record => selectedMetric !== "weight" || record.weightSet);
     document.getElementById("exercise-context-record")?.remove();
     updateEquipmentFilter(profiles);
     if (!supportsEquipmentProfiles(getExerciseById(select.value))) { selectedEquipment = "all"; selectedMachineView = "combined"; }
@@ -288,7 +287,6 @@ function updateMachineViewControls(visible, canCompare) {
     controls.classList.toggle("has-two-options", !canCompare);
     const compareButton = controls.querySelector('[data-machine-view="compare"]');
     if (compareButton) compareButton.hidden = !canCompare;
-    if (!canCompare && selectedMachineView === "compare") selectedMachineView = "separate";
     controls.querySelectorAll("[data-machine-view]").forEach(button =>
         button.setAttribute("aria-pressed", String(button.dataset.machineView === selectedMachineView))
     );
@@ -309,24 +307,23 @@ function renderContextRecord(records, host) {
     host.after(card);
 }
 
-export function updateStrengthContextControls(exerciseId, host, metric = selectedMetric) {
-    const hasSupersets = getSessions().some(session => (session.exercises || []).some(exercise => exercise.exerciseId === exerciseId && exerciseContext(session, exercise) === "superset" && (exercise.sets || []).some(isWorkingSet)));
+export function updateStrengthContextControls(exerciseId, host, availability = getExerciseFilterAvailability(exerciseId)) {
     let controls = document.getElementById("exercise-strength-context");
-    if (!hasSupersets || metric === "volume") { controls?.remove(); selectedStrengthContext = "standalone"; return; }
+    if (!availability.hasSupersets) { controls?.remove(); selectedStrengthContext = "all"; return; }
     if (!controls) {
         controls = document.createElement("div");
         controls.id = "exercise-strength-context";
         controls.className = "exercise-strength-context";
         controls.setAttribute("role", "group");
         controls.setAttribute("aria-label", "Training context");
-        for (const [value, label] of [["standalone", "Standalone"], ["superset", "Superset"], ["all", "All"]]) {
+        for (const [value, label] of [["standalone", "Standalone"], ["superset", "Superset"], ["all", "All contexts"]]) {
             const button = document.createElement("button");
             button.type = "button"; button.dataset.context = value; button.textContent = label;
             button.addEventListener("click", () => { selectedStrengthContext = value; renderExerciseProgressV2(); });
             controls.appendChild(button);
         }
         const note = document.createElement("small");
-        note.textContent = "Volume includes all sets.";
+        note.textContent = "Applies to Volume, Estimated 1RM and Weight & reps.";
         controls.appendChild(note);
         (document.getElementById("exercise-volume-comparison") || host).before(controls);
     }
@@ -342,14 +339,14 @@ function supersetPartnerNames(session, exercise) {
     return group ? planned.filter(item => item !== current && item.supersetGroup === group).map(item => getExerciseById(item.id)?.name || item.name || item.id) : [];
 }
 
-export function getExerciseRecords(exerciseId, { metric = selectedMetric, context = selectedStrengthContext } = {}) {
+export function getExerciseRecords(exerciseId, { metric = selectedMetric, context = "all" } = {}) {
     if (!exerciseId) return [];
     return getSessions().flatMap(session => {
         const grouped = new Map();
         (session.exercises || [])
             .filter(exercise => exercise?.exerciseId === exerciseId && exercise?.trackingType !== "notes" && !isStaticHold(exercise))
             .forEach(exercise => {
-                if (metric !== "volume" && context !== "all" && exerciseContext(session, exercise) !== context) return;
+                if (context !== "all" && exerciseContext(session, exercise) !== context) return;
                 const profileId = exercise.equipmentProfileId || "default";
                 const current = grouped.get(profileId) || {
                     profileId,
@@ -393,21 +390,37 @@ export function resolveEquipmentLabel(exerciseId, profileId = "default", savedNa
     return "Equipment";
 }
 
-function getProfiles(records) {
+// Shared machine and training-context filters are scoped to an exercise,
+// never to a metric. Switching exercises resets rather than leaking a machine ID.
+function selectExerciseFilters(exerciseId) {
+    if (selectedExerciseId === exerciseId) return;
+    selectedExerciseId = exerciseId;
+    selectedEquipment = "all";
+    selectedMachineView = "combined";
+    selectedStrengthContext = "all";
+}
+
+export function getExerciseFilterAvailability(exerciseId) {
     const profiles = new Map();
-    records.forEach(record => profiles.set(record.profileId, {
-        id: record.profileId,
-        name: record.profileName
-    }));
-    return [...profiles.values()];
+    let hasSupersets = false;
+    for (const session of getSessions()) {
+        for (const exercise of session.exercises || []) {
+            if (exercise?.exerciseId !== exerciseId || exercise.trackingType === "notes" || isStaticHold(exercise)) continue;
+            if (!(exercise.sets || []).some(isWorkingSet)) continue;
+            const id = exercise.equipmentProfileId || "default";
+            profiles.set(id, { id, name: resolveEquipmentLabel(exerciseId, id, exercise.equipmentProfileName) });
+            if (exerciseContext(session, exercise) === "superset") hasSupersets = true;
+        }
+    }
+    return { profiles: [...profiles.values()], hasSupersets };
 }
 
 function updateEquipmentFilter(profiles) {
     const select=document.getElementById("exercise-equipment-filter");if(!select)return;
     const machine=supportsEquipmentProfiles(getExerciseById(selectedExerciseId));
     select.closest("label").hidden=!machine;
-    // Keep individual saved machines selectable even when the current metric/context
-    // has no records for them. Comparison modes still require recorded data.
+    // Keep saved machines and recorded comparison modes available across metrics
+    // and contexts, including when a selected graph has no points.
     const choices=new Map(machine ? getEquipmentProfiles(selectedExerciseId).map(p=>[p.id,p.name]) : []);
     for(const profile of profiles)choices.set(profile.id,profile.name);
     const options=[["all","All machines"],...choices];
@@ -528,7 +541,7 @@ function renderComparison(records) {
     if (!container) return;
     container.hidden = false;
     if (!records.length) {
-        container.innerHTML = `<p class="empty-state">${selectedMetric === "volume" || selectedStrengthContext === "all" ? "No recorded sets yet." : `No ${selectedStrengthContext} sets yet.`}</p>`;
+        container.innerHTML = `<p class="empty-state">${selectedStrengthContext === "all" ? "No recorded sets yet." : `No ${selectedStrengthContext} sets yet.`}</p>`;
         return;
     }
     const latest = records.at(-1);
@@ -668,7 +681,7 @@ function renderMultiEquipmentStrengthChart(host, records, profiles) {
     const values = records.map(record => displayMass(rawMetricValue(record), 1, UNIT_KINDS.LIFTING_WEIGHT));
     const axisLabel = `Estimated 1RM (${massUnit(UNIT_KINDS.LIFTING_WEIGHT)})`;
     if (!values.length) {
-        host.innerHTML = `<svg viewBox="0 0 ${width} ${height}" width="100%" height="${height}" role="img" aria-label="No exercise progress data"><text x="${width / 2}" y="${height / 2}" text-anchor="middle" fill="var(--muted)" font-size="12">${selectedMetric !== "volume" && selectedStrengthContext !== "all" ? `No ${selectedStrengthContext} strength sets recorded` : "No completed weighted sets to plot"}</text></svg>`;
+        host.innerHTML = `<svg viewBox="0 0 ${width} ${height}" width="100%" height="${height}" role="img" aria-label="No exercise progress data"><text x="${width / 2}" y="${height / 2}" text-anchor="middle" fill="var(--muted)" font-size="12">${selectedStrengthContext !== "all" ? `No ${selectedStrengthContext} sets recorded` : "No completed weighted sets to plot"}</text></svg>`;
         return;
     }
     const minValue = Math.min(...values);
@@ -828,7 +841,7 @@ function escapeHtml(value) { return String(value ?? "").replace(/&/g, "&amp;").r
 let selectedHoldLoad = 0;
 function renderHoldProgress(host, history, id) {
     if (selectedExerciseId !== id) selectedHoldLoad = 0;
-    selectedExerciseId = id;
+    selectExerciseFilters(id);
     selectedMetric = 'strength';
     document.querySelectorAll('[data-exercise-metric]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.exerciseMetric === 'strength')));
     document.getElementById('exercise-equipment-filter')?.closest('label')?.setAttribute('hidden','');
