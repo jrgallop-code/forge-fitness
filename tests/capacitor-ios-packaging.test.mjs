@@ -185,7 +185,9 @@ test("native iOS packages adaptive monthly reports and classic PDF export", asyn
     assert.match(router, /initializeMonthlyReports/);
     assert.match(router, /initializeMonthlyReportDashboardPrompt/);
     assert.match(more, /data-more-page="monthly-reports"/);
-    assert.match(more, /level_up_monthly_report_open_hub_v1/);
+    assert.match(more, /navigate\("monthly-reports"\)/);
+    assert.doesNotMatch(more, /level_up_monthly_report_open_hub_v1/);
+    assert.match(router, /case "monthly-reports":\s*\{[\s\S]*?initializeMonthlyReports\(content,/);
     assert.match(native, /shareNativePdfFile/);
     assert.match(native, /shareNativeImageFile/);
     assert.match(exporter, /CAPPluginMethod\(name: "sharePdf"/);
@@ -238,7 +240,10 @@ test("native iOS packages adaptive monthly reports and classic PDF export", asyn
     assert.match(styles, /--muscle-set-accent/);
     assert.match(report, /level_up_monthly_report_dismissed_v1/);
     assert.match(report, /monthly-report-prompt-close/);
-    assert.match(report, /level_up_monthly_report_open_hub_v1/);
+    assert.doesNotMatch(report, /level_up_monthly_report_open_hub_v1|level_up_monthly_report_pending_v1/);
+    assert.match(report, /root\.replaceChildren\(screen\)/);
+    assert.match(report, /page: "monthly-reports", reportMonth: previous, reportOrigin: "home"/);
+    assert.doesNotMatch(report, /progressPage\.hidden/);
     assert.match(exporter, /import WebKit/);
     assert.match(exporter, /LevelUpPDFWebJob/);
     assert.match(exporter, /loadHTMLString/);
