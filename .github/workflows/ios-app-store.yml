@@ -29,6 +29,8 @@ jobs:
           node-version: 24
       - name: Verify independent workout recovery and persistence
         run: node --test tests/workout-finish-authority.test.mjs tests/workout-completion-resilience.test.mjs tests/storage-capacity.test.mjs
+      - name: Verify direct Monthly Reports navigation
+        run: node --test tests/monthly-reports-navigation.test.mjs
       - name: Validate authoritative app metric publishing
         run: node --test tests/published-app-metrics.test.mjs
       - name: Verify Hotel Travel catalogue and artwork sizing

@@ -31,9 +31,9 @@ const content=document.getElementById("content");
 document.addEventListener("levelup:navigate",event=>{
     const page=String(event.detail?.page||"");
     if(!page)return;
-    const navPage=page==="program-builder"?"workout":(page==="progress-steps"||page==="progress-photos")?"progress":page==="sleep"?"more":page;
+    const navPage=page==="monthly-reports"?"more":page==="program-builder"?"workout":(page==="progress-steps"||page==="progress-photos")?"progress":page==="sleep"?"more":page;
     document.querySelectorAll(".nav-btn[data-page]").forEach(button=>button.classList.toggle("active",button.dataset.page===navPage));
-    navigate(page, { tab: event.detail?.tab || null });
+    navigate(page, { tab: event.detail?.tab || null, reportMonth: event.detail?.reportMonth, reportOrigin: event.detail?.reportOrigin });
 });
 if(content){
     const pendingIconRoots = new Set();

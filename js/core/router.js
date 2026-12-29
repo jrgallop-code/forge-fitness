@@ -17,7 +17,7 @@ import { initializeWorkoutLandingLive } from "../workouts/workout-landing-live.j
 import { initializeWorkoutLandingLivePolish } from "../workouts/workout-landing-live-polish.js?v=standalone-discovery-1";
 import { renderProgress, renderStepsProgressDestination, renderPhotosProgressDestination } from "../progress/progress-ui.js?v=progress-streamlined-1";
 import { initializeStepsProgress } from "../progress/steps-progress-carousel.js?v=steps-progress-standalone-2";
-import { initializeMonthlyReports, initializeMonthlyReportDashboardPrompt } from "../progress/monthly-report.js?v=monthly-lifecycle-1";
+import { initializeMonthlyReports, initializeMonthlyReportDashboardPrompt } from "../progress/monthly-report.js?v=monthly-report-route-1";
 import { initializeWeightTracker, selectProgressTab } from "../progress/weight-tracker.js?v=steps-tab-cardio-1";
 import { initializePhotoJournal } from "../progress/photo-journal.js?v=progress-photo-share-1";
 import { initializeCardioAnalytics } from "../progress/cardio-analytics.js?v=theme-accent-calendar-1";
@@ -96,7 +96,7 @@ if(typeof document!=="undefined")document.addEventListener("levelup:membership-c
  if(document.querySelector("dialog[open],#workout-session-logger,#plan-builder:not([hidden]),[data-smart-build-wizard]:not([hidden]),[data-routine-import-wizard]:not([hidden]),input:focus,textarea:focus"))return;
  if(document.querySelector("#lu-normal-screen-pro,.sim-glass-wrap,[data-more-page=membership],.dashboard-welcome"))navigate(route.page,{tab:route.tab});
 });
-export function navigate(page, { tab = null } = {}) {
+export function navigate(page, { tab = null, reportMonth = null, reportOrigin = "more" } = {}) {
     membershipRoute={page,tab};
     const content = document.getElementById("content");
     if (!content) return;
@@ -204,7 +204,7 @@ export function navigate(page, { tab = null } = {}) {
                 const initialized = new Set();
                 const tasks = {
                     weight: [["Compact weight progress", initializeWeightProgressCompact], ["Weight trend first paint", enhanceWeightChart], ["Weight and carbs chart", () => { if (isNutritionEnabled()) initializeWeightCarbsChart(content); }], ["Weight trend final layout", enhanceWeightChart]],
-                    lifting: [["Training progress", initializeTrainingProgress], ["Exercise session volume", initializeExerciseProgressV2], ["Overall strength index", initializeOverallStrengthIndex], ["Weekly muscle volume", initializeWeeklyMuscleVolume], ["Muscle recovery map", initializeMuscleRecoveryMap], ["Workout PR badges", initializeWorkoutPrBadges], ["Monthly reports", () => initializeMonthlyReports(content)]],
+                    lifting: [["Training progress", initializeTrainingProgress], ["Exercise session volume", initializeExerciseProgressV2], ["Overall strength index", initializeOverallStrengthIndex], ["Weekly muscle volume", initializeWeeklyMuscleVolume], ["Muscle recovery map", initializeMuscleRecoveryMap], ["Workout PR badges", initializeWorkoutPrBadges]],
                     nutrition: [["Nutrition stats", () => { if (isNutritionEnabled()) initializeCalorieStats(content); }]],
                     cardio: [["Cardio analytics", () => initializeCardioAnalytics(content)]],
                     photo: [["Progress photos", initializePhotoJournal]]
@@ -225,6 +225,18 @@ export function navigate(page, { tab = null } = {}) {
                 // Weight deep links start at the top of the already-selected Weight page.
                 // Do not scroll the newly rendered panel into view and shift the header.
                 if (muscleMode) routeDestination = initializeMuscleOverviewDestination(muscleMode);
+                break;
+            }
+            case "monthly-reports": {
+                const backPage = reportOrigin === "home" ? "home" : "more";
+                const selectNav = selected => document.querySelectorAll(".nav-btn[data-page]")
+                    .forEach(button => button.classList.toggle("active", button.dataset.page === selected));
+                selectNav("more");
+                initializeMonthlyReports(content, {
+                    monthKey: reportMonth,
+                    backLabel: backPage === "home" ? "Dashboard" : "More",
+                    onBack: () => { selectNav(backPage); navigate(backPage); }
+                });
                 break;
             }
             case "sleep":

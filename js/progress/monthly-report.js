@@ -13,46 +13,31 @@ import { drawSharedWeightTrendChart } from "./weight-trend-chart.js?v=progress-r
 import { drawSharedCalorieExpenditureChart } from "../nutrition/tdee-calorie-expenditure-carousel.js?v=energy-balance-range-3";
 import { shareNativePdfFile, shareNativeImageFile } from "../core/native-capabilities.js?v=monthly-pdf-report-2";
 
-import { chooseMonthlyReportPrompt } from "./monthly-report-lifecycle.js?v=monthly-lifecycle-1";
 
 const SESSION_KEY = "forge_workout_sessions";
 const WEIGHT_KEY = "forge_weight_entries";
 const PHASES_KEY = "level_up_nutrition_phases";
 const SNAPSHOT_KEY = "level_up_monthly_report_snapshots_v1";
 const SEEN_KEY = "level_up_monthly_report_seen_v1";
-const PENDING_KEY = "level_up_monthly_report_pending_v1";
 const DISMISSED_KEY = "level_up_monthly_report_dismissed_v1";
-const OPEN_HUB_KEY = "level_up_monthly_report_open_hub_v1";
 const DAY_MS = 86400000;
 const REPORT_VERSION = 1;
 const STYLE_ID = "level-up-monthly-report-style";
 
-export function initializeMonthlyReports(root = document) {
+// Mount Reports as its own destination. Never render or hide Progress beneath it.
+export function initializeMonthlyReports(root, { monthKey = null, backLabel = "More", onBack } = {}) {
     ensureStyles();
-    const page = root.querySelector && root.querySelector(".progress-page");
-    if (!page || page.dataset.monthlyReportBound === "true") return;
-    page.dataset.monthlyReportBound = "true";
-    const tabs = page.querySelector(".progress-tabs");
-    if (!tabs) return;
-
-    const monthKey = preferredMonthKey();
-    refreshProgressReportPrompt(page);
-
-    if (localStorage.getItem(OPEN_HUB_KEY) === "1") {
-        localStorage.removeItem(OPEN_HUB_KEY);
-        requestAnimationFrame(function () { openMonthlyReportsHub(page, monthKey); });
-        return;
-    }
-
-    const pending = localStorage.getItem(PENDING_KEY);
-    if (/^\d{4}-\d{2}$/.test(String(pending || ""))) {
-        localStorage.removeItem(PENDING_KEY);
-        requestAnimationFrame(function () {
-            openMonthlyReportsHub(page, pending);
-            const screen = document.querySelector("[data-monthly-report-screen]");
-            if (screen) renderReportView(screen, page, pending);
-        });
-    }
+    const options = { backLabel, onBack };
+    const requested = availableMonths().includes(monthKey) ? monthKey : null;
+    const preferred = requested || preferredMonthKey();
+    const screen = document.createElement("section");
+    screen.className = "monthly-report-screen";
+    screen.dataset.monthlyReportScreen = "";
+    screen.innerHTML = renderHub(preferred, backLabel);
+    root.replaceChildren(screen);
+    bindHub(screen, options, preferred);
+    if (requested) renderReportView(screen, options, requested);
+    scrollMonthlyReportToTop();
 }
 
 export function initializeMonthlyReportDashboardPrompt(root = document) {
@@ -81,8 +66,9 @@ export function initializeMonthlyReportDashboardPrompt(root = document) {
 
     const button = card.querySelector("[data-monthly-dashboard-view]");
     if (button) button.addEventListener("click", function () {
-        localStorage.setItem(PENDING_KEY, previous);
-        document.dispatchEvent(new CustomEvent("levelup:navigate", { detail: { page: "progress" } }));
+        document.dispatchEvent(new CustomEvent("levelup:navigate", {
+            detail: { page: "monthly-reports", reportMonth: previous, reportOrigin: "home" }
+        }));
     });
     const close = card.querySelector("[data-monthly-prompt-close]");
     if (close) close.addEventListener("click", function () {
@@ -98,49 +84,6 @@ function ensureStyles() {
     link.rel = "stylesheet";
     link.href = "css/monthly-report.css?v=ios-monthly-report-2";
     document.head.appendChild(link);
-}
-
-function refreshProgressReportPrompt(page) {
-    page.querySelector("[data-monthly-report-prompt]")?.remove();
-    const now = new Date();
-    const current = monthKeyForDate(now);
-    const previous = shiftMonth(current, -1);
-    const chosen = chooseMonthlyReportPrompt({ now, current, previous,
-        previousHasData: monthHasMeaningfulData(previous), currentHasData: monthHasMeaningfulData(current),
-        previousDismissed: isReportDismissed(previous), currentDismissed: isReportDismissed(current) });
-    if (!chosen) return;
-    page.querySelector(".progress-tabs")?.insertAdjacentHTML("beforebegin", renderEntryCard(buildMonthlyReport(chosen)));
-    bindReportPromptActions(page, chosen);
-}
-
-function renderEntryCard(report) {
-    const stats = [];
-    if (report.training.workouts) stats.push(report.training.workouts + " workouts");
-    if (report.prCount) stats.push(report.prCount + " PRs");
-    if (report.weight.available) stats.push(formatSigned(report.weight.change, 1) + " lb");
-    if (!stats.length && report.nutrition.available) stats.push(report.nutrition.loggedDays + " nutrition days");
-    return '<section class="monthly-report-entry-card" data-monthly-report-prompt="' + report.monthKey + '">' +
-        '<button class="monthly-report-prompt-close" type="button" data-monthly-prompt-close aria-label="Dismiss ' + escapeHtml(report.label) + ' report prompt">×</button>' +
-        '<div class="monthly-report-entry-art" aria-hidden="true"><img src="assets/home-icons/elevate-gradient.png" alt=""></div>' +
-        '<div class="monthly-report-entry-copy">' +
-            '<div class="monthly-report-entry-kicker"><span>MONTHLY REPORT</span><b>' + (report.isCurrent ? "LIVE" : "COMPLETE") + '</b></div>' +
-            '<h3>' + escapeHtml(report.label) + (report.isCurrent ? '' : ' report is complete') + '</h3>' +
-            '<p>' + (report.isCurrent ? 'Your month so far. Final takeaways arrive after month-end.' : 'Review your completed month and what to focus on next.') + '</p>' +
-            '<small>' + escapeHtml(stats.join(" · ") || "Your month in review") + '</small>' +
-        '</div>' +
-        '<button type="button" class="monthly-report-entry-action" data-monthly-report-open>View Report</button>' +
-    '</section>';
-}
-
-function bindReportPromptActions(root, monthKey) {
-    const opener = root.querySelector("[data-monthly-report-open]");
-    if (opener) opener.addEventListener("click", function () { openMonthlyReportsHub(root, monthKey); });
-    const close = root.querySelector("[data-monthly-prompt-close]");
-    if (close) close.addEventListener("click", function () {
-        const card = close.closest(".monthly-report-entry-card");
-        dismissReportPrompt(monthKey);
-        if (card) { card.remove(); refreshProgressReportPrompt(root); }
-    });
 }
 
 function dismissedMonths() {
@@ -165,26 +108,20 @@ function showDismissedMessage(card) {
     }, 3200);
 }
 
-function openMonthlyReportsHub(progressPage, preferred) {
-    progressPage.hidden = true;
-    const old = document.querySelector("[data-monthly-report-screen]");
-    if (old) old.remove();
-    const screen = document.createElement("section");
-    screen.className = "monthly-report-screen";
-    screen.dataset.monthlyReportScreen = "";
-    screen.innerHTML = renderHub(preferred);
-    progressPage.insertAdjacentElement("afterend", screen);
-    bindHub(screen, progressPage, preferred);
+function scrollMonthlyReportToTop() {
+    // In native Elevate, #app is the scroll container, not the window.
+    const app = document.getElementById("app");
+    if (app) app.scrollTop = 0;
     window.scrollTo({ top: 0, behavior: "auto" });
 }
 
-function renderHub(preferred) {
+function renderHub(preferred, backLabel) {
     const months = availableMonths();
     const chosen = months.indexOf(preferred) >= 0 ? preferred : months[0];
     const report = buildMonthlyReport(chosen);
     const previous = months.filter(function (month) { return month !== chosen; });
     return '<header class="monthly-report-screen-head">' +
-        '<button type="button" class="monthly-report-back" data-monthly-hub-back>← Progress</button>' +
+        '<button type="button" class="monthly-report-back" data-monthly-hub-back>← ' + escapeHtml(backLabel) + '</button>' +
         '<span class="eyebrow">LEVEL UP REPORTS</span><h2>Monthly Reports</h2>' +
         '<p>Your training, nutrition and progress—organized into a useful month-by-month review.</p></header>' +
         '<section class="monthly-report-featured"><div><span>' + (report.isCurrent ? "CURRENT MONTH" : "LATEST REPORT") + '</span>' +
@@ -209,31 +146,28 @@ function renderHistoryRowForMonth(monthKey) {
         '<span><strong>' + escapeHtml(labelForMonth(monthKey)) + '</strong><small>' + escapeHtml(bits.join(" · ") || "Report available") + '</small></span><b>›</b></button>';
 }
 
-function bindHub(screen, progressPage, preferred) {
+function bindHub(screen, options, preferred) {
     const back = screen.querySelector("[data-monthly-hub-back]");
-    if (back) back.addEventListener("click", function () { closeMonthlyScreen(screen, progressPage); });
+    if (back) back.addEventListener("click", function () { closeMonthlyScreen(screen, options); });
     screen.querySelectorAll("[data-monthly-view]").forEach(function (button) {
-        button.addEventListener("click", function () { renderReportView(screen, progressPage, button.dataset.monthlyView || preferred); });
+        button.addEventListener("click", function () { renderReportView(screen, options, button.dataset.monthlyView || preferred); });
     });
 }
 
-function renderReportView(screen, progressPage, monthKey) {
+function renderReportView(screen, options, monthKey) {
     const report = buildMonthlyReport(monthKey);
     markSeen(monthKey);
     if (!report.isCurrent) screen.dataset.reviewedMonth = monthKey;
     screen.innerHTML = renderReport(report);
-    bindReport(screen, progressPage, report);
+    bindReport(screen, options, report);
     if (!report.isCurrent) window.dispatchEvent(new CustomEvent('levelup:monthly-report-reviewed', {detail:{monthKey}}));
-    window.scrollTo({ top: 0, behavior: "auto" });
+    scrollMonthlyReportToTop();
 }
 
-function closeMonthlyScreen(screen, progressPage) {
+function closeMonthlyScreen(screen, options) {
     const reviewed = screen.dataset.reviewedMonth;
     if (reviewed && reviewed !== monthKeyForDate(new Date())) dismissReportPrompt(reviewed);
-    screen.remove();
-    refreshProgressReportPrompt(progressPage);
-    progressPage.hidden = false;
-    window.scrollTo({ top: 0, behavior: "auto" });
+    options.onBack?.();
 }
 
 function renderReport(report) {
@@ -534,12 +468,12 @@ function smallStat(label, value) {
     return '<div><span>' + escapeHtml(label) + '</span><strong>' + escapeHtml(value) + '</strong></div>';
 }
 
-function bindReport(screen, progressPage, report) {
+function bindReport(screen, options, report) {
     const back = screen.querySelector("[data-monthly-report-back]");
     if (back) back.addEventListener("click", function () {
-        screen.innerHTML = renderHub(report.monthKey);
-        bindHub(screen, progressPage, report.monthKey);
-        window.scrollTo({ top: 0, behavior: "auto" });
+        screen.innerHTML = renderHub(report.monthKey, options.backLabel);
+        bindHub(screen, options, report.monthKey);
+        scrollMonthlyReportToTop();
     });
 
     screen.querySelectorAll("[data-report-tab]").forEach(function (button) {
