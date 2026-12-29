@@ -1,3 +1,4 @@
+import { BACKUP_UPLOAD_JOURNAL_KEY, backupAccountId, backupFingerprint, prepareBackupUpload, verifyPendingBackup, forgetBackupUpload } from "./backup-upload-journal.js?v=1";
 import {
     createBackupSnapshot,
     verifyBackupSnapshot
@@ -48,7 +49,7 @@ function initializeCloudBackgroundSync() {
 
 // Observe actual persisted changes, not just UI interactions. Never observe
 // sync bookkeeping, otherwise a successful backup triggers another backup.
-const NON_TRIGGER_KEYS = new Set([SESSION_KEY, ACCOUNT_KEY, LAST_SYNC_KEY, AUTO_STATE_KEY, "level_up_local_data_owner", "setItem"]);
+const NON_TRIGGER_KEYS = new Set([SESSION_KEY, ACCOUNT_KEY, LAST_SYNC_KEY, AUTO_STATE_KEY, BACKUP_UPLOAD_JOURNAL_KEY, "level_up_local_data_owner", "setItem"]);
 function installStorageBackupTriggers() {
     const proto = Storage.prototype;
     const originalSet = proto.setItem;
@@ -254,6 +255,10 @@ async function runAutomaticBackup() {
     }
     loggerDeferredAt = 0;
     backupInFlight = true;
+    const sessionToken = getSession()?.token;
+    const accountId = backupAccountId();
+    const sameSession = () => getSession()?.token === sessionToken && backupAccountId() === accountId;
+    const retryIfSessionChanged = () => { if (sameSession() && !isLocalDataSandbox()) return false; scheduleBackup(750); return true; };
 
     try {
         if (isLocalDataSandbox()) return;
@@ -261,23 +266,33 @@ async function runAutomaticBackup() {
         if (isLocalDataSandbox()) return;
         verifyBackupSnapshot(backup);
         const fingerprint = await backupFingerprint(backup);
+        if (retryIfSessionChanged()) return;
         const summary = backupSafetySummary(backup);
         let state = readJson(AUTO_STATE_KEY) || {};
         const meta = await api("/v1/backup/meta");
+        if (retryIfSessionChanged()) return;
         const remote = meta.backup;
         state = readJson(AUTO_STATE_KEY) || {};
-        const completedSync = readJson(LAST_SYNC_KEY);
+        let completedSync = readJson(LAST_SYNC_KEY);
 
         if (canAdoptCompletedSync(completedSync, state, remote)) {
             const saved = await api("/v1/backup");
+            if (retryIfSessionChanged()) return;
             if (Number(saved.version) !== Number(remote.version)) {
                 scheduleBackup(0);
                 return;
             }
             verifyBackupSnapshot(saved.backup);
+            const savedFingerprint = await backupFingerprint(saved.backup);
+            if (retryIfSessionChanged()) return;
+            const latest = readJson(LAST_SYNC_KEY);
+            if (latest?.completedAt !== completedSync?.completedAt || latest?.version !== completedSync?.version) {
+                scheduleBackup(0);
+                return;
+            }
             state = saveAutoState({
                 version: Number(saved.version),
-                fingerprint: await backupFingerprint(saved.backup),
+                fingerprint: savedFingerprint,
                 summary: backupSafetySummary(saved.backup),
                 updatedAt: remote.updated_at,
                 completedAt: completedSync.completedAt,
@@ -291,32 +306,58 @@ async function runAutomaticBackup() {
         }
 
         if (remote && Number(state.version || 0) !== Number(remote.version)) {
-            // Adopt the cloud version only when its full contents match local data.
-            // Never overwrite an unknown version automatically.
+            // The server may have committed this device's previous PUT even if
+            // iOS suspended the WebView before we received the response.
             const saved = await api("/v1/backup");
-            if (Number(saved.version) === Number(remote.version)) {
-                verifyBackupSnapshot(saved.backup);
-                const remoteFingerprint = await backupFingerprint(saved.backup);
-                if (remoteFingerprint === fingerprint) {
-                    saveAutoState({
-                        version: Number(saved.version),
-                        fingerprint,
-                        summary,
-                        updatedAt: remote.updated_at,
-                        completedAt: new Date().toISOString(),
-                        status: "synced"
-                    });
-                    return;
-                }
+            if (retryIfSessionChanged()) return;
+            if (Number(saved.version) !== Number(remote.version)) {
+                // Another write occurred between metadata and the snapshot read.
+                scheduleBackup(0);
+                return;
             }
-            saveAutoState({
-                ...state,
-                status: "newer-cloud-backup",
-                remoteVersion: Number(remote.version),
-                checkedAt: new Date().toISOString()
-            });
-            console.info("Automatic backup paused because a newer cloud version is available.");
-            return;
+            verifyBackupSnapshot(saved.backup);
+            const remoteFingerprint = await backupFingerprint(saved.backup);
+            if (retryIfSessionChanged()) return;
+            const pending = verifyPendingBackup({ saved, accountId, fingerprint: remoteFingerprint });
+            // A restore or manual sync while the request was in flight must win.
+            const latest = readJson(LAST_SYNC_KEY);
+            if (latest?.completedAt !== completedSync?.completedAt || latest?.version !== completedSync?.version) {
+                scheduleBackup(0);
+                return;
+            }
+            if (pending || remoteFingerprint === fingerprint) {
+                const completedAt = new Date().toISOString();
+                completedSync = {
+                    direction: pending ? "automatic-upload-recovered" : "matching-cloud-backup",
+                    updatedAt: saved.updatedAt || remote.updated_at,
+                    version: Number(saved.version),
+                    completedAt
+                };
+                localStorage.setItem(LAST_SYNC_KEY, JSON.stringify(completedSync));
+                state = saveAutoState({
+                    version: completedSync.version,
+                    fingerprint: remoteFingerprint,
+                    summary: backupSafetySummary(saved.backup),
+                    updatedAt: completedSync.updatedAt,
+                    completedAt,
+                    status: "synced"
+                });
+                // Only forget the receipt after the known version is recorded.
+                forgetBackupUpload(pending);
+                retryDelayMs = 5_000;
+                if (remoteFingerprint === fingerprint) return;
+                // We have proved the previous upload was ours; continue using
+                // its version as the baseline and upload the newer local data.
+            } else {
+                saveAutoState({
+                    ...state,
+                    status: "newer-cloud-backup",
+                    remoteVersion: Number(remote.version),
+                    checkedAt: new Date().toISOString()
+                });
+                console.info("Automatic backup paused because a newer cloud version could not be attributed to this device.");
+                return;
+            }
         }
 
         const localSafety = assessLocalDataReduction(state.summary, summary);
@@ -331,21 +372,31 @@ async function runAutomaticBackup() {
             return;
         }
 
-        if (isLocalDataSandbox()) return;
+        if (retryIfSessionChanged()) return;
         const latestSync = readJson(LAST_SYNC_KEY);
         if (latestSync?.completedAt !== completedSync?.completedAt || latestSync?.version !== completedSync?.version) {
             scheduleBackup(0);
             return;
         }
+        const expectedVersion = remote ? Number(remote.version) : null;
+        const attempt = prepareBackupUpload({ backup, expectedVersion, accountId, fingerprint });
         const result = await api("/v1/backup", {
             method: "PUT",
             body: {
                 backup,
-                expectedVersion: remote ? Number(remote.version) : null,
+                expectedVersion,
                 uploadMode: "automatic"
             }
         });
 
+        if (retryIfSessionChanged()) return;
+        // Do not let an older PUT response replace a newer manual sync marker.
+        const afterUploadSync = readJson(LAST_SYNC_KEY);
+        if (afterUploadSync?.completedAt !== completedSync?.completedAt || afterUploadSync?.version !== completedSync?.version) {
+            scheduleBackup(0);
+            return;
+        }
+        if (Number(result.version) !== (expectedVersion ?? 0) + 1) throw new Error("Backup confirmation was incomplete; verifying on retry.");
         const completedAt = new Date().toISOString();
         localStorage.setItem(LAST_SYNC_KEY, JSON.stringify({
             direction: "automatic-upload",
@@ -362,8 +413,10 @@ async function runAutomaticBackup() {
             completedAt,
             status: "synced"
         });
+        forgetBackupUpload(attempt);
     }
     catch (error) {
+        if (retryIfSessionChanged()) return;
         if (error.status === 401) {
             // A late response for an old session must not block the new one.
             if (error.sessionToken && error.sessionToken !== getSession()?.token) scheduleBackup(750);
@@ -380,10 +433,11 @@ async function runAutomaticBackup() {
             console.warn("Level Up cloud rejected a potentially destructive backup.", error.payload?.safety || error.message);
         }
         else if (error.status === 409) {
+            // A 409 is not proof of a different device. Verify the saved receipt first.
             scheduleBackup(0);
             saveAutoState({
                 ...readJson(AUTO_STATE_KEY),
-                status: "newer-cloud-backup",
+                status: "retry-pending",
                 checkedAt: new Date().toISOString()
             });
         }
@@ -501,22 +555,6 @@ function hasLoggedFood(day) {
         if (value && typeof value === "object") return Object.keys(value).length > 0;
         return Boolean(value);
     });
-}
-
-async function backupFingerprint(backup) {
-    const normalizedData = { ...backup.data };
-    delete normalizedData[ACCOUNT_KEY];
-    delete normalizedData[LAST_SYNC_KEY];
-    delete normalizedData[AUTO_STATE_KEY];
-    const keys = Object.keys(normalizedData).sort();
-    const normalized = { ...backup, exportedAt: null, storageKeyCount: keys.length, coverage: { ...backup.coverage, localStorage: { ...backup.coverage?.localStorage, keys, keyCount: keys.length } }, summary: { ...backup.summary, savedSections: keys.length }, data: normalizedData };
-    const digest = await crypto.subtle.digest(
-        "SHA-256",
-        new TextEncoder().encode(JSON.stringify(normalized))
-    );
-    return [...new Uint8Array(digest)]
-        .map(byte => byte.toString(16).padStart(2, "0"))
-        .join("");
 }
 
 async function withSnapshotDeadline(snapshot, ms) {

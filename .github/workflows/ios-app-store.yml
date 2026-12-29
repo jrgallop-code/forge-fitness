@@ -42,7 +42,7 @@ jobs:
       - name: Verify retired arcade is absent and normal rest timers remain wired
         run: node --test tests/rest-timer-game.test.mjs tests/rest-timer-authority.test.mjs tests/rest-timer-cancellation.test.mjs
       - name: Verify adaptive onboarding and membership review
-        run: node --test tests/adaptive-onboarding.test.mjs tests/onboarding-experience-metrics.test.mjs tests/onboarding-paywall-handoff.test.mjs tests/basic-engagement-privacy.test.mjs tests/cloud-background-sync-scheduling.test.mjs
+        run: node --test tests/adaptive-onboarding.test.mjs tests/onboarding-experience-metrics.test.mjs tests/onboarding-paywall-handoff.test.mjs tests/basic-engagement-privacy.test.mjs tests/cloud-background-sync-scheduling.test.mjs tests/backup-ack-recovery.test.mjs
       - name: Verify Elevate theme accent and semantic status regressions
         run: node --test tests/elevate-theme-leaks.test.mjs
       - name: Verify retired workout tutorial and retained walkthroughs

@@ -39,8 +39,10 @@ test("transient errors automatically request a bounded retry", () => {
     assert.match(source, /pendingRetryDelayMs \?\? 1_000/);
 });
 
-test("remote versions are adopted only if backup contents match", () => {
+test("remote versions require matching contents or a verified pending upload receipt", () => {
     assert.match(source, /remoteFingerprint === fingerprint/);
+    assert.match(source, /verifyPendingBackup\(\{ saved, accountId, fingerprint: remoteFingerprint \}\)/);
+    assert.match(source, /if \(pending \|\| remoteFingerprint === fingerprint\)/);
     assert.match(source, /verifyBackupSnapshot\(saved\.backup\)/);
 });
 
