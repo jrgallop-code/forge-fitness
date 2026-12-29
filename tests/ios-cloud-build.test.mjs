@@ -85,7 +85,7 @@ test("signing recovery resolves the original signed upload when verification was
 });
 
 test("interrupted signing recovery requires cancellation before archive and upload begin", () => {
-    const start = signingScript.indexOf("const archive = steps.find");
+    const start = signingScript.indexOf("const archive = steps.find", signingScript.indexOf("// Cancellation can interrupt"));
     const end = signingScript.indexOf("if (uploadedAndVerified || abandonedWithoutUpload || interruptedBeforeArchive)", start);
     assert.ok(start >= 0 && end > start);
     const check = new Function("run", "job", "steps", "signing", "uploads", signingScript.slice(start, end) + "\nreturn Boolean(interruptedBeforeArchive);");
@@ -105,4 +105,41 @@ test("interrupted signing recovery requires cancellation before archive and uplo
     assert.match(signingScript, /candidates\.length !== 1/);
     assert.match(signingScript, /item\.attributes\?\.serialNumber === expectedSerial/);
     assert.match(signingScript, /if \(pending\.length\)/);
+});
+
+test("orphan recovery verifies exact interrupted run, certificate issuance and all account profiles", async () => {
+  const start=signingScript.indexOf("async function verifyInterruptedOrphan(");
+  const end=signingScript.indexOf("async function createSigningAssets()",start);
+  assert.ok(start>=0 && end>start);
+  const serial='23402CDAE87DE5E16D1385F7DBA8A70';
+  const makeCheck=(issued='2026-12-28T22:44:38Z') => new Function("X509Certificate","Buffer","apiRoot",signingScript.slice(start,end)+"\nreturn verifyInterruptedOrphan;")(class {
+    constructor(){this.validFrom=issued;this.serialNumber=serial}
+  },Buffer,"https://api.appstoreconnect.apple.com/v1");
+  const run={id:52402912222,head_branch:"ios/capacitor-app-store",conclusion:"cancelled",updated_at:"2026-12-28T22:46:00Z"};
+  const job={id:162095753899,run_id:run.id,conclusion:"cancelled",name:"Sign and upload to App Store Connect",steps:[
+    {name:"Create temporary App Store signing assets",status:"in_progress",conclusion:null,started_at:"2026-12-28T22:43:00Z"},
+    {name:"Archive signed Level Up app",status:"pending",conclusion:null},
+    {name:"Upload build to App Store Connect",status:"pending",conclusion:null}]};
+  const certificate={id:"8S5S8BGQ2A",attributes:{certificateType:"DISTRIBUTION",serialNumber:serial,expirationDate:"2027-12-28T22:44:38.000+00:00",name:"John Gallop",certificateContent:"YQ=="}};
+  const makeInputs=(opts={})=>({
+    repository:"jrgallop-code/forge-fitness",githubToken:"test",
+    githubFetch:async url=>({ok:true,json:async()=>url.includes("/jobs/")?{...job,...opts.job}:run}),
+    appleApi:async url=>{
+      if(url.startsWith("/certificates/"))return {data:certificate};
+      if(url.startsWith("/profiles?"))return {data:[{id:"profile-a",relationships:{certificates:{data:[],meta:{paging:{total:0}}}}}],links:opts.next?{next:"https://api.appstoreconnect.apple.com/v1/profiles?page=2"}:{}};
+      if(url.includes("page=2"))return {data:[],links:{}};
+      throw new Error("unexpected mocked API request");
+    }
+  });
+  assert.equal((await makeCheck()(makeInputs())).id,certificate.id);
+  assert.equal(await makeCheck("2026-12-28T21:44:38Z")(makeInputs()),null);
+  assert.equal(await makeCheck()(makeInputs({job:{steps:job.steps.map(s=>s.name.startsWith("Upload")?{...s,started_at:"2026-12-28T22:45:00Z"}:s)}})),null);
+  const linked=makeInputs();linked.appleApi=async url=>url.startsWith("/certificates/")?{data:certificate}:{data:[{id:"other-app-profile",relationships:{certificates:{data:[{id:certificate.id}],meta:{paging:{total:1}}}}}]};
+  assert.equal(await makeCheck()(linked),null);
+  const incomplete=makeInputs();incomplete.appleApi=async url=>url.startsWith("/certificates/")?{data:certificate}:url.includes("relationships/certificates")?{data:[{id:certificate.id}]}:{data:[{id:"other-app-profile"}]};
+  assert.equal(await makeCheck()(incomplete),null);
+  const paginated=makeInputs();paginated.appleApi=async url=>url.startsWith("/certificates/")?{data:certificate}:url.includes("page=2")?{data:[{id:"other-app-profile",relationships:{certificates:{data:[{id:certificate.id}],meta:{paging:{total:1}}}}}]}:{data:[{id:"first",relationships:{certificates:{data:[],meta:{paging:{total:0}}}}}],links:{next:"https://api.appstoreconnect.apple.com/v1/profiles?page=2"}};
+  assert.equal(await makeCheck()(paginated),null);
+  assert.match(signingScript,/const orphan = await verifyInterruptedOrphan\(\)/);
+  assert.match(signingScript,/if \(pending\.length\)/);
 });

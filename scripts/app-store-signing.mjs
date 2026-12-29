@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { createPrivateKey, sign } from 'node:crypto';
+import { createPrivateKey, sign, X509Certificate } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -81,6 +81,93 @@ async function ensureBundleCapability(bundleId, capabilityType, settings = undef
     method: 'POST',
     body: JSON.stringify({ data: { type: 'bundleIdCapabilities', attributes, relationships: { bundleId: { data: { type: 'bundleIds', id: bundleId } } } } }),
   });
+}
+
+
+// One-time recovery for the exact certificate left by interrupted run 52402912222.
+// Fail closed if Apple or GitHub cannot prove every condition. In particular,
+// the absence of a named Level Up profile alone is never evidence of ownership.
+async function verifyInterruptedOrphan({ appleApi = api, githubFetch = fetch, repository = process.env.GITHUB_REPOSITORY, githubToken = process.env.GITHUB_TOKEN } = {}) {
+  const runId = '52402912222', jobId = 162095753899;
+  const certificateId = '8S5S8BGQ2A';
+  const serial = '23402CDAE87DE5E16D1385F7DBA8A70';
+  const expiration = '2027-12-28T22:44:38.000+00:00';
+  if (!repository || !githubToken) return null;
+  const headers = { Authorization: `Bearer ${githubToken}`, Accept: 'application/vnd.github+json' };
+  const root = `https://api.github.com/repos/${repository}/actions`;
+  const [runResponse, jobResponse] = await Promise.all([
+    githubFetch(`${root}/runs/${runId}`, {headers}),
+    githubFetch(`${root}/jobs/${jobId}`, {headers})
+  ]);
+  if (!runResponse.ok || !jobResponse.ok) return null;
+  const run = await runResponse.json(), job = await jobResponse.json();
+  if (String(run.id) !== runId || run.head_branch !== 'ios/capacitor-app-store' || run.conclusion !== 'cancelled' ||
+      String(job.run_id) !== runId || job.id !== jobId || job.conclusion !== 'cancelled' ||
+      job.name !== 'Sign and upload to App Store Connect') return null;
+  const steps = job.steps || [];
+  const signing = steps.find(s => s.name === 'Create temporary App Store signing assets');
+  const archive = steps.find(s => s.name === 'Archive signed Level Up app');
+  const upload = steps.find(s => s.name === 'Upload build to App Store Connect');
+  const untouched = s => s && !s.started_at && (s.conclusion === 'skipped' || (s.conclusion == null && ['pending','queued'].includes(s.status)));
+  if (!signing || !(signing.conclusion === 'cancelled' || (signing.conclusion == null && signing.status === 'in_progress')) ||
+      !untouched(archive) || !untouched(upload)) return null;
+  const start = Date.parse(signing.started_at), end = Date.parse(signing.completed_at || job.completed_at || run.updated_at);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return null;
+  // Retrieve the exact certificate, and use the signed X.509 validity date,
+  // not an inference from its expiry or a matching display name.
+  const cert = (await appleApi(`/certificates/${certificateId}`))?.data;
+  const attr = cert?.attributes;
+  if (cert?.id !== certificateId || attr?.certificateType !== 'DISTRIBUTION' ||
+      attr.serialNumber !== serial || attr.expirationDate !== expiration ||
+      !(attr.name === 'John Gallop' || String(attr.displayName || '').includes('John Gallop')) ||
+      !attr.certificateContent) return null;
+  const x509 = new X509Certificate(Buffer.from(attr.certificateContent,'base64'));
+  const issued = Date.parse(x509.validFrom);
+  if (!Number.isFinite(issued) || issued < start || issued > end ||
+      x509.serialNumber.toUpperCase() !== serial) return null;
+
+  // Walk ALL account provisioning profiles, not merely Level Up profiles.
+  // If any profile references the candidate, or a relationship is incomplete,
+  // do not revoke it. Use relationship pagination as necessary.
+  const nextEndpoint = url => {
+    if (!url) return null;
+    const next = new URL(url, apiRoot);
+    if (next.origin !== 'https://api.appstoreconnect.apple.com' || !next.pathname.startsWith('/v1/')) throw new Error('Unsafe Apple pagination URL');
+    return next.pathname.slice(3) + next.search;
+  };
+  let endpoint = '/profiles?limit=200&include=certificates&limit%5Bcertificates%5D=50&fields%5Bprofiles%5D=certificates&fields%5Bcertificates%5D=serialNumber';
+  const visited = new Set();
+  let checked = 0;
+  while (endpoint) {
+    if (visited.has(endpoint) || visited.size >= 100) return null;
+    visited.add(endpoint);
+    const page = await appleApi(endpoint);
+    if (!Array.isArray(page?.data)) return null;
+    for (const profile of page.data) {
+      if (!profile.id) return null;
+      const relationship = profile.relationships?.certificates;
+      if (Array.isArray(relationship?.data) && relationship.data.some(item => item.id === certificateId)) return null;
+      // Some included relationships are truncated or omitted. Read the complete
+      // certificate-ID relationship separately unless completeness is explicit.
+      const total = relationship?.meta?.paging?.total;
+      if (!Array.isArray(relationship?.data) || !Number.isInteger(total) || total !== relationship.data.length || relationship.links?.next) {
+        let rel = `/profiles/${encodeURIComponent(profile.id)}/relationships/certificates?limit=200`;
+        const relVisited = new Set();
+        while (rel) {
+          if (relVisited.has(rel) || relVisited.size >= 100) return null;
+          relVisited.add(rel);
+          const result = await appleApi(rel);
+          if (!Array.isArray(result?.data) || result.data.some(item => item.id === certificateId)) return null;
+          rel = nextEndpoint(result.links?.next);
+        }
+      }
+      checked++;
+    }
+    endpoint = nextEndpoint(page.links?.next);
+  }
+  if (!checked) return null;
+  console.log('Verified interrupted CI certificate has no account profile references:', certificateId, 'profiles checked:', checked);
+  return { id: certificateId, serial, expiration };
 }
 
 async function createSigningAssets() {
@@ -268,6 +355,14 @@ async function createSigningAssets() {
         expectedExpiration = candidate.attributes.expirationDate;
         console.log('Verified active prior Level Up CI certificate via exact app provisioning profile:', selectedCertificateId, 'release', label);
         break;
+      }
+    }
+    if (!selectedCertificateId) {
+      const orphan = await verifyInterruptedOrphan();
+      if (orphan) {
+        selectedCertificateId = orphan.id;
+        expectedSerial = orphan.serial;
+        expectedExpiration = orphan.expiration;
       }
     }
     // Apple can retain an expired certificate in its distribution quota.
