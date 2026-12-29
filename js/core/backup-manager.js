@@ -1,3 +1,4 @@
+import { BACKUP_UPLOAD_JOURNAL_KEY, invalidateBackupUploadJournal } from "../account/backup-upload-journal.js?v=1";
 import {
     getBackupProviders
 }
@@ -8,6 +9,7 @@ const INVALID_STORAGE_KEYS = new Set([
     "setItem",
     "level_up_cloud_session",
     "level_up_cloud_auto_backup_state",
+    BACKUP_UPLOAD_JOURNAL_KEY,
     "level_up_local_data_owner"
 ]);
 const BACKUP_FORMAT_VERSION = 6;
@@ -371,6 +373,8 @@ export async function restoreBackupSnapshot(backup, { removeNullValues = false }
         throw new Error("This is not a valid Level Up backup.");
     }
 
+    // Restoring a different snapshot invalidates local evidence of an in-flight upload.
+    invalidateBackupUploadJournal();
     Object.keys(backup.data)
         .filter(key => !INVALID_STORAGE_KEYS.has(key))
         .forEach(key => {

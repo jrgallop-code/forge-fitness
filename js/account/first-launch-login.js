@@ -1,3 +1,4 @@
+import { backupAccountId, backupFingerprint, prepareBackupUpload, forgetBackupUpload } from "./backup-upload-journal.js?v=1";
 import "../core/native-capabilities.js?v=lock-screen-timers-2";
 import { clearLocalAppData, createBackupSnapshot, restoreBackupSnapshot, verifyBackupSnapshot } from "../core/backup-manager.js?v=pwa-reauth-data-safety-2";
 import { analyticsRuntimeContext } from "../analytics/runtime-context.js?v=platform-analytics-1";
@@ -299,6 +300,7 @@ async function activateSession(payload) {
 }
 
 async function uploadPreservedLocalData(token) {
+    const accountId = backupAccountId();
     const metaResponse = await fetch(`${API_URL}/v1/backup/meta`, {
         headers: { Authorization: `Bearer ${token}` }
     });
@@ -307,6 +309,12 @@ async function uploadPreservedLocalData(token) {
 
     const backup = await createBackupSnapshot();
     verifyBackupSnapshot(backup);
+    const fingerprint = await backupFingerprint(backup);
+    if (readJson(SESSION_KEY)?.token !== token || backupAccountId() !== accountId) return;
+    const expectedVersion = meta.backup ? Number(meta.backup.version) : null;
+    // Reauthentication must not silently overwrite a cloud version we have not seen.
+    if (meta.backup && Number(readJson(AUTO_STATE_KEY)?.version || 0) !== expectedVersion && Number(readJson(LAST_SYNC_KEY)?.version || 0) !== expectedVersion) return;
+    const attempt = prepareBackupUpload({ backup, expectedVersion, accountId, fingerprint });
     const response = await fetch(`${API_URL}/v1/backup`, {
         method: "PUT",
         headers: {
@@ -315,12 +323,18 @@ async function uploadPreservedLocalData(token) {
         },
         body: JSON.stringify({
             backup,
-            expectedVersion: meta.backup ? Number(meta.backup.version) : null,
+            expectedVersion,
             uploadMode: "automatic"
         })
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(result.error || "Your preserved device data could not be backed up.");
+    if (readJson(SESSION_KEY)?.token !== token || backupAccountId() !== accountId) return;
+    if (Number(result.version) !== (expectedVersion ?? 0) + 1) throw new Error("Backup confirmation was incomplete; it will be verified automatically.");
+    if (Math.max(Number(readJson(AUTO_STATE_KEY)?.version) || 0, Number(readJson(LAST_SYNC_KEY)?.version) || 0) > Number(result.version)) {
+        forgetBackupUpload(attempt);
+        return;
+    }
 
     const completedAt = new Date().toISOString();
     localStorage.setItem(LAST_SYNC_KEY, JSON.stringify({
@@ -335,6 +349,7 @@ async function uploadPreservedLocalData(token) {
         completedAt,
         status: "synced"
     }));
+    forgetBackupUpload(attempt);
 }
 
 function hasMeaningfulLocalData() {

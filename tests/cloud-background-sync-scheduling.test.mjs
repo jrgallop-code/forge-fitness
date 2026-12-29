@@ -41,8 +41,10 @@ test("transient backup failures request an exponential-backoff retry", () => {
     assert.match(source, /pendingRetryDelayMs \?\? 1_000/);
 });
 
-test("a different remote version is adopted only when full backup contents match", () => {
+test("remote versions require matching contents or a verified pending upload receipt", () => {
     assert.match(source, /remoteFingerprint === fingerprint/);
+    assert.match(source, /verifyPendingBackup\(\{ saved, accountId, fingerprint: remoteFingerprint \}\)/);
+    assert.match(source, /if \(pending \|\| remoteFingerprint === fingerprint\)/);
     assert.match(source, /status: "newer-cloud-backup"/);
     assert.match(source, /verifyBackupSnapshot\(saved\.backup\)/);
 });

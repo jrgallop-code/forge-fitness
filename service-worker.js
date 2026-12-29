@@ -1,9 +1,10 @@
-const CACHE_VERSION = "monthly-reports-dedicated-20261228-web";
+const CACHE_VERSION = "monthly-reports-dedicated-20261228-web-backup-ack-1";
 const CACHE_PREFIX = "level-up-";
 const SHELL_CACHE = `${CACHE_PREFIX}shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `${CACHE_PREFIX}runtime-${CACHE_VERSION}`;
 
 const CORE_ASSETS = [
+    "./js/account/backup-upload-journal.js?v=1",
     "./css/pwa-splash-screen.css?v=traverse-launch-20261124",
     "./css/pwa-splash-spin.css?v=traverse-launch-20261124",
     "./css/appearance-themes.css?v=traverse-macros-20261124",

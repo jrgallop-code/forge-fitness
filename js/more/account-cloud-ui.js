@@ -1,3 +1,4 @@
+import { backupAccountId, backupFingerprint, prepareBackupUpload, forgetBackupUpload } from "../account/backup-upload-journal.js?v=1";
 import {
     createBackupSnapshot,
     restoreBackupSnapshot,
@@ -148,6 +149,8 @@ async function uploadBackup() {
     const button = document.getElementById("account-cloud-upload");
     try {
         setBusy(button, true, "Preparing complete backup…");
+        const token = getSession()?.token;
+        const accountId = backupAccountId();
         const meta = await api("/v1/backup/meta");
         const remote = meta.backup;
         const prompt = remote
@@ -156,11 +159,24 @@ async function uploadBackup() {
         if (!window.confirm(prompt)) return setMessage("Cloud upload cancelled.");
         const backup = await createBackupSnapshot();
         verifyBackupSnapshot(backup);
+        const fingerprint = await backupFingerprint(backup);
+        if (getSession()?.token !== token || backupAccountId() !== accountId) throw new Error("Your account changed. Please retry the backup.");
+        const expectedVersion = remote ? Number(remote.version) : null;
+        const attempt = prepareBackupUpload({ backup, expectedVersion, accountId, fingerprint });
         const result = await api("/v1/backup", {
             method: "PUT",
-            body: { backup, expectedVersion: remote ? Number(remote.version) : null }
+            body: { backup, expectedVersion }
         });
+        if (getSession()?.token !== token || backupAccountId() !== accountId) return;
+        if (Number(result.version) !== (expectedVersion ?? 0) + 1) throw new Error("Backup confirmation was incomplete. Automatic backup will verify it.");
+        const latestVersion = Math.max(Number(readJson(AUTO_STATE_KEY)?.version) || 0, Number(readJson(LAST_SYNC_KEY)?.version) || 0);
+        if (latestVersion > Number(result.version)) {
+            forgetBackupUpload(attempt);
+            setMessage("Backup completed; a newer backup has already been saved.", "success");
+            return;
+        }
         saveLastSync("upload", result.updatedAt, result.version);
+        forgetBackupUpload(attempt);
         renderSession();
         renderRemoteMeta({ version: result.version, byte_size: result.byteSize, updated_at: result.updatedAt });
         setMessage(`Cloud backup version ${result.version} uploaded successfully.`, "success");
