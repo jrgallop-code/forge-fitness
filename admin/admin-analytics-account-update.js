@@ -1,4 +1,4 @@
-import {renderFirstPartyAnalytics,initializeFirstPartyAnalytics} from "./first-party-analytics.js?v=unified-3";
+import {renderFirstPartyAnalytics,initializeFirstPartyAnalytics} from "./first-party-analytics.js?v=active-card-4";
 import { renderPromoCampaign } from "./promo-redemptions.js?v=1";
 import { requestAnalytics } from "./analytics-request-cache.js?v=1";
 import { renderOwnerProductInsights } from "./product-insights.js?v=lean-1";
@@ -34,13 +34,22 @@ export function renderAdminAnalytics() {
 
 export function initializeAdminAnalytics() {
     ensureUsageStyles();
-    const refreshUsage=initializeFirstPartyAnalytics(sessionToken);
+    latestTodayUsage=null;
+    const refreshUsage=initializeFirstPartyAnalytics(sessionToken,syncTodayUsage);
     const range = document.getElementById("admin-analytics-range");
     range?.addEventListener("change", () => loadAnalytics(Number(range.value)));
     document.getElementById("admin-analytics-refresh")?.addEventListener("click", () => { refreshUsage?.(); loadAnalytics(Number(range?.value || 30)); });
     loadAnalytics(Number(range?.value || 30));
 }
 
+// The duplicate overview card mirrors the live DAU snapshot when today's
+// date is selected, even if the additional reports are cached or load later.
+let latestTodayUsage=null;
+function syncTodayUsage(day, value) {
+    latestTodayUsage={day,value};
+    const card=document.querySelector('[data-confirmed-active-today]');
+    if(card?.dataset.confirmedActiveToday===day)card.querySelector('strong').textContent=number(value);
+}
 let analyticsSequence = 0;
 async function loadAnalytics(days) {
     const sequence = ++analyticsSequence;
@@ -91,7 +100,7 @@ function renderAnalytics(data) {
     const operationalService = renderOperationalService(data.operationalService);
     const businessMetrics = renderBusinessMetrics(data.businessMetrics, data.engagementCoverage, data.days);
     return `<div class="admin-analytics-kpis">
-        ${kpi("Total users", totals.total_users, "all time")}${kpi("New users today", totals.new_users_today, todayLabel)}${kpi("New iOS today", totals.new_users_ios_today, "account created on iPhone")}${kpi("New PWA today", totals.new_users_pwa_today, "account created on web/PWA")}${Number(totals.new_users_unknown_today || 0) ? kpi("New unknown today", totals.new_users_unknown_today, "older or unattributed client") : ""}${kpi("Engaged users today", totals.engaged_users_today, "logged food or a workout")}${data.engagementCoverage?kpi("Basic reporting enabled", data.engagementCoverage.basic_enabled, `of ${number(data.engagementCoverage.total)} accounts`):""}${kpi("Food loggers", totals.food_log_users, `in ${data.days} days`)}${kpi("Weight loggers", totals.weight_log_users, "all time · at least 1 weigh-in")}${kpi("Repeat weight loggers", totals.repeat_weight_log_users, "all time · 2+ weigh-ins")}${kpi("Workout users", totals.workout_users, `in ${data.days} days`)}${kpi("Workouts logged", totals.workouts, `in ${data.days} days`)}
+        ${kpi("Total users", totals.total_users, "all time")}${kpi("New users today", totals.new_users_today, todayLabel)}${kpi("New iOS today", totals.new_users_ios_today, "account created on iPhone")}${kpi("New PWA today", totals.new_users_pwa_today, "account created on web/PWA")}${activeTodayCard(data.today, latestTodayUsage?.day===data.today?latestTodayUsage.value:totals.confirmed_today)}${kpi("Engaged users today", totals.engaged_users_today, "logged food or a workout")}${Number(totals.new_users_unknown_today || 0) ? kpi("New unknown today", totals.new_users_unknown_today, "older or unattributed client") : ""}${data.engagementCoverage?kpi("Basic reporting enabled", data.engagementCoverage.basic_enabled, `of ${number(data.engagementCoverage.total)} accounts`):""}${kpi("Food loggers", totals.food_log_users, `in ${data.days} days`)}${kpi("Weight loggers", totals.weight_log_users, "all time · at least 1 weigh-in")}${kpi("Repeat weight loggers", totals.repeat_weight_log_users, "all time · 2+ weigh-ins")}${kpi("Workout users", totals.workout_users, `in ${data.days} days`)}${kpi("Workouts logged", totals.workouts, `in ${data.days} days`)}
     </div><div class="admin-analytics-grid">${renderPromoCampaign(data.promoCampaign)}${businessMetrics}${operationalService}<details class="admin-analytics-card admin-analytics-wide"><summary>Email delivery</summary>${emailDelivery}</details><section class="admin-analytics-card"><div class="admin-analytics-card-head"><div><span class="eyebrow">ENGAGEMENT</span><h3>What people use</h3></div></div><div class="admin-analytics-funnel"><div><span>People logging food</span><strong>${number(totals.food_log_users)}</strong></div><div><span>Food entries logged</span><strong>${number(totals.foods_logged)}</strong></div><div><span>People with weigh-ins</span><strong>${number(totals.weight_log_users)}</strong></div><div><span>Repeat weight loggers</span><strong>${number(totals.repeat_weight_log_users)}</strong></div><div><span>People completing workouts</span><strong>${number(totals.workout_users)}</strong></div><div><span>Onboarding completed</span><strong>${number(totals.onboarding_completions)}</strong></div></div></section>${renderOnboardingFunnel(data.onboardingFunnel,data.onboardingMetrics)}<details class="admin-analytics-card admin-analytics-wide"><summary>Detailed user and platform statistics</summary>${workoutSourceBreakdown}</details><section class="admin-analytics-card"><div class="admin-analytics-card-head"><div><span class="eyebrow">ACQUISITION</span><h3>Where people came from</h3></div></div><div class="admin-analytics-sources">${sourceRows || `<p class="admin-analytics-empty">No acquisition responses yet.</p>`}</div></section><section class="admin-analytics-card admin-analytics-wide"><div class="admin-analytics-card-head"><div><span class="eyebrow">ENGAGED USERS</span><h3>Who logged activity</h3><p>Food and workout lists follow the selected period. Weight loggers include all available authorized historical weigh-in days.</p></div></div><details><summary>View detailed logging statistics</summary><div class="admin-analytics-stat-groups">${namedStats}</div></details></section></div>`;
 }
 
@@ -446,6 +455,9 @@ function formatAnalyticsTime(value, timeZone) {
     return new Intl.DateTimeFormat(undefined, { timeZone: timeZone || "America/Halifax", hour: "numeric", minute: "2-digit", timeZoneName: "short" }).format(new Date(value));
 }
 
+function activeTodayCard(day,value) {
+    return `<div class="admin-analytics-kpi" data-confirmed-active-today="${escapeHtml(day)}"><span>Active users today</span><strong>${value==null?"—":number(value)}</strong><small>confirmed app activity</small></div>`;
+}
 function kpi(label, value, detail) { return `<div class="admin-analytics-kpi"><span>${label}</span><strong>${number(value)}</strong><small>${detail}</small></div>`; }
 function barHeight(value, max) { return Number(value || 0) ? Math.max(5, Math.round(Number(value) / max * 100)) : 0; }
 

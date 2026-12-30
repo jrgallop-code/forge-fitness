@@ -9,7 +9,7 @@ export function renderFirstPartyAnalytics() {
     <p data-fp-status role="status">Loading first-party analytics…</p><div data-fp-content hidden></div>
   </section>`;
 }
-export function initializeFirstPartyAnalytics(tokenProvider) {
+export function initializeFirstPartyAnalytics(tokenProvider,onTodayUsage) {
   const root=document.getElementById('first-party-analytics');if(!root)return;
   const $=q=>root.querySelector(q), status=$('[data-fp-status]'),content=$('[data-fp-content]');
   let sequence=0;
@@ -22,10 +22,12 @@ export function initializeFirstPartyAnalytics(tokenProvider) {
       if(!response.ok)throw Error('First-party usage report unavailable. Try again after deployment.');
       const d=await response.json();if(d.definition!=='confirmed_account_activity_v2')throw Error('Unified usage report is being deployed. Refresh shortly.');if(current!==sequence||!root.isConnected||token!==tokenProvider())return;
       content.innerHTML=renderReport(d);content.hidden=false;status.hidden=true;
+      if(d.end===dateToday()&&d.active?.dau!=null)onTodayUsage?.(d.end,d.active.dau);
     }catch(error){if(current===sequence&&root.isConnected){content.hidden=true;status.textContent=error.message;}}
   }
   $('[data-fp-days]').addEventListener('change',load);$('[data-fp-end]').addEventListener('change',load);$('[data-fp-refresh]').addEventListener('click',load);
   void load();
+  return load;
 }
 function lineChart(rows) {
   if(!rows.length)return '<p>No reporting data yet.</p>';
