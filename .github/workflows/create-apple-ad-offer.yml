@@ -1,0 +1,27 @@
+name: Create approved Level Up Meta offer code
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/create-apple-ad-offer.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: level-up-apple-ad-offer
+  cancel-in-progress: false
+jobs:
+  create:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Create only approved Meta custom code if absent
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+        run: node scripts/create-apple-ad-offer.mjs
