@@ -1,4 +1,4 @@
-import {renderEmailCampaignConsole} from "./mass-email.js?v=broadcast-1";
+import {renderEmailCampaignConsole} from "./mass-email.js?v=broadcast-2";
 import { renderWebsiteTraffic } from "./website-traffic.js?v=owner-traffic-3";
 import {renderReactivationCampaign} from "./reactivation-campaign.js?v=4";
 import {renderSubscriptions} from "./subscriptions.js?v=promo-users-1";

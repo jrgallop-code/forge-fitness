@@ -12,7 +12,7 @@ export function renderMassEmail(root,api){
  <div class="campaign-actions"><button class="owner-primary" data-verify>Verify audience</button><button class="owner-primary" data-prepare disabled>Prepare recipient list</button></div>
  <p data-audience aria-live="polite"></p><div class="campaign-actions"><button class="owner-primary" data-check disabled>Check synchronization</button><button class="owner-primary" data-send disabled>Send to All</button><button class="owner-primary" data-reset disabled>Reset unsent preparation</button></div>
  <p class="campaign-note">The full approved audience is submitted together after you confirm Send to All. The free plan supports up to 1,000 contacts. Delivery occurs at the provider's pace; submission is not guaranteed inbox delivery.</p></div>
- <div class="campaign-controls"><h3>Delivery &amp; engagement</h3><div class="campaign-actions"><button class="owner-primary" data-performance disabled>Refresh delivery analytics</button></div><p data-delivery></p><p data-links></p><p class="campaign-note">Click counts depend on provider domain tracking and may include security scanners. Verified Apple offer redemptions are reported in Subscriptions and Analytics.</p></div></section>`;
+ <div class="campaign-controls"><h3>Delivery &amp; engagement</h3><div class="campaign-actions"><button class="owner-primary" data-performance disabled>Refresh delivery analytics</button></div><p data-delivery aria-live="polite"></p><p data-report-note></p><p data-links></p><p><a data-provider-report hidden target="_blank" rel="noopener noreferrer">View verified report in Resend</a></p><p class="campaign-note">Click counts depend on provider domain tracking and may include security scanners. Verified Apple offer redemptions are reported in Subscriptions and Analytics.</p></div></section>`;
  const q=s=>root.querySelector(s),notice=q("[data-status]"),consent=q("[data-consent]");
  let state="loading",busy=false,audience=null,job=null,polls=0,timer=null;
  const announce=message=>notice.textContent=message;
@@ -28,8 +28,11 @@ export function renderMassEmail(root,api){
  }
  function paint(d){
   job=d;state=d.state;
-  q("[data-metrics]").replaceChildren(...[["Status",state],["Approved recipients",fmt(d.recipientCount)],["Previously sent",fmt(d.legacyAccepted)],["Unconfirmed legacy",fmt(d.legacyUnknown)]].map(([label,value])=>{const el=document.createElement("div"),span=document.createElement("span"),strong=document.createElement("strong");span.textContent=label;strong.textContent=value;el.append(span,strong);return el;}));
+  q("[data-metrics]").replaceChildren(...[["Status",state],["Approved recipients",fmt(d.recipientCount)],["Previously sent via old system",fmt(d.legacyAccepted)],["Unconfirmed legacy",fmt(d.legacyUnknown)]].map(([label,value])=>{const el=document.createElement("div"),span=document.createElement("span"),strong=document.createElement("strong");span.textContent=label;strong.textContent=value;el.append(span,strong);return el;}));
   q("[data-subject]").textContent="Subject: "+d.subject;
+  const report=q("[data-provider-report]");report.hidden=!d.broadcastId;
+  if(d.broadcastId)report.href="https://resend.com/broadcasts/"+encodeURIComponent(d.broadcastId);
+  if(d.broadcastId)q("[data-delivery]").textContent=fmt(d.recipientCount)+" recipients submitted in one broadcast. Refresh delivery analytics for the latest delivery status.";
   announce(d.message||("Campaign "+state+"."));
   if(state!=="draft"){audience=null;q("[data-audience]").textContent=state==="ready"?fmt(d.recipientCount)+" approved contacts synchronized. Review the email and confirm before sending.":state==="importing"?"Syncing approved contacts. No campaign emails have been sent.":"";}
   sync();
@@ -46,7 +49,7 @@ export function renderMassEmail(root,api){
   if(state!=="importing"||!notice.isConnected||polls>=4)return;
   timer=setTimeout(()=>{if(!notice.isConnected||state!=="importing")return;polls++;act(check).then(startPoll);},5000);
  }
- q("[data-refresh]").onclick=()=>act(async()=>{await refresh();await quota();});
+ q("[data-refresh]").onclick=()=>act(async()=>{await refresh();await quota();if(job?.broadcastId)await delivery();});
  consent.onchange=()=>{if(state==="draft"){audience=null;q("[data-audience]").textContent="";}sync();};
  q("[data-verify]").onclick=()=>act(async()=>{
   audience=null;sync();
@@ -61,13 +64,16 @@ export function renderMassEmail(root,api){
   act(async()=>paint(await api(BROADCAST+"/send",{method:"POST",body:{confirmed:true}})));};
  q("[data-reset]").onclick=()=>{if(!window.confirm("Reset the unsent campaign preparation and remove its dedicated recipient segment? Contacts and opt-outs are preserved."))return;act(async()=>{paint(await api(BROADCAST+"/reset",{method:"POST",body:{confirmed:true}}));consent.checked=false;await quota();});};
  q("[data-test]").onclick=()=>act(async()=>{await api(API+"/test",{method:"POST",body:{}});announce("Owner test accepted by the provider. No mailing-list recipients were emailed.");});
- q("[data-performance]").onclick=()=>act(async()=>{
+ async function delivery(){
+  q("[data-delivery]").textContent="Checking provider delivery records…";
   const d=await api(BROADCAST+"/performance");
-  q("[data-delivery]").textContent="Provider: "+d.providerStatus+" · Sent "+count(d.counts?.sent)+" · Delivered "+count(d.counts?.delivered)+" · Bounced "+count(d.counts?.bounced)+" · Unsubscribed "+count(d.counts?.unsubscribed);
-  q("[data-links]").textContent=d.trackingAvailable?["promo","app-store"].map(key=>{const link=d.links?.find(x=>x.link_key===key);return (key==="promo"?"Offer":"App Store")+": "+fmt(link?.unique_clickers)+" unique / "+fmt(link?.clicks)+" total";}).join(" · "):"Link tracking not available.";
- });
+  q("[data-delivery]").textContent="Provider: "+d.providerStatus+" · Submitted "+fmt(d.recipientCount)+" · Delivered "+count(d.counts?.delivered)+" · Bounced "+count(d.counts?.bounced)+" · Suppressed "+count(d.counts?.suppressed)+" · Unsubscribed "+count(d.counts?.unsubscribed);
+  q("[data-report-note]").textContent=d.source==="unavailable"?"Recipient analytics are unavailable through the provider API. This does not mean zero emails were delivered. Open the Resend report for verified counts.":d.source==="email_history"?(d.complete?"Counts reconciled against the approved recipient list and provider email history.":"Observed delivery records for "+fmt(d.matched)+" approved recipients; counts may be incomplete. Open the Resend report for full details."):"Delivery totals from the provider's broadcast-specific metrics.";
+  q("[data-links]").textContent=d.trackingAvailable?["promo","app-store"].map(key=>{const link=d.links?.find(x=>x.link_key===key);return (key==="promo"?"Offer":"App Store")+": "+fmt(link?.unique_clickers)+" unique / "+fmt(link?.clicks)+" total";}).join(" · "):"Link tracking unavailable or disabled for this sending domain.";
+ }
+ q("[data-performance]").onclick=()=>act(delivery);
  sync();
- act(async()=>{await refresh();const creative=await api(API+"/creative");q("[data-preview]").srcdoc=creative.html;await quota();}).then(startPoll);
+ act(async()=>{await refresh();const creative=await api(API+"/creative");q("[data-preview]").srcdoc=creative.html;await quota();if(job?.broadcastId)await delivery();}).then(startPoll);
 }
 export function renderEmailCampaignConsole(root,api,renderHistory){
  root.innerHTML=`<div class="campaign-actions" style="margin-bottom:16px"><button class="owner-primary" type="button" data-new>New Year 2027</button><button class="owner-primary" type="button" data-history>December campaign history</button></div><div data-campaign-panel></div>`;

@@ -4,7 +4,7 @@ import {DatabaseSync} from "node:sqlite";
 import {readFileSync} from "node:fs";
 import {massEmailRoute,publicMassEmailRoute,massEmailScheduled} from "../src/mass-email.js";
 import {tokenHash,recipientHash} from "../src/reactivation-campaign.js";
-import {NEW_YEAR_KEY,newYearEmailContent,OFFER_URL} from "../src/new-year-email.js";
+import {NEW_YEAR_KEY,NEW_YEAR_SUBJECT,newYearEmailContent,OFFER_URL} from "../src/new-year-email.js";
 const prefix="/v1/admin/email/mass/"+NEW_YEAR_KEY;
 const req=(path,method="GET")=>new Request("https://api.leveluphypertrophy.com"+path,{method});
 const json=(data,status)=>({data,status});
@@ -66,7 +66,10 @@ function mockProvider({used=0,contacts=[]}={}){
   if(p==="/segments/"+segmentId&&method==="DELETE"){created--;return Response.json({id:segmentId});}
   if(p==="/broadcasts"&&method==="POST"){body=JSON.parse(opts.body);assert.equal(body.send,false);assert.equal(body.segment_id,segmentId);assert.match(body.html,/RESEND_UNSUBSCRIBE_URL/);return Response.json({id:broadcastId});}
   if(p==="/broadcasts/"+broadcastId+"/send"){sends++;status="queued";return Response.json({id:broadcastId});}
-  if(p==="/broadcasts/"+broadcastId)return Response.json({id:broadcastId,status});
+  if(p==="/broadcasts/"+broadcastId)return Response.json({id:broadcastId,status,created_at:"2026-12-29T14:00:00Z",sent_at:"2026-12-29T14:00:01Z"});
+  if(p==="/emails/metrics"){assert.equal(u.searchParams.get("broadcast_id"),broadcastId);return Response.json({data:[{broadcast_id:broadcastId,sent:0,delivered:0,bounced:0,suppressed:0,unsubscribed:0}]});}
+  if(p==="/domains")return Response.json({data:[{name:"leveluphypertrophy.com",click_tracking:true}],has_more:false});
+  if(p==="/emails"&&method==="GET")return Response.json({data:[],has_more:false});
   if(p==="/broadcasts/"+broadcastId+"/clicked-links")return Response.json({data:[{id:"c1",url:OFFER_URL,clicks:5,unique_clicks:3}],has_more:false});
   if(p==="/broadcasts/"+broadcastId+"/recipients")return Response.json({data:[],has_more:false});
   if(p==="/emails"&&method==="POST")return Response.json({id:crypto.randomUUID()});
@@ -130,4 +133,43 @@ test("mis-matched provider list blocks sending; an unsent preparation may reset"
   assert.equal((await call("/broadcast/send",{confirmed:true})).status,409);assert.equal(mock.sends,0);
   assert.equal((await call("/broadcast/reset",{confirmed:true})).data.state,"draft");assert.equal(mock.created,0);
  }finally{mock.restore();sql.close();}
+});
+
+test("delivery report uses broadcast-specific aggregates, not the broken recipient query",async()=>{
+ const {sql,call}=fixture(),id=crypto.randomUUID(),stamp="2026-12-29T14:00:00Z";
+ sql.prepare("INSERT INTO marketing_broadcast_jobs(campaign_key,state,broadcast_id,recipient_count,audience_fingerprint,created_at,updated_at) VALUES(?,'submitted',?,502,'f',?,?)").run(NEW_YEAR_KEY,id,stamp,stamp);
+ const orig=globalThis.fetch;
+ globalThis.fetch=async(url)=>{
+  const u=new URL(url);
+  if(u.pathname==="/broadcasts/"+id)return Response.json({id,status:"sent",created_at:stamp,sent_at:stamp});
+  if(u.pathname==="/emails/metrics"){
+   assert.equal(u.searchParams.get("broadcast_id"),id);
+   assert.equal(u.searchParams.get("dimensions"),"broadcast");
+   return Response.json({totals:{sent:999},data:[{broadcast_id:id,sent:502,delivered:408,bounced:91,suppressed:0,unsubscribed:0}]});
+  }
+  if(u.pathname==="/domains")return Response.json({data:[{name:"leveluphypertrophy.com",click_tracking:false}],has_more:false});
+  throw Error("unexpected "+u.pathname);
+ };
+ try{
+  const r=await call("/broadcast/performance");assert.equal(r.status,200);assert.equal(r.data.source,"broadcast_metrics");assert.equal(r.data.counts.delivered,408);assert.equal(r.data.counts.bounced,91);assert.equal(r.data.counts.sent,502);assert.equal(r.data.trackingAvailable,false);assert.equal(r.data.reportUrl,"https://resend.com/broadcasts/"+id);
+ }finally{globalThis.fetch=orig;sql.close();}
+});
+test("empty sent-broadcast metrics fall back to approved message history and never expose emails",async()=>{
+ const {sql,call}=fixture(),id=crypto.randomUUID(),stamp="2026-12-29T14:00:00Z",addr=["one@example.net","two@example.net","three@example.net"];
+ sql.prepare("INSERT INTO marketing_broadcast_jobs(campaign_key,state,broadcast_id,recipient_count,audience_fingerprint,created_at,updated_at) VALUES(?,'submitted',?,3,'f',?,?)").run(NEW_YEAR_KEY,id,stamp,stamp);
+ for(let i=0;i<addr.length;i++)sql.prepare("INSERT INTO marketing_broadcast_members VALUES(?,?,?)").run(NEW_YEAR_KEY,await recipientHash(addr[i]),"u"+i);
+ const orig=globalThis.fetch; let empty=false;
+ const msg=(to,event,subject=NEW_YEAR_SUBJECT,from="Level Up <support@leveluphypertrophy.com>",created_at=stamp)=>({id:crypto.randomUUID(),to:[to],last_event:event,subject,from,created_at});
+ globalThis.fetch=async(url)=>{
+  const u=new URL(url);
+  if(u.pathname==="/broadcasts/"+id)return Response.json({id,status:"sent",created_at:stamp,sent_at:stamp});
+  if(u.pathname==="/emails/metrics")return Response.json({totals:{sent:1000},data:[{broadcast_id:id,sent:0,delivered:0,bounced:0}]});
+  if(u.pathname==="/emails")return Response.json({data:empty?[]:[msg(addr[0],"delivered"),msg(addr[1],"bounced"),msg(addr[2],"sent"),msg("outside@example.net","delivered"),msg(addr[0],"delivered","[TEST] "+NEW_YEAR_SUBJECT),msg(addr[1],"delivered",NEW_YEAR_SUBJECT,"other@example.net"),msg(addr[2],"delivered",NEW_YEAR_SUBJECT,"Level Up <support@leveluphypertrophy.com>","2026-12-28T14:00:00Z")],has_more:false});
+  if(u.pathname==="/domains")return Response.json({data:[{name:"leveluphypertrophy.com",click_tracking:false}],has_more:false});
+  throw Error("unexpected "+u.pathname);
+ };
+ try{
+  let r=await call("/broadcast/performance");assert.equal(r.status,200);assert.equal(r.data.source,"email_history");assert.equal(r.data.complete,true);assert.equal(r.data.matched,3);assert.equal(r.data.counts.delivered,1);assert.equal(r.data.counts.bounced,1);assert.equal(r.data.counts.sent,3);assert.equal(r.data.counts.unsubscribed,null);assert.doesNotMatch(JSON.stringify(r.data),/example.net/);
+  empty=true;r=await call("/broadcast/performance");assert.equal(r.data.source,"unavailable");assert.equal(r.data.counts.delivered,null);assert.equal(r.data.counts.bounced,null);
+ }finally{globalThis.fetch=orig;sql.close();}
 });

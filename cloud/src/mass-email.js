@@ -114,7 +114,7 @@ export async function massEmailRoute({request,env,user,isAdmin,json,readJson}){
  if(!campaign)return json({error:"Unknown campaign."},404,request,env);
  try{
   if(request.method==="GET"&&!action)return json(await stats(env,key),200,request,env);
-  if(request.method==="GET"&&action==="creative")return json(campaign.content({testMode:true}),200,request,env);
+  if(request.method==="GET"&&action==="creative")return json(campaign.content({broadcastMode:true}),200,request,env);
   if(request.method!=="POST")throw fail("Method not allowed.",405);
   if(action==="test"){
    const email=normalizeRecipient(user.email);

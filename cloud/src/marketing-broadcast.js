@@ -170,39 +170,87 @@ async function reset(env,key){
  }catch{await setState(env,key,"blocked","Could not remove the unused campaign segment. Check Resend before resetting.");}
  return status(env,key);
 }
+const METRIC_KEYS=["sent","delivered","bounced","suppressed","unsubscribed","complained","failed","delivery_delayed"];
+const metricCount=(n,max)=>Number.isInteger(n)&&n>=0&&n<=max?n:null;
+const mailbox=value=>normalizeRecipient(String(value||"").match(/<([^<>]+)>$/)?.[1]||value);
+async function broadcastMetrics(env,job,b){
+ const start=new Date(b.created_at||job.created_at);
+ if(!Number.isFinite(start.getTime()))return null;
+ const query=new URLSearchParams({broadcast_id:job.broadcast_id,dimensions:"broadcast",start_date:start.toISOString(),metrics:METRIC_KEYS.join(",")});
+ const result=await requestProvider(env,"/emails/metrics?"+query);
+ // Use only the exact broadcast dimension, never account-wide totals.
+ const matched=Array.isArray(result.data)?result.data.filter(x=>x.broadcast_id===job.broadcast_id):[];
+ if(matched.length!==1)return null;
+ const row=matched[0],counts=Object.fromEntries(METRIC_KEYS.map(k=>[k,metricCount(row[k],job.recipient_count)]));
+ if(counts.sent===null||counts.delivered===null||counts.bounced===null)return null;
+ // A completed nonempty broadcast with no events is not proof of zero deliveries.
+ if(b.status==="sent"&&!(counts.sent||counts.delivered||counts.bounced||counts.suppressed||counts.failed))return null;
+ return counts;
+}
+export async function broadcastHistoryCounts(env,key,job,b){
+ const started=Date.parse(b.created_at||job.created_at);
+ const finished=Date.parse(b.sent_at||job.updated_at);
+ if(!Number.isFinite(started)||!Number.isFinite(finished))return null;
+ const snapshot=new Set(rows(await env.DB.prepare("SELECT recipient_hash FROM marketing_broadcast_members WHERE campaign_key=?").bind(key).all()).map(r=>r.recipient_hash));
+ if(snapshot.size!==job.recipient_count)return null;
+ const matches=new Map(),ambiguous=new Set();
+ let after="",complete=false;
+ // Bounded provider history, no new recipient addresses stored or returned.
+ // Match single-address messages by the approved hash, exact creative/sender,
+ // and the provider creation window; reject competing records rather than guessing.
+ for(let page=0;page<20;page++){
+  await wait(600);
+  const p=await requestProvider(env,"/emails?limit=100"+(after?"&after="+encodeURIComponent(after):""));
+  if(!Array.isArray(p.data)||typeof p.has_more!=="boolean")return null;
+  let past=false;
+  for(const m of p.data){
+   const at=Date.parse(m.created_at);
+   if(!Number.isFinite(at))continue;
+   if(at<started){past=true;continue;}
+   if(at>finished+30*60*1000||m.subject!==CAMPAIGNS[key].subject||mailbox(m.from)!==mailbox(SENDER)||!Array.isArray(m.to)||m.to.length!==1)continue;
+   if(m.broadcast_id&&m.broadcast_id!==job.broadcast_id)continue;
+   const hash=await recipientHash(m.to[0]);
+   if(!snapshot.has(hash)||ambiguous.has(hash))continue;
+   if(matches.has(hash)&&matches.get(hash).id!==m.id){matches.delete(hash);ambiguous.add(hash);continue;}
+   matches.set(hash,{id:m.id,event:m.last_event});
+  }
+  if(past||!p.has_more){complete=true;break;}
+  const next=p.data.at(-1)?.id;if(!next||next===after)return null;after=next;
+ }
+ if(!matches.size||!complete)return null;
+ const events=[...matches.values()].map(m=>m.event);
+ const count=(...types)=>events.filter(x=>types.includes(x)).length;
+ const counts={sent:count("sent","delivered","bounced","opened","clicked","complained","delivery_delayed"),delivered:count("delivered","opened","clicked"),bounced:count("bounced"),suppressed:count("suppressed"),failed:count("failed"),delivery_delayed:count("delivery_delayed"),complained:count("complained"),unsubscribed:null};
+ // If the API history is incomplete, these counts are observed lower bounds.
+ return {counts,matched:matches.size,complete:matches.size===snapshot.size&&!ambiguous.size};
+}
 async function performance(env,key){
  const job=await fetchJob(env,key);
  if(!validId(job?.broadcast_id))throw fail("No provider broadcast is available.",409);
  const b=await requestProvider(env,"/broadcasts/"+job.broadcast_id);
  if(b.id!==job.broadcast_id)throw fail("Provider returned an unexpected broadcast.",503);
- await wait(600);
- let links=[],trackingAvailable=true;
- try{
-  const returned=await listProvider(env,"/broadcasts/"+job.broadcast_id+"/clicked-links",1000);
-  links=Object.entries(CAMPAIGNS[key].destinations).map(([link_key,url])=>{
-   const l=returned.find(r=>r.url===url);
-   return {link_key,clicks:Number(l?.clicks||0),unique_clickers:Number(l?.unique_clicks||0)};
-  });
- }catch{trackingAvailable=false;}
- // Fetch individual event-type counts on demand so idle dashboard loads
- // do not consume network requests or D1 rows. Do not claim delivery based on submission.
- const counts={};
- for(const type of ["sent","delivered","bounced","unsubscribed"]){
-  try{
-   await wait(600);
-   // This endpoint already contains a query parameter, so use its own paging.
-   let after="",total=0;
-   for(let page=0;page<12;page++){
-    if(page)await wait(600);
-    const p=await requestProvider(env,"/broadcasts/"+job.broadcast_id+"/recipients?type="+type+"&limit=100"+(after?"&after="+encodeURIComponent(after):""));
-    if(!Array.isArray(p.data)||typeof p.has_more!=="boolean")throw Error("Invalid event list.");
-    total+=p.data.length;
-    if(!p.has_more){counts[type]=total;break;}
-    const next=p.data.at(-1)?.id;if(!next||next===after)throw Error("Incomplete event list.");after=next;
-   }
-  }catch{counts[type]=null;}
+ let counts=null,source="unavailable",matched=null,complete=false;
+ try{await wait(600);counts=await broadcastMetrics(env,job,b);if(counts){source="broadcast_metrics";complete=true;}}
+ catch{}
+ if(!counts&&["sent","sending","queued"].includes(b.status)){
+  try{const h=await broadcastHistoryCounts(env,key,job,b);if(h){counts=h.counts;matched=h.matched;complete=h.complete;source="email_history";}}catch{}
  }
- return {providerStatus:b.status||"unknown",sentAt:b.sent_at||null,links,trackingAvailable,counts};
+ if(!counts)counts=Object.fromEntries(METRIC_KEYS.map(k=>[k,null]));
+ let links=[],trackingAvailable=false;
+ try{
+  await wait(600);
+  const domains=await listProvider(env,"/domains",1000);
+  trackingAvailable=domains.find(d=>d.name==="leveluphypertrophy.com")?.click_tracking===true;
+  if(trackingAvailable){
+   await wait(600);
+   const returned=await listProvider(env,"/broadcasts/"+job.broadcast_id+"/clicked-links",1000);
+   links=Object.entries(CAMPAIGNS[key].destinations).map(([link_key,url])=>{
+    const l=returned.find(r=>r.url===url);
+    return {link_key,clicks:Number(l?.clicks||0),unique_clickers:Number(l?.unique_clicks||0)};
+   });
+  }
+ }catch{trackingAvailable=false;}
+ return {providerStatus:b.status||"unknown",sentAt:b.sent_at||null,recipientCount:job.recipient_count,links,trackingAvailable,counts,source,matched,complete,reportUrl:"https://resend.com/broadcasts/"+job.broadcast_id};
 }
 export async function marketingBroadcastRoute({request,env,user,isAdmin,json,readJson}){
  if(!user||isAdmin!==true)return json({error:"Admin access required."},403,request,env);
