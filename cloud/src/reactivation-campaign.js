@@ -25,10 +25,10 @@ async function digest(value) {
   return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value))), n => n.toString(16).padStart(2,"0")).join("");
 }
 const recipientHash = email => digest("level-up-marketing-recipient-v1:" + normalizeRecipient(email));
-const tokenHash = token => digest("level-up-reactivation-token-v1:" + token.toLowerCase());
+export const tokenHash = token => digest("level-up-reactivation-token-v1:" + token.toLowerCase());
 const rows = r => r?.results || [];
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-async function requestProvider(env, path, options = {}) {
+export async function requestProvider(env, path, options = {}) {
   if (!env.RESEND_API_KEY) throw fail("Resend is not configured.", 503);
   const response = await fetch(API + path, {
     ...options, signal: AbortSignal.timeout(12000), headers: {
@@ -82,7 +82,7 @@ export function eligibleLegacyContacts(contacts, blockedEmails = new Set()) {
   }
   return {eligible,excluded:contacts.length-eligible.length};
 }
-async function getAudience(env,segmentId) {
+export async function getAudience(env,segmentId) {
   const legacySource=segmentId===LEGACY_SOURCE;
   if (!legacySource&&!UUID.test(String(segmentId||""))) throw fail("Select a valid, explicitly consented audience.");
   let contacts,historicalSentCount=null,historicalExpectedCount=null,historicalStatus=null,providerContacts=[];
@@ -157,7 +157,7 @@ export async function publicReactivationRoute(request, env) {
   if (unsub && ["GET","POST"].includes(request.method)) {
     if (!UUID.test(unsub[1])) return page("Invalid unsubscribe link","<p>Please contact Level Up support.</p>",404);
     const hash = await tokenHash(unsub[1]);
-    const recipient = await env.DB.prepare("SELECT recipient_hash,contact_id FROM reactivation_campaign_recipients WHERE campaign_key=? AND token_hash=?").bind(CAMPAIGN_KEY,hash).first();
+    const recipient = await env.DB.prepare("SELECT recipient_hash,contact_id FROM reactivation_campaign_recipients WHERE token_hash=?").bind(hash).first();
     if (!recipient) return page("Invalid unsubscribe link","<p>Please contact Level Up support.</p>",404);
     if (request.method === "GET") return page("Unsubscribe from Level Up","<p>Stop receiving promotional emails.</p><form method='post'><button type='submit'>Confirm unsubscribe</button></form>");
     await env.DB.prepare("INSERT OR IGNORE INTO reactivation_marketing_suppressions (recipient_hash,created_at) VALUES (?,?)").bind(recipient.recipient_hash,now()).run();

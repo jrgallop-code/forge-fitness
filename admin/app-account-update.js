@@ -1,3 +1,4 @@
+import {renderEmailCampaignConsole} from "./mass-email.js?v=1";
 import { renderWebsiteTraffic } from "./website-traffic.js?v=owner-traffic-3";
 import {renderReactivationCampaign} from "./reactivation-campaign.js?v=4";
 import {renderSubscriptions} from "./subscriptions.js?v=promo-users-1";
@@ -162,7 +163,7 @@ function showDashboard(user) {
     if(!subs.hidden)renderSubscriptions(subs,api);
     const campaigns=document.getElementById("owner-campaigns-root");
     campaigns.hidden=button.dataset.ownerSection!=="campaigns";
-    if(!campaigns.hidden) renderReactivationCampaign(campaigns,api);
+    if(!campaigns.hidden) renderEmailCampaignConsole(campaigns,api,renderReactivationCampaign);
     const website = document.getElementById("owner-website-root");
     const showWebsite = button.dataset.ownerSection === "website";
     website.hidden = !showWebsite;
@@ -182,6 +183,7 @@ function showDashboard(user) {
       initializeFeatureRequests(features, api);
     }
   }));
+  if (new URLSearchParams(location.search).has("campaigns")) root.querySelector('[data-owner-section="campaigns"]')?.click();
   if (new URLSearchParams(location.search).has("website")) root.querySelector('[data-owner-section="website"]')?.click();
   if (new URLSearchParams(location.search).has("subscriptions")) root.querySelector('[data-owner-section="subscriptions"]')?.click();
   if (new URLSearchParams(location.search).has('community')) root.querySelector('[data-owner-section="community"]')?.click();

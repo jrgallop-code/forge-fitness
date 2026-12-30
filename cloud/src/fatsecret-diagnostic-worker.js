@@ -1,3 +1,4 @@
+import {massEmailScheduled} from "./mass-email.js";
 import {growthApi} from "./growth-api.js";
 import { instagramScheduled } from './instagram/automation.js';
 import fatSecretWorker from "./fatsecret-enabled-worker.js";
@@ -11,7 +12,10 @@ const OWNER_ADMIN_EMAIL_B64 = "anJnYWxsb3BAZ21haWwuY29t";
 const APPEARANCE_THEMES = new Set(["system", "level-up", "arctic", "pure", "ocean", "midnight", "slate", "pulse"]);
 
 export default {
-    async scheduled(event, env, ctx) { ctx.waitUntil(instagramScheduled(env)); },
+    async scheduled(event, env, ctx) {
+        if (event.cron === "0 14 * * *") ctx.waitUntil(massEmailScheduled(env));
+        else ctx.waitUntil(instagramScheduled(env));
+    },
     async fetch(request, env, ctx) {
         const url = new URL(request.url);
         const authorizedEnv = withOwnerAdminAuthorization(env);

@@ -1,3 +1,4 @@
+import {massEmailRoute, publicMassEmailRoute} from "./mass-email.js";
 import { summarizeOnboarding } from "./onboarding-metrics.js";
 import { readAiCoachSnapshot } from "./ai-coach-snapshot.js";
 import {reactivationCampaignRoute, publicReactivationRoute} from "./reactivation-campaign.js";
@@ -123,6 +124,7 @@ async function handleRequest(request, env, ctx) {
         return json({ recipes, limit, offset, hasMore: recipes.length === limit }, 200, request, env);
     }
 
+    if (url.pathname.startsWith("/r/mass-email/")) return publicMassEmailRoute(request,env);
     if (url.pathname.startsWith("/r/reactivation/") || url.pathname.startsWith("/email/reactivation-unsubscribe/")) {
         const response = await publicReactivationRoute(request,env);
         return response || json({error:"Unknown campaign link."},404,request,env);
@@ -198,6 +200,9 @@ async function handleRequest(request, env, ctx) {
     const user = await requireUser(request, env);
     if (!user) return json({ error: "Sign in required." }, 401, request, env);
 
+    if (url.pathname.startsWith("/v1/admin/email/mass/")) {
+        return massEmailRoute({request,env,user,isAdmin:isAdminUser(user,env),json,readJson});
+    }
     if (url.pathname === "/v1/admin/email/reactivation" || url.pathname.startsWith("/v1/admin/email/reactivation/")) {
         if (!isAdminUser(user, env)) return json({error:"Admin access required."},403,request,env);
         const response = await reactivationCampaignRoute({request,env,user,isAdmin:true,json,readJson});
