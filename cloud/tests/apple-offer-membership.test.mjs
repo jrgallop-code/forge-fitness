@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
 import {readFileSync} from "node:fs";
-import {recordCampaignRedemption,campaignReport,CAMPAIGN_START} from "../src/apple-offer-campaign.js";
+import {recordCampaignRedemption,recordCampaignNotification,campaignReport,CAMPAIGN_START} from "../src/apple-offer-campaign.js";
 import {accountUUID} from "../src/apple-account.js";
 import {renderPromoRedemptions,renderPromoCampaign} from "../../admin/promo-redemptions.js";
 import {syncCampaignHistory} from "../src/apple-subscription-sync.js";
@@ -12,6 +12,7 @@ function fixture(){
  const sql=new DatabaseSync(":memory:");
  sql.exec(readFileSync(new URL("../migrations/20261228_apple_offer_campaign.sql",import.meta.url),"utf8"));
  sql.exec(readFileSync(new URL("../migrations/20261214_apple_memberships.sql",import.meta.url),"utf8"));
+ sql.exec(readFileSync(new URL("../migrations/20261230_zz_apple_offer_reports.sql",import.meta.url),"utf8"));
  sql.exec("CREATE TABLE users(id TEXT PRIMARY KEY,email,display_name)");
  const reads=[];
  const db={prepare:q=>{const execute=(...a)=>({run:()=>sql.prepare(q).run(...a),all:()=>{reads.push(q);return {results:sql.prepare(q).all(...a)};}});return {...execute(),bind:execute};},sql,reads};
@@ -21,7 +22,7 @@ test("campaign counts signed offer redemption even without an account, once per 
  const db=fixture();
  assert.deepEqual(await recordCampaignRedemption(db,t,now),{matched:true,added:true});
  assert.deepEqual(await recordCampaignRedemption(db,t,now),{matched:true,added:false});
- for(const extra of [{offerType:1},{offerIdentifier:"other"},{productId:"levelup.pro.annual"},{transactionId:"456"},{offerDiscountType:"PAY_UP_FRONT"},{bundleId:"invalid"}])
+ for(const extra of [{offerType:1},{offerIdentifier:"other"},{productId:"levelup.pro.annual"},{offerDiscountType:"PAY_UP_FRONT"},{bundleId:"invalid"}])
   assert.equal((await recordCampaignRedemption(db,{...t,...extra},now)).matched,false);
  await recordCampaignRedemption(db,{...t,environment:"Sandbox"},now);
  assert.equal((await campaignReport(db,"Production")).recorded,1);
@@ -64,14 +65,32 @@ test("promo identities use verified membership chains, survive expiry, exclude o
  db.reads.length=0;
  const users=db.sql.prepare("SELECT id,email,display_name FROM users").all();
  assert.deepEqual(await campaignReport(db,"Production",{users}),r);
- assert.equal(db.reads.length,1);
+ assert.equal(db.reads.filter(q=>/FROM users|FROM apple_offer_redemptions/.test(q)).length,1);
  db.reads.length=0;
  assert.deepEqual(await campaignReport(db,"Production",{accountDirectory:new Map([[token,{id:"alice",name:"<Alice>",email:"alice@example.test"}]])}),r);
- assert.equal(db.reads.length,1);
+ assert.equal(db.reads.filter(q=>/FROM users|FROM apple_offer_redemptions/.test(q)).length,1);
 });
 test("unlinked-only redemptions do not read the user directory; unsupported attribution never shows false zeroes",async()=>{
  const db=fixture();await recordCampaignRedemption(db,t,now);
  const r=await campaignReport(db,"Production");
- assert.equal(r.unlinkedRedemptions,1);assert.equal(db.reads.length,1);
+ assert.equal(r.unlinkedRedemptions,1);assert.equal(db.reads.filter(q=>/FROM users|FROM apple_offer_redemptions/.test(q)).length,1);
  assert.match(renderPromoRedemptions({recorded:1}),/not available yet/);
+});
+
+
+test("returning customers and signed scheduled redemptions count once, without altering entitlement",async()=>{
+ const db=fixture();
+ const returning={...t,transactionId:"456",originalTransactionId:"previous"};
+ assert.equal((await recordCampaignRedemption(db,returning,now)).added,true);
+ const old={...t,transactionId:"999",originalTransactionId:"old",offerType:undefined,offerIdentifier:undefined,offerDiscountType:undefined,purchaseDate:CAMPAIGN_START-1000};
+ const renewal={environment:"Production",originalTransactionId:"old",autoRenewProductId:"levelup.pro.monthly",offerType:3,offerIdentifier:"LEVELUPADS30",offerDiscountType:"FREE_TRIAL"};
+ const n={notificationType:"OFFER_REDEEMED",signedDate:now-1000,data:{environment:"Production"}};
+ assert.equal((await recordCampaignNotification(db,old,{...renewal,originalTransactionId:"wrong"},n,now)).matched,false);
+ assert.equal((await recordCampaignNotification(db,old,renewal,n,now)).added,true);
+ assert.equal((await recordCampaignRedemption(db,{...returning,originalTransactionId:"old"},now)).added,false);
+ assert.equal((await campaignReport(db,"Production")).recorded,2);
+ const verify={verifyAndDecodeNotification:async x=>x,verifyAndDecodeTransaction:async x=>x,verifyAndDecodeRenewalInfo:async x=>x};
+ const request=async(_,q)=>{assert.equal(q.notificationType,"OFFER_REDEEMED");return {notificationHistory:[{signedPayload:{...n,data:{...n.data,signedTransactionInfo:old,signedRenewalInfo:renewal}}}]};};
+ const recovered=await syncCampaignHistory(db,request,verify,"Production",{startDate:CAMPAIGN_START,endDate:now,campaignPhase:"OFFER_REDEEMED"},now);
+ assert.equal(recovered.checked,1);assert.equal(recovered.updated,0);assert.equal(recovered.nextPhase,null);
 });

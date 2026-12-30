@@ -5,6 +5,7 @@ import { readAiCoachSnapshot } from "./ai-coach-snapshot.js";
 import {reactivationCampaignRoute, publicReactivationRoute} from "./reactivation-campaign.js";
 import {sendLifetimeInvitation} from "./lifetime-invitation-email.js";
 import {subscriptionReport} from "./subscription-report.js";
+import {saveOfferReportConfig} from "./apple-offer-report.js";
 import {campaignReport} from "./apple-offer-campaign.js";
 import {appleSubscriptionSync,appleSyncConfigured} from "./apple-subscription-sync.js";
 import {acceptApple,appleAccess} from "./apple-memberships.js";
@@ -236,6 +237,12 @@ async function handleRequest(request, env, ctx) {
     if (url.pathname === "/v1/membership/apple" && request.method === "POST") {
         const accepted = await acceptApple(env.DB, await readJson(request, 32768), user.id);
         return json({accepted}, accepted ? 200 : 400, request, env);
+    }
+    if (url.pathname === "/v1/admin/apple-offer-reports/config" && request.method === "PUT") {
+        if (!isAdminUser(user, env)) return json({error:"Administrator access required."},403,request,env);
+        const body=await readJson(request,1024);
+        const ok=await saveOfferReportConfig(env.DB,body?.vendorNumber);
+        return json(ok?{configured:true}:{error:"Enter a valid Apple vendor number."},ok?200:400,request,env);
     }
     if (url.pathname === "/v1/admin/subscriptions" && request.method === "GET") {
         if (!isAdminUser(user, env)) return json({error:"Administrator access required."},403,request,env);

@@ -1,5 +1,5 @@
 import {recordSale,recordTrialRenewal} from "./subscription-report.js";
-import {recordCampaignRedemption} from "./apple-offer-campaign.js";
+import {recordCampaignRedemption,recordCampaignNotification} from "./apple-offer-campaign.js";
 import {accountUUID} from "./apple-account.js";
 export {accountUUID};
 import { Buffer } from "node:buffer";
@@ -61,7 +61,7 @@ export async function acceptApple(db,body,userId){
   const jws=push?payload.data?.signedTransactionInfo:signed;
   if(push&&!jws)return true;
   transaction=await verify.verifyAndDecodeTransaction(jws);
-  if(push&&transaction.offerDiscountType==="FREE_TRIAL"&&["SUBSCRIBED","DID_CHANGE_RENEWAL_STATUS"].includes(payload.notificationType)){
+  if(push&&(payload.notificationType==="OFFER_REDEEMED"||(transaction.offerDiscountType==="FREE_TRIAL"&&["SUBSCRIBED","DID_CHANGE_RENEWAL_STATUS"].includes(payload.notificationType)))){
    const signedRenewal=payload.data?.signedRenewalInfo;
    // A change notification needs its separately verified signed renewal payload.
    if(!signedRenewal&&payload.notificationType==="DID_CHANGE_RENEWAL_STATUS")return false;
@@ -69,7 +69,7 @@ export async function acceptApple(db,body,userId){
   }
  }catch{return false}
  // Capture verified push redemptions before account association; never grant access from this ledger.
- const tracked=push?await recordCampaignRedemption(db,transaction):null;
+ const tracked=push?await recordCampaignNotification(db,transaction,renewal,payload):null;
  const ok=await recordApple(db,transaction,push?null:await accountUUID(userId),reversed);
  if(ok&&!push)await recordCampaignRedemption(db,transaction);
  if(ok&&renewal)await recordTrialRenewal(db,transaction,renewal,payload);

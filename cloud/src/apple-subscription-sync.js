@@ -1,7 +1,7 @@
 import {verifier} from "./apple-memberships.js";
 import {recordTrialRenewal,recordTrialRenewalSnapshot} from "./subscription-report.js";
 import {Buffer} from "node:buffer";
-import {CAMPAIGN_START,recordCampaignRedemption} from "./apple-offer-campaign.js";
+import {CAMPAIGN_START,recordCampaignNotification} from "./apple-offer-campaign.js";
 
 const day=86400000;
 const BUNDLE="com.leveluphypertrophy.app";
@@ -82,22 +82,24 @@ export async function syncTrialHistory(db,request,verify,environment,{startDate,
  return {checked,updated,unavailable,nextToken:result.hasMore&&typeof result.paginationToken==="string"?result.paginationToken:null,startDate,endDate};
 }
 // One bounded page per owner request; verified SUBSCRIBED events include first-time offer-code purchases.
-export async function syncCampaignHistory(db,request,verify,environment,{startDate,endDate,paginationToken},now=Date.now()){
- const query={startDate,endDate,notificationType:"SUBSCRIBED"};
+export async function syncCampaignHistory(db,request,verify,environment,{startDate,endDate,paginationToken,campaignPhase="SUBSCRIBED"},now=Date.now()){
+ const query={startDate,endDate,notificationType:campaignPhase};
  const result=await request("/inApps/v1/notifications/history"+(paginationToken?"?paginationToken="+encodeURIComponent(paginationToken):""),query);
  let checked=0,updated=0,unavailable=0;
  for(const item of result.notificationHistory??[]){
   try{
    const n=await verify.verifyAndDecodeNotification(item.signedPayload);
-   if(n.notificationType!=="SUBSCRIBED"||n.data?.environment!==environment||!n.data?.signedTransactionInfo)continue;
+   if(n.notificationType!==campaignPhase||n.data?.environment!==environment||!n.data?.signedTransactionInfo)continue;
    const t=await verify.verifyAndDecodeTransaction(n.data.signedTransactionInfo);
    if(t.environment!==environment)continue;
-   const match=await recordCampaignRedemption(db,t,now);
+   const renewal=campaignPhase==="OFFER_REDEEMED"&&n.data.signedRenewalInfo?await verify.verifyAndDecodeRenewalInfo(n.data.signedRenewalInfo):null;
+   const match=await recordCampaignNotification(db,t,renewal,n,now);
    if(match.matched)checked++;
    if(match.added)updated++;
   }catch{unavailable++;}
  }
- return {checked,updated,unavailable,nextToken:result.hasMore&&typeof result.paginationToken==="string"?result.paginationToken:null,startDate,endDate};
+ const nextToken=result.hasMore&&typeof result.paginationToken==="string"?result.paginationToken:null;
+ return {checked,updated,unavailable,nextToken,nextPhase:nextToken?campaignPhase:campaignPhase==="SUBSCRIBED"?"OFFER_REDEEMED":null,startDate,endDate};
 }
 export async function appleSubscriptionSync(env,body,now=Date.now()){
  if(!appleSyncConfigured(env))return {status:503,error:"App Store Server API credentials are not configured. Add APP_STORE_SERVER_ISSUER_ID, APP_STORE_SERVER_KEY_ID and APP_STORE_SERVER_PRIVATE_KEY as Cloudflare Worker secrets."};
@@ -118,9 +120,12 @@ export async function appleSubscriptionSync(env,body,now=Date.now()){
  try{
   const verify=await verifier(environment);
   const request=(path,data)=>appleRequest(makeToken,sandbox,path,data);
-  const range={startDate,endDate,paginationToken:token};
+  const campaignPhase=body?.campaignPhase??"SUBSCRIBED";
+  if(kind==="campaign"&&!["SUBSCRIBED","OFFER_REDEEMED"].includes(campaignPhase))return {status:400,error:"Invalid campaign phase."};
+  const range={startDate,endDate,paginationToken:token,campaignPhase};
   const result=kind==="current"?await syncTrialCurrent(env.DB,request,verify,environment,after,now):kind==="campaign"?await syncCampaignHistory(env.DB,request,verify,environment,range,now):await syncTrialHistory(env.DB,request,verify,environment,range,now);
   if(result.errors?.some(status=>status===401||status===403))return {status:502,error:safeRequestError(401)};
   return {status:200,...result};
  }catch(error){return {status:502,error:safeRequestError(error.appleStatus)};}
 }
+

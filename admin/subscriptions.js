@@ -1,4 +1,4 @@
-import { renderPromoRedemptions } from "./promo-redemptions.js?v=1";
+import { renderPromoRedemptions,renderOfferReconciliation } from "./promo-redemptions.js?v=offer-report-1";
 const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const timeZone="America/Halifax";
 const date=(n,full=false)=>n?new Date(typeof n==="string"&&/^\d{4}-\d{2}-\d{2} \d/.test(n)?n.replace(" ","T")+"Z":n).toLocaleString("en-CA",{timeZone,dateStyle:"medium",...(full?{timeStyle:"short"}:{})}):"—";
@@ -38,9 +38,9 @@ function campaignSection(data,sandbox){
  if(!c)return '<section><header><h3>Offer code analytics</h3></header><p>Campaign tracking is not available yet.</p></section>';
  return `<section class="sub-money"><header><h3>Offer code analytics · ${esc(c.code)}</h3></header>
  <p>${sandbox?"Sandbox redemptions only.":"New Year 2027 · one free month · Apple offer code"}</p>
- <div class="sub-stats">${stat("Verified redemptions",c.recorded)}${sandbox?"":stat("Campaign cap",c.limit)}${stat("Latest redemption",date(c.latest,true))}</div>
- <p>Recorded unique Apple subscription redemptions, not ad clicks or app sign-ups. Apple reports the offer reference; this campaign currently has one custom code. Earlier events may need history recovery.</p>
- ${renderPromoRedemptions(c)}
+ <div class="sub-stats">${stat("Verified redemptions",c.recorded)}${sandbox?"":stat("Original code cap",c.limit)}${stat("Latest redemption",date(c.latest,true))}</div>
+ <p>Recorded unique Apple subscription redemptions, not ad clicks or app sign-ups. Live Apple transactions identify the offer, not necessarily the custom code. Earlier events may need history recovery.</p>
+ ${renderOfferReconciliation(c)}${renderPromoRedemptions(c)}
  <h4>Redemptions by day · Atlantic time</h4>
  <div class="sub-history">${c.daily.length?'<ul>'+c.daily.map(d=>'<li><span>'+esc(d.day)+'</span><b>'+Number(d.count)+'</b></li>').join("")+'</ul>':"<p>No verified redemptions recorded yet.</p>"}</div>
  <div class="sub-filter"><button type="button" data-campaign-sync ${data.appleSyncConfigured?"":"disabled"}>Recover offer redemptions from Apple</button></div>
@@ -116,7 +116,7 @@ export function renderSubscriptions(root,api){
    currentButton.onclick=()=>appleSync("current");historyButton.onclick=()=>appleSync("history");
    const campaignButton=q("[data-campaign-sync]"),campaignNotice=q("[data-campaign-result]");
    if(campaignButton){
-    if(sync.campaign?.paginationToken)campaignButton.textContent="Continue recovering offer redemptions";
+    if(sync.campaign)campaignButton.textContent="Continue recovering offer redemptions";
     campaignNotice.textContent=sync.campaignMessage||"";
     campaignButton.onclick=async()=>{
      if(sync.busy)return;
@@ -125,7 +125,7 @@ export function renderSubscriptions(root,api){
      campaignNotice.textContent="Recovering verified Apple offer redemptions…";
      try{
       const result=await api("/v1/admin/subscriptions/apple-sync",{method:"POST",body:{kind:"campaign",sandbox,...(sync.campaign||{})}});
-      sync.campaign=result.nextToken?{startDate:result.startDate,endDate:result.endDate,paginationToken:result.nextToken}:null;
+      sync.campaign=result.nextPhase?{startDate:result.startDate,endDate:result.endDate,paginationToken:result.nextToken||"",campaignPhase:result.nextPhase}:null;
       sync.campaignMessage=result.updated+" newly recorded · "+result.checked+" matching verified events · "+result.unavailable+" unavailable."+ (sync.campaign?" Continue for the next page.":" History page complete.");
       if(ticket===id)await load();
      }catch(e){sync.campaignMessage=e.message||"Offer history recovery failed.";if(ticket===id)campaignNotice.textContent=sync.campaignMessage;}
@@ -196,3 +196,4 @@ export function renderSubscriptions(root,api){
  }
  q("[data-sync]").onclick=q("[data-sandbox]").onchange=load;load();
 }
+

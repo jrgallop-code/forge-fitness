@@ -1,5 +1,5 @@
 import {renderFirstPartyAnalytics,initializeFirstPartyAnalytics} from "./first-party-analytics.js?v=active-card-4";
-import { renderPromoCampaign } from "./promo-redemptions.js?v=1";
+import { renderPromoCampaign } from "./promo-redemptions.js?v=offer-report-1";
 import { requestAnalytics } from "./analytics-request-cache.js?v=1";
 import { renderOwnerProductInsights } from "./product-insights.js?v=lean-1";
 
@@ -65,6 +65,7 @@ async function loadAnalytics(days) {
         if (sequence !== analyticsSequence || !content.isConnected || token !== sessionToken()) return;
         content.innerHTML = renderAnalytics(data);
         bindEmailDelivery(content);
+        bindOfferReportConfig(content,token);
         bindUserDirectory(content);
         content.hidden = false;
         renderOwnerProductInsights(data.productInsights || null);
@@ -78,6 +79,21 @@ async function loadAnalytics(days) {
     }
 }
 
+function bindOfferReportConfig(content,token){
+    const form=content.querySelector("[data-offer-report-config]");
+    form?.addEventListener("submit",async e=>{
+        e.preventDefault();
+        const button=form.querySelector("button"),status=form.querySelector("[data-offer-config-status]");
+        button.disabled=true;
+        try{
+            const response=await fetch(API_URL+"/v1/admin/apple-offer-reports/config",{method:"PUT",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({vendorNumber:form.elements.vendorNumber.value.trim()})});
+            if(!response.ok)throw Error("Could not save vendor number. Check it and try again.");
+            status.textContent="Saved. The next automatic sync will fetch available Apple reports.";
+            form.elements.vendorNumber.value="";
+        }catch(e){status.textContent=e.message;}
+        finally{button.disabled=false;}
+    });
+}
 function renderAnalytics(data) {
     const totals = data.totals || {};
     const sourceRows = (data.acquisition || []).slice(0, 6).map(item => `<div class="admin-analytics-source"><span>${escapeHtml(item.source)}</span><strong>${number(item.users)}</strong></div>`).join("");
