@@ -1,4 +1,5 @@
-const exerciseThumbnail = exercise => '<span class="routine-thumbnail" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12"/></svg></span>';
+import { mountEquipmentPicker } from "./equipment-visual-picker.js";
+import { exerciseThumbnail } from './exercise-thumbnails.js';
 import { exerciseKind } from './routine-builder-model.js';
 import { getAllExercises, getExerciseById } from "./exercise-library.js?v=exercise-library-catalogue-2";
 import { matchesExerciseBrowser, renderMuscleCarousel } from "./exercise-browser.js?v=isolated-carousel-1";
@@ -179,7 +180,8 @@ function renderPicker() {
     });
     renderList();
   });
-  section.querySelector("[data-manual-equipment]").onchange = ev => { state.equipment = ev.target.value; renderList(); };
+  section.querySelector("[data-manual-equipment]").onchange = ev => { state.equipment = ev.target.value; state.limit=60; renderList(); };
+  mountEquipmentPicker(section.querySelector("[data-manual-equipment]"));
   section.querySelectorAll("[data-picker-type]").forEach(button => button.onclick = () => { state.category=button.dataset.pickerType; state.limit=60; section.querySelectorAll("[data-picker-type]").forEach(b=>b.setAttribute("aria-pressed",String(b===button))); renderList(); });
   section.querySelector("[data-manual-back]").onclick = () => closePicker();
   section.querySelector("[data-manual-confirm]").onclick = () => closePicker(true);
