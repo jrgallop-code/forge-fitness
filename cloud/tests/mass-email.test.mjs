@@ -15,6 +15,7 @@ function fixture(){
  sql.exec(migration("0032_reactivation_campaign.sql"));
  sql.exec(migration("20261229_mass_email_jobs.sql"));
  sql.exec(migration("20261230_marketing_broadcasts.sql"));
+ sql.exec(migration("20261230_marketing_engagement_tracking.sql"));
  const db={prepare(q){const bind=(...v)=>{const st=sql.prepare(q);return {first:async()=>st.get(...v),all:async()=>({results:st.all(...v)}),run:async()=>({meta:{changes:Number(st.run(...v).changes)}})}};return {...bind(),bind};},async batch(sts){sql.exec("BEGIN");try{const out=[];for(const st of sts)out.push(await st.run());sql.exec("COMMIT");return out;}catch(e){sql.exec("ROLLBACK");throw e;}}};
  const env={DB:db,RESEND_API_KEY:"mock"};
  const call=(action,body,admin=true)=>massEmailRoute({request:req(prefix+action,body===undefined?"GET":"POST"),env,user:{email:"owner@example.com"},isAdmin:admin,json,readJson:async()=>body});
@@ -68,7 +69,7 @@ function mockProvider({used=0,contacts=[]}={}){
   if(p==="/broadcasts/"+broadcastId+"/send"){sends++;status="queued";return Response.json({id:broadcastId});}
   if(p==="/broadcasts/"+broadcastId)return Response.json({id:broadcastId,status,created_at:"2026-12-29T14:00:00Z",sent_at:"2026-12-29T14:00:01Z"});
   if(p==="/emails/metrics"){assert.equal(u.searchParams.get("broadcast_id"),broadcastId);return Response.json({data:[{broadcast_id:broadcastId,sent:0,delivered:0,bounced:0,suppressed:0,unsubscribed:0}]});}
-  if(p==="/domains")return Response.json({data:[{name:"leveluphypertrophy.com",click_tracking:true}],has_more:false});
+  if(p==="/domains")return Response.json({data:[{name:"leveluphypertrophy.com",click_tracking:true,open_tracking:true}],has_more:false});
   if(p==="/emails"&&method==="GET")return Response.json({data:[],has_more:false});
   if(p==="/broadcasts/"+broadcastId+"/clicked-links")return Response.json({data:[{id:"c1",url:OFFER_URL,clicks:5,unique_clicks:3}],has_more:false});
   if(p==="/broadcasts/"+broadcastId+"/recipients")return Response.json({data:[],has_more:false});
@@ -108,7 +109,7 @@ test("full approved audience is imported once, opt-outs and past sends excluded,
   assert.equal((await call("/broadcast/send",{confirmed:true})).status,409);
   assert.equal((await call("/broadcast/reset",{confirmed:true})).status,409);assert.equal(mock.sends,1);
   const oldClick=await publicMassEmailRoute(req("/r/mass-email/"+pastToken+"/promo"),env);assert.equal(oldClick.status,302);assert.equal(oldClick.headers.get("Location"),OFFER_URL);
-  const stats=await call("/broadcast/performance");assert.equal(stats.status,200);assert.equal(stats.data.providerStatus,"queued");assert.equal(stats.data.links[0].clicks,5);assert.equal(stats.data.counts.delivered,0);
+  const stats=await call("/broadcast/performance");assert.equal(stats.status,200);assert.equal(stats.data.providerStatus,"queued");assert.equal(stats.data.links[0].clicks,5);assert.equal(stats.data.counts.delivered,0);assert.deepEqual(stats.data.trackingAtSend,{open:"enabled",click:"enabled"});
  }finally{mock.restore();sql.close();}
 });
 test("free contact quota blocks import even if approval is attempted",async t=>{
@@ -171,5 +172,23 @@ test("empty sent-broadcast metrics fall back to approved message history and nev
  try{
   let r=await call("/broadcast/performance");assert.equal(r.status,200);assert.equal(r.data.source,"email_history");assert.equal(r.data.complete,true);assert.equal(r.data.matched,3);assert.equal(r.data.counts.delivered,1);assert.equal(r.data.counts.bounced,1);assert.equal(r.data.counts.sent,3);assert.equal(r.data.counts.unsubscribed,null);assert.doesNotMatch(JSON.stringify(r.data),/example.net/);
   empty=true;r=await call("/broadcast/performance");assert.equal(r.data.source,"unavailable");assert.equal(r.data.counts.delivered,null);assert.equal(r.data.counts.bounced,null);
+ }finally{globalThis.fetch=orig;sql.close();}
+});
+
+test("historical campaign with tracking disabled shows no zero engagement even when provider returns zeros",async()=>{
+ const {sql,call}=fixture(),id=crypto.randomUUID(),stamp="2026-12-29T14:00:00Z";
+ sql.prepare("INSERT INTO marketing_broadcast_jobs(campaign_key,state,broadcast_id,recipient_count,audience_fingerprint,created_at,updated_at,open_tracking_at_send,click_tracking_at_send) VALUES(?,'submitted',?,502,'f',?,?,0,0)").run(NEW_YEAR_KEY,id,stamp,stamp);
+ const orig=globalThis.fetch;let clickQueries=0;
+ globalThis.fetch=async(url)=>{
+  const u=new URL(url);
+  if(u.pathname==="/broadcasts/"+id)return Response.json({id,status:"sent",created_at:stamp,sent_at:stamp});
+  if(u.pathname==="/emails/metrics")return Response.json({data:[{broadcast_id:id,sent:502,delivered:408,bounced:91,unique_opened:0,unique_clicked:0,opened:0,clicked:0}]});
+  if(u.pathname.includes("clicked-links")){clickQueries++;return Response.json({data:[],has_more:false});}
+  throw Error("unexpected "+u.pathname);
+ };
+ try{
+  let r=await call("/broadcast/performance");assert.equal(r.status,200);assert.equal(r.data.engagement.uniqueOpened,null);assert.equal(r.data.engagement.uniqueClicked,null);assert.deepEqual(r.data.trackingAtSend,{open:"disabled",click:"disabled"});assert.equal(clickQueries,0);
+  sql.prepare("UPDATE marketing_broadcast_jobs SET open_tracking_at_send=1,click_tracking_at_send=1").run();
+  r=await call("/broadcast/performance");assert.equal(r.data.engagement.openRate,0);assert.equal(r.data.engagement.clickRate,0);assert.equal(r.data.engagement.uniqueOpened,0);assert.equal(clickQueries,1);
  }finally{globalThis.fetch=orig;sql.close();}
 });

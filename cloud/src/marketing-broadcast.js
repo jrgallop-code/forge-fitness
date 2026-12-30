@@ -131,6 +131,14 @@ async function checkImport(env,key){
  }
  return status(env,key);
 }
+async function domainTracking(env){
+ try{
+  const domains=await listProvider(env,"/domains",1000);
+  const d=domains.find(d=>d.name==="leveluphypertrophy.com");
+  const flag=v=>typeof v==="boolean"?v:null;
+  return {open:flag(d?.open_tracking),click:flag(d?.click_tracking)};
+ }catch{return {open:null,click:null};}
+}
 async function sendAll(env,key){
  const campaign=CAMPAIGNS[key];stop(campaign);
  const job=await fetchJob(env,key);
@@ -147,6 +155,9 @@ async function sendAll(env,key){
   const broadcast=await requestProvider(env,"/broadcasts",{method:"POST",body:JSON.stringify({name:"Level Up · "+key,segment_id:job.segment_id,from:SENDER,reply_to:["support@leveluphypertrophy.com"],...creative,send:false})});
   if(!validId(broadcast?.id))throw Error("Unconfirmed broadcast draft.");
   await env.DB.prepare("UPDATE marketing_broadcast_jobs SET broadcast_id=?,updated_at=? WHERE campaign_key=?").bind(broadcast.id,now(),key).run();
+  await wait(600);
+  const tracking=await domainTracking(env);
+  await env.DB.prepare("UPDATE marketing_broadcast_jobs SET open_tracking_at_send=?,click_tracking_at_send=?,updated_at=? WHERE campaign_key=? AND broadcast_id=?").bind(tracking.open==null?null:Number(tracking.open),tracking.click==null?null:Number(tracking.click),now(),key,broadcast.id).run();
   await wait(600);
   attempted=true;
   const sent=await requestProvider(env,"/broadcasts/"+broadcast.id+"/send",{method:"POST",body:JSON.stringify({})});
@@ -171,17 +182,19 @@ async function reset(env,key){
  return status(env,key);
 }
 const METRIC_KEYS=["sent","delivered","bounced","suppressed","unsubscribed","complained","failed","delivery_delayed"];
+const ENGAGEMENT_KEYS=["unique_opened","unique_clicked","opened","clicked"];
+const allMetricKeys=[...METRIC_KEYS,...ENGAGEMENT_KEYS];
 const metricCount=(n,max)=>Number.isInteger(n)&&n>=0&&n<=max?n:null;
 const mailbox=value=>normalizeRecipient(String(value||"").match(/<([^<>]+)>$/)?.[1]||value);
 async function broadcastMetrics(env,job,b){
  const start=new Date(b.created_at||job.created_at);
  if(!Number.isFinite(start.getTime()))return null;
- const query=new URLSearchParams({broadcast_id:job.broadcast_id,dimensions:"broadcast",start_date:start.toISOString(),metrics:METRIC_KEYS.join(",")});
+ const query=new URLSearchParams({broadcast_id:job.broadcast_id,dimensions:"broadcast",start_date:start.toISOString(),metrics:allMetricKeys.join(",")});
  const result=await requestProvider(env,"/emails/metrics?"+query);
  // Use only the exact broadcast dimension, never account-wide totals.
  const matched=Array.isArray(result.data)?result.data.filter(x=>x.broadcast_id===job.broadcast_id):[];
  if(matched.length!==1)return null;
- const row=matched[0],counts=Object.fromEntries(METRIC_KEYS.map(k=>[k,metricCount(row[k],job.recipient_count)]));
+ const row=matched[0],counts=Object.fromEntries(allMetricKeys.map(k=>[k,metricCount(row[k],["opened","clicked"].includes(k)?Number.MAX_SAFE_INTEGER:job.recipient_count)]));
  if(counts.sent===null||counts.delivered===null||counts.bounced===null)return null;
  // A completed nonempty broadcast with no events is not proof of zero deliveries.
  if(b.status==="sent"&&!(counts.sent||counts.delivered||counts.bounced||counts.suppressed||counts.failed))return null;
@@ -236,21 +249,29 @@ async function performance(env,key){
   try{const h=await broadcastHistoryCounts(env,key,job,b);if(h){counts=h.counts;matched=h.matched;complete=h.complete;source="email_history";}}catch{}
  }
  if(!counts)counts=Object.fromEntries(METRIC_KEYS.map(k=>[k,null]));
+ // Consult the persisted send-time settings. Today's enabled domain does not
+ // create historical events, and legacy NULL means unknown, never zero.
+ const state=value=>value===1?"enabled":value===0?"disabled":"unknown";
+ const trackingAtSend={open:state(job.open_tracking_at_send),click:state(job.click_tracking_at_send)};
+ const opens=trackingAtSend.open==="enabled",clicks=trackingAtSend.click==="enabled";
  let links=[],trackingAvailable=false;
- try{
-  await wait(600);
-  const domains=await listProvider(env,"/domains",1000);
-  trackingAvailable=domains.find(d=>d.name==="leveluphypertrophy.com")?.click_tracking===true;
-  if(trackingAvailable){
+ if(clicks){
+  try{
    await wait(600);
    const returned=await listProvider(env,"/broadcasts/"+job.broadcast_id+"/clicked-links",1000);
    links=Object.entries(CAMPAIGNS[key].destinations).map(([link_key,url])=>{
     const l=returned.find(r=>r.url===url);
     return {link_key,clicks:Number(l?.clicks||0),unique_clickers:Number(l?.unique_clicks||0)};
    });
-  }
- }catch{trackingAvailable=false;}
- return {providerStatus:b.status||"unknown",sentAt:b.sent_at||null,recipientCount:job.recipient_count,links,trackingAvailable,counts,source,matched,complete,reportUrl:"https://resend.com/broadcasts/"+job.broadcast_id};
+   trackingAvailable=true;
+  }catch{}
+ }
+ const delivered=counts.delivered;
+ const rate=n=>Number.isInteger(n)&&Number.isInteger(delivered)&&delivered>0?Math.round(1000*n/delivered)/10:null;
+ const uniqueOpened=opens?counts.unique_opened??null:null,uniqueClicked=clicks?counts.unique_clicked??null:null;
+ const engagement={uniqueOpened,uniqueClicked,totalOpens:opens?counts.opened??null:null,totalClicks:clicks?counts.clicked??null:null,openRate:rate(uniqueOpened),clickRate:rate(uniqueClicked)};
+ // Engagement is never interpreted from last_event history alone.
+ return {providerStatus:b.status||"unknown",sentAt:b.sent_at||null,recipientCount:job.recipient_count,links,trackingAvailable,trackingAtSend,engagement,counts,source,matched,complete,reportUrl:"https://resend.com/broadcasts/"+job.broadcast_id};
 }
 export async function marketingBroadcastRoute({request,env,user,isAdmin,json,readJson}){
  if(!user||isAdmin!==true)return json({error:"Admin access required."},403,request,env);
