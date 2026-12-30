@@ -62,14 +62,20 @@ export function analyticsRange(days=30,end=localKey(Date.now())) {
  // Existing sign-ins/account activity are evidence of usage, but aren't sessions
  // or a complete historical record. No auto backups or passive sync are counted.
 const DATES_SQL = `dates AS (SELECT json_extract(value,'$.day') day,json_extract(value,'$.start') start,json_extract(value,'$.end') end FROM json_each(?))`;
-const OBSERVED_SQL = `observed AS (
+// D1 restricts the number of terms in a compound SELECT. Keep each
+// materialized union to at most three sources, including the final union.
+const OBSERVED_SQL = `reported AS MATERIALIZED (
  SELECT d.day,e.user_id FROM dates d JOIN first_party_events e ON e.ts>=d.start AND e.ts<d.end AND e.event IN ('app_open','workout_started','workout_finished','meal_logged','paywall_viewed')
  UNION SELECT d.day,g.user_id FROM dates d JOIN daily_engagement g ON g.day=d.day
  UNION SELECT d.day,g.user_id FROM dates d JOIN daily_weight_engagement g ON g.day=d.day
- UNION SELECT d.day,e.user_id FROM dates d JOIN usage_events e ON e.occurred_at>=d.start AND e.occurred_at<d.end AND e.event_name IN ('app_active','food_logged')
+), detailed AS MATERIALIZED (
+ SELECT d.day,e.user_id FROM dates d JOIN usage_events e ON e.occurred_at>=d.start AND e.occurred_at<d.end AND e.event_name IN ('app_active','food_logged')
  UNION SELECT d.day,e.user_id FROM dates d JOIN product_events e ON e.occurred_at>=d.start AND e.occurred_at<d.end AND e.event_name IN ('workout_completed','onboarding_paywall_viewed','onboarding_started','onboarding_completed','onboarding_membership_choice')
- UNION SELECT d.day,u.id FROM dates d JOIN users u ON u.last_active_at>=d.start AND u.last_active_at<d.end
+), account_activity AS MATERIALIZED (
+ SELECT d.day,u.id AS user_id FROM dates d JOIN users u ON u.last_active_at>=d.start AND u.last_active_at<d.end
  UNION SELECT d.day,s.user_id FROM dates d JOIN sessions s ON s.created_at>=d.start AND s.created_at<d.end
+), observed AS MATERIALIZED (
+ SELECT day,user_id FROM reported UNION SELECT day,user_id FROM detailed UNION SELECT day,user_id FROM account_activity
 )`;
 export const DAILY_SQL = `WITH ${DATES_SQL}, ${OBSERVED_SQL},
  event_daily AS (
