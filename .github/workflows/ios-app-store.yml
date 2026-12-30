@@ -31,6 +31,8 @@ jobs:
         run: node --test tests/workout-finish-authority.test.mjs tests/workout-completion-resilience.test.mjs tests/storage-capacity.test.mjs
       - name: Verify Form Guide previews and native YouTube search
         run: node --test tests/form-guide-media-preview.test.mjs tests/form-guide-video-autoplay.test.mjs tests/form-guide-video-expanded-id.test.mjs tests/form-guide-video-root-upload-path.test.mjs tests/form-guide-preload.test.mjs
+      - name: Verify native Apple sign-in recovery
+        run: node --test tests/native-apple-sign-in.test.mjs
       - name: Verify visual equipment picker and offline artwork
         run: node --test tests/equipment-visual-picker.test.mjs
       - name: Verify direct Monthly Reports navigation
@@ -350,7 +352,7 @@ jobs:
           TIMER_EXTENSION_PROFILE_NAME="$TIMER_EXTENSION_PROFILE_NAME"
           SHARE_EXTENSION_PROFILE_NAME="$SHARE_EXTENSION_PROFILE_NAME"
           CURRENT_PROJECT_VERSION="${{ github.run_number }}"
-          MARKETING_VERSION="1.0.12"
+          MARKETING_VERSION="1.0.13"
           -allowProvisioningUpdates
           -authenticationKeyPath "$AUTH_KEY_PATH"
           -authenticationKeyID "$APP_STORE_CONNECT_KEY_ID"

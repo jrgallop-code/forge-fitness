@@ -3,6 +3,7 @@ import "../core/native-capabilities.js?v=interactive-live-activity-1";
 import "../privacy/analytics-consent.js?v=app-review-privacy-1";
 import { clearLocalAppData, createBackupSnapshot, restoreBackupSnapshot, verifyBackupSnapshot } from "../core/backup-manager.js?v=reauth-data-safety-1";
 import { initializeNativeSQLiteStore } from "../core/native-sqlite-store.js?v=sqlite-safety-store-1";
+import { withDeadline, requestSignInJson } from "./signin-request.js?v=1";
 import { analyticsRuntimeContext } from "../analytics/runtime-context.js?v=platform-analytics-1";
 
 const API_URL = "https://api.leveluphypertrophy.com";
@@ -166,15 +167,23 @@ async function completeAppleLogin() {
     try {
         if (button) button.disabled = true;
         setMessage("Connecting securely with Apple…");
-        const credential = await window.Capacitor?.Plugins?.LevelUpNativeAuth?.signInWithApple?.();
-        if (!credential?.identityToken || !credential?.nonce) throw new Error("Apple sign-in is not available in this build.");
-        const response = await fetch(`${API_URL}/v1/session/apple`, {
+        const credential = await withDeadline(
+            () => window.Capacitor?.Plugins?.LevelUpNativeAuth?.signInWithApple?.(),
+            135000, "Apple sign-in did not respond. Please try again."
+        );
+        if (!credential?.identityToken || !credential?.authorizationCode || !credential?.nonce) {
+            throw new Error("Apple sign-in did not return complete credentials. Please try again.");
+        }
+        setMessage("Verifying your Apple account…");
+        // Analytics metadata is optional and must never block authentication.
+        const context = await withDeadline(analyticsRuntimeContext, 800, "App metadata was unavailable.").catch(() => ({}));
+        const { response, payload } = await requestSignInJson(`${API_URL}/v1/session/apple`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ ...credential, ...await analyticsRuntimeContext(), platform: "ios" })
-        });
-        const payload = await response.json().catch(() => ({}));
+            body: JSON.stringify({ ...credential, ...context, platform: "ios" })
+        }, { timeoutMs: 30000, timeoutMessage: "Apple account verification timed out. Check your connection and try again." });
         if (!response.ok || !payload?.token) throw new Error(payload.error || "Apple sign-in could not be completed.");
+        setMessage("Apple verified. Safely restoring your account…");
         await activateSession(payload);
         setMessage("Signed in with Apple. Opening Level Up…", "success");
         window.location.reload();
@@ -265,11 +274,10 @@ async function completeTransferLogin(event) {
 }
 
 async function restoreNativeAccountBackup(token) {
-    const response = await fetch(`${API_URL}/v1/backup`, {
+    const { response, payload } = await requestSignInJson(`${API_URL}/v1/backup`, {
         headers: { Authorization: `Bearer ${token}` }
-    });
+    }, { timeoutMs: 45000, timeoutMessage: "Cloud backup restoration timed out. Your account is signed in; restore from More → Account & Cloud." });
     if (response.status === 404) return false;
-    const payload = await response.json().catch(() => ({}));
     if (!response.ok || !payload?.backup) {
         throw new Error(payload.error || "Your account data could not be loaded.");
     }
@@ -345,10 +353,9 @@ async function activateSession(payload) {
 
 async function uploadPreservedLocalData(token) {
     const accountId = backupAccountId();
-    const metaResponse = await fetch(`${API_URL}/v1/backup/meta`, {
+    const { response: metaResponse, payload: meta } = await requestSignInJson(`${API_URL}/v1/backup/meta`, {
         headers: { Authorization: `Bearer ${token}` }
-    });
-    const meta = await metaResponse.json().catch(() => ({}));
+    }, { timeoutMs: 20000, timeoutMessage: "Cloud backup status check timed out." });
     if (!metaResponse.ok) throw new Error(meta.error || "Cloud backup status could not be checked.");
 
     const backup = await createBackupSnapshot();
@@ -359,7 +366,7 @@ async function uploadPreservedLocalData(token) {
     // Reauthentication must not silently overwrite a cloud version we have not seen.
     if (meta.backup && Number(readJson(AUTO_STATE_KEY)?.version || 0) !== expectedVersion && Number(readJson(LAST_SYNC_KEY)?.version || 0) !== expectedVersion) return;
     const attempt = prepareBackupUpload({ backup, expectedVersion, accountId, fingerprint });
-    const response = await fetch(`${API_URL}/v1/backup`, {
+    const { response, payload: result } = await requestSignInJson(`${API_URL}/v1/backup`, {
         method: "PUT",
         headers: {
             Authorization: `Bearer ${token}`,
@@ -370,8 +377,7 @@ async function uploadPreservedLocalData(token) {
             expectedVersion,
             uploadMode: "automatic"
         })
-    });
-    const result = await response.json().catch(() => ({}));
+    }, { timeoutMs: 45000, timeoutMessage: "Cloud backup confirmation timed out. Your existing data is still on this device." });
     if (!response.ok) throw new Error(result.error || "Your preserved device data could not be backed up.");
     if (readJson(SESSION_KEY)?.token !== token || backupAccountId() !== accountId) return;
     if (Number(result.version) !== (expectedVersion ?? 0) + 1) throw new Error("Backup confirmation was incomplete; it will be verified automatically.");
