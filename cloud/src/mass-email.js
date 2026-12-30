@@ -1,3 +1,4 @@
+import {marketingBroadcastRoute} from "./marketing-broadcast.js";
 import {getAudience,requestProvider,tokenHash,normalizeRecipient,LEGACY_SOURCE} from "./reactivation-campaign.js";
 import {NEW_YEAR_KEY,NEW_YEAR_SUBJECT,NEW_YEAR_DESTINATIONS,newYearEmailContent} from "./new-year-email.js";
 
@@ -102,11 +103,13 @@ export async function sendDailyBatch(env,key){
  return stats(env,key);
 }
 export async function massEmailScheduled(env){
- for(const key of Object.keys(CAMPAIGNS))await sendDailyBatch(env,key);
+ // Legacy daily transport retired; previously accepted records remain intact.
 }
 export async function massEmailRoute({request,env,user,isAdmin,json,readJson}){
  if(!user||isAdmin!==true)return json({error:"Admin access required."},403,request,env);
- const url=new URL(request.url),match=url.pathname.match(/^\/v1\/admin\/email\/mass\/([a-z0-9_]+)(?:\/(preview|creative|test|approve|send-next|pause|resume))?$/);
+ const url=new URL(request.url);
+ if(url.pathname.includes("/broadcast"))return marketingBroadcastRoute({request,env,user,isAdmin,json,readJson});
+ const match=url.pathname.match(/^\/v1\/admin\/email\/mass\/([a-z0-9_]+)(?:\/(preview|creative|test|approve|send-next|pause|resume))?$/);
  const key=match?.[1],action=match?.[2]||"",campaign=getCampaign(key);
  if(!campaign)return json({error:"Unknown campaign."},404,request,env);
  try{
@@ -119,6 +122,7 @@ export async function massEmailRoute({request,env,user,isAdmin,json,readJson}){
    await requestProvider(env,"/emails",{method:"POST",body:JSON.stringify({from:SENDER,to:[email],...campaign.content({testMode:true}),tags:[{name:"campaign",value:key+"_test"}]})});
    return json({ok:true},200,request,env);
   }
+  if(["approve","send-next","pause","resume"].includes(action))throw fail("Daily batch sending has been retired. Use the marketing broadcast workflow.",409);
   const body=await readJson(request,4096);
   if(body?.confirmed!==true)throw fail("Explicit owner confirmation required.");
   if(action==="send-next")return json(await sendDailyBatch(env,key),200,request,env);

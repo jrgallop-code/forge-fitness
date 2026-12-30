@@ -21,10 +21,10 @@ export const normalizeRecipient = v => String(v || "").trim().toLowerCase();
 const isEmail = v => v.length <= 254 && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(v);
 export const acceptedRate = (n, d) => d > 0 ? Math.round(1000 * n / d) / 10 : null;
 export const destinationFor = key => Object.hasOwn(REACTIVATION_DESTINATIONS, key) ? REACTIVATION_DESTINATIONS[key] : null;
-async function digest(value) {
+export async function digest(value) {
   return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value))), n => n.toString(16).padStart(2,"0")).join("");
 }
-const recipientHash = email => digest("level-up-marketing-recipient-v1:" + normalizeRecipient(email));
+export const recipientHash = email => digest("level-up-marketing-recipient-v1:" + normalizeRecipient(email));
 export const tokenHash = token => digest("level-up-reactivation-token-v1:" + token.toLowerCase());
 const rows = r => r?.results || [];
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -32,13 +32,13 @@ export async function requestProvider(env, path, options = {}) {
   if (!env.RESEND_API_KEY) throw fail("Resend is not configured.", 503);
   const response = await fetch(API + path, {
     ...options, signal: AbortSignal.timeout(12000), headers: {
-      Authorization: "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json", ...options.headers
+      Authorization: "Bearer " + env.RESEND_API_KEY, "User-Agent":"LevelUpMail/1.0", ...(options.body instanceof FormData?{}:{"Content-Type": "application/json"}), ...options.headers
     }
   });
   if (!response.ok) throw Object.assign(fail("Resend request rejected (" + response.status + "). Check API-key permissions and provider limits.", 502),{providerStatus:response.status});
   return response.json();
 }
-async function listProvider(env, path, cap = 10000) {
+export async function listProvider(env, path, cap = 10000) {
   let after = "", result = [];
   for (let page = 0; page < 100; page++) {
     if (page) await wait(2000);
@@ -112,7 +112,7 @@ export async function getAudience(env,segmentId) {
   const filtered=legacySource?eligibleLegacyContacts(contacts,blockedEmails):eligibleContacts(contacts,blockedEmails);
   const recipients=(await Promise.all(filtered.eligible.map(async c=>({...c,hash:await recipientHash(c.email)}))))
     .filter(c=>!local.has(c.hash)).sort((a,b)=>a.hash.localeCompare(b.hash));
-  return {recipients,sourceType:legacySource?"legacy":"resend",historicalSentCount,historicalExpectedCount,historicalStatus,
+  return {recipients,providerContactEmails:legacySource?providerContacts.map(c=>normalizeRecipient(c.email)).filter(Boolean):[],sourceType:legacySource?"legacy":"resend",historicalSentCount,historicalExpectedCount,historicalStatus,
     contactCount:contacts.length,excludedCount:contacts.length-recipients.length,
     audienceFingerprint:await digest(segmentId+"\n"+recipients.map(c=>c.hash).join("\n"))};
 }

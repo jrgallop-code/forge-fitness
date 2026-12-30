@@ -15,10 +15,10 @@ const benefits = [
   ["Fuel your training", "Use nutrition tracking, calculated expenditure and personalized macro insights."],
   ["Keep showing up", "Weekly check-ins and recovery insights help you stay consistent."]
 ];
-export function newYearEmailContent({token, testMode = false} = {}) {
-  if (!testMode && !/^[0-9a-f-]{36}$/i.test(String(token || ""))) throw new Error("Campaign token required.");
-  const link = key => testMode ? NEW_YEAR_DESTINATIONS[key] : ORIGIN + "/r/mass-email/" + token + "/" + key;
-  const unsub = testMode ? "https://leveluphypertrophy.com/privacy.html" : ORIGIN + "/email/reactivation-unsubscribe/" + token;
+export function newYearEmailContent({token, testMode = false, broadcastMode = false} = {}) {
+  if (!testMode && !broadcastMode && !/^[0-9a-f-]{36}$/i.test(String(token || ""))) throw new Error("Campaign token required.");
+  const link = key => (testMode || broadcastMode) ? NEW_YEAR_DESTINATIONS[key] : ORIGIN + "/r/mass-email/" + token + "/" + key;
+  const unsub = broadcastMode ? "{{{RESEND_UNSUBSCRIBE_URL}}}" : testMode ? "https://leveluphypertrophy.com/privacy.html" : ORIGIN + "/email/reactivation-unsubscribe/" + token;
   const terms = "For eligible Apple subscribers only. Offer ends January 31, 2027, or when all 500 redemptions are claimed. Monthly Pro subscription renews at the price shown by Apple unless cancelled. Review the terms before confirming.";
   const text = (testMode ? "OWNER TEST — no recipients emailed.\n\n" : "") + "New year. Stronger you.\n\nA new year is a fresh chance to build habits that last. Whether you're returning to the gym, starting from scratch or working toward your next personal best, Level Up is here to help.\n\nAs a thank-you to our community, enjoy 30 days of Level Up Pro free with code " + CAMPAIGN.code + ".\nClaim your offer: " + link("promo") + "\n\n" + benefits.map(b => b.join(" — ")).join("\n\n") + "\n\n" + terms + "\n\nDownload Level Up: " + link("app-store") + "\n\nThank you for supporting an independent Canadian-owned fitness app. Here's to a strong 2027!\nJohn, Founder of Level Up\n\n" + ADDRESS + "\nContact: support@leveluphypertrophy.com\nUnsubscribe: " + (testMode ? "(test only)" : unsub);
   const esc = value => String(value).replaceAll("&","&amp;").replaceAll('"',"&quot;");
