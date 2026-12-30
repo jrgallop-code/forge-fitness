@@ -131,12 +131,13 @@ test("only native iOS prepares current then next after current loads, and openin
         assert.equal(native.api.take({src:url("d")}),null);
     } finally {native.win.dispatchEvent(new Event("pagehide"));}
 });
-test("renderer adopts prepared video and reveals its decoded frame synchronously without restarting it",()=>{
+test("renderer adopts prepared video without restarting it and waits for playback motion",()=>{
     const source=readFileSync("js/workouts/exercise-guide-videos.js","utf8");
     assert.match(source,/const preparedVideo = preloading\.take\(config\)/);
     assert.match(source,/const video = preparedVideo \|\| document\.createElement\("video"\)/);
-    assert.match(source,/if \(previewSrc && video\.readyState < 2\) video\.poster = previewSrc/);
-    assert.match(source,/if \(!preparedVideo\) video\.src = config\.src;\s*revealFrame\(\)/);
+    assert.doesNotMatch(source,/video\.poster\s*=/);
+    assert.match(source,/if \(!preparedVideo\) video\.src = config\.src;/);
+    assert.match(source,/createGuideMotionGate\(video, revealFrame\)/);
     assert.match(source,/if \(card\.isConnected\) continue;\s*mountedVideoCards\.delete\(card\);\s*dispose\(\)/);
     assert.match(source,/preloading\.remember\(config, video\)/);
     const logger=readFileSync("js/workouts/workout-logger-compact.js","utf8");

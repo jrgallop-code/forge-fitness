@@ -30,7 +30,13 @@ jobs:
       - name: Verify independent workout recovery and persistence
         run: node --test tests/workout-finish-authority.test.mjs tests/workout-completion-resilience.test.mjs tests/storage-capacity.test.mjs
       - name: Verify Form Guide previews and native YouTube search
-        run: node --test tests/form-guide-media-preview.test.mjs tests/form-guide-video-autoplay.test.mjs tests/form-guide-video-expanded-id.test.mjs tests/form-guide-video-root-upload-path.test.mjs tests/form-guide-preload.test.mjs
+        run: node --test tests/form-guide-media-preview.test.mjs tests/form-guide-video-autoplay.test.mjs tests/form-guide-video-expanded-id.test.mjs tests/form-guide-video-root-upload-path.test.mjs tests/form-guide-preload.test.mjs tests/form-guide-motion-first.test.mjs
+      - name: Verify no ATT prompt or advertising identifier in native app code
+        run: |
+          if grep -RInE --include='*.swift' --include='*.m' --include='*.mm' --include='*.plist' 'ATTrackingManager|ASIdentifierManager|NSUserTrackingUsageDescription|advertisingIdentifier|import AppTrackingTransparency|import AdSupport' ios/App/App; then
+            echo "::error::Unexpected tracking authorization or advertising identifier in native app source."
+            exit 1
+          fi
       - name: Verify native Apple sign-in recovery
         run: node --test tests/native-apple-sign-in.test.mjs tests/native-login-startup.test.mjs tests/apple-distribution-safety.test.mjs
       - name: Verify visual equipment picker and offline artwork
@@ -48,7 +54,7 @@ jobs:
       - name: Verify retired arcade is absent and normal rest timers remain wired
         run: node --test tests/rest-timer-game.test.mjs tests/rest-timer-authority.test.mjs tests/rest-timer-cancellation.test.mjs
       - name: Verify adaptive onboarding and membership review
-        run: node --test tests/adaptive-onboarding.test.mjs tests/onboarding-experience-metrics.test.mjs tests/onboarding-paywall-handoff.test.mjs tests/basic-engagement-privacy.test.mjs tests/cloud-background-sync-scheduling.test.mjs tests/backup-ack-recovery.test.mjs
+        run: node --test tests/adaptive-onboarding.test.mjs tests/onboarding-experience-metrics.test.mjs tests/onboarding-paywall-handoff.test.mjs tests/basic-engagement-privacy.test.mjs tests/first-party-events.test.mjs tests/cloud-background-sync-scheduling.test.mjs tests/backup-ack-recovery.test.mjs
       - name: Verify Elevate theme accent and semantic status regressions
         run: node --test tests/elevate-theme-leaks.test.mjs
       - name: Verify section-based Elevate styling and cache registration

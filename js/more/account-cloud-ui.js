@@ -1,5 +1,5 @@
 import { backupAccountId, backupFingerprint, prepareBackupUpload, forgetBackupUpload } from "../account/backup-upload-journal.js?v=1";
-import {loadBasicChoice,loadBasicActionChoice,setBasicChoice} from "../privacy/basic-engagement.js";
+import {loadBasicChoice,loadBasicActionChoice,loadBasicEventChoice,setBasicChoice} from "../privacy/basic-engagement.js";
 import { openMembershipOffer, simulatorAvailable } from "../core/membership-simulator.js";
 import { membershipDetails, restoreSubscription, store, refreshVerifiedMembership } from "../core/referral-membership.js";
 import {
@@ -58,7 +58,7 @@ export function renderAccountCloud() {
         <p>Basic activity and detailed analytics are independent. Core features and backups work regardless of your choice.</p>
         <div class="account-analytics-choice">
             <label><input id="account-analytics-consent" type="checkbox" disabled><span>Detailed analytics<small id="account-analytics-status" aria-live="polite">Workout and program details, food-logging events, appearance and acquisition.</small></span></label>
-            <details><summary>Basic activity privacy settings</summary><p>Share app-use times, whether you logged a workout, food or a weigh-in, and onboarding and paywall interactions. No workout names, entered foods or weight values are sent as basic activity.</p><label><input id="account-basic-engagement" type="checkbox" disabled><span>Share basic activity<small id="account-basic-status" aria-live="polite">Checking your preferences…</small></span></label><button class="secondary-btn" id="account-basic-review" type="button" hidden>Allow basic action indicators</button></details>
+            <div class="account-basic-activity-choice"><p>Basic first-party activity reports app opens, workout starts and finishes, food-log and paywall events, plus daily weigh-in and onboarding indicators. Only account ID, event time, app version and platform are included, never workout names, entered foods or weight values. No advertising tracking.</p><label><input id="account-basic-engagement" type="checkbox" disabled><span>Share basic activity<small id="account-basic-status" aria-live="polite">Checking your preferences…</small></span></label><button class="secondary-btn" id="account-basic-review" type="button" hidden>Review and enable event counts</button></div>
         </div>
     </section>
     <section class="section-card account-cloud-transfer" id="account-cloud-transfer-section" hidden>
@@ -368,11 +368,11 @@ async function renderAnalyticsChoice(signedIn) {
     detailed.disabled=!signedIn;detailed.checked=signedIn&&analyticsAllowed();basic.disabled=true;basic.checked=false;if(review)review.hidden=true;
     setText("account-analytics-status",signedIn?(detailed.checked?"On · detailed activity only.":"Off · basic activity choice is unchanged."):"Sign in to change your preferences.");
     if(!signedIn){setText("account-basic-status","Sign in to change your preferences.");return;}
-    const allowed=await loadBasicChoice(),flags=await loadBasicActionChoice();
+    const allowed=await loadBasicChoice(),flags=await loadBasicActionChoice(),eventCounts=await loadBasicEventChoice();
     if(!basic.isConnected||getSession()?.token!==token)return;
     basic.checked=allowed===true;basic.disabled=false;
-    if(review)review.hidden=!(allowed===true&&!flags);
-    setText("account-basic-status",allowed===true?(flags?"On · activity times and simple action indicators.":"On · existing app-use permission retained. Review to include simple action indicators."):"Off · no basic usage reporting.");
+    if(review)review.hidden=!(allowed===true&&!eventCounts);
+    setText("account-basic-status",allowed===true?(eventCounts?"On · first-party opens and event counts.":flags?"On · app-use times and existing daily indicators. Review to enable new event counts.":"On · existing app-use dates only. Review to enable app-use times and event counts."):"Off · no basic usage reporting.");
 }
 
 function updateVisibleBackupStatus(event) {
@@ -445,6 +445,7 @@ function getSession() {
 
 function clearSession({ requireLogin = false } = {}) {
     localStorage.removeItem(SESSION_KEY);
+    window.dispatchEvent(new CustomEvent("levelup:cloud-session-ended"));
     localStorage.removeItem(ACCOUNT_KEY);
     clearAnalyticsConsent();
     if (requireLogin) localStorage.removeItem(GUEST_MODE_KEY);

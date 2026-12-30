@@ -1,26 +1,27 @@
 const API="https://api.leveluphypertrophy.com";
 const KEY="level_up_cloud_session";
 const INTERVAL=30*60*1000;
-let token="",choice=null,actionFlags=false,loading=null,revision=0,pendingDisable=false;
+let token="",choice=null,actionFlags=false,eventsV1=false,loading=null,revision=0,pendingDisable=false;
 const sent=new Map(),inflight=new Set();
 const funnelNames=new Set(["onboarding_started","onboarding_completed","onboarding_paywall_viewed","onboarding_membership_choice"]);
 const funnelChoices=new Set(["trial_selected","paid_selected","free","pro_confirmed"]);
 function currentToken(){try{return JSON.parse(localStorage.getItem(KEY)||"null")?.token||""}catch{return ""}}
-function syncToken(){const next=currentToken();if(next!==token){token=next;choice=null;actionFlags=false;loading=null;revision++;pendingDisable=false;sent.clear();inflight.clear();}return token;}
+function syncToken(){const next=currentToken();if(next!==token){token=next;choice=null;actionFlags=false;eventsV1=false;loading=null;revision++;pendingDisable=false;sent.clear();inflight.clear();}return token;}
 async function request(path,method,body,t){const r=await fetch(API+path,{method,headers:{Authorization:"Bearer "+t,"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});if(!r.ok)throw Error("Engagement settings unavailable");return r.json()}
-function applyPreference(r){choice=typeof r.allowed==="boolean"?r.allowed:null;actionFlags=choice===true&&r.actionFlags===true;}
+function applyPreference(r){choice=typeof r.allowed==="boolean"?r.allowed:null;actionFlags=choice===true&&r.actionFlags===true;eventsV1=actionFlags&&r.eventsV1===true;}
 export async function loadBasicChoice(){
  const t=syncToken();if(!t)return null;if(choice!==null)return choice;if(loading)return loading;
  const v=revision;const p=request("/v1/engagement/consent","GET",null,t).then(r=>{if(currentToken()===t&&v===revision)applyPreference(r);return currentToken()===t?choice:null;}).catch(()=>null).finally(()=>{if(loading===p)loading=null;});loading=p;return p;
 }
 export async function loadBasicActionChoice(){await loadBasicChoice();return syncToken()&&choice===true&&actionFlags===true;}
+export async function loadBasicEventChoice(){await loadBasicChoice();return syncToken()&&choice===true&&eventsV1===true;}
 export async function setBasicChoice(allowed){
  const t=syncToken();if(!t)throw Error("Sign in first");const v=++revision;
- if(!allowed){pendingDisable=true;choice=false;actionFlags=false;sent.clear();}else pendingDisable=false;
- const result=await request("/v1/engagement/consent","PUT",{allowed:Boolean(allowed),actionFlags:Boolean(allowed)},t);
+ if(!allowed){pendingDisable=true;choice=false;actionFlags=false;eventsV1=false;sent.clear();window.dispatchEvent(new CustomEvent("levelup:basic-engagement-changed",{detail:{allowed:false,actionFlags:false,eventsV1:false}}));}else pendingDisable=false;
+ const result=await request("/v1/engagement/consent","PUT",{allowed:Boolean(allowed),actionFlags:Boolean(allowed),eventsV1:Boolean(allowed)},t);
  if(currentToken()!==t||v!==revision)return;
- choice=Boolean(allowed);pendingDisable=false;actionFlags=choice&&result.actionFlags===true;
- window.dispatchEvent(new CustomEvent("levelup:basic-engagement-changed",{detail:{allowed:choice,actionFlags}}));if(choice)void reportBasic("active");
+ choice=Boolean(allowed);pendingDisable=false;actionFlags=choice&&result.actionFlags===true;eventsV1=actionFlags&&result.eventsV1===true;
+ window.dispatchEvent(new CustomEvent("levelup:basic-engagement-changed",{detail:{allowed:choice,actionFlags,eventsV1}}));if(choice)void reportBasic("active");
 }
 function dayKey(){return new Intl.DateTimeFormat("en-CA",{timeZone:"America/Halifax",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());}
 async function ensurePreference(){const t=syncToken();if(!t)return "";if(choice===null)await loadBasicChoice();return currentToken()===t&&choice===true?t:"";}

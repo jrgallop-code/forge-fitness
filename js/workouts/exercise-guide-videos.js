@@ -4,10 +4,12 @@ import { getFormGuideVideo } from "./exercise-guide-video-resolver.js?v=uploaded
 
 import { getGuidePreview, exerciseYoutubeSearchUrl } from "./exercise-guide-media-utils.js?v=1";
 
+import { createGuideMotionGate } from "./exercise-guide-motion-gate.js?v=1";
 import { installGuideVideoPreloading } from "./exercise-guide-preload.js?v=1";
 
 const preloading = installGuideVideoPreloading({doc:document,win:window,resolveVideo:getFormGuideVideo});
 const mountedVideoCards = new Map();
+const startVideoCard = new WeakMap();
 const STYLE_ID = "level-up-form-guide-video-styles";
 
 function ensureStyles() {
@@ -52,7 +54,7 @@ function ensureStyles() {
             aspect-ratio: 16 / 9;
             max-height: 280px;
             overflow: hidden;
-            background: #15171b;
+            background: #fff;
         }
 
         .exercise-guide-video-card video,
@@ -83,8 +85,9 @@ function ensureStyles() {
             display: grid;
             place-items: center;
             overflow: hidden;
-            background: #15171b;
-            color: #e2e5eb;
+            background: #fff;
+            color: #49515d;
+            z-index: 2;
         }
 
         /* List thumbnails use a light-grey square backing. Fit the still at
@@ -99,9 +102,6 @@ function ensureStyles() {
             filter: brightness(1.045);
         }
 
-        .exercise-guide-video-placeholder[data-preview="true"]:not([data-failed="true"]) .exercise-guide-video-status {
-            display: none;
-        }
 
         .exercise-guide-video-status {
             position: relative;
@@ -118,7 +118,20 @@ function ensureStyles() {
 
         .exercise-guide-video-placeholder:not([data-preview="true"]) .exercise-guide-video-status {
             align-self: center;
+            background: transparent;
+            color: #49515d;
         }
+        .exercise-guide-video-retry {
+            position: relative;
+            min-height: 44px;
+            padding: 8px 18px;
+            border-radius: 8px;
+            border: 1px solid #3478f6;
+            color: #175bb5;
+            background: #fff;
+            font: inherit;
+        }
+        .exercise-guide-video-retry[hidden] { display: none !important; }
 
         .exercise-guide-screen .exercise-guide-youtube-link {
             display: inline-flex;
@@ -241,34 +254,35 @@ function createVideoCard(exerciseId, config) {
     status.className = "exercise-guide-video-status";
     status.setAttribute("role", "status");
     status.textContent = "Loading demonstration…";
-    const previewSrc = getGuidePreview(exerciseId, config);
-    if (previewSrc) {
+    // A still is only offered after a permanent video failure, never while
+    // loading a playable demonstration. Do not assign a poster at all.
+    const showFailurePreview = () => {
+        const previewSrc = getGuidePreview(exerciseId, config);
+        if (!previewSrc || placeholder.querySelector("img")) return;
         const preview = document.createElement("img");
         preview.className = "exercise-guide-video-preview";
-        preview.alt = "";
-        preview.loading = "eager";
+        preview.alt = "Static exercise illustration (video unavailable)";
         preview.decoding = "async";
-        preview.fetchPriority = "high";
         const previewLoaded = () => {
             if (preview.naturalWidth > 0) placeholder.dataset.preview = "true";
         };
-        preview.addEventListener("load", previewLoaded, { once: true });
-        preview.addEventListener("error", () => {
-            delete placeholder.dataset.preview;
-            preview.remove();
-        }, { once: true });
+        preview.addEventListener("load", previewLoaded, {once:true});
+        preview.addEventListener("error", () => preview.remove(), {once:true});
         preview.src = previewSrc;
         if (preview.complete) previewLoaded();
-        placeholder.appendChild(preview);
-    }
+        placeholder.prepend(preview);
+    };
     placeholder.appendChild(status);
+    const retry = document.createElement("button");
+    retry.className = "exercise-guide-video-retry";
+    retry.type = "button";
+    retry.hidden = true;
+    retry.textContent = "Play demonstration";
+    placeholder.appendChild(retry);
 
     const preparedVideo = preloading.take(config);
     const video = preparedVideo || document.createElement("video");
-    // Never set a poster on an already-decoded clip. A single warmed video
-    // starts at the same full-size canvas with no intermediate image.
-    if (previewSrc && video.readyState < 2) video.poster = previewSrc;
-    else video.removeAttribute("poster");
+    video.removeAttribute("poster");
     video.muted = true;
     video.defaultMuted = true;
     video.loop = true;
@@ -291,25 +305,33 @@ function createVideoCard(exerciseId, config) {
         if (captionStatus && captionStatus.textContent !== text) captionStatus.textContent = text;
     };
     const revealFrame = () => {
-        if (video.readyState >= 2) {
-            stage.dataset.ready = "true";
-            setCaption("Looping example");
-        }
+        stage.dataset.ready = "true";
+        retry.hidden = true;
+        setCaption("Looping example");
     };
+    const motion = createGuideMotionGate(video, revealFrame);
+    const onPlaying = () => {
+        retry.hidden = true;
+        motion.onPlaying();
+        if (stage.dataset.ready === "true") setCaption("Looping example");
+    };
+    const onTimeUpdate = () => motion.onTimeUpdate();
     const resumePlayback = () => {
         if (!video.isConnected || figure.dataset.formGuideFailed === "true") return;
-        void video.play().catch(() => {});
+        void video.play().catch(error => {
+            if (error?.name !== "NotAllowedError" || !video.isConnected || stage.dataset.ready === "true") return;
+            status.textContent = "Tap to start the demonstration.";
+            retry.hidden = false;
+            setCaption("Tap to play");
+        });
     };
-
-    // Keep the preview visible until the browser has an actual decoded frame.
-    // "playing" also covers iOS configurations that suppress loadeddata.
-    const onLoadedData = () => {
-        revealFrame();
-        resumePlayback();
-    };
-    video.addEventListener("loadeddata", onLoadedData);
+    retry.addEventListener("click", resumePlayback);
+    // loadeddata only means the decoder has a static first frame. Wait
+    // for actual playback advancement before uncovering the video.
+    video.addEventListener("loadeddata", resumePlayback);
     video.addEventListener("canplay", resumePlayback);
-    video.addEventListener("playing", revealFrame);
+    video.addEventListener("playing", onPlaying);
+    video.addEventListener("timeupdate", onTimeUpdate);
     const onWaiting = () => {
         if (stage.dataset.ready === "true") setCaption("Buffering…");
     };
@@ -322,6 +344,9 @@ function createVideoCard(exerciseId, config) {
 
     const handleVideoError = () => {
         stage.dataset.ready = "false";
+        motion.reset();
+        retry.hidden = true;
+        status.textContent = "Loading demonstration…";
         setCaption("Loading video…");
         if (
             config.fallbackSrc &&
@@ -336,7 +361,9 @@ function createVideoCard(exerciseId, config) {
 
         figure.dataset.formGuideFailed = "true";
         setCaption("Video unavailable");
+        motion.dispose();
         placeholder.dataset.failed = "true";
+        showFailurePreview();
         status.textContent = "Demonstration unavailable. See technique videos below.";
         video.removeEventListener("error", handleVideoError);
     };
@@ -345,14 +372,17 @@ function createVideoCard(exerciseId, config) {
 
     stage.append(video, placeholder);
     figure.appendChild(stage);
-    // A warmed source must not be reassigned or loaded again. Reveal an
-    // existing decoded frame synchronously, before the guide's first paint.
+    // Reuse the warmed element and buffered source; never reset it to a
+    // still. The motion gate is the sole path that reveals the video.
     if (!preparedVideo) video.src = config.src;
-    revealFrame();
+    startVideoCard.set(figure, resumePlayback);
     mountedVideoCards.set(figure, () => {
-        video.removeEventListener("loadeddata", onLoadedData);
+        motion.dispose();
+        retry.removeEventListener("click", resumePlayback);
+        video.removeEventListener("loadeddata", resumePlayback);
         video.removeEventListener("canplay", resumePlayback);
-        video.removeEventListener("playing", revealFrame);
+        video.removeEventListener("playing", onPlaying);
+        video.removeEventListener("timeupdate", onTimeUpdate);
         video.removeEventListener("waiting", onWaiting);
         video.removeEventListener("ended", onEnded);
         video.removeEventListener("error", handleVideoError);
@@ -428,7 +458,7 @@ function enhanceGuide(screen) {
     enhanceYoutubeLink(screen, card, exerciseName);
     const video = card.querySelector("video");
     if (card.dataset.formGuideFailed !== "true") {
-        if (video?.paused) void video.play().catch(() => {});
+        if (video?.paused) startVideoCard.get(card)?.();
     }
 }
 

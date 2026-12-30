@@ -20,7 +20,7 @@ test("form guide demonstrations resume after guide and app visibility changes", 
     const source = readFileSync("js/workouts/exercise-guide-videos.js", "utf8");
 
     assert.match(source, /video\.addEventListener\("canplay", resumePlayback\)/);
-    assert.match(source, /if \(video\?\.paused\) void video\.play\(\)\.catch/);
+    assert.match(source, /if \(video\?\.paused\) startVideoCard\.get\(card\)/);
     assert.match(source, /document\.addEventListener\("visibilitychange"/);
 });
 

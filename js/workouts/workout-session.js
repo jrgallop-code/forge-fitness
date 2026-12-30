@@ -605,6 +605,7 @@ function createActiveSession(plan, logger, preferredDayIndex = 0) {
     ensureTimedCircuitExercises(plan, session);
     tagCircuitSession(session, plan);
     saveActiveWorkout(session);
+    window.dispatchEvent(new CustomEvent("levelup:workout-started", {detail:{sessionId:session.id}}));
     resumeRuntimeTimers();
     return session;
 

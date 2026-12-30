@@ -203,6 +203,7 @@ export function openMembershipOffer({onboarding=false,complimentaryPlanReady=fal
    </div>
   </div></section>`;
  showDialog("Level Up Pro",markup,d=>{
+  if(!preview)window.dispatchEvent(new CustomEvent("levelup:paywall-viewed"));
   const el=q=>d.querySelector(q), buy=el("[data-sim-trial]"),restore=el("[data-sim-restore]"),note=el("[role=status]");
   const exit=selection=>{d.close();if(preview)return;if(onboarding)onSelect?.(selection);else if(selection==="pro")goMore()};
   const continueButton=el("[data-sim-continue]"),topFree=el("[data-sim-top-free]");

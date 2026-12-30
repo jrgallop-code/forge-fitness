@@ -21,12 +21,14 @@ test("preview uses the matching exercise and video variant when available", () =
     assert.equal(getGuidePreview("missing-exercise", {}), "");
 });
 
-test("preview remains in place until the video has a frame and survives failure", () => {
+test("normal startup is motion-first, with an illustration reserved for permanent failure", () => {
     const source = readFileSync("js/workouts/exercise-guide-videos.js", "utf8");
-    assert.match(source, /video\.readyState >= 2/);
-    assert.match(source, /preview\.fetchPriority = "high"/);
+    assert.match(source, /createGuideMotionGate\(video, revealFrame\)/);
+    assert.match(source, /video\.removeAttribute\("poster"\)/);
+    assert.doesNotMatch(source, /video\.poster\s*=/);
+    assert.match(source, /placeholder\.dataset\.failed = "true";\s*showFailurePreview\(\)/);
     assert.match(source, /queueMicrotask\(\(\) => enhanceGuides\(document\)\)/);
-    assert.match(source, /video\.addEventListener\("playing", revealFrame\)/);
+    assert.match(source, /video\.addEventListener\("playing", onPlaying\)/);
     assert.match(source, /stage\.dataset\.ready = "false"/);
     assert.match(source, /Demonstration unavailable\. See technique videos below\./);
     assert.match(source, /enhanceYoutubeLink\(screen, guideImage \|\| header, exerciseName\)/);
@@ -55,6 +57,5 @@ test("the still and playing video occupy the same full-size canvas without disto
     assert.doesNotMatch(still, /padding:|object-fit:\s*(?:cover|fill)|transform:/);
     assert.match(source, /\.exercise-guide-video-placeholder\[data-preview="true"\]\s*\{\s*background: #fff/);
     assert.match(source, /\.exercise-guide-video-card video\s*\{[^}]*background: #fff/);
-    assert.match(source, /\[data-preview="true"\]:not\(\[data-failed="true"\]\) \.exercise-guide-video-status\s*\{\s*display: none/);
     assert.match(source, /placeholder\.dataset\.failed = "true"/);
 });

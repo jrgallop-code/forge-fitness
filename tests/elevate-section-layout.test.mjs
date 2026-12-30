@@ -8,7 +8,7 @@ test('section layout is loaded after existing Elevate styling and cached offline
   assert(html.indexOf(stylesheet)>html.indexOf('css/progress-streamlined.css?v=8'));
   assert.equal(html.match(/href="css\/elevate-section-layout\.css\?v=1"/g)?.length,1);
   assert(sw.includes('"./'+stylesheet+'"'));
-  assert.match(sw,/const CACHE_VERSION = "[^"]*section-layout-20261230-1"/);
+  assert.match(sw,/const CACHE_VERSION = "[^"]*section-layout-20261230-1[^"]*"/);
 });
 test('only named content sections are restyled in both Elevate appearances',()=>{
   const css=read('css/elevate-section-layout.css');

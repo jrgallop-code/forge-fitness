@@ -88,7 +88,7 @@ function consentMarkup() {
             <span class="eyebrow">YOUR PRIVACY</span>
             <h2 id="analytics-consent-title">Your privacy</h2>
             <p>Help us understand how Level Up is used and improve the features you rely on. We never sell your data. Basic activity and detailed analytics are independent choices.</p>
-            <p><strong>Basic activity:</strong> account-linked app-use times, daily yes/no workout, food and weigh-in activity, and onboarding or membership offer interactions. No workout names, exercises, food names or weight values.</p>
+            <p><strong>Basic activity:</strong> account-linked app opens, workout starts and finishes, food-log and paywall events, plus daily weigh-in and onboarding indicators. We record event time, app version and platform, not workout names, exercises, food names or weight values. Verified purchases and trials come from Apple. We use this for first-party usage, retention and conversion reports; no advertising tracking.</p>
             <p><strong>Detailed analytics:</strong> workout completion details, program use, food-logging events, appearance and acquisition source. Entered foods, weight values, measurements and photos are not sent as analytics. Either choice can be changed in Account &amp; Cloud. Declining does not affect core app features or cloud backup.</p>
             <div class="analytics-consent-actions">
                 <button class="primary-btn" id="level-up-analytics-allow" type="button">Share basic and detailed analytics</button>
