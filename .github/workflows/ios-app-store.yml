@@ -51,6 +51,8 @@ jobs:
         run: node --test tests/adaptive-onboarding.test.mjs tests/onboarding-experience-metrics.test.mjs tests/onboarding-paywall-handoff.test.mjs tests/basic-engagement-privacy.test.mjs tests/cloud-background-sync-scheduling.test.mjs tests/backup-ack-recovery.test.mjs
       - name: Verify Elevate theme accent and semantic status regressions
         run: node --test tests/elevate-theme-leaks.test.mjs
+      - name: Verify section-based Elevate styling and cache registration
+        run: node --test tests/elevate-section-layout.test.mjs
       - name: Verify retired workout tutorial and retained walkthroughs
         run: node --test tests/workout-tutorial-retired.test.mjs tests/learn-level-up.test.mjs
       - name: Validate approved ChatGPT routine sync
@@ -102,6 +104,10 @@ jobs:
           node tests/routine-builder-footer.browser.mjs
       - name: Verify computed colours in Elevate Light and Dark
         run: node tests/elevate-theme-leaks.browser.mjs
+      - name: Verify section-based layouts in both Elevate themes
+        run: |
+          node tests/elevate-section-layout.browser.mjs
+          SECTION_ENGINE=webkit node tests/elevate-section-layout.browser.mjs
       - name: Verify visible onboarding Free choice on compact iPhones
         run: |
           node tests/onboarding-paywall-free.browser.mjs

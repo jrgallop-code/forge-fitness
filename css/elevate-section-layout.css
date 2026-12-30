@@ -1,0 +1,157 @@
+/* Level Up: section-based Elevate surfaces.
+   Keep primary actions, program artwork, input controls, overlays and logger
+   panels intact. Only the named signed-in informational surfaces change. */
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content {
+    --lu-section-rule: var(--line);
+}
+
+@supports (color: color-mix(in srgb, black 13%, transparent)) {
+    html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content {
+        --lu-section-rule: color-mix(in srgb, var(--text) 13%, transparent);
+    }
+}
+
+/* Today — one continuous canvas, with a clear rhythm between sections. */
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center :is(.dashboard-command-weekly, .schedule-dashboard-card.dashboard-command-today):not(:has(.sim-glass-wrap, [data-sim-preview])) {
+    background: transparent !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--lu-section-rule) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding-inline: 0 !important;
+    padding-bottom: 16px !important;
+}
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center .dashboard-weekly-grid {
+    gap: 0 !important;
+}
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center .dashboard-weekly-metric {
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 4px 10px !important;
+    min-width: 0;
+}
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center .dashboard-weekly-metric:not(:last-child) {
+    border-inline-end: 1px solid var(--lu-section-rule) !important;
+}
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center .dashboard-weekly-metric:first-child { padding-inline-start: 0 !important; }
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center .dashboard-weekly-metric:last-child { padding-inline-end: 0 !important; }
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center .dashboard-weekly-metric > span {
+    white-space: normal !important;
+    overflow-wrap: normal;
+    min-height: 2.35em;
+}
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center .dashboard-command-insights :is(
+    .metric-card, .dashboard-food-summary-card, .dashboard-nutrition-target-card,
+    .dashboard-muscle-card, .dashboard-habit-card
+):not(.sim-locked-dashboard, .dashboard-habit-checkins-locked, .sim-inline-locked, [data-sim-preview], .sim-glass-wrap *, .sim-inline-locked *):not(:has(.sim-glass-wrap, .dashboard-checkins-pro-overlay, [data-sim-preview])) {
+    background: transparent !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--lu-section-rule) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center .dashboard-habit-grid > .dashboard-habit-card:not(.sim-locked-dashboard, .dashboard-habit-checkins-locked):not(:has(.dashboard-checkins-pro-overlay, .sim-glass-wrap, [data-sim-preview])),
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center .dashboard-muscle-snapshot-grid > .dashboard-muscle-card:not(.sim-locked-dashboard, .sim-inline-locked, [data-sim-preview], .sim-glass-wrap *, .sim-inline-locked *):not(:has(.sim-glass-wrap, [data-sim-preview])) {
+    background: transparent !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--lu-section-rule) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+/* Preserve the existing fixed-height weight and sets chart grid. */
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center .dashboard-command-insights .dashboard-food-summary-card:not(.sim-locked-dashboard):not(:has(.sim-glass-wrap, [data-sim-preview])) {
+    padding-inline: 0 !important;
+}
+
+/* Nutrition — the diary is a list, not a deck of cards. Search sheet and
+   custom meal editor intentionally retain their existing surfaces. */
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content .food-log-page > .food-daily-summary,
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content .food-log-page .food-meals > .food-meal {
+    background: transparent !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--lu-section-rule) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content .food-log-page > .food-daily-summary { padding-inline: 0 !important; }
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content .food-log-page .food-meals { gap: 0 !important; }
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content .food-log-page .food-meals > .food-meal > summary {
+    min-height: 64px !important;
+    padding-inline: 0 !important;
+}
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content .food-log-page .food-meals > .food-meal > .food-meal-body {
+    padding-inline: 0 !important;
+}
+
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content .food-log-page > .food-daily-summary .food-diary-ring::before {
+    background: var(--bg) !important;
+}
+
+/* Workouts — keep art-led recommendations and program/series artwork.
+   Saved and catalogue routines use edge-aligned list rows instead. */
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content > .workout-live-page.section-card:has(.workout-live-landing:not([hidden])) {
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content .workout-live-plan-list {
+    gap: 0 !important;
+}
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content .workout-live-plan-list > .workout-live-plan-row {
+    background: transparent !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--lu-section-rule) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding-block: 12px !important;
+    padding-inline: 0 !important;
+}
+
+/* Progress — charts and statistics belong to the page; interactive controls
+   and locked surfaces retain their treatment and their existing sizes. */
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content > .progress-page.section-card:not(.progress-photo-destination) {
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content .progress-page :is(
+    .analytics-card, .weight-chart-card, .training-summary-card,
+    .cardio-summary-card, .cardio-analytics-card, .seven-day-volume-map-card,
+    .seven-day-volume-breakdown
+):not(.sim-locked-dashboard, .sim-inline-locked, [data-sim-preview], .sim-glass-wrap *, .sim-inline-locked *):not(:has(.sim-glass-wrap, [data-sim-preview], [data-program-pro-lock])) {
+    background: transparent !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--lu-section-rule) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content .progress-page :is(.training-summary-grid, .cardio-summary-grid) {
+    column-gap: 12px !important;
+    row-gap: 0 !important;
+}
+
+/* More — grouped settings without a rounded container for each group. */
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content .more-menu-grid > .more-menu-group {
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content .more-menu-group > h3 {
+    background: transparent !important;
+    border: 0 !important;
+    padding-inline: 0 !important;
+}
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content .more-menu-group > .more-menu-card {
+    border-bottom: 1px solid var(--lu-section-rule) !important;
+    padding-inline: 0 !important;
+}
+@media (max-width: 360px) {
+    html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center .dashboard-weekly-metric {
+        padding-inline: 6px !important;
+    }
+}
