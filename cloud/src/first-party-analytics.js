@@ -37,7 +37,20 @@ export function localKey(value) {
   return ['year','month','day'].map(k=>p.find(x=>x.type===k).value).join('-');
 }
 export function shiftDay(day,amount) {const date=new Date(day+'T12:00:00Z');date.setUTCDate(date.getUTCDate()+amount);return date.toISOString().slice(0,10);}
-function start(day) {let low=Date.parse(day+'T00:00:00Z')-20*3600000,high=low+48*3600000;while(low<high){const mid=Math.floor((low+high)/2);if(localKey(mid)<day)low=mid+1;else high=mid;}return new Date(low).toISOString();}
+const CLOCK = new Intl.DateTimeFormat('en-CA',{timeZone:'America/Halifax',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+// Halifax midnight is never skipped or repeated by the DST transition. Start
+// with 04:00 UTC (standard time), then correct by the actual local clock.
+// This replaces a per-day 27-step binary search with at most two format calls.
+function start(day) {
+  const target=Date.parse(day+'T00:00:00Z');
+  let instant=target+4*3600000;
+  for(let i=0;i<3;i++){
+    const p=Object.fromEntries(CLOCK.formatToParts(new Date(instant)).map(v=>[v.type,v.value]));
+    const local=Date.UTC(Number(p.year),Number(p.month)-1,Number(p.day),Number(p.hour),Number(p.minute),Number(p.second));
+    const delta=target-local;if(!delta)break;instant+=delta;
+  }
+  return new Date(instant).toISOString();
+}
 export function dateBounds(day){return {day,start:start(day),end:start(shiftDay(day,1))};}
 export function analyticsRange(days=30,end=localKey(Date.now())) {
   const n=Math.max(7,Math.min(90,Number.isFinite(Number(days))?Math.round(Number(days)):30));
