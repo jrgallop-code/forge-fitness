@@ -66,8 +66,14 @@ html:is([data-theme="elevate-dark"],[data-theme="elevate-light"]) #standalone-ex
 #standalone-exercise-library .exercise-library-row {background:transparent!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;box-shadow:none!important;margin:0;padding:12px 0;min-height:78px}
 #standalone-exercise-library .exercise-library-guide strong {color:var(--heading);font-size:16px;font-weight:700}
 #standalone-exercise-library .exercise-library-guide small {color:var(--muted);font-size:13px}
-#standalone-exercise-library .exercise-library-guide .routine-thumbnail {border-radius:10px;overflow:hidden}
-#standalone-exercise-library .exercise-library-guide .routine-thumbnail img {object-fit:contain}
+#standalone-exercise-library .exercise-library-guide .routine-thumbnail {
+    width:54px!important;height:54px!important;min-width:54px;min-height:54px;
+    padding:0!important;box-sizing:border-box;border-radius:10px;overflow:hidden
+}
+#standalone-exercise-library .exercise-library-guide .routine-thumbnail img {
+    inset:0!important;width:100%!important;height:100%!important;
+    padding:0!important;border:0!important;object-fit:cover!important;object-position:center
+}
 `;
 export function installExerciseLibraryStyles(){if(document.getElementById("exercise-library-page-style"))return;const s=document.createElement("style");s.id="exercise-library-page-style";s.textContent=styles;document.head.append(s);}
 export function openExerciseLibrary({page,landing,onClose}){

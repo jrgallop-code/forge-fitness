@@ -551,9 +551,24 @@
     border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;box-shadow:none!important;
 }
 #workout-plan-detail-screen .is-day-list .plan-detail-exercise-row:last-child {border-bottom:0!important}
-#workout-plan-detail-screen .is-day-list .plan-detail-exercise-thumb,
-#workout-plan-detail-screen .is-day-list .plan-detail-exercise-thumb .routine-thumbnail {width:56px;height:56px;border-radius:10px}
-#workout-plan-detail-screen .is-day-list .plan-detail-exercise-thumb .routine-thumbnail img {object-fit:contain}
+/* The shared thumbnail component has an inline 44px size. Override it
+   here so the image reaches the single outer frame, without a second tile. */
+#workout-plan-detail-screen .is-day-list .plan-detail-exercise-thumb {
+    width:56px;height:56px;box-sizing:border-box;border-radius:10px;
+    padding:0!important;overflow:hidden;position:relative;
+}
+#workout-plan-detail-screen .is-day-list .plan-detail-exercise-thumb:has(img) {background:#fff!important}
+#workout-plan-detail-screen .is-day-list .plan-detail-exercise-thumb .routine-thumbnail {
+    position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+    max-width:none!important;max-height:none!important;box-sizing:border-box;
+    padding:0!important;margin:0!important;border:0!important;border-radius:0!important;
+    background:transparent!important;box-shadow:none!important;
+}
+#workout-plan-detail-screen .is-day-list .plan-detail-exercise-thumb .routine-thumbnail img {
+    position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+    padding:0!important;margin:0!important;border:0!important;border-radius:0!important;
+    object-fit:cover!important;object-position:center;
+}
 #workout-plan-detail-screen .is-day-list .plan-detail-exercise-copy {display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;text-align:left}
 #workout-plan-detail-screen .is-day-list .plan-detail-exercise-name {color:var(--heading);font-size:16px;font-weight:700;line-height:1.3}
 #workout-plan-detail-screen .is-day-list .has-exercise-guide .plan-detail-exercise-name {color:var(--accent-text,var(--accent))!important}

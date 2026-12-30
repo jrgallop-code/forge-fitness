@@ -62,3 +62,9 @@ test('exercise library uses the active theme canvas with flat rows, retaining fi
   assert.match(lib,/\.exercise-library-row \{background:transparent!important;border:0!important;border-bottom:1px solid var\(--line\)!important/);
   for(const feature of ['data-library-search','data-library-category','data-library-equipment','data-library-guide','exerciseThumbnail','data-library-create','data-library-edit','data-library-delete','mountEquipmentPicker']) assert.ok(lib.includes(feature),feature);
 });
+
+test('day-list thumbnail overrides the inline 44px component and fills a single outer frame',()=>{
+ assert.match(css,/\.is-day-list \.plan-detail-exercise-thumb \.routine-thumbnail \{[\s\S]*?width:100%!important;height:100%!important/);
+ assert.match(css,/\.is-day-list \.plan-detail-exercise-thumb \.routine-thumbnail img \{[\s\S]*?object-fit:cover!important/);
+ assert.match(read('service-worker.js'),/workout-plan-details\.css\?v=day-list-2-full-thumbs/);
+});
