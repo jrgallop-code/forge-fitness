@@ -50,8 +50,8 @@ test("share and save use the preview bitmap and explicit format, with cache regi
  assert.match(recap,/const preview=await paintPreview\(overlay,data,index\)/);
  assert.match(recap,/drawShareExport\(ctx,preview,format,getSharePalette/);
  assert.match(recap,/createShareImage\(payload,index,overlay,format\)/);
- assert.match(recap,/payload.shareFormat="feed"/);
- assert.match(recap,/data-recap-format/);
+ assert.match(recap,/action==="instagram"\?"story":"square"/);
+ assert.doesNotMatch(recap,/data-recap-format|payload\.shareFormat/);
  assert.match(recap,/canvas\.toBlob\(/);
  assert.match(recap,/activeSlideIndex\(carousel,\[\.\.\.carousel\.children\]\)/);
  assert.doesNotMatch(recap,/canvas\.height=1350|ctx\.drawImage\(front/);

@@ -320,7 +320,7 @@ export function enhancePlanDetails(screen) {
     }
     const style = document.createElement("style");
     style.textContent = `
-    #workout-plan-detail-screen .plan-detail-days:not([hidden]){display:flex!important;flex-direction:column;overflow:visible!important;scroll-snap-type:none!important;gap:12px}
+    #workout-plan-detail-screen .plan-detail-days:not([hidden]){display:flex!important;flex-direction:column;overflow:visible!important;scroll-snap-type:none!important;gap:0}
     #workout-plan-detail-screen .plan-detail-days>.plan-detail-day{width:100%!important;min-width:0!important;max-width:none!important;flex:none!important;contain:none}
     #workout-plan-detail-screen .plan-vertical-muscle-summary{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;margin:12px 0;align-items:start;border:1px solid var(--line,var(--card-border));border-radius:16px;background:var(--card,var(--surface));overflow:hidden}
     #workout-plan-detail-screen .plan-vertical-muscle-summary>.plan-detail-day{width:auto!important;min-width:0!important;max-width:none!important;padding:10px;box-sizing:border-box;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}

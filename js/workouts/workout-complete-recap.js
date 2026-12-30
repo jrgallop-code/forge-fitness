@@ -1,4 +1,4 @@
-import { SHARE_IMAGE_SIZE,SHARE_FORMATS,shareFormat,workoutCalendar,shareCardModels,drawWorkoutShareArt,drawShareExport } from "./workout-share-art.js?v=2";
+import { SHARE_IMAGE_SIZE,shareFormat,workoutCalendar,shareCardModels,drawWorkoutShareArt,drawShareExport } from "./workout-share-art.js?v=2";
 import { evaluateLiveWorkoutPrs } from "./workout-pr-badges.js";
 import { renderSessionBadges } from '../goals/lifting-goals-ui.js';
 import "./exercise-library-expansion.js?v=exercise-library-expansion-1";
@@ -45,7 +45,6 @@ function renderRecap(session, history, resumeWorkout) {
   payload.topSets=topSets.map(item=>({...item,load:`${formatUnitMass(item.weight,1,UNIT_KINDS.LIFTING_WEIGHT)} × ${item.reps} reps`,e1rm:`${formatUnitMass(item.estimatedOneRepMax,0,UNIT_KINDS.LIFTING_WEIGHT)} e1RM`}));
   payload.cards=shareCardModels(completedExerciseRows(session,history));
   payload.assets={};
-  payload.shareFormat="feed";
   const overlay = document.createElement("section");
   overlay.className = "workout-complete-recap";
   overlay.dataset.workoutCompleteRecap = "true";
@@ -68,12 +67,8 @@ function renderRecap(session, history, resumeWorkout) {
         <div class="workout-complete-recap__backgrounds" role="radiogroup" aria-label="Card background">
           <small>BACKGROUND</small><div>${renderBackgroundChoices(payload.shareTheme)}</div>
         </div>
-        <div class="workout-complete-recap__formats" role="radiogroup" aria-label="Export format">
-          <small>IMAGE FORMAT</small>
-          <div>${Object.entries(SHARE_FORMATS).map(([id,format])=>`<button type="button" data-recap-format="${id}" role="radio" aria-checked="${id===payload.shareFormat}" class="${id===payload.shareFormat?"is-active":""}"><span>${format.label}</span><small>${format.width} × ${format.height}</small></button>`).join("")}</div>
-        </div>
         <div class="workout-complete-recap__share-actions">
-          <button type="button" data-recap-share="instagram"><span class="workout-complete-recap__instagram-icon">${INSTAGRAM_ICON}</span><small>Instagram</small></button>
+          <button type="button" data-recap-share="instagram"><span class="workout-complete-recap__instagram-icon">${INSTAGRAM_ICON}</span><small>Instagram Stories</small></button>
           <button type="button" data-recap-share="share"><span class="workout-complete-recap__share-icon">${SHARE_ICON}</span><small>Share</small></button>
           <button type="button" data-recap-share="download"><span>↓</span><small>Download</small></button>
         </div><p class="workout-complete-recap__share-status" data-recap-share-status role="status" aria-live="polite"></p>
@@ -91,7 +86,6 @@ function renderRecap(session, history, resumeWorkout) {
   });
   initializeBackgroundChoices(overlay, payload);
   initializeCarousel(overlay,payload);
-  initializeFormatChoices(overlay,payload);
   initializeShareActions(overlay, payload);
 }
 
@@ -155,17 +149,6 @@ function initializeBackgroundChoices(overlay,payload) {
     paintNearby(overlay,payload,Number(overlay.dataset.activeRecapSlide||0));
   }));
 }
-function initializeFormatChoices(overlay,payload){
-  overlay.querySelectorAll("[data-recap-format]").forEach(button=>button.addEventListener("click",()=>{
-    if(payload.shareInProgress)return;
-    payload.shareFormat=button.dataset.recapFormat;
-    overlay.querySelectorAll("[data-recap-format]").forEach(choice=>{
-      const active=choice===button;
-      choice.classList.toggle("is-active",active);
-      choice.setAttribute("aria-checked",String(active));
-    });
-  }));
-}
 function activeSlideIndex(carousel,slides){
   const center=carousel.getBoundingClientRect().left+carousel.clientWidth/2;
   return slides.reduce((best,slide,i)=>Math.abs(slide.getBoundingClientRect().left+slide.offsetWidth/2-center)<best.distance?{index:i,distance:Math.abs(slide.getBoundingClientRect().left+slide.offsetWidth/2-center)}:best,{index:0,distance:Infinity}).index;
@@ -223,16 +206,31 @@ function initializeShareActions(overlay,payload) { overlay.querySelectorAll("[da
   status.textContent="Preparing your workout card…";
   try{
     const carousel=overlay.querySelector("[data-recap-carousel]"),index=activeSlideIndex(carousel,[...carousel.children]);
-    const format=payload.shareFormat,blob=await createShareImage(payload,index,overlay,format),file=new File([blob],`level-up-${slug(payload.dayName)}-${payload.cards[index].kind}${payload.cards[index].kind==="exercises"?"-"+(payload.cards[index].page+1):""}-${format}.png`,{type:"image/png"});
+    const format=action==="instagram"?"story":"square",blob=await createShareImage(payload,index,overlay,format),file=new File([blob],`level-up-${slug(payload.dayName)}-${payload.cards[index].kind}${payload.cards[index].kind==="exercises"?"-"+(payload.cards[index].page+1):""}-${format}.png`,{type:"image/png"});
+    if(action==="instagram"){
+      const plugin=window.Capacitor?.Plugins?.LevelUpInstagramShare;
+      if(!window.Capacitor?.isNativePlatform?.()||!plugin?.openInstagramStories){
+        downloadBlob(blob,file.name);
+        status.textContent="Story image downloaded. Open it in Instagram Stories.";
+        return;
+      }
+      try {
+        const result=await plugin.openInstagramStories({imageData:await blobToBase64(blob)});
+        status.textContent=result?.opened?"Instagram Stories opened.":"Instagram Stories is unavailable. Use Download to save your card.";
+      } catch {
+        status.textContent="Couldn't open Instagram Stories. Check that Instagram is installed and up to date.";
+      }
+      return;
+    }
     if(action==="download"){
       if(await saveImageToPhotos(blob))status.textContent="Workout card saved to Photos.";
       else{downloadBlob(blob,file.name);status.textContent="Workout card downloaded.";}
       return;
     }
     if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){
-      status.textContent=action==="instagram"?`Choose Instagram, then ${format==="story"?"Story":"Post"}.`:"Opening share options…";
+      status.textContent="Opening share options…";
       await navigator.share({title:`${payload.dayName} · Level Up`,text:shareText(payload),files:[file]});status.textContent="Workout shared.";
-    }else{downloadBlob(blob,file.name);status.textContent=action==="instagram"?"Card downloaded—open it in Instagram to post.":"Image saved for sharing.";}
+    }else{downloadBlob(blob,file.name);status.textContent="Image saved for sharing.";}
   }catch(error){status.textContent=error?.name==="AbortError"?"Sharing cancelled.":"Couldn't prepare that workout card. Please try again.";}
   finally{payload.shareInProgress=false;overlay.querySelectorAll("[data-recap-share]").forEach(b=>b.disabled=false);}
 })); }

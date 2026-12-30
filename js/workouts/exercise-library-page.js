@@ -5,7 +5,7 @@ import {exerciseThumbnail} from "./exercise-thumbnails.js";
 import {exerciseKind} from "./routine-builder-model.js";
 const esc=v=>String(v??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#39;");
 const styles=`
-#standalone-exercise-library{position:fixed!important;inset:0!important;z-index:2000;width:100%!important;max-width:100%!important;min-width:0!important;height:100dvh;box-sizing:border-box;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;align-items:stretch;padding:max(16px,env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));background:var(--background,var(--app-bg,var(--surface)));font-size:16px;gap:14px}
+#standalone-exercise-library{position:fixed!important;inset:0!important;z-index:2000;width:100%!important;max-width:100%!important;min-width:0!important;height:100dvh;box-sizing:border-box;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;align-items:stretch;padding:max(16px,env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));background:var(--bg,var(--body-background,var(--surface)));color:var(--text);font-size:16px};gap:14px}
 /* Scope navigation suppression to the mounted library (including its form guide).
    Removing the library restores navigation automatically, even on route changes. */
 body:has(#standalone-exercise-library) :is(.bottom-nav,.app-bottom-nav,.ios-quick-log-nav-enabled){display:none!important}
@@ -51,6 +51,23 @@ body:has(#standalone-exercise-library) :is(.bottom-nav,.app-bottom-nav,.ios-quic
 .exercise-library-row .secondary-btn{min-height:44px;padding:8px 12px}.exercise-library-create{display:grid;gap:12px}.exercise-library-create .exercise-browser-custom-fields{display:grid;gap:12px}
 .exercise-library-create label[hidden]{display:none!important}.exercise-library-actions{display:flex;gap:8px}.exercise-library-actions button{flex:1}
 .workout-live-library-link{display:flex;align-items:center;gap:12px;text-align:left;width:100%;margin:4px 0 16px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--surface-raised,var(--surface));color:var(--text)}.workout-live-library-link svg{width:26px;height:26px;color:var(--accent);flex:none}.workout-live-library-link span{display:grid;gap:3px;flex:1}.workout-live-library-link small{color:var(--muted);font-size:12px}
+/* Match the rest of Elevate: one canvas, a compact filter toolbar and flat exercise rows. */
+html:is([data-theme="elevate-dark"],[data-theme="elevate-light"]) #standalone-exercise-library {
+    background:var(--bg,var(--body-background))!important;color:var(--text);gap:12px
+}
+#standalone-exercise-library header h2 {font-size:28px;letter-spacing:-.04em;font-weight:750}
+#standalone-exercise-library [data-library-back] {background:transparent;border:0;color:var(--accent-text,var(--accent));padding-inline:0}
+#standalone-exercise-library [data-library-browse] {gap:10px}
+#standalone-exercise-library [data-library-search] {background:var(--input-bg,var(--surface));border-color:var(--line);border-radius:12px}
+#standalone-exercise-library .exercise-library-tabs {border-bottom:1px solid var(--line);gap:14px}
+#standalone-exercise-library .exercise-library-tabs button {background:none!important;border:0!important;border-bottom:2px solid transparent!important;border-radius:0!important;color:var(--muted);padding:8px 3px;box-shadow:none!important}
+#standalone-exercise-library .exercise-library-tabs button[aria-pressed="true"] {color:var(--accent-text,var(--accent));border-bottom-color:var(--accent)!important;font-weight:750}
+#standalone-exercise-library [data-library-count] {font-size:13px;margin:4px 0 0;padding:4px 0 10px;border-bottom:3px solid var(--line)}
+#standalone-exercise-library .exercise-library-row {background:transparent!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;box-shadow:none!important;margin:0;padding:12px 0;min-height:78px}
+#standalone-exercise-library .exercise-library-guide strong {color:var(--heading);font-size:16px;font-weight:700}
+#standalone-exercise-library .exercise-library-guide small {color:var(--muted);font-size:13px}
+#standalone-exercise-library .exercise-library-guide .routine-thumbnail {border-radius:10px;overflow:hidden}
+#standalone-exercise-library .exercise-library-guide .routine-thumbnail img {object-fit:contain}
 `;
 export function installExerciseLibraryStyles(){if(document.getElementById("exercise-library-page-style"))return;const s=document.createElement("style");s.id="exercise-library-page-style";s.textContent=styles;document.head.append(s);}
 export function openExerciseLibrary({page,landing,onClose}){

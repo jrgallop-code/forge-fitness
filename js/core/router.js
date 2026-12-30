@@ -224,7 +224,8 @@ export function navigate(page, { tab = null, reportMonth = null, reportOrigin = 
                 if (tab === "steps") routeDestination = routeRoot.querySelector(".progress-tabs");
                 // Weight deep links start at the top of the already-selected Weight page.
                 // Do not scroll the newly rendered panel into view and shift the header.
-                if (muscleMode) routeDestination = initializeMuscleOverviewDestination(muscleMode);
+                // Select the muscle view, but keep the route at the very top.
+                if (muscleMode) initializeMuscleOverviewDestination(muscleMode);
                 break;
             }
             case "monthly-reports": {

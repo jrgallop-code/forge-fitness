@@ -372,7 +372,7 @@ function renderDay(day, index, standalone = false, previewExercises) {
     const supersets = overviewSupersets(exercises);
 
     return `
-        <section class="plan-detail-day" data-plan-day-index="${index}" style="cursor:pointer">
+        <section class="plan-detail-day" data-plan-day-index="${index}">
             <div class="plan-detail-day-heading">
                 <div>
                     <span>${standalone ? "SESSION" : "DAY " + (index + 1)}${day.trainingContext === "circuit" ? " · CIRCUIT" : ""}</span>
@@ -406,37 +406,6 @@ function renderDay(day, index, standalone = false, previewExercises) {
         </section>
     `;
 }
-
-function initializeDayCarousel(screen, dayCount) {
-    const scroller = screen.querySelector(".plan-detail-days");
-    const dots = [...screen.querySelectorAll("[data-plan-day-dot]")];
-    const counter = screen.querySelector("[data-plan-day-counter]");
-    if (!scroller || dayCount <= 1) return;
-
-    let frame = 0, lastIndex = -1;
-    const updateIndicator = () => {
-        frame = 0;
-        if (!scroller.isConnected) return;
-        const width = scroller.clientWidth || 1;
-        const index = Math.max(0, Math.min(dayCount - 1, Math.round(scroller.scrollLeft / width)));
-        if (index === lastIndex) return;
-        lastIndex = index;
-        dots.forEach((dot, dotIndex) => {
-            dot.classList.toggle("active", dotIndex === index);
-            dot.setAttribute("aria-current", dotIndex === index ? "true" : "false");
-        });
-        if (counter) counter.textContent = `Day ${index + 1} of ${dayCount}`;
-    };
-
-    scroller.addEventListener("scroll", () => { if (!frame) frame = requestAnimationFrame(updateIndicator); }, { passive: true });
-    dots.forEach((dot, index) => {
-        dot.addEventListener("click", () => {
-            scroller.scrollTo({ left: scroller.clientWidth * index, behavior: "smooth" });
-        });
-    });
-    updateIndicator();
-}
-
 
 function planInfoIcon(kind) {
  const paths={days:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4M17 3v4M3 10h18"/>',sets:'<path d="M3 9v6M6 6v12M6 12h12M18 6v12M21 9v6"/>',exercises:'<path d="M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1"/>',level:'<path d="M4 20v-5M9 20V10M14 20V6M19 20V3"/>',time:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',equipment:'<path d="M3 9v6M6 6v12M6 12h12M18 6v12M21 9v6"/>'};
@@ -633,20 +602,12 @@ function showPlanDetails({ plan, type, card, previewHost, previewExercises, back
         ${type === "template" || standalone || plan.sourceTemplateId ? `<p class="program-access-message is-${programTier(plan)}">${escapeHtml(programAccessMessage(plan))}</p>` : ""}
         ${renderProgramAbout(plan, type, locked) || (type === "shared" ? `<details class="plan-detail-panel plan-about"><summary>About this workout</summary><p>No description was provided with this workout.</p></details>` : "")}
         <h3 class="plan-workouts-title">Workout breakdown</h3>
-        <div class="plan-detail-days" aria-label="Workout days" ${locked ? "hidden" : ""}>
+        <div class="plan-detail-days is-day-list" aria-label="Workout days" ${locked ? "hidden" : ""}>
             ${locked ? "" : days.map((day,index)=>renderDay(day,index,standalone,previewExercises)).join("")}
         </div>
         ${locked ? `<section class="plan-detail-panel" data-program-pro-lock></section>` : ""}
 
-        ${!locked && days.length > 1 ? `
-            <div class="plan-day-swipe-guide">
-                <div class="plan-day-dots" aria-label="Workout day navigation">
-                    ${days.map((_, index) => `<button type="button" data-plan-day-dot="${index}" aria-label="Show day ${index + 1}" class="${index === 0 ? "active" : ""}"></button>`).join("")}
-                </div>
-                <span data-plan-day-counter>Day 1 of ${days.length}</span>
-                <strong>Swipe left or right to view each day</strong>
-            </div>
-        ` : ""}
+
 
         ${type === "template" || standalone || plan.sourceTemplateId ? `<section class="plan-detail-panel" data-lu-program-reviews></section>` : ""}
         <div data-similar-programs></div>
@@ -664,7 +625,7 @@ function showPlanDetails({ plan, type, card, previewHost, previewExercises, back
         screen.querySelector(".plan-detail-bottom-actions")?.remove();
         if(type==="community"){const reviews=document.createElement("section");reviews.className="plan-detail-panel";reviews.dataset.luProgramReviews="";screen.append(reviews);mountProgramReviews(screen,plan);}else screen.querySelector("[data-lu-program-reviews]")?.remove();
         screen.querySelector("[data-similar-programs]")?.remove();
-        if (!enhancePlanDetails(screen)) initializeDayCarousel(screen,days.length);
+        enhancePlanDetails(screen);
         if (type === "shared") {
             screen.querySelector(".plan-about")?.setAttribute("open", "");
             screen.querySelectorAll("[data-plan-day-index]").forEach(day => day.style.cursor="default");
@@ -695,7 +656,7 @@ function showPlanDetails({ plan, type, card, previewHost, previewExercises, back
 
     if (locked) {
         applyGlassLock(screen.querySelector("[data-program-pro-lock]"), "Premium workout programs", `<div style="padding:18px"><h3>Day 1 · Workout preview</h3>${Array.from({length:5},(_,i)=>`<div style="display:flex;gap:12px;align-items:center;margin:14px 0"><div style="width:46px;height:46px;border-radius:9px;background:var(--muted)"></div><div style="flex:1"><div style="height:12px;background:var(--muted);width:${65+i*4}%;border-radius:6px"></div><div style="height:9px;background:var(--muted);width:40%;margin-top:8px;border-radius:5px"></div></div></div>`).join("")}</div>`);
-    } else if (!enhancePlanDetails(screen)) initializeDayCarousel(screen, days.length);
+    } else enhancePlanDetails(screen);
 
     let openingDay = false;
     if (!locked) screen.querySelectorAll("[data-plan-day-index]").forEach(dayCard => {
@@ -707,8 +668,8 @@ function showPlanDetails({ plan, type, card, previewHost, previewExercises, back
         button.type = "button";
         button.dataset.startPlanDay = String(index);
         button.setAttribute("aria-label", "Start " + (days[index].name || "Day " + (index + 1)));
-        button.textContent = "›";
-        button.style.cssText = "background:none;border:0;color:inherit;font:inherit;font-size:22px;cursor:pointer;padding:4px 8px";
+        button.textContent = "Start ›";
+        button.style.cssText = "background:var(--accent-soft);border:0;color:var(--accent-text,var(--accent));font:inherit;font-weight:750;font-size:13px;cursor:pointer;padding:8px 10px;min-height:44px;border-radius:8px";
         heading.querySelector("strong")?.append(button);
     });
     screen.addEventListener("click", event => {
@@ -720,7 +681,7 @@ function showPlanDetails({ plan, type, card, previewHost, previewExercises, back
             return;
         }
         const dayCard = event.target.closest("[data-plan-day-index]");
-        if (!dayCard || locked || openingDay || screen.hidden) return;
+        if (!dayCard || !event.target.closest(".plan-detail-day-heading") || locked || openingDay || screen.hidden) return;
         if (event.target.closest("button, a, input, select, textarea") && !event.target.closest("[data-start-plan-day]")) return;
         const index = Number(dayCard.dataset.planDayIndex);
         if (!Number.isInteger(index) || !days[index]?.exercises?.length || !allowProgramAction(plan)) return;
@@ -785,8 +746,8 @@ function showPlanDetails({ plan, type, card, previewHost, previewExercises, back
     screen.querySelector("#start-workout-plan")?.addEventListener("click", () => {
         if (!allowProgramAction(plan)) return;
         if (standalone) { closePlanDetails(); onStandaloneStart(); return; }
-        const dayScroller = screen.querySelector(".plan-detail-days");
-        const selectedDay = plan.collection === "Hybrid Athlete Series" && dayScroller ? Math.max(0, Math.min(days.length-1, Math.round(dayScroller.scrollLeft / Math.max(1,dayScroller.clientWidth)))) : 0;
+        // Individual day headings start their own day; the general button starts day one.
+        const selectedDay = 0;
         closePlanDetails();
         requestAnimationFrame(() => openWorkoutLogger(plan, selectedDay));
     });

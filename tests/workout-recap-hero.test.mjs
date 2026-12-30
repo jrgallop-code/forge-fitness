@@ -17,6 +17,6 @@ test("recap retains existing arm artwork, anatomy and current Level Up mark in p
 test("swipeable recap retains share, Photos export, background control and current card selection",()=>{
  for(const control of ["data-recap-carousel","data-recap-background",'data-recap-share="instagram"','data-recap-share="share"','data-recap-share="download"'])assert.ok(recap.includes(control));
  assert.match(recap,/LevelUpInstagramShare/);assert.match(recap,/navigator\.share/);assert.match(recap,/canvas\.toBlob/);
- assert.doesNotMatch(recap,/openInstagramStories/);
+ assert.match(recap,/openInstagramStories/);
  assert.match(art,/kind:"calendar"/);assert.match(art,/data\.wins\.slice\(0,5\)/);
 });

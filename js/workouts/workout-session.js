@@ -3,7 +3,7 @@ import { isSetEntryField, focusNextWorkingSet, revealWorkingSetField } from "./l
 import { allowProgramAction } from "./program-access.js";
 import { recordedSetDefaults } from "./recorded-set-defaults.js";
 import { plannedSessionFields, sessionTargetState } from './routine-builder-model.js';
-import { showCompletedWorkoutRecap } from "./workout-complete-recap.js?v=completion-flow-20261012-square-recap-1-social-export-2";
+import { showCompletedWorkoutRecap } from "./workout-complete-recap.js?v=completion-flow-20261012-square-recap-1-social-export-3-stories";
 import { isStaticHold, holdTrackingType, holdTarget, holdTimeField, holdLoadControl, holdTimerControl, bindHoldRows, stopHoldTimer } from "./static-holds.js";
 import { renderCircuitRounds, bindCircuitRounds } from "./circuit-round-logger.js";
 import { showCircuitCompletion } from './circuit-completion.js';

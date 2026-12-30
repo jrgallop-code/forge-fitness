@@ -14,6 +14,7 @@ final class LevelUpInstagramSharePlugin: CAPPlugin, CAPBridgedPlugin, PHPickerVi
         CAPPluginMethod(name: "saveImage", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "readWorkoutScreenshot", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "openInstagram", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "openInstagramStories", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "pendingVideos", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "acknowledgeVideo", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "videoPreview", returnType: CAPPluginReturnPromise)
@@ -72,6 +73,31 @@ final class LevelUpInstagramSharePlugin: CAPPlugin, CAPBridgedPlugin, PHPickerVi
             let appURL = URL(string: "instagram://app")!
             let webURL = URL(string: "https://www.instagram.com/")!
             UIApplication.shared.open(UIApplication.shared.canOpenURL(appURL) ? appURL : webURL) { opened in
+                call.resolve(["opened": opened])
+            }
+        }
+    }
+
+    // SDK-free, user-initiated Stories handoff. No tracking or Photos permission.
+    @objc func openInstagramStories(_ call: CAPPluginCall) {
+        guard let data = decodedImageData(from: call),
+              UIImage(data: data) != nil else {
+            call.reject("The story image could not be prepared."); return
+        }
+        guard let appID = Bundle.main.object(forInfoDictionaryKey: "InstagramStoriesAppID") as? String,
+              !appID.isEmpty,
+              let url = URL(string: "instagram-stories://share?source_application=" + appID) else {
+            call.reject("Instagram Stories is not configured."); return
+        }
+        DispatchQueue.main.async {
+            guard UIApplication.shared.canOpenURL(url) else {
+                call.resolve(["opened": false]); return
+            }
+            UIPasteboard.general.setItems(
+                [["com.instagram.sharedSticker.backgroundImage": data]],
+                options: [.expirationDate: Date().addingTimeInterval(300)]
+            )
+            UIApplication.shared.open(url, options: [:]) { opened in
                 call.resolve(["opened": opened])
             }
         }

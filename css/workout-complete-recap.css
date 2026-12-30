@@ -79,9 +79,3 @@
 .workout-complete-recap .workout-complete-recap__dots{flex-wrap:wrap;max-width:calc(100% - 32px);margin-inline:auto}
 .workout-complete-recap .workout-complete-recap__share-panel{max-width:508px;margin-inline:auto}
 
-.workout-complete-recap__formats{margin-top:15px;text-align:left}
-.workout-complete-recap__formats>small{display:block;margin-bottom:9px;color:var(--muted,#aaaab3);font-size:9px;font-weight:850;letter-spacing:.1em}
-.workout-complete-recap__formats>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
-.workout-complete-recap__formats button{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:48px;padding:6px 2px;border:1px solid var(--border,#555);border-radius:10px;background:transparent;color:var(--text,#fff);font-size:12px;font-weight:700;cursor:pointer}
-.workout-complete-recap__formats button small{font-size:9px;color:var(--muted,#aaaab3);font-weight:500;white-space:nowrap}
-.workout-complete-recap__formats button.is-active{border-color:var(--accent,#3186ff);background:color-mix(in srgb,var(--accent,#3186ff) 12%,transparent);color:var(--accent,#3186ff)}

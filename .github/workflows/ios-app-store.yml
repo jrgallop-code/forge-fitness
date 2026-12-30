@@ -58,7 +58,7 @@ jobs:
       - name: Verify Elevate theme accent and semantic status regressions
         run: node --test tests/elevate-theme-leaks.test.mjs
       - name: Verify section-based Elevate styling and cache registration
-        run: node --test tests/elevate-section-layout.test.mjs tests/workout-share-art.test.mjs tests/workout-recap-hero.test.mjs
+        run: node --test tests/elevate-section-layout.test.mjs tests/workout-share-art.test.mjs tests/workout-recap-hero.test.mjs tests/stories-program-layout.test.mjs
       - name: Verify retired workout tutorial and retained walkthroughs
         run: node --test tests/workout-tutorial-retired.test.mjs tests/learn-level-up.test.mjs
       - name: Validate approved ChatGPT routine sync
@@ -114,6 +114,8 @@ jobs:
         run: |
           node tests/elevate-section-layout.browser.mjs
           SECTION_ENGINE=webkit node tests/elevate-section-layout.browser.mjs
+          node tests/stories-program-layout.browser.mjs
+          SECTION_ENGINE=webkit node tests/stories-program-layout.browser.mjs
       - name: Verify translucent native navigation without geometry changes
         run: |
           node --test tests/elevate-translucent-nav.test.mjs

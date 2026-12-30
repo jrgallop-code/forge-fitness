@@ -119,7 +119,10 @@
 	<array>
 		<string>spotify</string>
 		<string>instagram</string>
+		<string>instagram-stories</string>
 	</array>
+	<key>InstagramStoriesAppID</key>
+	<string>1144966941317553</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSHealthUpdateUsageDescription</key>
