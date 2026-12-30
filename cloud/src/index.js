@@ -1,3 +1,4 @@
+import {ingestFirstPartyEvents,firstPartyReport} from "./first-party-analytics.js";
 import {massEmailRoute, publicMassEmailRoute} from "./mass-email.js";
 import { summarizeOnboarding } from "./onboarding-metrics.js";
 import { readAiCoachSnapshot } from "./ai-coach-snapshot.js";
@@ -294,18 +295,29 @@ async function handleRequest(request, env, ctx) {
         return websiteTrafficSummary(url,request,env);
     }
     if (url.pathname === "/v1/engagement/consent" && request.method === "GET") {
-        const preference = await env.DB.prepare("SELECT allowed,action_flags FROM engagement_preferences WHERE user_id=?").bind(user.id).first();
-        return json({allowed:preference ? Number(preference.allowed)===1 : null,actionFlags:Number(preference?.allowed)===1&&Number(preference?.action_flags)===1},200,request,env);
+        const preference = await env.DB.prepare("SELECT allowed,action_flags,events_v1 FROM engagement_preferences WHERE user_id=?").bind(user.id).first();
+        return json({allowed:preference ? Number(preference.allowed)===1 : null,actionFlags:Number(preference?.allowed)===1&&Number(preference?.action_flags)===1,eventsV1:Number(preference?.allowed)===1&&Number(preference?.events_v1)===1},200,request,env);
     }
     if (url.pathname === "/v1/engagement/consent" && request.method === "PUT") {
         const body = await readJson(request, 1024);
         if (typeof body?.allowed !== "boolean") return json({error:"Explicit choice required."},400,request,env);
         if (body.actionFlags !== undefined && typeof body.actionFlags !== "boolean") return json({error:"Explicit action choice required."},400,request,env);
+        if (body.eventsV1 !== undefined && typeof body.eventsV1 !== "boolean") return json({error:"Explicit event choice required."},400,request,env);
         // Legacy consent is not expanded: only the new explicit action choice grants the richer scope.
         const flags=body.allowed&&body.actionFlags===true;
-        await env.DB.prepare("INSERT INTO engagement_preferences(user_id,allowed,updated_at,action_flags) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET allowed=excluded.allowed,updated_at=excluded.updated_at,action_flags=CASE WHEN excluded.allowed=0 THEN 0 WHEN ?=1 THEN excluded.action_flags ELSE engagement_preferences.action_flags END").bind(user.id,Number(body.allowed),new Date().toISOString(),Number(flags),Number(body.actionFlags!==undefined)).run();
-        const saved=await env.DB.prepare("SELECT allowed,action_flags FROM engagement_preferences WHERE user_id=?").bind(user.id).first();
-        return json({ok:true,actionFlags:Number(saved?.allowed)===1&&Number(saved?.action_flags)===1},200,request,env);
+        await env.DB.prepare("INSERT INTO engagement_preferences(user_id,allowed,updated_at,action_flags,events_v1) VALUES(?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET allowed=excluded.allowed,updated_at=excluded.updated_at,action_flags=CASE WHEN excluded.allowed=0 THEN 0 WHEN ?=1 THEN excluded.action_flags ELSE engagement_preferences.action_flags END,events_v1=CASE WHEN excluded.allowed=0 THEN 0 WHEN ?=1 THEN excluded.events_v1 ELSE engagement_preferences.events_v1 END").bind(user.id,Number(body.allowed),new Date().toISOString(),Number(flags),Number(flags&&body.eventsV1===true),Number(body.actionFlags!==undefined),Number(body.eventsV1!==undefined)).run();
+        const saved=await env.DB.prepare("SELECT allowed,action_flags,events_v1 FROM engagement_preferences WHERE user_id=?").bind(user.id).first();
+        return json({ok:true,actionFlags:Number(saved?.allowed)===1&&Number(saved?.action_flags)===1,eventsV1:Number(saved?.allowed)===1&&Number(saved?.events_v1)===1},200,request,env);
+    }
+    if (url.pathname === "/v1/first-party/events" && request.method === "POST") {
+        const result=await ingestFirstPartyEvents(env.DB,user.id,await readJson(request,24*1024));
+        return json(result.body,result.status,request,env);
+    }
+    if (url.pathname === "/v1/admin/first-party-analytics" && request.method === "GET") {
+        if (!isAdminUser(user,env)) return json({error:"Admin access required."},403,request,env);
+        const end=url.searchParams.get("end")||undefined;
+        if(end&&(!/^\d{4}-\d{2}-\d{2}$/.test(end)||!Number.isFinite(Date.parse(end+"T12:00Z"))||new Date(end+"T12:00Z").toISOString().slice(0,10)!==end))return json({error:"Invalid date."},400,request,env);
+        return json(await firstPartyReport(env.DB,{days:url.searchParams.get("days")||30,end}),200,request,env);
     }
     if (url.pathname === "/v1/engagement" && request.method === "POST") {
         const preference = await env.DB.prepare("SELECT allowed,action_flags FROM engagement_preferences WHERE user_id=?").bind(user.id).first();

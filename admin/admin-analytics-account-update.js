@@ -1,3 +1,4 @@
+import {renderFirstPartyAnalytics,initializeFirstPartyAnalytics} from "./first-party-analytics.js?v=1";
 import { renderPromoCampaign } from "./promo-redemptions.js?v=1";
 import { requestAnalytics } from "./analytics-request-cache.js?v=1";
 import { renderOwnerProductInsights } from "./product-insights.js?v=lean-1";
@@ -24,6 +25,7 @@ function statPeople(label, people, metric, tone = "users", emptyMessage = "No ma
 export function renderAdminAnalytics() {
     return `<section class="admin-analytics-page">
         <div class="admin-analytics-head"><div><span class="eyebrow">LEVEL UP · OWNER VIEW</span><h2>Stats & Analytics</h2><p>See how people are using Level Up and whether training is sticking.</p></div><div><select id="admin-analytics-range" aria-label="Analytics date range"><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last 12 months</option></select> <button type="button" id="admin-analytics-refresh" class="owner-primary">Refresh</button><small style="display:block;margin-top:6px">Reports reuse results for up to 5 minutes.</small></div></div>
+        ${renderFirstPartyAnalytics()}
         <div id="admin-analytics-status" class="admin-analytics-status">Loading your dashboard…</div>
         <div id="admin-analytics-content" hidden></div>
     </section>`;
@@ -31,6 +33,7 @@ export function renderAdminAnalytics() {
 
 export function initializeAdminAnalytics() {
     ensureUsageStyles();
+    initializeFirstPartyAnalytics(sessionToken);
     const range = document.getElementById("admin-analytics-range");
     range?.addEventListener("change", () => loadAnalytics(Number(range.value)));
     document.getElementById("admin-analytics-refresh")?.addEventListener("click", () => loadAnalytics(Number(range?.value || 30)));
