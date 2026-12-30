@@ -57,47 +57,79 @@ export function analyticsRange(days=30,end=localKey(Date.now())) {
   if(!/^\d{4}-\d{2}-\d{2}$/.test(end)||!Number.isFinite(Date.parse(end+'T12:00Z'))||new Date(end+'T12:00Z').toISOString().slice(0,10)!==end) throw Error('Invalid analytics date');
   return Array.from({length:n},(_,i)=>dateBounds(shiftDay(end,i-n+1)));
 }
-// Use actual daily foreground events. Legacy daily engagement is reported
-// separately, never fabricated as app_open. Include distinct legacy iOS signups
-// only in observed coverage; strict DAU below is solely app_open.
-export const DAILY_SQL = `WITH dates AS (SELECT json_extract(value,'$.day') day,json_extract(value,'$.start') start,json_extract(value,'$.end') end FROM json_each(?)),
+// One canonical observed-account/day set for all owner usage reporting.
+ // Date-only reports retain their original day and do not invent timestamps.
+ // Existing sign-ins/account activity are evidence of usage, but aren't sessions
+ // or a complete historical record. No auto backups or passive sync are counted.
+const DATES_SQL = `dates AS (SELECT json_extract(value,'$.day') day,json_extract(value,'$.start') start,json_extract(value,'$.end') end FROM json_each(?))`;
+const OBSERVED_SQL = `observed AS (
+ SELECT d.day,e.user_id FROM dates d JOIN first_party_events e ON e.ts>=d.start AND e.ts<d.end AND e.event IN ('app_open','workout_started','workout_finished','meal_logged','paywall_viewed')
+ UNION SELECT d.day,g.user_id FROM dates d JOIN daily_engagement g ON g.day=d.day
+ UNION SELECT d.day,g.user_id FROM dates d JOIN daily_weight_engagement g ON g.day=d.day
+ UNION SELECT d.day,e.user_id FROM dates d JOIN usage_events e ON e.occurred_at>=d.start AND e.occurred_at<d.end AND e.event_name IN ('app_active','food_logged')
+ UNION SELECT d.day,e.user_id FROM dates d JOIN product_events e ON e.occurred_at>=d.start AND e.occurred_at<d.end AND e.event_name IN ('workout_completed','onboarding_paywall_viewed','onboarding_started','onboarding_completed','onboarding_membership_choice')
+ UNION SELECT d.day,u.id FROM dates d JOIN users u ON u.last_active_at>=d.start AND u.last_active_at<d.end
+ UNION SELECT d.day,s.user_id FROM dates d JOIN sessions s ON s.created_at>=d.start AND s.created_at<d.end
+)`;
+export const DAILY_SQL = `WITH ${DATES_SQL}, ${OBSERVED_SQL},
  event_daily AS (
-   SELECT d.day, COUNT(DISTINCT CASE WHEN e.event='app_open' THEN e.user_id END) dau,
+   SELECT d.day, COUNT(DISTINCT CASE WHEN e.event='app_open' THEN e.user_id END) direct_open_users,COUNT(*) event_reports,
    SUM(e.event='workout_started') workouts_started,SUM(e.event='workout_finished') workouts_finished,
    SUM(e.event='meal_logged') meals_logged,SUM(e.event='paywall_viewed') paywall_views
    FROM dates d JOIN first_party_events e ON e.ts>=d.start AND e.ts<d.end GROUP BY d.day),
- signup_daily AS (SELECT d.day,COUNT(*) signups FROM dates d JOIN users u ON u.created_at>=d.start AND u.created_at<d.end AND u.signup_platform='ios' GROUP BY d.day),
- legacy AS (SELECT d.day, COUNT(DISTINCT g.user_id) legacy_active FROM dates d JOIN daily_engagement g ON g.day=d.day AND g.kind='active' JOIN users u ON u.id=g.user_id AND u.signup_platform='ios' GROUP BY d.day),
- observed AS (SELECT day,COUNT(*) observed_dau FROM (
-   SELECT d.day,e.user_id FROM dates d JOIN first_party_events e ON e.event='app_open' AND e.ts>=d.start AND e.ts<d.end
-   UNION SELECT d.day,g.user_id FROM dates d JOIN daily_engagement g ON g.day=d.day AND g.kind='active' JOIN users u ON u.id=g.user_id AND u.signup_platform='ios'
+ signup_daily AS (SELECT d.day,COUNT(*) signups,SUM(u.signup_platform='ios') ios_signups FROM dates d JOIN users u ON u.created_at>=d.start AND u.created_at<d.end GROUP BY d.day),
+ active_daily AS (SELECT day,COUNT(*) dau FROM observed GROUP BY day),
+ -- Distinct account/day action participation across old and new sources.
+ -- This is deliberately not a sum of event counts (which can overlap).
+ workouts AS (SELECT day,COUNT(*) users FROM (
+   SELECT d.day,e.user_id FROM dates d JOIN product_events e ON e.event_name='workout_completed' AND e.occurred_at>=d.start AND e.occurred_at<d.end
+   UNION SELECT d.day,g.user_id FROM dates d JOIN daily_engagement g ON g.day=d.day AND g.kind='workout'
+   UNION SELECT d.day,e.user_id FROM dates d JOIN first_party_events e ON e.event='workout_finished' AND e.ts>=d.start AND e.ts<d.end
  ) GROUP BY day),
- -- Apple-verified transactions only. One first trial and first paid purchase per subscription;
- -- sandbox, renewals and free promotional redemptions are not counted as paid starts.
+ meals AS (SELECT day,COUNT(*) users FROM (
+   SELECT d.day,e.user_id FROM dates d JOIN usage_events e ON e.event_name='food_logged' AND e.occurred_at>=d.start AND e.occurred_at<d.end
+   UNION SELECT d.day,g.user_id FROM dates d JOIN daily_engagement g ON g.day=d.day AND g.kind='food'
+   UNION SELECT d.day,e.user_id FROM dates d JOIN first_party_events e ON e.event='meal_logged' AND e.ts>=d.start AND e.ts<d.end
+ ) GROUP BY day),
+ paywall AS (SELECT day,COUNT(*) users FROM (
+   SELECT d.day,e.user_id FROM dates d JOIN product_events e ON e.event_name='onboarding_paywall_viewed' AND e.occurred_at>=d.start AND e.occurred_at<d.end
+   UNION SELECT d.day,e.user_id FROM dates d JOIN first_party_events e ON e.event='paywall_viewed' AND e.ts>=d.start AND e.ts<d.end
+ ) GROUP BY day),
  trial_first AS (SELECT MIN(purchased_ms) AS t FROM subscription_sales WHERE environment='Production' AND trial=1 GROUP BY original_id),
  paid_first AS (SELECT MIN(purchased_ms) AS t FROM subscription_sales WHERE environment='Production' AND trial=0 AND price_milli>0 GROUP BY original_id),
  conversions AS (SELECT d.day,
  (SELECT COUNT(*) FROM trial_first WHERE t>=unixepoch(d.start)*1000 AND t<unixepoch(d.end)*1000) trial_starts,
  (SELECT COUNT(*) FROM paid_first WHERE t>=unixepoch(d.start)*1000 AND t<unixepoch(d.end)*1000) subscriptions_started FROM dates d)
- SELECT d.day, COALESCE(e.dau,0) dau,COALESCE(s.signups,0) signups,COALESCE(e.workouts_started,0) workouts_started,
+ SELECT d.day,COALESCE(a.dau,0) dau,COALESCE(a.dau,0) observed_dau,COALESCE(e.direct_open_users,0) direct_open_users,
+ COALESCE(s.signups,0) signups,COALESCE(s.ios_signups,0) ios_signups,
+ COALESCE(w.users,0) workout_users,COALESCE(m.users,0) meal_users,COALESCE(p.users,0) paywall_users,
+ COALESCE(e.event_reports,0) event_reports,COALESCE(e.workouts_started,0) workouts_started,
  COALESCE(e.workouts_finished,0) workouts_finished,COALESCE(e.meals_logged,0) meals_logged,COALESCE(e.paywall_views,0) paywall_views,
- COALESCE(c.trial_starts,0) trial_starts, COALESCE(c.subscriptions_started,0) subscriptions_started,COALESCE(l.legacy_active,0) legacy_active, COALESCE(o.observed_dau,0) observed_dau
- FROM dates d LEFT JOIN event_daily e USING(day) LEFT JOIN signup_daily s USING(day) LEFT JOIN conversions c USING(day) LEFT JOIN legacy l USING(day) LEFT JOIN observed o USING(day) ORDER BY d.day`;
-export const ACTIVE_SQL = `SELECT COUNT(DISTINCT CASE WHEN ts>=? THEN user_id END) AS dau,
- COUNT(DISTINCT CASE WHEN ts>=? THEN user_id END) AS wau, COUNT(DISTINCT user_id) AS mau
- FROM first_party_events WHERE event='app_open' AND ts>=? AND ts<?`;
-// D1/D7/D30 means activity on the exact local calendar day after signup.
-// Immature cohort horizons remain null, not zero. Correlated lookups use the
-// (user_id,event,ts) covering index rather than downloading raw records.
-export const RETENTION_SQL = `WITH dates AS (SELECT json_extract(value,'$.day') day,json_extract(value,'$.start') start,json_extract(value,'$.end') end FROM json_each(?)),
- cohorts AS (SELECT d.day, u.id FROM dates d JOIN users u ON u.created_at>=d.start AND u.created_at<d.end AND u.signup_platform='ios'),
- horizons AS (SELECT json_extract(value,'$.day') day,json_extract(value,'$.start') start,json_extract(value,'$.end') end FROM json_each(?)),
- members AS (SELECT c.day,c.id,h1.start s1,h1.end e1,h7.start s7,h7.end e7,h30.start s30,h30.end e30
- FROM cohorts c JOIN horizons h1 ON h1.day=date(c.day,'+1 day') JOIN horizons h7 ON h7.day=date(c.day,'+7 day') JOIN horizons h30 ON h30.day=date(c.day,'+30 day'))
+ COALESCE(c.trial_starts,0) trial_starts,COALESCE(c.subscriptions_started,0) subscriptions_started
+ FROM dates d LEFT JOIN event_daily e USING(day) LEFT JOIN signup_daily s USING(day)
+ LEFT JOIN conversions c USING(day) LEFT JOIN active_daily a USING(day)
+ LEFT JOIN workouts w USING(day) LEFT JOIN meals m USING(day) LEFT JOIN paywall p USING(day) ORDER BY d.day`;
+export const ACTIVE_SQL = `WITH ${DATES_SQL}, ${OBSERVED_SQL}
+ SELECT COUNT(DISTINCT CASE WHEN day=? THEN user_id END) dau,
+ COUNT(DISTINCT CASE WHEN day>=? THEN user_id END) wau,COUNT(DISTINCT user_id) mau FROM observed`;
+export async function observedActive(db,end) {
+  const dates=analyticsRange(30,end);
+  return db.prepare(ACTIVE_SQL).bind(JSON.stringify(dates),end,shiftDay(end,-6)).first();
+}
+export async function observedUsersOnDay(db,day) {
+  const result=await db.prepare(`WITH ${DATES_SQL}, ${OBSERVED_SQL} SELECT user_id FROM observed`).bind(JSON.stringify([dateBounds(day)])).all();
+  return new Set((result.results||[]).map(r=>r.user_id));
+}
+// D1/D7/D30: same confirmed-account definition as the headline figures.
+export const RETENTION_SQL = `WITH cohorts_dates AS (SELECT json_extract(value,'$.day') day,json_extract(value,'$.start') start,json_extract(value,'$.end') end FROM json_each(?)),
+ ${DATES_SQL}, ${OBSERVED_SQL},
+ cohorts AS (SELECT d.day,u.id FROM cohorts_dates d JOIN users u ON u.created_at>=d.start AND u.created_at<d.end),
+ members AS (SELECT c.day,c.id,h1.day d1day,h1.end e1,h7.day d7day,h7.end e7,h30.day d30day,h30.end e30
+ FROM cohorts c JOIN dates h1 ON h1.day=date(c.day,'+1 day') JOIN dates h7 ON h7.day=date(c.day,'+7 day') JOIN dates h30 ON h30.day=date(c.day,'+30 day'))
  SELECT day,COUNT(*) signups,
- CASE WHEN MAX(e1)<=? THEN SUM(EXISTS(SELECT 1 FROM first_party_events e WHERE e.user_id=members.id AND e.event='app_open' AND e.ts>=s1 AND e.ts<e1)) END d1,
- CASE WHEN MAX(e7)<=? THEN SUM(EXISTS(SELECT 1 FROM first_party_events e WHERE e.user_id=members.id AND e.event='app_open' AND e.ts>=s7 AND e.ts<e7)) END d7,
- CASE WHEN MAX(e30)<=? THEN SUM(EXISTS(SELECT 1 FROM first_party_events e WHERE e.user_id=members.id AND e.event='app_open' AND e.ts>=s30 AND e.ts<e30)) END d30
+ CASE WHEN MAX(e1)<=? THEN SUM(EXISTS(SELECT 1 FROM observed a WHERE a.user_id=members.id AND a.day=d1day)) END d1,
+ CASE WHEN MAX(e7)<=? THEN SUM(EXISTS(SELECT 1 FROM observed a WHERE a.user_id=members.id AND a.day=d7day)) END d7,
+ CASE WHEN MAX(e30)<=? THEN SUM(EXISTS(SELECT 1 FROM observed a WHERE a.user_id=members.id AND a.day=d30day)) END d30
  FROM members GROUP BY day ORDER BY day DESC`;
 export async function firstPartyReport(db,{days=30,end=localKey(Date.now()),now=Date.now()}={}) {
   const today=localKey(now);
@@ -109,11 +141,11 @@ export async function firstPartyReport(db,{days=30,end=localKey(Date.now()),now=
   const complete=now===undefined?new Date().toISOString():new Date(now).toISOString();
   const [daily,active,retention,coverage]=await Promise.all([
     db.prepare(DAILY_SQL).bind(rangeJson).all(),
-    db.prepare(ACTIVE_SQL).bind(last.start,dateBounds(shiftDay(last.day,-6)).start,dateBounds(shiftDay(last.day,-29)).start,last.end).first(),
+    observedActive(db,last.day),
     db.prepare(RETENTION_SQL).bind(rangeJson,horizons,complete,complete,complete).all(),
     db.prepare(`SELECT COUNT(*) AS ios_accounts,SUM(CASE WHEN p.allowed=1 AND p.action_flags=1 THEN 1 ELSE 0 END) AS open_enabled,
       SUM(CASE WHEN p.allowed=1 AND p.action_flags=1 AND p.events_v1=1 THEN 1 ELSE 0 END) AS event_enabled,
       SUM(CASE WHEN p.allowed=0 THEN 1 ELSE 0 END) AS declined FROM users u LEFT JOIN engagement_preferences p ON p.user_id=u.id WHERE u.signup_platform='ios'`).first()
   ]);
-  return {timeZone:'America/Halifax',start:first.day,end:last.day,days:dates.length,daily:daily.results||[],active:active||{},retention:retention.results||[],coverage:coverage||{}};
+  return {definition:'confirmed_account_activity_v2',timeZone:'America/Halifax',start:first.day,end:last.day,days:dates.length,daily:daily.results||[],active:active||{},retention:retention.results||[],coverage:coverage||{}};
 }

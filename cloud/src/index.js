@@ -1,4 +1,4 @@
-import {ingestFirstPartyEvents,firstPartyReport} from "./first-party-analytics.js";
+import {ingestFirstPartyEvents,firstPartyReport,observedActive,observedUsersOnDay} from "./first-party-analytics.js";
 import {massEmailRoute, publicMassEmailRoute} from "./mass-email.js";
 import { summarizeOnboarding } from "./onboarding-metrics.js";
 import { readAiCoachSnapshot } from "./ai-coach-snapshot.js";
@@ -392,6 +392,16 @@ async function handleRequest(request, env, ctx) {
             ORDER BY is_active DESC, workout_logs DESC, food_logs DESC, u.created_at DESC
             `).bind(selectedDay.start, selectedDay.end,selectedDay.date).all();
         const users = result.results || [];
+        const confirmedIds=await observedUsersOnDay(env.DB,selectedDay.date);
+        const listedIds=new Set(users.map(row=>row.user_id));
+        const missingIds=[...confirmedIds].filter(id=>!listedIds.has(id));
+        // Pick up accounts that have only a new event or a weight-day indicator.
+        for(let i=0;i<missingIds.length;i+=50){
+            const ids=missingIds.slice(i,i+50);
+            const missing=await env.DB.prepare(`SELECT id AS user_id,display_name,email,created_at,signup_platform,signup_app_version,signup_app_build FROM users WHERE id IN (${ids.map(()=>'?').join(',')})`).bind(...ids).all();
+            for(const row of missing.results||[])users.push({...row,is_new:Number(row.created_at>=selectedDay.start&&row.created_at<selectedDay.end),food_logs:0,workout_logs:0});
+        }
+        for(const row of users)row.is_active=Number(confirmedIds.has(row.user_id));
         // Historical weigh-in presence only, restricted to accounts allowing engagement reporting.
         // Normalize both native arrays and legacy JSON-encoded arrays without returning weights.
         const weightRows = await env.DB.prepare(`WITH source AS (
@@ -409,8 +419,8 @@ async function handleRequest(request, env, ctx) {
         const byId = new Map(users.map(row=>[row.user_id,row]));
         for (const row of weightRows.results || []) {
             const existing=byId.get(row.user_id);
-            if(existing){existing.weight_logs=1;existing.is_active=1;}
-            else {const entry={...row,is_active:1,is_new:Number(row.created_at>=selectedDay.start&&row.created_at<selectedDay.end),food_logs:0,workout_logs:0,weight_logs:1};users.push(entry);byId.set(row.user_id,entry);}
+            if(existing){existing.weight_logs=1;}
+            else {const entry={...row,is_active:Number(confirmedIds.has(row.user_id)),is_new:Number(row.created_at>=selectedDay.start&&row.created_at<selectedDay.end),food_logs:0,workout_logs:0,weight_logs:1};users.push(entry);byId.set(row.user_id,entry);}
         }
         const coverage = await env.DB.prepare('SELECT COUNT(*) AS total, SUM(CASE WHEN p.allowed=1 THEN 1 ELSE 0 END) AS basic_enabled, SUM(CASE WHEN p.allowed=1 AND p.action_flags=1 THEN 1 ELSE 0 END) AS basic_actions_enabled, SUM(CASE WHEN p.allowed=0 THEN 1 ELSE 0 END) AS basic_declined, SUM(CASE WHEN p.allowed IS NULL THEN 1 ELSE 0 END) AS basic_unset FROM users u LEFT JOIN engagement_preferences p ON p.user_id=u.id').first();
         const selfPreference = await env.DB.prepare('SELECT allowed,action_flags FROM engagement_preferences WHERE user_id=?').bind(user.id).first();
@@ -3553,11 +3563,8 @@ async function getAdminAnalytics(user, url, request, env) {
         getResendIosLaunchProviderStatus(env)
     ]);
     const engagementCoverage=await env.DB.prepare(`SELECT COUNT(*) AS total,SUM(CASE WHEN p.allowed=1 THEN 1 ELSE 0 END) AS basic_enabled,SUM(CASE WHEN p.allowed=1 AND p.action_flags=1 THEN 1 ELSE 0 END) AS basic_actions_enabled,SUM(CASE WHEN p.allowed=0 THEN 1 ELSE 0 END) AS basic_declined,SUM(CASE WHEN p.allowed IS NULL THEN 1 ELSE 0 END) AS basic_unset FROM users u LEFT JOIN engagement_preferences p ON p.user_id=u.id`).first();
-    const confirmed=await env.DB.prepare(`WITH observed AS (
-        SELECT id AS user_id,last_active_at>=? AND last_active_at<? AS today FROM users WHERE last_active_at>=?
-        UNION ALL SELECT user_id,day=? AS today FROM daily_engagement WHERE day>=?
-        UNION ALL SELECT user_id,day=? AS today FROM daily_weight_engagement WHERE day>=?
-    ) SELECT COUNT(DISTINCT user_id) AS confirmed_7d,COUNT(DISTINCT CASE WHEN today THEN user_id END) AS confirmed_today FROM observed`).bind(today.start,today.end,activeSince,today.date,localDateKey(activeSince,timeZone),today.date,localDateKey(activeSince,timeZone)).first();
+    const usageActivity=await observedActive(env.DB,today.date);
+    const confirmed={confirmed_today:Number(usageActivity?.dau||0),confirmed_7d:Number(usageActivity?.wau||0),confirmed_30d:Number(usageActivity?.mau||0)};
     // Analytics' people list is limited to 500. Reuse it only if complete;
     // otherwise campaignReport reads the lightweight identity directory itself.
     const listedUsers=people?.results;
@@ -3568,6 +3575,7 @@ async function getAdminAnalytics(user, url, request, env) {
         campaignReport(env.DB,"Production",{users:campaignUsers}).catch(()=>{console.warn("Promo campaign report unavailable");return null;})
     ]);
     const localTotals = { ...(totals || {}), repeat_users: usageSummary.repeatUsers, ...confirmed };
+    const selectedConfirmed=await observedUsersOnDay(env.DB,selectedDay.date);
     return json({
         days,
         since,
@@ -3603,7 +3611,7 @@ async function getAdminAnalytics(user, url, request, env) {
         },
         selectedDay: {
             date: selectedDay.date,
-            activeUsers: (selectedDayUsers?.results || []).filter(row => row.is_active).length,
+            activeUsers: selectedConfirmed.size,
             newUsers: (selectedDayUsers?.results || []).filter(row => row.is_new).length,
             workoutUsers: (selectedDayUsers?.results || []).filter(row => row.workout_logs > 0).length,
             foodUsers: (selectedDayUsers?.results || []).filter(row => row.food_logs > 0).length,
