@@ -15,6 +15,7 @@ concurrency:
 jobs:
   sync:
     if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
+    environment: app-store
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -38,9 +39,9 @@ jobs:
         id: fetch
         continue-on-error: true
         env:
-          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID || secrets.APP_STORE_ANALYTICS_KEY_ID }}
-          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID || secrets.APP_STORE_ANALYTICS_ISSUER_ID }}
-          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY || secrets.APP_STORE_ANALYTICS_PRIVATE_KEY }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_ANALYTICS_KEY_ID || secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_ANALYTICS_ISSUER_ID || secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_ANALYTICS_PRIVATE_KEY || secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
           APP_STORE_CONNECT_VENDOR_NUMBER: ${{ secrets.APP_STORE_CONNECT_VENDOR_NUMBER || vars.APP_STORE_CONNECT_VENDOR_NUMBER }}
         run: node scripts/import-apple-offer-reports.mjs "$RUNNER_TEMP/apple-offer-config.json" "$RUNNER_TEMP/apple-offer-reports.sql"
       - name: Store aggregate reports and sync status
