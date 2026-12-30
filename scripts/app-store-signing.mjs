@@ -350,6 +350,13 @@ async function createSigningAssets() {
     if (!verifiedRuns.includes(verifiedRelease775)) verifiedRuns.unshift(verifiedRelease775);
     const verifiedRelease768 = '50440122617-1';
     if (!verifiedRuns.includes(verifiedRelease768)) verifiedRuns.unshift(verifiedRelease768);
+    // Build 881 (run 52756727068-1) completed signing and archiving.
+    // Apple's transporter explicitly rejected 1.0.12 with 90186 and 90062;
+    // no build was accepted. The next run's inventory confirmed its CI
+    // certificate remains active. Check this exact profile first. All existing
+    // identity, protected-certificate and pending-upload guards still apply.
+    const verifiedRejected881 = '52756727068-1';
+    if (!verifiedRuns.includes(verifiedRejected881)) verifiedRuns.unshift(verifiedRejected881);
     if (verifiedRuns.length) {
       const inventory = await api('/certificates?filter%5BcertificateType%5D=DISTRIBUTION&limit=200');
       const active = new Map((inventory?.data || []).map(item => [item.id, item]));

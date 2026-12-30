@@ -33,3 +33,14 @@ test("the release verifies Apple credentials independently of IPA upload", () =>
   assert.match(workflow, /app-store-signing\.mjs verify-auth/);
   assert.match(workflow, /transporter authentication or upload authorization failed/);
 });
+
+test("closed-train rejection recovery uses the exact verified build 881 profile and retains safety guards", () => {
+  assert.match(signing, /verifiedRejected881 = '52756727068-1'/);
+  assert.match(signing, /verifiedRuns\.unshift\(verifiedRejected881\)/);
+  assert.match(signing, /Prior profile bundle mismatch/);
+  assert.match(signing, /serialNumber === expectedSerial/);
+  assert.match(signing, /expirationDate === expectedExpiration/);
+  assert.match(signing, /pending\.length/);
+  assert.match(signing, /\['2PQXW64273', '4VZXM6R4DW'\]/);
+  assert.match(workflow, /MARKETING_VERSION="1\.0\.13"/);
+});

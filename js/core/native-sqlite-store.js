@@ -1,3 +1,5 @@
+import { withDeadline } from "../account/signin-request.js?v=1";
+
 const EXCLUDED_KEYS = new Set([
     "setItem",
     "level_up_cloud_session",
@@ -188,7 +190,7 @@ function bindLifecycleHooks() {
     }
 }
 
-export function initializeNativeSQLiteStore() {
+export function initializeNativeSQLiteStore({ readTimeoutMs = 10000 } = {}) {
     if (initializePromise) return initializePromise;
 
     initializePromise = (async () => {
@@ -197,23 +199,30 @@ export function initializeNativeSQLiteStore() {
         const nativePlugin = plugin();
         if (!nativePlugin?.loadStore || !nativePlugin?.replaceStore) {
             console.warn("Level Up native SQLite plugin is unavailable in this build.");
-            return { supported: false, restored: 0 };
+            return { supported: false, restored: 0, error: "Native safety storage is unavailable." };
         }
 
         try {
-            const stored = await nativePlugin.loadStore();
+            // A late bridge reply must not restore data into an account chosen
+            // after a timed-out recovery. Only apply the result of this bounded read.
+            const stored = await withDeadline(() => nativePlugin.loadStore(), readTimeoutMs, "Saved device data could not be checked. Please reopen Level Up.");
+
             const restored = restoreMissingEntries(stored?.entries || {});
             initialized = true;
             installStorageHooks();
             bindLifecycleHooks();
-            const migrated = await persistNativeSQLiteNow(restored ? "startup-recovery" : "startup-migration");
+            // A native mirror write is not a prerequisite to showing the sign-in
+            // screen. Recovery is complete after the read and storage hooks.
+            // The serialized persistence path still saves this snapshot and any
+            // subsequent storage changes without blocking the UI.
+            void persistNativeSQLiteNow(restored ? "startup-recovery" : "startup-migration");
 
             document.documentElement.dataset.nativeSqlite = "ready";
             window.dispatchEvent(new CustomEvent("levelup:native-sqlite-ready", {
                 detail: {
                     restored,
-                    count: Number(migrated?.count || stored?.count || 0),
-                    schemaVersion: Number(migrated?.schemaVersion || stored?.schemaVersion || 1)
+                    count: Number(stored?.count || 0),
+                    schemaVersion: Number(stored?.schemaVersion || 1)
                 }
             }));
 

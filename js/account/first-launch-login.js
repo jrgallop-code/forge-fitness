@@ -2,7 +2,7 @@ import { backupAccountId, backupFingerprint, prepareBackupUpload, forgetBackupUp
 import "../core/native-capabilities.js?v=interactive-live-activity-1";
 import "../privacy/analytics-consent.js?v=app-review-privacy-1";
 import { clearLocalAppData, createBackupSnapshot, restoreBackupSnapshot, verifyBackupSnapshot } from "../core/backup-manager.js?v=reauth-data-safety-1";
-import { initializeNativeSQLiteStore } from "../core/native-sqlite-store.js?v=sqlite-safety-store-1";
+import { initializeNativeSQLiteStore } from "../core/native-sqlite-store.js?v=sqlite-safety-store-1-startup-auth-2";
 import { withDeadline, requestSignInJson } from "./signin-request.js?v=1";
 import { analyticsRuntimeContext } from "../analytics/runtime-context.js?v=platform-analytics-1";
 
@@ -16,25 +16,72 @@ const AUTO_STATE_KEY = "level_up_cloud_auto_backup_state";
 const GUEST_MODE_KEY = "level_up_guest_mode";
 const RECOVERY_PARAMETER = "local-recovery";
 
-void initializeNativeSQLiteStore()
-    .catch(error => console.warn("Native SQLite startup recovery was unavailable:", error))
+let nativeLoginStorageState = isNativeIOS() ? "checking" : "ready";
+
+// Render the sign-in surface independently of recovery. Never allow a new
+// account or guest mode to be selected until the native data ownership check
+// has completed; a slow/missing bridge response must not erase device data.
+void Promise.resolve().then(() => {
+    if (isNativeIOS()) initializeFirstLaunchLogin();
+});
+const nativeLoginReady = initializeNativeSQLiteStore()
+    .then(result => {
+        if (isNativeIOS()) nativeLoginStorageState = result?.error ? "error" : "ready";
+    })
+    .catch(error => {
+        console.warn("Native SQLite startup recovery was unavailable:", error);
+        if (isNativeIOS()) nativeLoginStorageState = "error";
+    })
     .finally(() => initializeFirstLaunchLogin());
 
 function initializeFirstLaunchLogin() {
     ensureStyles();
-    if (hasValidSession() || isGuestMode() || isRecoveryLaunch()) return;
+    if (hasValidSession() || isGuestMode() || isRecoveryLaunch()) {
+        document.documentElement.classList.remove("level-up-login-required");
+        document.getElementById("level-up-login-gate")?.remove();
+        return;
+    }
     document.documentElement.classList.add("level-up-login-required");
     const showGate = () => {
-        if (document.getElementById("level-up-login-gate")) return;
+        if (document.getElementById("level-up-login-gate")) {
+            updateNativeLoginStorageState();
+            return;
+        }
         document.body.insertAdjacentHTML("afterbegin", renderGate());
         initializeGoogleButton();
         initializeNativeProviders();
         initializeEmailAuth();
         initializeTransferAuth();
         document.getElementById("level-up-login-guest")?.addEventListener("click", continueWithoutAccount);
+        document.getElementById("level-up-login-retry")?.addEventListener("click", () => window.location.reload());
+        updateNativeLoginStorageState();
     };
     if (document.body) showGate();
     else document.addEventListener("DOMContentLoaded", showGate, { once: true });
+}
+
+function updateNativeLoginStorageState() {
+    if (!isNativeIOS()) return;
+    const gate = document.getElementById("level-up-login-gate");
+    if (!gate) return;
+    const ready = nativeLoginStorageState === "ready";
+    gate.querySelectorAll("button:not(#level-up-login-retry)").forEach(button => {
+        button.disabled = !ready;
+    });
+    const retry = document.getElementById("level-up-login-retry");
+    if (retry) {
+        retry.hidden = nativeLoginStorageState !== "error";
+        retry.style.display = retry.hidden ? "none" : "";
+    }
+    if (nativeLoginStorageState === "checking") setMessage("Checking your saved device data…");
+    else if (nativeLoginStorageState === "error") setMessage("Your saved data could not be checked. Tap Retry to reopen safely. No data was erased.", "error");
+    else setMessage("");
+}
+
+function requireNativeLoginStorageReady() {
+    if (isNativeIOS() && nativeLoginStorageState !== "ready") {
+        throw new Error("Your saved device data is not ready. Please reopen Level Up and try again.");
+    }
 }
 
 function renderGate() {
@@ -85,6 +132,7 @@ function renderGate() {
                 <button class="level-up-email-submit" id="level-up-transfer-submit" type="submit">Connect Existing Account</button>
             </form>` : ""}
             <p class="level-up-login-message" id="level-up-login-message" aria-live="polite"></p>
+            <button class="level-up-login-provider" id="level-up-login-retry" type="button" hidden>Retry loading Level Up</button>
             <p class="level-up-login-legal">Level Up is for adults 18+. Basic app-use dates and detailed analytics have separate privacy choices. Read our <a href="https://leveluphypertrophy.com/privacy.html" target="_blank" rel="noopener">Privacy Policy</a> or contact <a href="mailto:support@leveluphypertrophy.com">Support</a>.</p>
         </main>
     </div>`;
@@ -101,6 +149,13 @@ async function handleNativeGoogleAuthReturn(rawUrl) {
     try { url = new URL(rawUrl); } catch { return; }
     if (url.protocol !== "leveluphypertrophy:" || url.hostname !== "auth") return;
     if (nativeGoogleRedemptionInProgress) return;
+    if (nativeLoginStorageState === "checking") {
+        // The app's initial URL is replayed after native restore completes.
+        // Keep the one-time credential unused until that check has finished.
+        void nativeLoginReady.then(() => handleNativeGoogleAuthReturn(rawUrl));
+        return;
+    }
+    if (nativeLoginStorageState !== "ready") return;
     nativeGoogleRedemptionInProgress = true;
     const code = url.searchParams.get("code") || "";
     try {
@@ -293,6 +348,7 @@ async function restoreNativeAccountBackup(token) {
 }
 
 async function activateSession(payload) {
+    requireNativeLoginStorageReady();
     if (!isNativeIOS()) {
         saveSession(payload);
         return false;
@@ -507,6 +563,7 @@ function saveSession(payload) {
 }
 
 function continueWithoutAccount() {
+    if (isNativeIOS() && nativeLoginStorageState !== "ready") return;
     localStorage.setItem(GUEST_MODE_KEY, "1");
     document.documentElement.classList.remove("level-up-login-required");
     document.getElementById("level-up-login-gate")?.remove();
