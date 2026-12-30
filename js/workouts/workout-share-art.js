@@ -1,5 +1,11 @@
-// Level Up workout share art. The visible canvas is also the PNG source.
+// Level Up workout share art. The square preview is the source for every PNG format.
 export const SHARE_IMAGE_SIZE=1080;
+export const SHARE_FORMATS=Object.freeze({
+    feed:Object.freeze({label:"Feed",width:1080,height:1350,inset:36}),
+    story:Object.freeze({label:"Story",width:1080,height:1920,inset:36}),
+    square:Object.freeze({label:"Square",width:1080,height:1080,inset:0})
+});
+export function shareFormat(format){return Object.hasOwn(SHARE_FORMATS,format)?SHARE_FORMATS[format]:SHARE_FORMATS.feed;}
 const M=64,RIGHT=1016,FOOT=956;
 const dayKey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 function workoutDate(session){
@@ -58,6 +64,24 @@ export function drawContained(ctx,image,x,y,w,h){
     if(!rect)return false;
     ctx.drawImage(image,rect.x,rect.y,rect.width,rect.height);return true;
 }
+// The original RGB app icon includes dark corners and a narrow exterior edge.
+// Clip inside the blue gradient rather than drawing its opaque background.
+export function drawBrandMark(ctx,image,x,y,size){
+    if(!image)return false;
+    const w=image.naturalWidth||image.width,h=image.naturalHeight||image.height;
+    if(!w||!h)return false;
+    const side=Math.min(w,h),crop=side*.025,source=side-2*crop;
+    ctx.save();ctx.beginPath();ctx.roundRect(x,y,size,size,size*.29);ctx.clip();
+    ctx.drawImage(image,(w-source)/2,(h-source)/2,source,source,x,y,size,size);
+    ctx.restore();return true;
+}
+// Embed the whole card without stretching. Feed content also fits within a
+// centered square crop (and therefore within portrait feed crops).
+export function drawShareExport(ctx,preview,format,palette){
+    const {width,height,inset}=shareFormat(format);
+    ctx.clearRect(0,0,width,height);ctx.fillStyle=palette.bg;ctx.fillRect(0,0,width,height);
+    return drawContained(ctx,preview,inset,inset,width-2*inset,height-2*inset);
+}
 const color=(p,tone)=>p[tone]||p.text;
 function text(ctx,value,x,y,size,weight,fill,align="left",width=RIGHT-M){
     let s=String(value??"");weight=Math.round(weight/100)*100;ctx.save();ctx.font=`${weight} ${size}px Arial,sans-serif`;
@@ -68,7 +92,7 @@ function text(ctx,value,x,y,size,weight,fill,align="left",width=RIGHT-M){
 function line(ctx,p,x1,y1,x2,y2,width=3){ctx.save();ctx.strokeStyle=p.line;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.restore();}
 function rounded(ctx,x,y,w,h,r,fill){ctx.fillStyle=fill;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();}
 function header(ctx,p,title,subtitle){text(ctx,title,M,84,58,850,p.text,"left",RIGHT-M);text(ctx,subtitle,M,153,34,550,p.muted,"left",RIGHT-M);line(ctx,p,M,202,RIGHT,202,3);}
-function footer(ctx,p,profile,logo){line(ctx,p,M,FOOT,RIGHT,FOOT,3);drawContained(ctx,logo,M,981,60,60);text(ctx,"LEVEL UP",logo?M+78:M,1011,38,850,p.text,"left",300);text(ctx,profile?"@"+profile.replace(/^@/,""):"leveluphypertrophy.com",RIGHT,1011,31,600,p.muted,"right",535);}
+function footer(ctx,p,profile,logo){line(ctx,p,M,FOOT,RIGHT,FOOT,3);drawBrandMark(ctx,logo,M,981,60);text(ctx,"LEVEL UP",logo?M+78:M,1011,38,850,p.text,"left",300);text(ctx,profile?"@"+profile.replace(/^@/,""):"leveluphypertrophy.com",RIGHT,1011,31,600,p.muted,"right",535);}
 function metric(ctx,p,value,label,x,y,width){text(ctx,value,x,y,62,820,p.text,"left",width);text(ctx,label,x,y+72,34,550,p.muted,"left",width);}
 export function drawWorkoutShareArt(ctx,card,data,p,assets={}){
     ctx.clearRect(0,0,SHARE_IMAGE_SIZE,SHARE_IMAGE_SIZE);

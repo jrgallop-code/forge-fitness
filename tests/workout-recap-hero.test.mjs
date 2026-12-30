@@ -11,7 +11,7 @@ test("recap retains existing arm artwork, anatomy and current Level Up mark in p
  assert.match(recap,/makeAnatomyImage\("back",data\.muscleStats,p\.accent\)/);
  assert.match(art,/drawContained\(ctx,assets\.front/);
  assert.match(art,/drawContained\(ctx,assets\.back/);
- assert.match(art,/drawContained\(ctx,logo/);
+ assert.match(art,/drawBrandMark\(ctx,logo/);
  assert.match(recap,/getExerciseImpacts/);assert.match(recap,/credit>=1/);assert.match(recap,/role==="primary"\?1:\.38/);
 });
 test("swipeable recap retains share, Photos export, background control and current card selection",()=>{

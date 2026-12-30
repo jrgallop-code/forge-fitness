@@ -68,8 +68,7 @@
 .workout-complete-recap__backgrounds button{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;height:42px;border-radius:10px;box-shadow:none;border:1px solid var(--border,#555);color:var(--choice-accent);font-size:12px;font-weight:700}
 .workout-complete-recap__backgrounds button i{flex:none}
 
-/* The canvas is the exported artwork. No separate aspect ratio, padded
-   screenshot or forced image dimensions in the completion carousel. */
+/* Keep the preview square. Export formats contain this same bitmap, without stretching. */
 .workout-complete-recap .workout-complete-recap__sheet{width:min(100%,600px);padding-bottom:calc(env(safe-area-inset-bottom) + 20px)}
 .workout-complete-recap .workout-complete-recap__header{padding-bottom:18px;align-items:center}
 .workout-complete-recap .workout-complete-recap__header h2{font-size:clamp(23px,6.2vw,34px);line-height:1.15;font-weight:800;letter-spacing:-.035em}
@@ -79,3 +78,10 @@
 .workout-complete-recap .workout-complete-recap__slide[data-recap-slide] canvas{display:block;width:100%;height:auto;aspect-ratio:1 / 1;object-fit:contain}
 .workout-complete-recap .workout-complete-recap__dots{flex-wrap:wrap;max-width:calc(100% - 32px);margin-inline:auto}
 .workout-complete-recap .workout-complete-recap__share-panel{max-width:508px;margin-inline:auto}
+
+.workout-complete-recap__formats{margin-top:15px;text-align:left}
+.workout-complete-recap__formats>small{display:block;margin-bottom:9px;color:var(--muted,#aaaab3);font-size:9px;font-weight:850;letter-spacing:.1em}
+.workout-complete-recap__formats>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.workout-complete-recap__formats button{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:48px;padding:6px 2px;border:1px solid var(--border,#555);border-radius:10px;background:transparent;color:var(--text,#fff);font-size:12px;font-weight:700;cursor:pointer}
+.workout-complete-recap__formats button small{font-size:9px;color:var(--muted,#aaaab3);font-weight:500;white-space:nowrap}
+.workout-complete-recap__formats button.is-active{border-color:var(--accent,#3186ff);background:color-mix(in srgb,var(--accent,#3186ff) 12%,transparent);color:var(--accent,#3186ff)}
