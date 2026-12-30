@@ -1,0 +1,27 @@
+name: Verify Elevate section layout
+on:
+  push:
+    branches: [ios/capacitor-app-store]
+    paths:
+      - 'css/elevate-section-layout.css'
+      - 'tests/elevate-section-layout.browser.mjs'
+      - 'tests/elevate-section-layout.test.mjs'
+      - '.github/workflows/elevate-section-layout-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  layout:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test tests/elevate-section-layout.test.mjs
+      - run: npm ci
+      - run: npm install --no-save --package-lock=false playwright@1.56.1
+      - run: npx playwright install --with-deps firefox webkit
+      - run: node tests/elevate-section-layout.browser.mjs
+      - run: SECTION_ENGINE=webkit node tests/elevate-section-layout.browser.mjs

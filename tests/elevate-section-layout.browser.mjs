@@ -24,6 +24,9 @@ const fixtures = [
   {name:'more', markup:`<section class="more-menu-grid"><div class="more-menu-group" id="group"><h3>Account & app</h3><button class="more-menu-card" id="account"><span class="more-menu-icon">A</span><span><strong>Account & Cloud</strong></span></button><button class="more-menu-card"><span class="more-menu-icon">B</span><span><strong>Appearance</strong></span></button></div></section>`,flat:['account'],unchanged:[]},
   {name:'logger',markup:`<section class="workout-page section-card workout-live-page" id="logger"><section class="workout-live-landing" hidden></section><article class="session-exercise-card" id="exercise"><h3>Bench press</h3><button class="primary-btn">Complete set</button></article></section>`,flat:[],unchanged:['logger','exercise']}
 ];
+// Match the explicit hierarchy in elevate-section-layout.css; do not weaken
+// checks for individual rows and metric separators.
+const bottomRules={weekly:'3px',summary:'3px',chart:'3px',meal:'2px',routine:'1px',weight:'1px',sets:'1px',habit:'1px',training:'1px',account:'1px'};
 const engine=process.env.SECTION_ENGINE||'firefox';
 const browser=await ({firefox,webkit,chromium}[engine]).launch({
   headless:true,...(process.env.SECTION_CHROMIUM_PATH?{executablePath:process.env.SECTION_CHROMIUM_PATH,args:['--no-sandbox']}:{}),
@@ -45,7 +48,10 @@ try {
           assert.equal(s.border,'0px',`${theme} ${width} ${id} border`);
           assert.equal(s.radius,'0px',`${theme} ${width} ${id} radius`);
           assert.equal(s.shadow,'none',`${theme} ${width} ${id} shadow`);
-          assert.equal(await page.locator('#'+id).evaluate(el=>getComputedStyle(el).borderBottomWidth),'1px',`${theme} ${width} ${id} divider`);
+          assert.equal(await page.locator('#'+id).evaluate(el=>getComputedStyle(el).borderBottomWidth),bottomRules[id],`${theme} ${width} ${id} divider`);
+        }
+        if(f.name==='today'){
+          assert.equal(await page.locator('#metric0').evaluate(el=>getComputedStyle(el).borderInlineEndWidth),'1px','Weekly metrics keep thin vertical separators');
         }
         for(const id of f.unchanged) assert.deepEqual(await snapshot(id),before[id],`${theme} ${width} protected ${id}`);
         if(f.name==='nutrition'){
