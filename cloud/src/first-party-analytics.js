@@ -77,44 +77,42 @@ const OBSERVED_SQL = `reported AS MATERIALIZED (
 ), observed AS MATERIALIZED (
  SELECT day,user_id FROM reported UNION SELECT day,user_id FROM detailed UNION SELECT day,user_id FROM account_activity
 )`;
-export const DAILY_SQL = `WITH ${DATES_SQL}, ${OBSERVED_SQL},
+// Keep headline usage separate from optional event/conversion counters.
+// Some D1 versions enforce compound SELECT limits over the entire statement.
+export const DAILY_SQL = `WITH ${DATES_SQL}, ${OBSERVED_SQL}
+ SELECT d.day,COUNT(o.user_id) dau FROM dates d LEFT JOIN observed o ON o.day=d.day GROUP BY d.day ORDER BY d.day`;
+export const DETAIL_SQL = `WITH ${DATES_SQL},
  event_daily AS (
-   SELECT d.day, COUNT(DISTINCT CASE WHEN e.event='app_open' THEN e.user_id END) direct_open_users,COUNT(*) event_reports,
+   SELECT d.day,COUNT(DISTINCT CASE WHEN e.event='app_open' THEN e.user_id END) direct_open_users,COUNT(*) event_reports,
    SUM(e.event='workout_started') workouts_started,SUM(e.event='workout_finished') workouts_finished,
    SUM(e.event='meal_logged') meals_logged,SUM(e.event='paywall_viewed') paywall_views
    FROM dates d JOIN first_party_events e ON e.ts>=d.start AND e.ts<d.end GROUP BY d.day),
  signup_daily AS (SELECT d.day,COUNT(*) signups,SUM(u.signup_platform='ios') ios_signups FROM dates d JOIN users u ON u.created_at>=d.start AND u.created_at<d.end GROUP BY d.day),
- active_daily AS (SELECT day,COUNT(*) dau FROM observed GROUP BY day),
- -- Distinct account/day action participation across old and new sources.
- -- This is deliberately not a sum of event counts (which can overlap).
- workouts AS (SELECT day,COUNT(*) users FROM (
+ trial_first AS (SELECT MIN(purchased_ms) AS t FROM subscription_sales WHERE environment='Production' AND trial=1 GROUP BY original_id),
+ paid_first AS (SELECT MIN(purchased_ms) AS t FROM subscription_sales WHERE environment='Production' AND trial=0 AND price_milli>0 GROUP BY original_id)
+ SELECT d.day,COALESCE(s.signups,0) signups,COALESCE(s.ios_signups,0) ios_signups,
+ COALESCE(e.direct_open_users,0) direct_open_users,COALESCE(e.event_reports,0) event_reports,
+ COALESCE(e.workouts_started,0) workouts_started,COALESCE(e.workouts_finished,0) workouts_finished,
+ COALESCE(e.meals_logged,0) meals_logged,COALESCE(e.paywall_views,0) paywall_views,
+ (SELECT COUNT(*) FROM trial_first WHERE t>=unixepoch(d.start)*1000 AND t<unixepoch(d.end)*1000) trial_starts,
+ (SELECT COUNT(*) FROM paid_first WHERE t>=unixepoch(d.start)*1000 AND t<unixepoch(d.end)*1000) subscriptions_started
+ FROM dates d LEFT JOIN event_daily e USING(day) LEFT JOIN signup_daily s USING(day) ORDER BY d.day`;
+const ACTIVITY_COUNTERS = [
+ {key:'workout_users',sql:`WITH ${DATES_SQL}, counted AS (
    SELECT d.day,e.user_id FROM dates d JOIN product_events e ON e.event_name='workout_completed' AND e.occurred_at>=d.start AND e.occurred_at<d.end
    UNION SELECT d.day,g.user_id FROM dates d JOIN daily_engagement g ON g.day=d.day AND g.kind='workout'
    UNION SELECT d.day,e.user_id FROM dates d JOIN first_party_events e ON e.event='workout_finished' AND e.ts>=d.start AND e.ts<d.end
- ) GROUP BY day),
- meals AS (SELECT day,COUNT(*) users FROM (
+ ) SELECT d.day,COUNT(c.user_id) n FROM dates d LEFT JOIN counted c ON c.day=d.day GROUP BY d.day`},
+ {key:'meal_users',sql:`WITH ${DATES_SQL}, counted AS (
    SELECT d.day,e.user_id FROM dates d JOIN usage_events e ON e.event_name='food_logged' AND e.occurred_at>=d.start AND e.occurred_at<d.end
    UNION SELECT d.day,g.user_id FROM dates d JOIN daily_engagement g ON g.day=d.day AND g.kind='food'
    UNION SELECT d.day,e.user_id FROM dates d JOIN first_party_events e ON e.event='meal_logged' AND e.ts>=d.start AND e.ts<d.end
- ) GROUP BY day),
- paywall AS (SELECT day,COUNT(*) users FROM (
+ ) SELECT d.day,COUNT(c.user_id) n FROM dates d LEFT JOIN counted c ON c.day=d.day GROUP BY d.day`},
+ {key:'paywall_users',sql:`WITH ${DATES_SQL}, counted AS (
    SELECT d.day,e.user_id FROM dates d JOIN product_events e ON e.event_name='onboarding_paywall_viewed' AND e.occurred_at>=d.start AND e.occurred_at<d.end
    UNION SELECT d.day,e.user_id FROM dates d JOIN first_party_events e ON e.event='paywall_viewed' AND e.ts>=d.start AND e.ts<d.end
- ) GROUP BY day),
- trial_first AS (SELECT MIN(purchased_ms) AS t FROM subscription_sales WHERE environment='Production' AND trial=1 GROUP BY original_id),
- paid_first AS (SELECT MIN(purchased_ms) AS t FROM subscription_sales WHERE environment='Production' AND trial=0 AND price_milli>0 GROUP BY original_id),
- conversions AS (SELECT d.day,
- (SELECT COUNT(*) FROM trial_first WHERE t>=unixepoch(d.start)*1000 AND t<unixepoch(d.end)*1000) trial_starts,
- (SELECT COUNT(*) FROM paid_first WHERE t>=unixepoch(d.start)*1000 AND t<unixepoch(d.end)*1000) subscriptions_started FROM dates d)
- SELECT d.day,COALESCE(a.dau,0) dau,COALESCE(a.dau,0) observed_dau,COALESCE(e.direct_open_users,0) direct_open_users,
- COALESCE(s.signups,0) signups,COALESCE(s.ios_signups,0) ios_signups,
- COALESCE(w.users,0) workout_users,COALESCE(m.users,0) meal_users,COALESCE(p.users,0) paywall_users,
- COALESCE(e.event_reports,0) event_reports,COALESCE(e.workouts_started,0) workouts_started,
- COALESCE(e.workouts_finished,0) workouts_finished,COALESCE(e.meals_logged,0) meals_logged,COALESCE(e.paywall_views,0) paywall_views,
- COALESCE(c.trial_starts,0) trial_starts,COALESCE(c.subscriptions_started,0) subscriptions_started
- FROM dates d LEFT JOIN event_daily e USING(day) LEFT JOIN signup_daily s USING(day)
- LEFT JOIN conversions c USING(day) LEFT JOIN active_daily a USING(day)
- LEFT JOIN workouts w USING(day) LEFT JOIN meals m USING(day) LEFT JOIN paywall p USING(day) ORDER BY d.day`;
+ ) SELECT d.day,COUNT(c.user_id) n FROM dates d LEFT JOIN counted c ON c.day=d.day GROUP BY d.day`}
+];
 export const ACTIVE_SQL = `WITH ${DATES_SQL}, ${OBSERVED_SQL}
  SELECT COUNT(DISTINCT CASE WHEN day=? THEN user_id END) dau,
  COUNT(DISTINCT CASE WHEN day>=? THEN user_id END) wau,COUNT(DISTINCT user_id) mau FROM observed`;
@@ -145,13 +143,29 @@ export async function firstPartyReport(db,{days=30,end=localKey(Date.now()),now=
   // Include a full 30-day horizon even for a 90-day selected range.
   const horizons=JSON.stringify(Array.from({length:dates.length+30},(_,i)=>dateBounds(shiftDay(first.day,i+1))));
   const complete=now===undefined?new Date().toISOString():new Date(now).toISOString();
-  const [daily,active,retention,coverage]=await Promise.all([
-    db.prepare(DAILY_SQL).bind(rangeJson).all(),
-    observedActive(db,last.day),
+  // Core report must succeed; optional counters may independently report
+  // unavailable instead of suppressing active-user metrics.
+  const [daily,active]=await Promise.all([db.prepare(DAILY_SQL).bind(rangeJson).all(),observedActive(db,last.day)]);
+  const [details,retention,coverage,...counters]=await Promise.allSettled([
+    db.prepare(DETAIL_SQL).bind(rangeJson).all(),
     db.prepare(RETENTION_SQL).bind(rangeJson,horizons,complete,complete,complete).all(),
     db.prepare(`SELECT COUNT(*) AS ios_accounts,SUM(CASE WHEN p.allowed=1 AND p.action_flags=1 THEN 1 ELSE 0 END) AS open_enabled,
       SUM(CASE WHEN p.allowed=1 AND p.action_flags=1 AND p.events_v1=1 THEN 1 ELSE 0 END) AS event_enabled,
-      SUM(CASE WHEN p.allowed=0 THEN 1 ELSE 0 END) AS declined FROM users u LEFT JOIN engagement_preferences p ON p.user_id=u.id WHERE u.signup_platform='ios'`).first()
+      SUM(CASE WHEN p.allowed=0 THEN 1 ELSE 0 END) AS declined FROM users u LEFT JOIN engagement_preferences p ON p.user_id=u.id WHERE u.signup_platform='ios'`).first(),
+    ...ACTIVITY_COUNTERS.map(({sql})=>db.prepare(sql).bind(rangeJson).all())
   ]);
-  return {definition:'confirmed_account_activity_v2',timeZone:'America/Halifax',start:first.day,end:last.day,days:dates.length,daily:daily.results||[],active:active||{},retention:retention.results||[],coverage:coverage||{}};
+  const dayRows=new Map((daily.results||[]).map(r=>[r.day,{...r,observed_dau:r.dau}]));
+  const warnings=[];
+  const merge=(result,key)=>{
+    if(result.status==='rejected'){warnings.push(key||'event counts');return;}
+    for(const row of result.value?.results||[]){
+      const target=dayRows.get(row.day);if(!target)continue;
+      if(key)target[key]=row.n;else Object.assign(target,row);
+    }
+  };
+  merge(details,null);counters.forEach((result,i)=>merge(result,ACTIVITY_COUNTERS[i].key));
+  if(retention.status==='rejected')warnings.push('retention');
+  if(coverage.status==='rejected')warnings.push('coverage');
+  if(warnings.length)console.warn('First-party optional reports unavailable: '+warnings.join(', '));
+  return {definition:'confirmed_account_activity_v2',timeZone:'America/Halifax',start:first.day,end:last.day,days:dates.length,daily:[...dayRows.values()],active:active||{},retention:retention.status==='fulfilled'?retention.value.results||[]:[],coverage:coverage.status==='fulfilled'?coverage.value||{}:{},warnings};
 }

@@ -1,4 +1,4 @@
-import {renderFirstPartyAnalytics,initializeFirstPartyAnalytics} from "./first-party-analytics.js?v=unified-2";
+import {renderFirstPartyAnalytics,initializeFirstPartyAnalytics} from "./first-party-analytics.js?v=unified-3";
 import { renderPromoCampaign } from "./promo-redemptions.js?v=1";
 import { requestAnalytics } from "./analytics-request-cache.js?v=1";
 import { renderOwnerProductInsights } from "./product-insights.js?v=lean-1";

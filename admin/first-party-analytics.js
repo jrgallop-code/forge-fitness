@@ -1,6 +1,6 @@
 const API='https://api.leveluphypertrophy.com';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const n=v=>Number(v||0).toLocaleString();
+const n=v=>v==null?'—':Number(v).toLocaleString();
 const dateToday=()=>{const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Halifax',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());return ['year','month','day'].map(k=>parts.find(p=>p.type===k).value).join('-');};
 export function renderFirstPartyAnalytics() {
   return `<section class="admin-analytics-card admin-analytics-wide" id="first-party-analytics" aria-labelledby="first-party-title">
@@ -40,19 +40,20 @@ function lineChart(rows) {
 }
 export function renderReport(d) {
   const rows=d.daily||[],a=d.active||{},c=d.coverage||{};
-  const sum=key=>rows.reduce((s,r)=>s+Number(r[key]||0),0);
+  const sum=key=>rows.some(r=>r[key]==null)?null:rows.reduce((s,r)=>s+Number(r[key]||0),0);
   const box=(label,num,sub)=>`<div class="fp-kpi"><small>${esc(label)}</small><strong>${num==null?'—':n(num)}</strong><span>${esc(sub)}</span></div>`;
   const pct=(v,total)=>v==null?'—':total>0?Math.round(100*Number(v)/total)+'% ('+n(v)+'/'+n(total)+')':'—';
   return `<p class="fp-period">${esc(d.start)} – ${esc(d.end)} · Atlantic time (America/Halifax)</p>
     <div class="fp-kpis">${box('Daily active users',a.dau,'DAU · unique accounts on end date')}${box('Weekly active users',a.wau,'WAU · unique accounts in final 7 days')}${box('Monthly active users',a.mau,'MAU · unique accounts in final 30 days')}</div>
     <p class="fp-note">Includes recorded app opens, sign-ins, basic usage and logging indicators from all versions. Each account counts once per period. Historical records are a minimum, not a complete count of everyone who opened the app. Automatic backups are excluded.</p>
     ${lineChart(rows)}
+    ${d.warnings?.length?'<p class="fp-note">Some additional reports are temporarily unavailable: '+esc(d.warnings.join(', '))+'. Missing data is displayed as —, not zero.</p>':''}
     <div class="fp-kpis">${box('New accounts',sum('signups'),'Selected dates')}${box('New iOS signups',sum('ios_signups'),'Selected dates')}${box('Workout logging days',sum('workout_users'),'Distinct accounts per day, summed')}${box('Meal logging days',sum('meal_users'),'Distinct accounts per day, summed')}</div>
     <h4>Paywall and conversion</h4><div class="fp-kpis">${box('Paywall viewer-days',sum('paywall_users'),'Distinct accounts per day, summed')}${box('Trials started',sum('trial_starts'),'Verified production Apple trials')}${box('Paid subscriptions',sum('subscriptions_started'),'First paid transaction, including trial conversion')}</div>
     <p class="fp-note">Period counts, not a same-user attribution funnel. Renewals, Sandbox transactions and free promo codes are not paid starts.</p>
     <h4>Daily activity</h4><div class="fp-table-wrap"><table class="fp-table"><thead><tr>${['Date','Active users','Signups','Workout users','Meal users','Paywall users','Trials','Paid'].map(t=>'<th>'+t+'</th>').join('')}</tr></thead><tbody>${[...rows].reverse().map(r=>'<tr><td>'+esc(r.day)+'</td>'+['dau','signups','workout_users','meal_users','paywall_users','trial_starts','subscriptions_started'].map(k=>'<td>'+n(r[k])+'</td>').join('')+'</tr>').join('')}</tbody></table></div>
     <h4>Signup cohort retention</h4><p class="fp-note">Share of signup accounts with confirmed activity exactly 1, 7 or 30 Atlantic calendar days later. — = the cohort has not yet had the full day to return. Historical return rates are minimums based on available records.</p>
-    <div class="fp-table-wrap"><table class="fp-table"><thead><tr><th>Signup cohort</th><th>Signups</th><th>Day 1</th><th>Day 7</th><th>Day 30</th></tr></thead><tbody>${(d.retention||[]).map(r=>'<tr><td>'+esc(r.day)+'</td><td>'+n(r.signups)+'</td><td>'+pct(r.d1,r.signups)+'</td><td>'+pct(r.d7,r.signups)+'</td><td>'+pct(r.d30,r.signups)+'</td></tr>').join('')||'<tr><td colspan="5">No signup cohorts in this range.</td></tr>'}</tbody></table></div>
+    <div class="fp-table-wrap"><table class="fp-table"><thead><tr><th>Signup cohort</th><th>Signups</th><th>Day 1</th><th>Day 7</th><th>Day 30</th></tr></thead><tbody>${(d.retention||[]).map(r=>'<tr><td>'+esc(r.day)+'</td><td>'+n(r.signups)+'</td><td>'+pct(r.d1,r.signups)+'</td><td>'+pct(r.d7,r.signups)+'</td><td>'+pct(r.d30,r.signups)+'</td></tr>').join('')||'<tr><td colspan="5">'+(d.warnings?.includes('retention')?'Retention temporarily unavailable.':'No signup cohorts in this range.')+'</td></tr>'}</tbody></table></div>
     <details><summary>New iOS event reporting (diagnostics)</summary><p class="fp-note">Only counts received from the new implementation; not total app usage. — means no reports received for this period. Older recorded activity is already included above.</p><div class="fp-kpis">${box('Direct app-open user-days',sum('event_reports')?sum('direct_open_users'):null,'New event reporting only')}${box('Workouts started',sum('event_reports')?sum('workouts_started'):null,'New event reporting only')}${box('Workouts finished',sum('event_reports')?sum('workouts_finished'):null,'New event reporting only')}${box('Meals logged',sum('event_reports')?sum('meals_logged'):null,'New event reporting only')}</div></details>
     <p class="fp-note">Coverage: ${n(c.open_enabled)} of ${n(c.ios_accounts)} iOS signup accounts have the existing app-use time choice enabled; ${n(c.event_enabled)} have reviewed event counts; ${n(c.declined)} explicitly declined basic activity. Guest activity and activity with no existing record are not counted.</p>`;
 }
