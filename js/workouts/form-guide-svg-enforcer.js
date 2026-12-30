@@ -1,5 +1,5 @@
 import "./form-guide-coverage-runtime.js?v=form-guide-coverage-runtime-3";
-import "./exercise-guide-videos.js?v=guide-preview-youtube-1";
+import "./exercise-guide-videos.js?v=guide-full-size-preview-20261229-1";
 import { getAnatomyConfig } from "../core/anatomy-profile.js?v=female-recovery-parity-1";
 import {
     getFormGuideMuscleVisual,

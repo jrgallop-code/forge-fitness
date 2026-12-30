@@ -57,12 +57,16 @@ function ensureStyles() {
             inset: 0;
             width: 100%;
             height: 100%;
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
             object-fit: contain;
+            object-position: center;
         }
 
         .exercise-guide-video-card video {
             display: block;
-            background: #000;
+            background: #fff;
         }
 
         .exercise-guide-video-stage[data-ready="true"] .exercise-guide-video-placeholder {
@@ -79,10 +83,20 @@ function ensureStyles() {
             color: #e2e5eb;
         }
 
+        /* List thumbnails use a light-grey square backing. Fit the still at
+           the full stage height and merge that backing with the white animation
+           canvas, so the figure does not grow or acquire dark side margins. */
+        .exercise-guide-video-placeholder[data-preview="true"] {
+            background: #fff;
+        }
+
         .exercise-guide-video-preview {
             display: block;
-            padding: 8px 8px 30px;
-            box-sizing: border-box;
+            filter: brightness(1.045);
+        }
+
+        .exercise-guide-video-placeholder[data-preview="true"]:not([data-failed="true"]) .exercise-guide-video-status {
+            display: none;
         }
 
         .exercise-guide-video-status {
@@ -195,7 +209,7 @@ function createVideoCard(exerciseId, config) {
     figure.innerHTML = `
         <figcaption class="exercise-guide-video-label">
             <strong>Form demonstration</strong>
-            <span>Looping example</span>
+            <span>Loading video…</span>
         </figcaption>
     `;
 
@@ -230,12 +244,17 @@ function createVideoCard(exerciseId, config) {
         preview.alt = "";
         preview.loading = "eager";
         preview.decoding = "async";
-        placeholder.dataset.preview = "true";
+        preview.fetchPriority = "high";
+        const previewLoaded = () => {
+            if (preview.naturalWidth > 0) placeholder.dataset.preview = "true";
+        };
+        preview.addEventListener("load", previewLoaded, { once: true });
         preview.addEventListener("error", () => {
             delete placeholder.dataset.preview;
             preview.remove();
         }, { once: true });
         preview.src = previewSrc;
+        if (preview.complete) previewLoaded();
         placeholder.appendChild(preview);
     }
     placeholder.appendChild(status);
@@ -258,8 +277,16 @@ function createVideoCard(exerciseId, config) {
     video.removeAttribute("controls");
     video.setAttribute("aria-label", `${exerciseId.replaceAll("-", " ")} form demonstration`);
 
+    const captionStatus = figure.querySelector(".exercise-guide-video-label span");
+    captionStatus?.setAttribute("aria-live", "polite");
+    const setCaption = text => {
+        if (captionStatus && captionStatus.textContent !== text) captionStatus.textContent = text;
+    };
     const revealFrame = () => {
-        if (video.readyState >= 2) stage.dataset.ready = "true";
+        if (video.readyState >= 2) {
+            stage.dataset.ready = "true";
+            setCaption("Looping example");
+        }
     };
     const resumePlayback = () => {
         if (!video.isConnected || figure.dataset.formGuideFailed === "true") return;
@@ -281,6 +308,7 @@ function createVideoCard(exerciseId, config) {
 
     const handleVideoError = () => {
         stage.dataset.ready = "false";
+        setCaption("Loading video…");
         if (
             config.fallbackSrc &&
             video.dataset.formGuideFallbackTried !== "true" &&
@@ -293,6 +321,8 @@ function createVideoCard(exerciseId, config) {
         }
 
         figure.dataset.formGuideFailed = "true";
+        setCaption("Video unavailable");
+        placeholder.dataset.failed = "true";
         status.textContent = "Demonstration unavailable. See technique videos below.";
         video.removeEventListener("error", handleVideoError);
     };
