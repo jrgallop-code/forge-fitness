@@ -114,6 +114,10 @@ jobs:
         run: |
           node tests/elevate-section-layout.browser.mjs
           SECTION_ENGINE=webkit node tests/elevate-section-layout.browser.mjs
+      - name: Verify translucent native navigation without geometry changes
+        run: |
+          node --test tests/elevate-translucent-nav.test.mjs
+          node tests/elevate-translucent-nav.browser.mjs
       - name: Verify workout export PNG formats and logo masking
         run: node tests/workout-share-export.browser.mjs
       - name: Verify visible onboarding Free choice on compact iPhones

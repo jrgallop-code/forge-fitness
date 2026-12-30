@@ -1,0 +1,26 @@
+/* Native Level Up capsule: tint only the surface, never the icons or hit
+   targets. Static alpha avoids the live backdrop sampling that previously
+   produced blank WKWebView tiles during navigation and chart scrolling. */
+html.levelup-native-ios[data-theme="elevate-dark"] body :is(.bottom-nav,.bottom-nav.ios-quick-log-nav-enabled) {
+    background:rgba(16,18,22,.84)!important;
+    border-color:rgba(255,255,255,.15)!important;
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+}
+html.levelup-native-ios[data-theme="elevate-light"] body :is(.bottom-nav,.bottom-nav.ios-quick-log-nav-enabled) {
+    background:rgba(255,255,255,.87)!important;
+    border-color:rgba(44,57,77,.16)!important;
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+}
+/* Respect the platform accessibility preference where WebKit exposes it. */
+@media (prefers-reduced-transparency:reduce) {
+    html.levelup-native-ios[data-theme="elevate-dark"] body :is(.bottom-nav,.bottom-nav.ios-quick-log-nav-enabled) {
+        background:#101216!important;
+        border-color:#303038!important;
+    }
+    html.levelup-native-ios[data-theme="elevate-light"] body :is(.bottom-nav,.bottom-nav.ios-quick-log-nav-enabled) {
+        background:#ffffff!important;
+        border-color:#e1e5eb!important;
+    }
+}

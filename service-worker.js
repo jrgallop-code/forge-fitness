@@ -1,4 +1,4 @@
-const CACHE_VERSION = "logger-thumbnail-frame-fill-20261228-1-backup-ack-20261229-1-form-guide-preview-20261229-2-full-size-20261229-3-equipment-visual-20261229-4-guide-preload-20261230-1-apple-signin-20261230-1-startup-auth-20261230-2-section-layout-20261230-1-motion-first-20261230-1-first-party-20261230-1-square-recap-20261230-1-social-export-20261230-2";
+const CACHE_VERSION = "logger-thumbnail-frame-fill-20261228-1-backup-ack-20261229-1-form-guide-preview-20261229-2-full-size-20261229-3-equipment-visual-20261229-4-guide-preload-20261230-1-apple-signin-20261230-1-startup-auth-20261230-2-section-layout-20261230-1-motion-first-20261230-1-first-party-20261230-1-square-recap-20261230-1-social-export-20261230-2-translucent-nav-20261230-1";
 const CACHE_PREFIX = "level-up-";
 const SHELL_CACHE = `${CACHE_PREFIX}shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `${CACHE_PREFIX}runtime-${CACHE_VERSION}`;
@@ -30,6 +30,7 @@ const CORE_ASSETS = [
     "./js/workouts/workout-finish-authority.js?v=2",
     "./css/progress-streamlined.css?v=8",
     "./css/elevate-section-layout.css?v=2",
+    "./css/elevate-translucent-nav.css?v=1",
     "./js/workouts/workout-share-art.js?v=2",
     "./js/workouts/workout-complete-recap.js?v=completion-flow-20261012-square-recap-1-social-export-2",
     "./css/workout-complete-recap.css?v=square-recap-1-social-export-2",
