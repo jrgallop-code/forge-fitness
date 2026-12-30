@@ -308,8 +308,14 @@ function setupExerciseList(logger) {
   });
   const markCurrent = (card, latest) => {
     if (!card) return;
-    logger.dataset.carouselExerciseIndex = String(latest.indexOf(card));
+    const index = latest.indexOf(card);
+    logger.dataset.carouselExerciseIndex = String(index);
     latest.forEach(item => item.classList.toggle('active-exercise-card', item === card));
+    // Media preparation is read-only and asynchronous; no timer or workout
+    // persistence is changed. Limit speculation to this exercise and the next.
+    if (collapsible) document.dispatchEvent(new CustomEvent('levelup:prepare-form-guide', {
+      detail: {logger, currentId:card.dataset.exerciseId, nextId:latest[index+1]?.dataset.exerciseId}
+    }));
   };
   if (!cards.some(card => card.classList.contains('active-exercise-card'))) {
     const index = Number(logger.__levelUpSession?.currentExerciseIndex) || 0;

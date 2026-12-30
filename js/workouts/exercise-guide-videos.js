@@ -4,6 +4,10 @@ import { getFormGuideVideo } from "./exercise-guide-video-resolver.js?v=uploaded
 
 import { getGuidePreview, exerciseYoutubeSearchUrl } from "./exercise-guide-media-utils.js?v=1";
 
+import { installGuideVideoPreloading } from "./exercise-guide-preload.js?v=1";
+
+const preloading = installGuideVideoPreloading({doc:document,win:window,resolveVideo:getFormGuideVideo});
+const mountedVideoCards = new Map();
 const STYLE_ID = "level-up-form-guide-video-styles";
 
 function ensureStyles() {
@@ -259,8 +263,12 @@ function createVideoCard(exerciseId, config) {
     }
     placeholder.appendChild(status);
 
-    const video = document.createElement("video");
-    if (previewSrc) video.poster = previewSrc;
+    const preparedVideo = preloading.take(config);
+    const video = preparedVideo || document.createElement("video");
+    // Never set a poster on an already-decoded clip. A single warmed video
+    // starts at the same full-size canvas with no intermediate image.
+    if (previewSrc && video.readyState < 2) video.poster = previewSrc;
+    else video.removeAttribute("poster");
     video.muted = true;
     video.defaultMuted = true;
     video.loop = true;
@@ -295,19 +303,22 @@ function createVideoCard(exerciseId, config) {
 
     // Keep the preview visible until the browser has an actual decoded frame.
     // "playing" also covers iOS configurations that suppress loadeddata.
-    video.addEventListener("loadeddata", () => {
+    const onLoadedData = () => {
         revealFrame();
         resumePlayback();
-    });
+    };
+    video.addEventListener("loadeddata", onLoadedData);
     video.addEventListener("canplay", resumePlayback);
     video.addEventListener("playing", revealFrame);
-    video.addEventListener("waiting", () => {
+    const onWaiting = () => {
         if (stage.dataset.ready === "true") setCaption("Buffering…");
-    });
-    video.addEventListener("ended", () => {
+    };
+    const onEnded = () => {
         video.currentTime = 0;
         resumePlayback();
-    });
+    };
+    video.addEventListener("waiting", onWaiting);
+    video.addEventListener("ended", onEnded);
 
     const handleVideoError = () => {
         stage.dataset.ready = "false";
@@ -334,8 +345,20 @@ function createVideoCard(exerciseId, config) {
 
     stage.append(video, placeholder);
     figure.appendChild(stage);
-    // Set the source after the loading UI and playback attributes are ready.
-    video.src = config.src;
+    // A warmed source must not be reassigned or loaded again. Reveal an
+    // existing decoded frame synchronously, before the guide's first paint.
+    if (!preparedVideo) video.src = config.src;
+    revealFrame();
+    mountedVideoCards.set(figure, () => {
+        video.removeEventListener("loadeddata", onLoadedData);
+        video.removeEventListener("canplay", resumePlayback);
+        video.removeEventListener("playing", revealFrame);
+        video.removeEventListener("waiting", onWaiting);
+        video.removeEventListener("ended", onEnded);
+        video.removeEventListener("error", handleVideoError);
+        delete video.dataset.formGuideFallbackTried;
+        preloading.remember(config, video);
+    });
     return figure;
 }
 
@@ -445,6 +468,12 @@ const observer = new MutationObserver(mutations => {
         }
     }
     screens.forEach(enhanceGuide);
+    // Only reclaim removed guide cards, not ones moved during re-anchoring.
+    for (const [card, dispose] of mountedVideoCards) {
+        if (card.isConnected) continue;
+        mountedVideoCards.delete(card);
+        dispose();
+    }
 });
 observer.observe(document.documentElement, {childList:true, subtree:true});
 

@@ -30,7 +30,7 @@ jobs:
       - name: Verify independent workout recovery and persistence
         run: node --test tests/workout-finish-authority.test.mjs tests/workout-completion-resilience.test.mjs tests/storage-capacity.test.mjs
       - name: Verify Form Guide previews and native YouTube search
-        run: node --test tests/form-guide-media-preview.test.mjs tests/form-guide-video-autoplay.test.mjs tests/form-guide-video-expanded-id.test.mjs tests/form-guide-video-root-upload-path.test.mjs
+        run: node --test tests/form-guide-media-preview.test.mjs tests/form-guide-video-autoplay.test.mjs tests/form-guide-video-expanded-id.test.mjs tests/form-guide-video-root-upload-path.test.mjs tests/form-guide-preload.test.mjs
       - name: Verify visual equipment picker and offline artwork
         run: node --test tests/equipment-visual-picker.test.mjs
       - name: Verify direct Monthly Reports navigation
