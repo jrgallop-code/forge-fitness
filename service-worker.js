@@ -1,9 +1,27 @@
-const CACHE_VERSION = "logger-thumbnail-frame-fill-20261228-1-backup-ack-20261229-1-form-guide-preview-20261229-2-full-size-20261229-3";
+const CACHE_VERSION = "logger-thumbnail-frame-fill-20261228-1-backup-ack-20261229-1-form-guide-preview-20261229-2-full-size-20261229-3-equipment-visual-20261229-4";
 const CACHE_PREFIX = "level-up-";
 const SHELL_CACHE = `${CACHE_PREFIX}shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `${CACHE_PREFIX}runtime-${CACHE_VERSION}`;
 
 const CORE_ASSETS = [
+    "./js/workouts/equipment-visual-picker.js",
+    "./assets/equipment-art/barbell-v1.webp",
+    "./assets/equipment-art/battle-ropes-v1.webp",
+    "./assets/equipment-art/bodyweight-v1.webp",
+    "./assets/equipment-art/cable-v1.webp",
+    "./assets/equipment-art/dumbbells-v1.webp",
+    "./assets/equipment-art/ez-bar-v1.webp",
+    "./assets/equipment-art/jump-rope-v1.webp",
+    "./assets/equipment-art/kettlebell-v1.webp",
+    "./assets/equipment-art/landmine-v1.webp",
+    "./assets/equipment-art/machine-v1.webp",
+    "./assets/equipment-art/medicine-ball-v1.webp",
+    "./assets/equipment-art/other-v1.webp",
+    "./assets/equipment-art/resistance-band-v1.webp",
+    "./assets/equipment-art/smith-machine-v1.webp",
+    "./assets/equipment-art/stability-ball-v1.webp",
+    "./assets/equipment-art/weighted-bodyweight-v1.webp",
+
     "./js/account/backup-upload-journal.js?v=1",
     "./js/core/storage-capacity.js?v=1",
     "./js/workouts/workout-finish-authority.js?v=2",
@@ -203,7 +221,7 @@ self.addEventListener("fetch", event => {
         return;
     }
     // Hashed preview assets are safe to reuse without a network round trip.
-    if (/\/assets\/exercise-thumbnails\/[a-f0-9]{14}\.webp$/.test(url.pathname)) {
+    if (/\/assets\/exercise-thumbnails\/[a-f0-9]{14}\.webp$/.test(url.pathname) || /\/assets\/equipment-art\/[a-z-]+-v\d+\.webp$/.test(url.pathname)) {
         event.respondWith((async () => {
             const cached = await caches.match(request);
             return cached || networkFirst(request);

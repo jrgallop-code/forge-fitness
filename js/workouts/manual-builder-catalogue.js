@@ -1,3 +1,4 @@
+import { mountEquipmentPicker } from "./equipment-visual-picker.js";
 import { exerciseThumbnail } from './exercise-thumbnails.js';
 import { exerciseKind } from './routine-builder-model.js';
 import { getSelectableExercises, getExerciseById } from "./exercise-library.js?v=exercise-library-catalogue-2";
@@ -179,7 +180,8 @@ function renderPicker() {
     });
     renderList();
   });
-  section.querySelector("[data-manual-equipment]").onchange = ev => { state.equipment = ev.target.value; renderList(); };
+  section.querySelector("[data-manual-equipment]").onchange = ev => { state.equipment = ev.target.value; state.limit=60; renderList(); };
+  mountEquipmentPicker(section.querySelector("[data-manual-equipment]"));
   section.querySelectorAll("[data-picker-type]").forEach(button => button.onclick = () => { state.category=button.dataset.pickerType; state.limit=60; section.querySelectorAll("[data-picker-type]").forEach(b=>b.setAttribute("aria-pressed",String(b===button))); renderList(); });
   section.querySelector("[data-manual-back]").onclick = () => closePicker();
   section.querySelector("[data-manual-confirm]").onclick = () => closePicker(true);
