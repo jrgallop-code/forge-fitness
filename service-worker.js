@@ -1,4 +1,4 @@
-const CACHE_VERSION = "monthly-reports-dedicated-20261228-web-backup-ack-20261229-1";
+const CACHE_VERSION = "monthly-reports-dedicated-20261228-web-backup-ack-20261229-1-form-guide-preview-1";
 const CACHE_PREFIX = "level-up-";
 const SHELL_CACHE = `${CACHE_PREFIX}shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `${CACHE_PREFIX}runtime-${CACHE_VERSION}`;
@@ -271,6 +271,15 @@ self.addEventListener("fetch", event => {
     if (url.origin !== self.location.origin) return;
     if (request.mode === "navigate") {
         event.respondWith(networkFirst(request, true));
+        return;
+    }
+    // Content-addressed exercise thumbnails never need a new network round
+    // trip on every guide or workout row. Keep all other requests unchanged.
+    if (/\/assets\/exercise-thumbnails\/[a-f0-9]{14}\.webp$/.test(url.pathname)) {
+        event.respondWith((async () => {
+            const cached = await caches.match(request);
+            return cached || networkFirst(request);
+        })());
         return;
     }
     event.respondWith(networkFirst(request));

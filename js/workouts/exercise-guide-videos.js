@@ -2,8 +2,9 @@ import { getAllExercises } from "./exercise-library.js?v=exercise-library-guides
 import { expandedExercises } from "./exercise-library-expansion.js?v=exercise-library-expansion-video-1";
 import { getFormGuideVideo } from "./exercise-guide-video-resolver.js?v=uploaded-form-videos-2";
 
+import { getGuidePreview, exerciseYoutubeSearchUrl } from "./exercise-guide-media-utils.js?v=1";
+
 const STYLE_ID = "level-up-form-guide-video-styles";
-const failedVideos = new Set();
 
 function ensureStyles() {
     if (document.getElementById(STYLE_ID)) return;
@@ -12,7 +13,7 @@ function ensureStyles() {
     style.id = STYLE_ID;
     style.textContent = `
         .exercise-guide-video-card {
-            margin: 14px 0 12px;
+            margin: 14px 0 6px;
             overflow: hidden;
             border: 1px solid rgba(255,255,255,.11);
             border-radius: 16px;
@@ -41,14 +42,108 @@ function ensureStyles() {
             text-transform: uppercase;
         }
 
+        .exercise-guide-video-stage {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            max-height: 280px;
+            overflow: hidden;
+            background: #15171b;
+        }
+
+        .exercise-guide-video-card video,
+        .exercise-guide-video-preview {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
         .exercise-guide-video-card video {
             display: block;
-            width: 100%;
-            max-height: 280px;
-            aspect-ratio: 16 / 9;
-            object-fit: contain;
             background: #000;
         }
+
+        .exercise-guide-video-stage[data-ready="true"] .exercise-guide-video-placeholder {
+            display: none;
+        }
+
+        .exercise-guide-video-placeholder {
+            position: absolute;
+            inset: 0;
+            display: grid;
+            place-items: center;
+            overflow: hidden;
+            background: #15171b;
+            color: #e2e5eb;
+        }
+
+        .exercise-guide-video-preview {
+            display: block;
+            padding: 8px 8px 30px;
+            box-sizing: border-box;
+        }
+
+        .exercise-guide-video-status {
+            position: relative;
+            align-self: end;
+            max-width: calc(100% - 20px);
+            margin: 0 10px 8px;
+            padding: 5px 10px;
+            border-radius: 6px;
+            background: #15171b;
+            color: #e2e5eb;
+            font-size: 11px;
+            text-align: center;
+        }
+
+        .exercise-guide-video-placeholder:not([data-preview="true"]) .exercise-guide-video-status {
+            align-self: center;
+        }
+
+        .exercise-guide-screen .exercise-guide-youtube-link {
+            display: inline-flex;
+            width: fit-content;
+            max-width: 100%;
+            min-height: 44px;
+            box-sizing: border-box;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 8px;
+            margin: 0 0 10px;
+            color: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+            border-radius: 8px;
+        }
+
+        .exercise-guide-youtube-link:focus-visible {
+            outline: 2px solid #3478f6;
+            outline-offset: 2px;
+        }
+
+        .exercise-guide-youtube-icon {
+            display: inline-grid;
+            flex: 0 0 22px;
+            width: 22px;
+            height: 15px;
+            place-items: center;
+            background: #ff0033;
+            border-radius: 5px;
+        }
+
+        .exercise-guide-youtube-icon::after {
+            content: "";
+            width: 0;
+            height: 0;
+            border-top: 4px solid transparent;
+            border-bottom: 4px solid transparent;
+            border-left: 6px solid white;
+        }
+
+        .exercise-guide-youtube-external { font-size: 12px; opacity: .65; }
 
         .exercise-guide-video-card video::-webkit-media-controls,
         .exercise-guide-video-card video::-webkit-media-controls-enclosure,
@@ -60,7 +155,7 @@ function ensureStyles() {
         }
 
         @media (max-width: 430px) {
-            .exercise-guide-video-card video {
+            .exercise-guide-video-stage {
                 max-height: 230px;
             }
         }
@@ -118,8 +213,35 @@ function createVideoCard(exerciseId, config) {
         figure.append(credit);
     }
 
+    const stage = document.createElement("div");
+    stage.className = "exercise-guide-video-stage";
+    stage.dataset.ready = "false";
+
+    const placeholder = document.createElement("div");
+    placeholder.className = "exercise-guide-video-placeholder";
+    const status = document.createElement("span");
+    status.className = "exercise-guide-video-status";
+    status.setAttribute("role", "status");
+    status.textContent = "Loading demonstration…";
+    const previewSrc = getGuidePreview(exerciseId, config);
+    if (previewSrc) {
+        const preview = document.createElement("img");
+        preview.className = "exercise-guide-video-preview";
+        preview.alt = "";
+        preview.loading = "eager";
+        preview.decoding = "async";
+        placeholder.dataset.preview = "true";
+        preview.addEventListener("error", () => {
+            delete placeholder.dataset.preview;
+            preview.remove();
+        }, { once: true });
+        preview.src = previewSrc;
+        placeholder.appendChild(preview);
+    }
+    placeholder.appendChild(status);
+
     const video = document.createElement("video");
-    video.src = config.src;
+    if (previewSrc) video.poster = previewSrc;
     video.muted = true;
     video.defaultMuted = true;
     video.loop = true;
@@ -136,22 +258,29 @@ function createVideoCard(exerciseId, config) {
     video.removeAttribute("controls");
     video.setAttribute("aria-label", `${exerciseId.replaceAll("-", " ")} form demonstration`);
 
+    const revealFrame = () => {
+        if (video.readyState >= 2) stage.dataset.ready = "true";
+    };
     const resumePlayback = () => {
-        if (!video.isConnected) return;
+        if (!video.isConnected || figure.dataset.formGuideFailed === "true") return;
         void video.play().catch(() => {});
     };
 
+    // Keep the preview visible until the browser has an actual decoded frame.
+    // "playing" also covers iOS configurations that suppress loadeddata.
     video.addEventListener("loadeddata", () => {
-        failedVideos.delete(exerciseId);
+        revealFrame();
         resumePlayback();
-    }, { once: true });
+    });
     video.addEventListener("canplay", resumePlayback);
+    video.addEventListener("playing", revealFrame);
     video.addEventListener("ended", () => {
         video.currentTime = 0;
         resumePlayback();
     });
 
     const handleVideoError = () => {
+        stage.dataset.ready = "false";
         if (
             config.fallbackSrc &&
             video.dataset.formGuideFallbackTried !== "true" &&
@@ -163,15 +292,50 @@ function createVideoCard(exerciseId, config) {
             return;
         }
 
-        failedVideos.add(exerciseId);
-        figure.remove();
+        figure.dataset.formGuideFailed = "true";
+        status.textContent = "Demonstration unavailable. See technique videos below.";
         video.removeEventListener("error", handleVideoError);
     };
 
     video.addEventListener("error", handleVideoError);
 
-    figure.appendChild(video);
+    stage.append(video, placeholder);
+    figure.appendChild(stage);
+    // Set the source after the loading UI and playback attributes are ready.
+    video.src = config.src;
     return figure;
+}
+
+function enhanceYoutubeLink(screen, anchor, exerciseName) {
+    const url = exerciseYoutubeSearchUrl(exerciseName);
+    let link = screen.querySelector(".exercise-guide-youtube-link");
+    if (!url) {
+        link?.remove();
+        return;
+    }
+    if (!link) {
+        link = document.createElement("a");
+        link.className = "exercise-guide-youtube-link";
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.addEventListener("click", event => {
+            const capacitor = window.Capacitor;
+            const browser = capacitor?.Plugins?.Browser;
+            if (!capacitor?.isNativePlatform?.() || !browser?.open) return;
+            // On the packaged iOS app, use its existing browser plugin rather
+            // than relying on WKWebView to create a new window.
+            event.preventDefault();
+            void browser.open({ url: link.href }).catch(() => {
+                window.open(link.href, "_blank", "noopener,noreferrer");
+            });
+        });
+        link.innerHTML = '<span class="exercise-guide-youtube-icon" aria-hidden="true"></span><span>YouTube technique videos</span><span class="exercise-guide-youtube-external" aria-hidden="true">↗</span>';
+    }
+    if (link.href !== url) {
+        link.href = url;
+        link.setAttribute("aria-label", `Search YouTube for how to perform ${exerciseName} (opens externally)`);
+    }
+    if (anchor.nextElementSibling !== link) anchor.insertAdjacentElement("afterend", link);
 }
 
 function enhanceGuide(screen) {
@@ -181,14 +345,16 @@ function enhanceGuide(screen) {
     const config = getFormGuideVideo(exerciseId);
     const existing = screen.querySelector(".exercise-guide-video-card");
 
-    if (!config || failedVideos.has(exerciseId)) {
-        existing?.remove();
-        return;
-    }
-
     ensureStyles();
     const header = screen.querySelector(".exercise-guide-header");
     if (!header) return;
+    const exerciseName = header.querySelector("h2")?.textContent?.trim() || "";
+    if (!config) {
+        existing?.remove();
+        const guideImage = screen.querySelector(".exercise-guide-hero-figure");
+        enhanceYoutubeLink(screen, guideImage || header, exerciseName);
+        return;
+    }
 
     const card = existing?.dataset.formGuideVideo === exerciseId && existing?.dataset.formGuideSrc === config.src
         ? existing
@@ -203,8 +369,11 @@ function enhanceGuide(screen) {
         header.insertAdjacentElement("afterend", card);
     }
 
+    enhanceYoutubeLink(screen, card, exerciseName);
     const video = card.querySelector("video");
-    if (video?.paused) void video.play().catch(() => {});
+    if (card.dataset.formGuideFailed !== "true") {
+        if (video?.paused) void video.play().catch(() => {});
+    }
 }
 
 function enhanceGuides(root = document) {
@@ -229,7 +398,13 @@ function queueGuideRefresh() {
 
 const observer = new MutationObserver(mutations => {
     if (!mutations.some(mutation =>
-        mutation.addedNodes.length || mutation.target.closest?.(".exercise-guide-screen")
+        mutation.target.closest?.(".exercise-guide-screen") ||
+        Array.from(mutation.addedNodes).some(node =>
+            node instanceof Element && (
+                node.matches(".exercise-guide-screen") ||
+                node.querySelector(".exercise-guide-screen")
+            )
+        )
     )) return;
     queueGuideRefresh();
 });
@@ -241,7 +416,6 @@ observer.observe(document.documentElement, {
 
 document.addEventListener("levelup:open-exercise-guide", queueGuideRefresh);
 function refreshForProfileChange() {
-    failedVideos.clear();
     queueGuideRefresh();
 }
 
