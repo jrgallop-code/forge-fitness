@@ -4,9 +4,9 @@ import {readFileSync} from 'node:fs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('section layout is loaded after existing Elevate styling and cached offline',()=>{
   const html=read('index.html'), sw=read('service-worker.js');
-  const stylesheet='css/elevate-section-layout.css?v=1';
+  const stylesheet='css/elevate-section-layout.css?v=2';
   assert(html.indexOf(stylesheet)>html.indexOf('css/progress-streamlined.css?v=8'));
-  assert.equal(html.match(/href="css\/elevate-section-layout\.css\?v=1"/g)?.length,1);
+  assert.equal(html.match(/href="css\/elevate-section-layout\.css\?v=2"/g)?.length,1);
   assert(sw.includes('"./'+stylesheet+'"'));
   assert.match(sw,/const CACHE_VERSION = "[^"]*section-layout-20261230-1[^"]*"/);
 });
@@ -21,3 +21,5 @@ test('only named content sections are restyled in both Elevate appearances',()=>
     assert(line.includes('[data-theme="elevate-light"]')&&line.includes('[data-theme="elevate-dark"]')&&line.includes('#content'),line);
   }
 });
+
+test("major sections use broader horizontal rules while fine grid lines remain",()=>{const css=read("css/elevate-section-layout.css");assert.match(css,/border-bottom: 3px solid var\(--lu-section-major-rule\)/);assert.match(css,/border-bottom: 2px solid var\(--lu-section-rule\)/);assert.match(css,/border-inline-end: 1px solid var\(--lu-section-rule\)/);});

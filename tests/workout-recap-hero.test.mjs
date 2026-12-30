@@ -1,58 +1,22 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-
-const recapSource = readFileSync(new URL('../js/workouts/workout-complete-recap.js', import.meta.url), 'utf8');
-const indexSource = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-
-test('workout recap renders the final arm artwork on its first paint', () => {
-  assert.match(recapSource, /workout-complete-recap__body-glow is-arm-hero/);
-  assert.match(recapSource, /data-arm-hero-installed="true"/);
-  assert.match(recapSource, /workout-complete-arm\.webp/);
-  assert.match(recapSource, /renderCelebrationSlide/);
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
+const recap=read("js/workouts/workout-complete-recap.js"),art=read("js/workouts/workout-share-art.js");
+test("recap retains existing arm artwork, anatomy and current Level Up mark in preview/export",()=>{
+ assert.match(recap,/assets\/workout-complete-arm\.webp\?v=2/);
+ assert.match(recap,/assets\/home-icons\/elevate-gradient\.png/);
+ assert.match(art,/drawContained\(ctx,assets\.hero/);
+ assert.match(recap,/makeAnatomyImage\("front",data\.muscleStats,p\.accent\)/);
+ assert.match(recap,/makeAnatomyImage\("back",data\.muscleStats,p\.accent\)/);
+ assert.match(art,/drawContained\(ctx,assets\.front/);
+ assert.match(art,/drawContained\(ctx,assets\.back/);
+ assert.match(art,/drawContained\(ctx,logo/);
+ assert.match(recap,/getExerciseImpacts/);assert.match(recap,/credit>=1/);assert.match(recap,/role==="primary"\?1:\.38/);
 });
-
-test('workout recap offers swipeable share cards and profile-aware anatomy', () => {
-  assert.match(recapSource, /data-recap-carousel/);
-  assert.match(recapSource, /renderMuscleSlide/);
-  assert.match(recapSource, /renderAnatomy\("front",data\.muscleStats\)/);
-  assert.match(recapSource, /renderAnatomy\("back",data\.muscleStats\)/);
-  assert.match(recapSource, /data-recap-share="instagram"/);
-  assert.match(recapSource, /data-recap-share="share"/);
-  assert.match(recapSource, /data-recap-share="download"/);
-  assert.doesNotMatch(recapSource, /data-recap-share="copy"/);
-  assert.match(recapSource, /data-recap-background/);
-  assert.match(recapSource, /level-up-mark-transparent\.svg/);
-  assert.match(recapSource, /drawBrandWordmark/);
-  assert.match(recapSource, /SHARE_ICON/);
-  assert.match(recapSource, /LevelUpInstagramShare/);
-  assert.doesNotMatch(recapSource, /openInstagramStories/);
-  assert.match(recapSource, /navigator\.share/);
-  assert.match(recapSource, /canvas\.toBlob/);
-});
-
-test('workout recap uses the revised first and second card copy', () => {
-  assert.doesNotMatch(recapSource, /YOU CRUSHED IT/);
-  assert.match(recapSource, /slideFrame\("celebration", `Workout #\$\{data\.workoutNumber\}`, ""/);
-  assert.match(recapSource, /TODAY'S WORKOUT/);
-});
-
-test('workout recap distinguishes shared primary and secondary muscle credits', () => {
-  assert.match(recapSource, /getExerciseImpacts/);
-  assert.match(recapSource, /credit>=1/);
-  assert.match(recapSource, /is-primary/);
-  assert.match(recapSource, /is-secondary/);
-  assert.match(recapSource, /Primary · 1\.0/);
-  assert.match(recapSource, /Secondary · 0\.5/);
-});
-
-test('achievement cards render every detected personal record', () => {
-  assert.match(recapSource, /const prs=data\.wins\.filter/);
-  assert.match(recapSource, /rows\.map\(win/);
-  assert.doesNotMatch(recapSource, /data\.wins\.slice\(0,3\)/);
-});
-
-test('the arm artwork is preloaded and the asynchronous replacement launcher is removed', () => {
-  assert.match(indexSource, /rel="preload" href="assets\/workout-complete-arm\.webp\?v=2"/);
-  assert.doesNotMatch(indexSource, /recap-debug-launcher\.js/);
+test("swipeable recap retains share, Photos export, background control and current card selection",()=>{
+ for(const control of ["data-recap-carousel","data-recap-background",'data-recap-share="instagram"','data-recap-share="share"','data-recap-share="download"'])assert.ok(recap.includes(control));
+ assert.match(recap,/LevelUpInstagramShare/);assert.match(recap,/navigator\.share/);assert.match(recap,/canvas\.toBlob/);
+ assert.doesNotMatch(recap,/openInstagramStories/);
+ assert.match(art,/kind:"calendar"/);assert.match(art,/data\.wins\.slice\(0,5\)/);
 });

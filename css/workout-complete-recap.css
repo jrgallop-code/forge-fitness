@@ -67,3 +67,15 @@
 .workout-complete-recap__backgrounds>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 .workout-complete-recap__backgrounds button{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;height:42px;border-radius:10px;box-shadow:none;border:1px solid var(--border,#555);color:var(--choice-accent);font-size:12px;font-weight:700}
 .workout-complete-recap__backgrounds button i{flex:none}
+
+/* The canvas is the exported artwork. No separate aspect ratio, padded
+   screenshot or forced image dimensions in the completion carousel. */
+.workout-complete-recap .workout-complete-recap__sheet{width:min(100%,600px);padding-bottom:calc(env(safe-area-inset-bottom) + 20px)}
+.workout-complete-recap .workout-complete-recap__header{padding-bottom:18px;align-items:center}
+.workout-complete-recap .workout-complete-recap__header h2{font-size:clamp(23px,6.2vw,34px);line-height:1.15;font-weight:800;letter-spacing:-.035em}
+.workout-complete-recap .workout-complete-recap__header p{font-size:13px;text-transform:none;letter-spacing:0;font-weight:550}
+.workout-complete-recap .workout-complete-recap__carousel{box-sizing:border-box;width:min(100%,540px);margin-inline:auto;grid-auto-columns:100%;gap:12px;padding:0 16px 8px;scroll-padding-inline:16px;align-items:start}
+.workout-complete-recap .workout-complete-recap__slide[data-recap-slide]{box-sizing:border-box;width:100%;height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:1 / 1;display:block;padding:0!important;border:0!important;border-radius:22px;box-shadow:none!important;background:var(--share-bg);overflow:hidden}
+.workout-complete-recap .workout-complete-recap__slide[data-recap-slide] canvas{display:block;width:100%;height:auto;aspect-ratio:1 / 1;object-fit:contain}
+.workout-complete-recap .workout-complete-recap__dots{flex-wrap:wrap;max-width:calc(100% - 32px);margin-inline:auto}
+.workout-complete-recap .workout-complete-recap__share-panel{max-width:508px;margin-inline:auto}

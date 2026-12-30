@@ -155,3 +155,27 @@ html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content .mor
         padding-inline: 6px !important;
     }
 }
+
+/* Section hierarchy: major horizontal rules span the full available content
+   width; fine dividers remain for small metrics, lists and settings rows. */
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content {
+    --lu-section-major-rule: var(--line);
+}
+@supports (color: color-mix(in srgb, black 20%, transparent)) {
+    html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content {
+        --lu-section-major-rule: color-mix(in srgb, var(--text) 22%, transparent);
+    }
+}
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center :is(.dashboard-command-weekly,.schedule-dashboard-card.dashboard-command-today):not(:has(.sim-glass-wrap,[data-sim-preview])),
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center .dashboard-command-insights :is(.dashboard-food-summary-card,.dashboard-nutrition-target-card):not(.sim-locked-dashboard,.sim-inline-locked,.sim-glass-wrap *,.sim-inline-locked *,[data-sim-preview]):not(:has(.sim-glass-wrap,[data-sim-preview])),
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content .food-log-page > .food-daily-summary,
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content .progress-page :is(.analytics-card,.weight-chart-card,.seven-day-volume-map-card,.seven-day-volume-breakdown):not(.sim-locked-dashboard,.sim-inline-locked,.sim-glass-wrap *,.sim-inline-locked *,[data-sim-preview]):not(:has(.sim-glass-wrap,[data-sim-preview],[data-program-pro-lock])),
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content .workout-live-landing :is(.workout-live-section,.workout-live-schedule-section):not([hidden]),
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content .more-menu-grid > .more-menu-group:not(:last-child) {
+    border-bottom: 3px solid var(--lu-section-major-rule) !important;
+    padding-bottom: 18px !important;
+    margin-bottom: 12px;
+}
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content .food-log-page .food-meals > .food-meal {
+    border-bottom: 2px solid var(--lu-section-rule) !important;
+}
