@@ -16,9 +16,9 @@ try{
   await page.setContent(doc(plan));
   const days=await page.locator('[data-plan-day-index]').evaluateAll(els=>els.map(el=>{const s=getComputedStyle(el),r=el.getBoundingClientRect();return {top:r.top,bottom:r.bottom,width:r.width,radius:s.borderRadius,border:s.borderTopWidth,bg:s.backgroundColor}}));
   assert.equal(days.length,3);assert.ok(days[1].top>=days[0].bottom-1);assert.ok(days[2].top>=days[1].bottom-1);
-  for(const d of days){assert.equal(d.radius,'0px');assert.equal(d.bg,'rgba(0, 0, 0, 0)');assert.equal(d.border,'3px');assert.ok(d.width<=width);}
+  for(const d of days){assert.equal(d.radius,'0px');assert.equal(d.bg,'rgba(0, 0, 0, 0)');assert.equal(d.border,'4px');assert.ok(d.width<=width);}
   const row=await page.locator('.plan-detail-exercise-row').first().evaluate(el=>{const s=getComputedStyle(el);return {radius:s.borderRadius,bg:s.backgroundColor,border:s.borderBottomWidth,h:el.getBoundingClientRect().height}});
-  assert.deepEqual({radius:row.radius,bg:row.bg,border:row.border},{radius:'0px',bg:'rgba(0, 0, 0, 0)',border:'1px'});assert.ok(row.h>=68);
+  assert.deepEqual({radius:row.radius,bg:row.bg,border:row.border},{radius:'0px',bg:'rgba(0, 0, 0, 0)',border:'2px'});assert.ok(row.h>=68);
   const thumb=await page.locator('.plan-detail-exercise-thumb').first().evaluate(el=>{
     const inner=el.querySelector('.routine-thumbnail'),img=inner.querySelector('img');
     const outer=el.getBoundingClientRect(),a=inner.getBoundingClientRect(),b=img.getBoundingClientRect();
@@ -31,7 +31,7 @@ try{
   const palette=await page.locator('#standalone-exercise-library').evaluate(el=>({bg:getComputedStyle(el).backgroundColor,body:getComputedStyle(document.body).backgroundColor,width:el.getBoundingClientRect().width,scrollWidth:el.scrollWidth}));
   assert.equal(palette.bg,palette.body);assert.ok(palette.scrollWidth<=palette.width+1);
   const lrow=await page.locator('.exercise-library-row').first().evaluate(el=>{const s=getComputedStyle(el);return [s.borderRadius,s.backgroundColor,s.borderBottomWidth]});
-  assert.deepEqual(lrow,['0px','rgba(0, 0, 0, 0)','1px']);
+  assert.deepEqual(lrow,['0px','rgba(0, 0, 0, 0)','2px']);
   const catalogueThumb=await page.locator('.exercise-library-guide .routine-thumbnail').first().evaluate(el=>{
     const r=el.getBoundingClientRect(),img=el.querySelector('img');return [r.width,r.height,getComputedStyle(img).objectFit];
   });
