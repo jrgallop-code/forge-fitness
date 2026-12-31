@@ -1,4 +1,4 @@
-import { DETAILED_BODY_TEST, detailedImagePath, detailedExportSvg } from "../core/detailed-anatomy.js?v=body-test-1";
+import { DETAILED_BODY_TEST, detailedImagePath, detailedExportSvg } from "../core/detailed-anatomy.js?v=body-test-2";
 import { SHARE_IMAGE_SIZE,shareFormat,workoutCalendar,shareCardModels,drawWorkoutShareArt,drawShareExport } from "./workout-share-art.js?v=2";
 import { evaluateLiveWorkoutPrs } from "./workout-pr-badges.js";
 import { renderSessionBadges } from '../goals/lifting-goals-ui.js';

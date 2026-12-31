@@ -1,4 +1,4 @@
-import { DETAILED_BODY_TEST, detailedBodyMarkup } from "../core/detailed-anatomy.js?v=body-test-1";
+import { DETAILED_BODY_TEST, detailedBodyMarkup } from "../core/detailed-anatomy.js?v=body-test-2";
 import { isSimulatedLocked } from "../core/membership-simulator.js";
 import {
     getRecoveryStates,

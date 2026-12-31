@@ -1,4 +1,4 @@
-import { refreshLiveWorkoutSummary } from "./logger-live-summary.js?v=live-summary-1";
+import { refreshLiveWorkoutSummary } from "./logger-live-summary.js?v=live-summary-2";
 import { normalizeRest } from './routine-builder-model.js';
 import { canonicalInputValue } from '../core/unit-system.js?v=granular-units-1';
 import { isCircuit, circuitRoundTransition, tagCircuitSession } from './circuit-history.js';

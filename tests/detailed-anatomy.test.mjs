@@ -10,7 +10,12 @@ test("all four maps use canonical Level Up muscle groups and distinct masks",()=
     assert.equal(new Set(parts.map(p=>p.id)).size,parts.length);
     for(const p of parts) assert.match(p.d,/^[mM]/);
     assert.ok(detailedMasks(sex,"back").some(m=>m.muscle==="Rear Delts"));
-    assert.ok(!parts.some(m=>["neck","hip_flexors","tibialis"].includes(m.group)));
+    assert.ok(!parts.some(m=>["neck","hip_flexors"].includes(m.group)));
+    for(const side of ["front","back"]){
+      const lowerLeg=detailedMasks(sex,side).filter(m=>m.muscle==="Calves");
+      assert.ok(lowerLeg.some(m=>m.group==="calves"),`${sex} ${side} calf mask`);
+      assert.ok(lowerLeg.some(m=>m.group==="tibialis"),`${sex} ${side} shin mask`);
+    }
   }
 });
 test("eight bundled WebP images use the original 1365 by 2048 canvas",()=>{

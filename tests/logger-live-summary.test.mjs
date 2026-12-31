@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
+import {DETAILED_BODY_TEST,detailedBodyMarkup,detailedMasks} from '../js/core/detailed-anatomy.js';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const source=read('js/workouts/logger-live-summary.js');
 const volume=read('js/workouts/volume-calculator.js').replace(/^import .*$/gm,'').replace(/export function/g,'function');
@@ -24,9 +25,50 @@ test('live totals use only completed working sets, with normal volume and fracti
  assert.equal(result.volume,600);
 });
 test('live summary reuses canonical set palette and only updates when completed set data changes',()=>{
- assert.match(source,/getSetBandColor\(muscles.get/);
+ assert.match(source,/getSetBandColor\(sets\)/);
  assert.match(source,/if\(key===state.key\)return/);
  assert.doesNotMatch(source,/setInterval|MutationObserver|fetch\(/);
  assert.match(read('js/workouts/workout-session.js'),/refreshLiveWorkoutSummary\(logger, session\)/);
  assert.match(read('js/workouts/superset-runtime.js'),/refreshLiveWorkoutSummary\(logger, active\)/);
+});
+
+test('both live body views and the dialog use the shared detailed artwork; legacy rollback remains available',()=>{
+ const code=source.slice(source.indexOf('function anatomy'),source.indexOf('function updateDialog'));
+ for(const sex of ['male','female']){
+  const c=vm.createContext({DETAILED_BODY_TEST:true,detailedBodyMarkup,getAnatomyConfig:()=>({sex,asset:'legacy.svg',viewBox:'0 0 960 1920',imageX:0,regions:{Calves:['calf']}}),escapeHtml:String});
+  vm.runInContext(code,c);
+  for(const side of ['front','back']){
+   const html=c.anatomy(side);
+   assert.match(html,/logger-live-detailed-body levelup-detailed-anatomy/);
+   assert.ok(html.includes(`${sex}-${side}-light.webp`));assert.ok(html.includes(`${sex}-${side}-dark.webp`));
+   assert.match(html,/opacity="0.68"/);
+   const masks=detailedMasks(sex,side).filter(m=>m.muscle==='Calves');
+   assert.ok(masks.some(m=>m.group==='tibialis'));
+   for(const mask of masks)assert.match(html,new RegExp(`data-detailed-mask="${mask.id}"[^>]*data-live-muscle="Calves"`));
+  }
+  c.DETAILED_BODY_TEST=false;
+  assert.match(c.anatomy('front'),/legacy.svg#calf/);
+ }
+ assert.match(source,/logger-live-map-button[^>]*>\$\{anatomy\("front"\)\}\$\{anatomy\("back"\)\}/);
+ assert.match(source,/logger-live-anatomy-pair[^>]*>\$\{anatomy\("front"\)\}\$\{anatomy\("back"\)\}/);
+});
+test('live calf and shin masks follow the same completed-set band, clear on undo, and avoid redundant paint',()=>{
+ const code=source.slice(source.indexOf('function paintMap'),source.indexOf('function updateDialog'));
+ const c=vm.createContext({getSetBandColor:n=>'color-'+n,getSetBandIndex:n=>n>0?1:0});
+ vm.runInContext(code,c);
+ const makeNode=group=>({dataset:{liveMuscle:group},writes:0,hasAttribute:k=>k==='data-detailed-mask',style:{values:{},setProperty(k,v){this.values[k]=v;}}});
+ const nodes=[makeNode('Calves'),makeNode('Calves'),makeNode('Chest')];
+ const root={querySelectorAll:()=>nodes};
+ const trained=new Map([['Calves',1]]);
+ c.paintMap(root,trained);
+ assert.equal(nodes[0].style.values.fill,'var(--set-band-1,color-1)');
+ assert.deepEqual(nodes[0].style.values,nodes[1].style.values);
+ assert.equal(nodes[0].style.values['fill-opacity'],'1');
+ assert.equal(nodes[2].style.values['fill-opacity'],'0');
+ for(const node of nodes)node.style.setProperty=()=>{throw Error('Unchanged maps should not repaint');};
+ c.paintMap(root,trained);
+ for(const node of nodes)node.style.setProperty=function(k,v){this.values[k]=v;};
+ c.paintMap(root,new Map());
+ assert.equal(nodes[0].style.values['fill-opacity'],'0');
+ assert.equal(nodes[1].style.values['fill-opacity'],'0');
 });

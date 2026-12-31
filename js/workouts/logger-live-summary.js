@@ -1,7 +1,8 @@
+import { DETAILED_BODY_TEST, detailedBodyMarkup } from "../core/detailed-anatomy.js?v=body-test-2";
 import { calculateWorkoutVolume } from "./volume-calculator.js?v=two-dumbbells-1";
 import { getExerciseImpacts, formatSetCredits } from "./plan-muscle-volume.js?v=recap-muscle-credits-1";
 import { getAnatomyConfig } from "../core/anatomy-profile.js?v=female-recovery-parity-1";
-import { getSetBandColor, setBandStyle, renderSetRangeLegend } from "../core/muscle-map-colors.js?v=set-spectrum-1";
+import { getSetBandColor, getSetBandIndex, setBandStyle, renderSetRangeLegend } from "../core/muscle-map-colors.js?v=set-spectrum-1";
 import { formatMass, UNIT_KINDS } from "../core/unit-system.js?v=granular-units-1";
 
 const states = new WeakMap();
@@ -24,16 +25,30 @@ export function completedWorkoutMetrics(session) {
     return {sets, volume:calculateWorkoutVolume({exercises}), muscles};
 }
 function anatomy(side) {
-    const {asset,regions,viewBox,imageX}=getAnatomyConfig(side);
+    const {sex,asset,regions,viewBox,imageX}=getAnatomyConfig(side);
+    if(DETAILED_BODY_TEST) return detailedBodyMarkup(sex,side,"logger-live-detailed-body",`${side==="front"?"Front":"Back"} completed muscle sets`,muscle=>`data-live-muscle="${escapeHtml(muscle)}" fill-opacity="0"`);
     return `<svg viewBox="${viewBox}" aria-hidden="true" xmlns:xlink="http://www.w3.org/1999/xlink"><image href="${asset}" xlink:href="${asset}" x="${imageX}" y="0" width="960" height="1920" preserveAspectRatio="xMidYMid meet"/>${Object.entries(regions).flatMap(([group,ids])=>ids.map(id=>`<use href="${asset}#${id}" xlink:href="${asset}#${id}" data-live-muscle="${escapeHtml(group)}"/>`)).join("")}</svg>`;
 }
 function paintMap(root,muscles) {
     root.querySelectorAll("[data-live-muscle]").forEach(node=>{
-        const color=getSetBandColor(muscles.get(node.dataset.liveMuscle)||0);
-        if(node.dataset.liveColor!==color) {
-            node.dataset.liveColor=color;
-            node.style.setProperty("fill",color,"important");
-            node.style.setProperty("stroke",color,"important");
+        const sets=muscles.get(node.dataset.liveMuscle)||0;
+        const color=getSetBandColor(sets);
+        const detailed=node.hasAttribute("data-detailed-mask");
+        // The CSS band variable tracks the theme even while the workout is open.
+        const fill=detailed?`var(--set-band-${getSetBandIndex(sets)},${color})`:color;
+        if(node.dataset.liveColor!==fill) {
+            node.dataset.liveColor=fill;
+            node.style.setProperty("fill",fill,"important");
+            node.style.setProperty("stroke",detailed?"none":color,"important");
+        }
+        if(detailed){
+            // Untrained regions retain their natural artwork. A confirmed set
+            // uses the existing band, through the shared translucent layer.
+            const opacity=sets>0?"1":"0";
+            if(node.dataset.liveFillOpacity!==opacity){
+                node.dataset.liveFillOpacity=opacity;
+                node.style.setProperty("fill-opacity",opacity,"important");
+            }
         }
     });
 }

@@ -1,4 +1,4 @@
-import { DETAILED_BODY_TEST, detailedBodyMarkup } from "../core/detailed-anatomy.js?v=body-test-1";
+import { DETAILED_BODY_TEST, detailedBodyMarkup } from "../core/detailed-anatomy.js?v=body-test-2";
 import { isSimulatedLocked, renderLockedFeature, openProPreview, applyGlassLock, mountInlineProOverlay } from "../core/membership-simulator.js";
 import { installProgressExercisePicker } from "./exercise-progress-v2.js?v=weight-reps-progress-1";
 import { measureProgress, perfStart, perfEnd } from "./progress-diagnostics.js";

@@ -1,4 +1,4 @@
-import { DETAILED_BODY_TEST, detailedBodyMarkup } from "../core/detailed-anatomy.js?v=body-test-1";
+import { DETAILED_BODY_TEST, detailedBodyMarkup } from "../core/detailed-anatomy.js?v=body-test-2";
 import { renderSetRangeLegend, setBandStyle, getSetBandColor } from "../core/muscle-map-colors.js?v=set-spectrum-1";
 import { getPresetPlan } from "./workout-plans.js";
 import { getAnatomyConfig } from "../core/anatomy-profile.js?v=female-recovery-parity-1";

@@ -13,7 +13,10 @@ const GROUP = {
   chest: "Chest", shoulders: "Shoulders", biceps: "Biceps", triceps: "Triceps",
   forearms: "Forearms", abs: "Core", obliques: "Core", serratus: "Core",
   upper_back: "Back", lats: "Back", lower_back: "Back", glutes: "Glutes",
-  quads: "Quads", adductors: "Adductors", hamstrings: "Hamstrings", calves: "Calves"
+  quads: "Quads", adductors: "Adductors", hamstrings: "Hamstrings", calves: "Calves",
+  // Level Up groups the visible lower leg as Calves. Include the anterior
+  // shin masks for display only; this does not award extra exercise credit.
+  tibialis: "Calves"
 };
 export function detailedMasks(sex, side) {
   const selected = sex === "female" ? "female" : "male";

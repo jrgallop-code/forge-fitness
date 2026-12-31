@@ -7,6 +7,9 @@ on:
       - 'assets/detailed-anatomy/**'
       - 'css/detailed-anatomy.css'
       - 'tests/detailed-anatomy*'
+      - 'tests/logger-live-anatomy.browser.mjs'
+      - 'tests/logger-live-summary.test.mjs'
+      - 'js/workouts/logger-live-summary.js'
       - 'tests/hotel-travel-layout.browser.mjs'
       - 'tests/set-range-ui.test.mjs'
       - 'tests/muscle-navigation-stability.test.mjs'
@@ -25,10 +28,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: node --test tests/detailed-anatomy.test.mjs tests/elevate-theme-leaks.test.mjs tests/set-range-ui.test.mjs tests/muscle-navigation-stability.test.mjs tests/dashboard-badges-scroll-stability.test.mjs tests/workout-recap-hero.test.mjs
+      - run: node --test tests/detailed-anatomy.test.mjs tests/elevate-theme-leaks.test.mjs tests/set-range-ui.test.mjs tests/muscle-navigation-stability.test.mjs tests/dashboard-badges-scroll-stability.test.mjs tests/workout-recap-hero.test.mjs tests/logger-live-summary.test.mjs
       - run: npm ci
       - run: npm install --no-save --package-lock=false playwright@1.56.1
       - run: npx playwright install --with-deps firefox webkit
       - run: node tests/detailed-anatomy.browser.mjs
       - run: ANATOMY_ENGINE=webkit node tests/detailed-anatomy.browser.mjs
       - run: node tests/hotel-travel-layout.browser.mjs
+      - run: node tests/logger-live-anatomy.browser.mjs
+      - run: ANATOMY_ENGINE=webkit node tests/logger-live-anatomy.browser.mjs
