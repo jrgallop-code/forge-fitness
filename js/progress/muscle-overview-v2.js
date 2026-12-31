@@ -715,7 +715,7 @@ function renderMuscleStrengthMeasured(root) {
   </div><div class="analytics-card muscle-strength-card" data-strength-detail></div>
   <div class="analytics-card muscle-strength-card muscle-strength-map-card" data-strength-anatomy-overview>
   <div class="muscle-strength-summary"><div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 6-6 4 4 8-9m-6 0h6v6"/></svg><span><strong>${valid.filter(g=>g.change>3&&!g.stale).length}/${valid.filter(g=>!g.stale).length}</strong> recent muscle groups improving</span></div><div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></svg><span><strong>${strengthTracks.length}</strong> historical exercise &amp; machine tracks analyzed</span></div></div>
-  <div data-strength-anatomy-host></div><p class="analytics-note">Green: improving · Red: declining · Accent: stable · Grey: older or insufficient data</p></div>`;
+  <div data-strength-anatomy-host></div><p class="analytics-note">Green: improving · Blue: stable · Red: declining · Grey: older or insufficient data</p></div>`;
   root.__strengthMapKey=mapKey;
   root.__strengthGroups=groups;
   const select=root.querySelector("[data-strength-group-picker]");

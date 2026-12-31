@@ -48,3 +48,21 @@ test('late theme audit protects accents against generic muted span overrides and
   const [,releaseDate,revision]=version;
   assert.ok(releaseDate>'20261226'||(releaseDate==='20261226'&&Number(revision)>=6),'Cache version must not predate the theme fix');
 });
+
+test('muscle strength legend names the Elevate map colours and retains semantic meanings',()=>{
+  const source=read('js/progress/muscle-overview-v2.js');
+  assert.match(source,/up:color\("--success"/);
+  assert.match(source,/down:color\("--danger"/);
+  assert.match(source,/stable:color\("--accent"/);
+  assert.match(source,/group\.stale\?palette\.old:group\.change>3\?palette\.up:group\.change< -3\?palette\.down:palette\.stable/);
+  assert.match(source,/Green: improving · Blue: stable · Red: declining · Grey: older or insufficient data/);
+  assert.doesNotMatch(source,/Accent: stable/);
+  for(const [skin,file] of [['elevate-light','css/appearance-themes.css'],['elevate-dark','css/elevate-dark-ui.css']]){
+    const tokens=read(file).split('html[data-theme="'+skin+'"] {')[1]?.split('}')[0];
+    assert.ok(tokens,skin);
+    assert.match(tokens,/--accent:#3788fa/i);
+    assert.match(tokens,/--danger:#ef4444/i);
+  }
+  assert.match(read('index.html'),/muscle-overview-v2\.js\?v=strength-legend-1/);
+  assert.match(read('js/core/router.js'),/muscle-overview-v2\.js\?v=strength-legend-1/);
+});

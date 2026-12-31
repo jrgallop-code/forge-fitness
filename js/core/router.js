@@ -1,6 +1,6 @@
 import { isSimulatedLocked, renderLockedFeature, openProPreview } from "./membership-simulator.js";
 import { measureProgress } from "../progress/progress-diagnostics.js";
-import { initializeMuscleOverviewDestination } from "../progress/muscle-overview-v2.js?v=female-anatomy-2";
+import { initializeMuscleOverviewDestination } from "../progress/muscle-overview-v2.js?v=strength-legend-1";
 import { renderWorkoutBuilder } from "../workouts/workout-ui.js?v=proven-template-builder-1";
 import { initializeWorkoutBuilder } from "../workouts/workouts.js?v=saved-plan-edit-2";
 import { initializeOneOffWorkout } from "../workouts/one-off-workout.js?v=cardio-rpe-1";
