@@ -9,13 +9,19 @@ const styles=[...read('index.html').matchAll(/href="(css\/[^"?]+\.css)(?:\?[^"]*
 const engine=process.env.HISTORY_ENGINE||'firefox';
 const browser=await ({firefox,webkit}[engine]).launch({headless:true});
 try {
-    const page=await browser.newPage();
     for(const theme of ['elevate-light','elevate-dark']) {
         for(const width of [320,390,430]){
-            await page.setViewportSize({width,height:844});
+            // setContent alone can retain global lexical bindings and old fixture state.
+            const page=await browser.newPage({viewport:{width,height:844}});
+            const errors=[];
+            page.on('pageerror',error=>errors.push(error.message));
+            try {
             await page.setContent(`<!doctype html><html class="levelup-native-ios" data-theme="${theme}" data-theme-mode="${theme.endsWith('light')?'light':'dark'}"><head><style>${styles}</style></head><body><div id="app"><main id="content"></main></div><div class="bottom-nav" style="position:fixed;z-index:30000;bottom:0"><button>Home</button></div></body></html>`);
             await page.addScriptTag({content:browserSource});
-            const card=page.locator('.history-workout-card').first();
+            assert.deepEqual(errors,[],`${theme} ${width}: history fixture script error`);
+            const cards=page.locator('.history-workout-card');
+            assert.equal(await cards.count(),3,`${theme} ${width}: history initial render`);
+            const card=cards.first();
             assert.equal(await card.getAttribute('data-session-id'),'newest');
             assert.equal(await card.locator('.history-exercise-row').count(),5);
             const s=await card.evaluate(el=>{const c=getComputedStyle(el);return [c.backgroundColor,c.borderRadius,c.borderBottomWidth,c.boxShadow]});
@@ -51,6 +57,9 @@ try {
             await card.locator('.delete-history-workout').click();
             assert.equal(await page.locator('.history-workout-card').count(),2);
             assert.deepEqual(await page.evaluate(()=>window.historyTest.calls.slice(-1)),[['delete','newest']]);
+            assert.deepEqual(errors,[],`${theme} ${width}: unexpected page errors`);
+            console.log(`Verified history ${theme} ${width}px (${engine})`);
+            } finally { await page.close(); }
         }
     }
     console.log('Workout history UI and existing actions verified in both Elevate themes at 320/390/430px ('+engine+')');

@@ -6,6 +6,10 @@ on:
       - 'css/elevate-section-layout.css'
       - 'tests/elevate-section-layout.browser.mjs'
       - 'tests/elevate-section-layout.test.mjs'
+      - 'tests/workout-history-feed.browser.mjs'
+      - 'tests/workout-history-feed.fixture.mjs'
+      - 'js/workouts/workout-history.js'
+      - 'css/workout-history-preview.css'
       - '.github/workflows/elevate-section-layout-check.yml'
   workflow_dispatch:
 permissions:
@@ -25,3 +29,6 @@ jobs:
       - run: npx playwright install --with-deps firefox webkit
       - run: node tests/elevate-section-layout.browser.mjs
       - run: SECTION_ENGINE=webkit node tests/elevate-section-layout.browser.mjs
+      - run: node --test tests/workout-history-feed.test.mjs
+      - run: node tests/workout-history-feed.browser.mjs
+      - run: HISTORY_ENGINE=webkit node tests/workout-history-feed.browser.mjs
