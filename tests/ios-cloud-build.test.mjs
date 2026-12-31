@@ -85,22 +85,38 @@ test("signing recovery resolves the original signed upload when verification was
 });
 
 test("interrupted signing recovery requires cancellation before archive and upload begin", () => {
-    const start = signingScript.indexOf("const archive = steps.find", signingScript.indexOf("// Cancellation can interrupt"));
+    // Exercise the real predicates in the completed-attempt loop. Anchor to
+    // their declarations, not to a comment or the separate historical orphan
+    // helper; a missing anchor must fail before any source is evaluated.
+    const start = signingScript.indexOf("const neverStarted = s =>");
     const end = signingScript.indexOf("if (uploadedAndVerified || abandonedWithoutUpload || interruptedBeforeArchive)", start);
-    assert.ok(start >= 0 && end > start);
-    const check = new Function("run", "job", "steps", "signing", "uploads", signingScript.slice(start, end) + "\nreturn Boolean(interruptedBeforeArchive);");
-    const run = { conclusion: "cancelled" }, job = { conclusion: "cancelled" };
+    assert.ok(start >= 0 && end > start && end - start < 3000);
+    const check = new Function("job", "steps", "signing", "uploads", signingScript.slice(start, end) + "\nreturn { interrupted: Boolean(interruptedBeforeArchive), abandoned: Boolean(abandonedWithoutUpload) };");
+    const job = { status: "completed", conclusion: "cancelled" };
     const archive = { name: "Archive signed Level Up app", status: "pending", conclusion: null };
     const upload = { name: "Upload build to App Store Connect", status: "pending", conclusion: null };
     const signing = { status: "in_progress", conclusion: null };
-    assert.equal(check(run, job, [archive], signing, [upload]), true);
-    assert.equal(check(run, job, [archive], { conclusion: "cancelled" }, [upload]), true);
-    assert.equal(check(run, job, [{ ...archive, started_at: "2026-12-28T22:45:00Z" }], signing, [upload]), false);
-    assert.equal(check(run, job, [archive], signing, [{ ...upload, status: "in_progress", started_at: "2026-12-28T22:45:00Z" }]), false);
-    assert.equal(check(run, job, [], signing, [upload]), false);
-    assert.equal(check(run, job, [archive], signing, []), false);
-    assert.equal(check({ conclusion: "failure" }, job, [archive], signing, [upload]), false);
-    assert.equal(check(run, job, [archive], { conclusion: "failure" }, [upload]), false);
+    const interrupted = (...args) => check(...args).interrupted;
+    assert.equal(interrupted(job, [archive], signing, [upload]), true);
+    assert.equal(interrupted(job, [archive], { conclusion: "cancelled" }, [upload]), true);
+    assert.equal(interrupted(job, [{ ...archive, started_at: "2026-12-28T22:45:00Z" }], signing, [upload]), false);
+    assert.equal(interrupted(job, [archive], signing, [{ ...upload, status: "in_progress", started_at: "2026-12-28T22:45:00Z" }]), false);
+    assert.equal(interrupted(job, [], signing, [upload]), false);
+    assert.equal(interrupted(job, [archive], signing, []), false);
+    assert.equal(interrupted({ ...job, status: "in_progress" }, [archive], signing, [upload]), false);
+    assert.equal(interrupted({ ...job, conclusion: "failure" }, [archive], signing, [upload]), false);
+    assert.equal(interrupted(job, [archive], { conclusion: "failure" }, [upload]), false);
+    // An older attempt can have successfully signed and then been cancelled
+    // during archive, even when the overall run's latest attempt failed.
+    const signed = { conclusion: "success" };
+    const archived = { ...archive, status: "completed", conclusion: "cancelled", started_at: "2026-12-28T22:45:00Z" };
+    const skippedUpload = { ...upload, status: "completed", conclusion: "skipped", started_at: "2026-12-28T22:46:00Z" };
+    assert.equal(check(job, [archived], signed, [upload]).abandoned, true);
+    assert.equal(check(job, [archived], signed, [skippedUpload]).abandoned, true);
+    assert.equal(check({ ...job, conclusion: "failure" }, [archived], { conclusion: "failure" }, [upload]).abandoned, false);
+    assert.equal(check(job, [archived], signed, [{ ...upload, status: "completed", conclusion: "failure", started_at: "2026-12-28T22:46:00Z" }]).abandoned, false);
+    assert.equal(check(job, [archived], signed, [{ ...upload, conclusion: "success" }]).abandoned, false);
+    assert.equal(check({ ...job, status: "in_progress" }, [archived], signed, [upload]).abandoned, false);
     assert.match(signingScript, /Prior profile bundle mismatch/);
     assert.match(signingScript, /candidates\.length !== 1/);
     assert.match(signingScript, /item\.attributes\?\.serialNumber === expectedSerial/);
@@ -132,6 +148,12 @@ test("orphan recovery verifies exact interrupted run, certificate issuance and a
     }
   });
   assert.equal((await makeCheck()(makeInputs())).id,certificate.id);
+  const rotated=makeInputs();
+  rotated.appleApi=async url=>{assert.ok(url.startsWith("/certificates/"));throw Object.assign(new Error("Not found"),{status:404});};
+  assert.equal(await makeCheck()(rotated),null);
+  const unavailable=makeInputs();
+  unavailable.appleApi=async ()=>{throw Object.assign(new Error("Service unavailable"),{status:503});};
+  await assert.rejects(makeCheck()(unavailable),/Service unavailable/);
   assert.equal(await makeCheck("2026-12-28T21:44:38Z")(makeInputs()),null);
   assert.equal((await makeCheck("2026-12-28T22:34:38Z")(makeInputs())).id,certificate.id);
   assert.equal(await makeCheck()(makeInputs({job:{steps:job.steps.map(s=>s.name.startsWith("Upload")?{...s,started_at:"2026-12-28T22:45:00Z"}:s)}})),null);

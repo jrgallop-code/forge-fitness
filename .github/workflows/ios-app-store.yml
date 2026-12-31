@@ -37,8 +37,8 @@ jobs:
             echo "::error::Unexpected tracking authorization or advertising identifier in native app source."
             exit 1
           fi
-      - name: Verify native Apple sign-in recovery
-        run: node --test tests/native-apple-sign-in.test.mjs tests/native-login-startup.test.mjs tests/apple-distribution-safety.test.mjs
+      - name: Verify native Apple sign-in and release-signing recovery
+        run: node --test tests/native-apple-sign-in.test.mjs tests/native-login-startup.test.mjs tests/apple-distribution-safety.test.mjs tests/ios-cloud-build.test.mjs
       - name: Verify visual equipment picker and offline artwork
         run: node --test tests/equipment-visual-picker.test.mjs
       - name: Verify direct Monthly Reports navigation
