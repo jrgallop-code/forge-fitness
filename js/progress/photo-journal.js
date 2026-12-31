@@ -292,102 +292,48 @@ export async function exportPhotoRecords() {
 }
 
 
-export async function importPhotoRecords(
-    records
-) {
-
-    const database =
-        await openDatabase();
-
-
-    await new Promise(
-        (resolve, reject) => {
-
-            const transaction =
-                database.transaction(
-                    PHOTO_STORE,
-                    "readwrite"
-                );
-
-
-            const store =
-                transaction.objectStore(
-                    PHOTO_STORE
-                );
-
-
-            store.clear();
-
-
-            (
-                Array.isArray(records)
-                    ? records
-                    : []
-            )
-            .forEach(record => {
-
-                if (
-                    !record ||
-                    !record.id ||
-                    !record.date ||
-                    !record.image
-                ) {
-                    return;
-                }
-
-
-                store.put({
-
-                    id:
-                        record.id,
-
-                    date:
-                        record.date,
-
-                    note:
-                        String(
-                            record.note ||
-                            ""
-                        )
-                        .slice(
-                            0,
-                            160
-                        ),
-
-                    weight:
-                        normalizedWeight(record.weight),
-
-                    createdAt:
-                        record.createdAt ||
-                        new Date()
-                            .toISOString(),
-
-                    image:
-                        dataUrlToBlob(
-                            record.image
-                        )
-
+export async function importPhotoRecords(records) {
+    const database = await openDatabase();
+    try {
+        await new Promise((resolve, reject) => {
+            const transaction = database.transaction(PHOTO_STORE, "readwrite");
+            const finish = (error) => {
+                clearTimeout(timeout);
+                if (error) reject(error);
+                else resolve();
+            };
+            const timeout = setTimeout(() => {
+                // Never leave a late destructive clear running after login
+                // has moved on to another account or a new set of records.
+                try { transaction.abort(); } catch {}
+                finish(new Error("Photo restore timed out."));
+            }, 8000);
+            transaction.oncomplete = () => finish();
+            transaction.onerror = () => finish(transaction.error || new Error("Photo restore failed."));
+            transaction.onabort = () => finish(transaction.error || new Error("Photo restore was interrupted."));
+            try {
+                const store = transaction.objectStore(PHOTO_STORE);
+                store.clear();
+                (Array.isArray(records) ? records : []).forEach(record => {
+                    if (!record || !record.id || !record.date || !record.image) return;
+                    store.put({
+                        id: record.id,
+                        date: record.date,
+                        note: String(record.note || "").slice(0, 160),
+                        weight: normalizedWeight(record.weight),
+                        createdAt: record.createdAt || new Date().toISOString(),
+                        image: dataUrlToBlob(record.image)
+                    });
                 });
-
-            });
-
-
-            transaction.oncomplete =
-                () =>
-                    resolve();
-
-
-            transaction.onerror =
-                () =>
-                    reject(
-                        transaction.error
-                    );
-
-        }
-    );
-
+            } catch (error) {
+                try { transaction.abort(); } catch {}
+                finish(error);
+            }
+        });
+    } finally {
+        database.close();
+    }
 }
-
 
 async function savePhoto() {
 
@@ -1599,72 +1545,35 @@ function photoOwner() {
 
 
 function openDatabase() {
-
-    return new Promise(
-        (resolve, reject) => {
-
-            const request =
-                indexedDB.open(
-                    DATABASE_NAME,
-                    DATABASE_VERSION
-                );
-
-
-            request.onupgradeneeded =
-                () => {
-
-                    const database =
-                        request.result;
-
-
-                    if (
-                        !database
-                            .objectStoreNames
-                            .contains(
-                                PHOTO_STORE
-                            )
-                    ) {
-
-                        database.createObjectStore(
-                            PHOTO_STORE,
-                            {
-                                keyPath:
-                                    "id"
-                            }
-                        );
-
-                    }
-
-                };
-
-
-            request.onsuccess =
-                () =>
-                    resolve(
-                        request.result
-                    );
-
-
-            request.onerror =
-                () =>
-                    reject(
-                        request.error
-                    );
-
-
-            request.onblocked =
-                () =>
-                    reject(
-                        new Error(
-                            "Photo storage is temporarily unavailable."
-                        )
-                    );
-
-        }
-    );
-
+    return new Promise((resolve, reject) => {
+        const request = indexedDB.open(DATABASE_NAME, DATABASE_VERSION);
+        let settled = false;
+        const finish = (error, database) => {
+            if (settled) {
+                database?.close();
+                return;
+            }
+            settled = true;
+            clearTimeout(timeout);
+            if (error) reject(error);
+            else resolve(database);
+        };
+        const timeout = setTimeout(() => finish(new Error("Photo storage did not respond.")), 6000);
+        request.onupgradeneeded = () => {
+            if (settled) {
+                try { request.transaction?.abort(); } catch {}
+                return;
+            }
+            const database = request.result;
+            if (!database.objectStoreNames.contains(PHOTO_STORE)) {
+                database.createObjectStore(PHOTO_STORE, { keyPath: "id" });
+            }
+        };
+        request.onsuccess = () => finish(null, request.result);
+        request.onerror = () => finish(request.error || new Error("Photo storage could not be opened."));
+        request.onblocked = () => finish(new Error("Photo storage is temporarily unavailable."));
+    });
 }
-
 
 function requestAsPromise(
     request
@@ -2128,3 +2037,4 @@ function escapeHtml(
     .replace(/'/g, "&#039;");
 
 }
+

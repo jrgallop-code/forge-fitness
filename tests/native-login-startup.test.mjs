@@ -55,9 +55,24 @@ test("a stalled native recovery read times out and cannot apply a late reply", a
 test("first launch exposes a safe loading surface and does not permit account changes before recovery", () => {
     const login = readFileSync("js/account/first-launch-login.js", "utf8");
     assert.match(login, /nativeLoginStorageState = isNativeIOS\(\) \? "checking" : "ready"/);
-    assert.match(login, /if \(isNativeIOS\(\)\) initializeFirstLaunchLogin\(\)/);
+    assert.match(login, /function checkNativeLoginStorage\(\) \{[\s\S]*?initializeFirstLaunchLogin\(\);/);
     assert.match(login, /button\.disabled = !ready/);
     assert.match(login, /async function activateSession\(payload\) \{\s*requireNativeLoginStorageReady\(\)/);
     assert.match(login, /No data was erased/);
     assert.match(login, /nativeLoginReady\.then\(\(\) => handleNativeGoogleAuthReturn\(rawUrl\)\)/);
+});
+
+
+test("native recovery can be retried after a failed or stalled read without a reload", async () => {
+    let reads=0;
+    mockNativeStore(
+        async () => { if (++reads===1) throw new Error("Bridge temporarily unavailable"); return {entries:{"forge_workout_sessions":"[{}]"},count:1}; },
+        async () => ({count:1})
+    );
+    const { initializeNativeSQLiteStore } = await import("../js/core/native-sqlite-store.js?recovery-retry");
+    assert.match((await initializeNativeSQLiteStore()).error,/Bridge temporarily unavailable/);
+    const restored=await initializeNativeSQLiteStore();
+    assert.equal(restored.restored,1);
+    assert.equal(reads,2);
+    assert.equal(document.documentElement.dataset.nativeSqlite,"ready");
 });

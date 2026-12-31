@@ -44,3 +44,17 @@ test("closed-train rejection recovery uses the exact verified build 881 profile 
   assert.match(signing, /\['2PQXW64273', '4VZXM6R4DW'\]/);
   assert.match(workflow, /MARKETING_VERSION="1\.0\.13"/);
 });
+
+
+test("certificate recovery reads prior attempts and treats a missing historical certificate as ineligible", () => {
+  assert.match(signing, /attempts\/\$\{attempt\}\/jobs/);
+  assert.match(signing, /historical certificate no longer exists/);
+  assert.match(signing, /uploads.every\(neverStarted\)/);
+  assert.match(signing, /recentCancelled = '52907929948-1'/);
+  assert.match(signing, /if \(verifiedRuns.includes\(recentCancelled\)\)/);
+  assert.match(signing, /pending\.length/);
+});
+test("the signed binary and provisioning profile contain Sign in with Apple", () => {
+  assert.match(workflow, /Print :com.apple.developer.applesignin:0/);
+  assert.match(workflow, /Print :Entitlements:com.apple.developer.applesignin:0/);
+});

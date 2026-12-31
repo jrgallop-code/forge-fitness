@@ -23,8 +23,8 @@ test('native login uses the live Google handoff and protected high-contrast colo
 
 test('login presentation ships with fresh production cache keys', () => {
   assert.match(login, /first-launch-login\.css\?v=app-review-login-1/);
-  assert.match(index, /first-launch-login\.js\?v=native-auth-contrast-2/);
-  assert.match(worker, /2026-09-09-291/);
+  assert.match(index, /first-launch-login\.js\?v=[^"]*auth-recovery-20261231-1/);
+  assert.match(worker, /auth-recovery-20261231-1/);
 });
 
 test('email sign-in hides and disables confirmation while signup requires it', () => {
@@ -35,3 +35,4 @@ test('email sign-in hides and disables confirmation while signup requires it', (
   assert.match(login, /confirmation\.disabled = !creating/);
   assert.match(login, /if \(!creating\) confirmation\.value = ""/);
 });
+

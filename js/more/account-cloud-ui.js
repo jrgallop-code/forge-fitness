@@ -190,16 +190,21 @@ async function handleGoogleCredential(response) {
 }
 
 async function refreshAccount() {
-    try {
-        const [{ user }, meta] = await Promise.all([api("/v1/me"), api("/v1/backup/meta")]);
-        localStorage.setItem(ACCOUNT_KEY, JSON.stringify(user));
-        renderSession();
-        renderRemoteMeta(meta.backup);
-    }
-    catch (error) {
+    const token = getSession()?.token;
+    if (!token) return;
+    const [accountResult, metaResult] = await Promise.allSettled([api("/v1/me"), api("/v1/backup/meta")]);
+    // Requests from an earlier session cannot invalidate or overwrite a new one.
+    if (getSession()?.token !== token) return;
+    if (accountResult.status === "rejected") {
+        const error = accountResult.reason;
         if (error.status === 401) clearSession();
         setMessage(error.message, "error");
+        return;
     }
+    localStorage.setItem(ACCOUNT_KEY, JSON.stringify(accountResult.value.user));
+    renderSession();
+    if (metaResult.status === "fulfilled") renderRemoteMeta(metaResult.value.backup);
+    else setMessage(metaResult.reason.message, "error");
 }
 
 async function uploadBackup() {
@@ -598,3 +603,4 @@ function updateMembershipCard(){
     };
 }
 if(typeof document!=="undefined")document.addEventListener("levelup:membership-details",updateMembershipCard);
+

@@ -238,7 +238,16 @@ export function initializeNativeSQLiteStore({ readTimeoutMs = 10000 } = {}) {
         }
     })();
 
-    return initializePromise;
+    // Keep successful initialization cached, but a failed recovery must be
+    // retryable without restarting the entire WebView. Timed-out reads never
+    // commit late results (the deadline gates restoreMissingEntries).
+    const attempt = initializePromise;
+    void attempt.then(result => {
+        if (result?.error && initializePromise === attempt) initializePromise = null;
+    }, () => {
+        if (initializePromise === attempt) initializePromise = null;
+    });
+    return attempt;
 }
 
 export async function getNativeSQLiteHealth() {
@@ -251,3 +260,4 @@ export async function getNativeSQLiteHealth() {
         return { supported: true, ready: false, error: error?.message || String(error) };
     }
 }
+

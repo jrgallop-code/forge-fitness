@@ -2,7 +2,7 @@ import {
     exportPhotoRecords,
     importPhotoRecords
 }
-from "../progress/photo-journal.js?v=backup-provider-2";
+from "../progress/photo-journal.js?v=backup-provider-3";
 
 /*
  * Persistent data stored in localStorage is backed up automatically by backup-manager.js.
@@ -29,3 +29,4 @@ const BACKUP_PROVIDERS = [
 export function getBackupProviders() {
     return BACKUP_PROVIDERS.slice();
 }
+

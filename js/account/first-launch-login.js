@@ -1,8 +1,6 @@
-import { backupAccountId, backupFingerprint, prepareBackupUpload, forgetBackupUpload } from "./backup-upload-journal.js?v=1";
 import "../core/native-capabilities.js?v=interactive-live-activity-1";
 import "../privacy/analytics-consent.js?v=app-review-privacy-1";
-import { clearLocalAppData, createBackupSnapshot, restoreBackupSnapshot, verifyBackupSnapshot } from "../core/backup-manager.js?v=reauth-data-safety-1";
-import { initializeNativeSQLiteStore } from "../core/native-sqlite-store.js?v=sqlite-safety-store-1-startup-auth-2";
+import { initializeNativeSQLiteStore } from "../core/native-sqlite-store.js?v=sqlite-safety-store-1-startup-auth-3";
 import { withDeadline, requestSignInJson } from "./signin-request.js?v=1";
 import { analyticsRuntimeContext } from "../analytics/runtime-context.js?v=platform-analytics-1";
 
@@ -12,7 +10,6 @@ const SESSION_KEY = "level_up_cloud_session";
 const ACCOUNT_KEY = "level_up_cloud_account";
 const LOCAL_DATA_OWNER_KEY = "level_up_local_data_owner";
 const LAST_SYNC_KEY = "level_up_cloud_last_sync";
-const AUTO_STATE_KEY = "level_up_cloud_auto_backup_state";
 const GUEST_MODE_KEY = "level_up_guest_mode";
 const RECOVERY_PARAMETER = "local-recovery";
 
@@ -21,18 +18,28 @@ let nativeLoginStorageState = isNativeIOS() ? "checking" : "ready";
 // Render the sign-in surface independently of recovery. Never allow a new
 // account or guest mode to be selected until the native data ownership check
 // has completed; a slow/missing bridge response must not erase device data.
-void Promise.resolve().then(() => {
-    if (isNativeIOS()) initializeFirstLaunchLogin();
-});
-const nativeLoginReady = initializeNativeSQLiteStore()
-    .then(result => {
-        if (isNativeIOS()) nativeLoginStorageState = result?.error ? "error" : "ready";
-    })
-    .catch(error => {
-        console.warn("Native SQLite startup recovery was unavailable:", error);
-        if (isNativeIOS()) nativeLoginStorageState = "error";
-    })
-    .finally(() => initializeFirstLaunchLogin());
+let nativeLoginReady;
+function checkNativeLoginStorage() {
+    nativeLoginStorageState = isNativeIOS() ? "checking" : "ready";
+    initializeFirstLaunchLogin();
+    nativeLoginReady = initializeNativeSQLiteStore()
+        .then(result => {
+            if (isNativeIOS()) nativeLoginStorageState = result?.error ? "error" : "ready";
+        })
+        .catch(error => {
+            console.warn("Native SQLite startup recovery was unavailable:", error);
+            if (isNativeIOS()) nativeLoginStorageState = "error";
+        })
+        .finally(() => initializeFirstLaunchLogin());
+    return nativeLoginReady;
+}
+// Defer until module state, including native callback guards, is initialized.
+void Promise.resolve().then(checkNativeLoginStorage);
+
+async function signInMetadata() {
+    // App metadata is strictly optional, across every provider.
+    return withDeadline(analyticsRuntimeContext, 800, "App metadata was unavailable.").catch(() => ({}));
+}
 
 function initializeFirstLaunchLogin() {
     ensureStyles();
@@ -53,7 +60,7 @@ function initializeFirstLaunchLogin() {
         initializeEmailAuth();
         initializeTransferAuth();
         document.getElementById("level-up-login-guest")?.addEventListener("click", continueWithoutAccount);
-        document.getElementById("level-up-login-retry")?.addEventListener("click", () => window.location.reload());
+        document.getElementById("level-up-login-retry")?.addEventListener("click", () => { void checkNativeLoginStorage(); });
         updateNativeLoginStorageState();
     };
     if (document.body) showGate();
@@ -159,7 +166,7 @@ async function handleNativeGoogleAuthReturn(rawUrl) {
     nativeGoogleRedemptionInProgress = true;
     const code = url.searchParams.get("code") || "";
     try {
-        await window.Capacitor?.Plugins?.Browser?.close?.();
+        await withDeadline(() => window.Capacitor?.Plugins?.Browser?.close?.(), 1500, "Browser close timed out.").catch(() => {});
         if (!code) {
             setMessage(url.searchParams.get("error") || "Google sign-in could not be completed.", "error");
             return;
@@ -202,14 +209,14 @@ async function openNativeGoogleLogin() {
         if (typeof browser?.open !== "function" || typeof app?.addListener !== "function") {
             throw new Error("Secure Google sign-in is unavailable in this app build. Please update Level Up or use email sign-in.");
         }
-        const context = await analyticsRuntimeContext();
+        const context = await signInMetadata();
         const params = new URLSearchParams({ platform: "ios" });
         if (context.appVersion) params.set("appVersion", context.appVersion);
         if (context.appBuild) params.set("appBuild", context.appBuild);
-        await browser.open({
+        await withDeadline(() => browser.open({
             url: `https://app.leveluphypertrophy.com/ios-auth.html?${params.toString()}`,
             presentationStyle: "popover"
-        });
+        }), 12000, "Google sign-in did not open. Please try again.");
     } catch (error) {
         setMessage(error?.message || "Google sign-in could not be opened. Use email sign-in instead.", "error");
     } finally {
@@ -231,7 +238,7 @@ async function completeAppleLogin() {
         }
         setMessage("Verifying your Apple account…");
         // Analytics metadata is optional and must never block authentication.
-        const context = await withDeadline(analyticsRuntimeContext, 800, "App metadata was unavailable.").catch(() => ({}));
+        const context = await signInMetadata();
         const { response, payload } = await requestSignInJson(`${API_URL}/v1/session/apple`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -248,12 +255,11 @@ async function completeAppleLogin() {
 
 async function redeemTransferCode(code, message = "Connecting your existing account…") {
     setMessage(message);
-    const result = await fetch(`${API_URL}/v1/session/transfer`, {
+    const { response: result, payload } = await requestSignInJson(`${API_URL}/v1/session/transfer`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code, ...await analyticsRuntimeContext() })
+        body: JSON.stringify({ code, ...await signInMetadata() })
     });
-    const payload = await result.json().catch(() => ({}));
     if (!result.ok || !payload?.token) throw new Error(payload.error || "This account could not be connected.");
     await activateSession(payload);
     window.location.reload();
@@ -328,7 +334,7 @@ async function completeTransferLogin(event) {
     finally { if (submit) submit.disabled = false; }
 }
 
-async function restoreNativeAccountBackup(token) {
+async function restoreNativeAccountBackup(token, { verifyBackupSnapshot, restoreBackupSnapshot }) {
     const { response, payload } = await requestSignInJson(`${API_URL}/v1/backup`, {
         headers: { Authorization: `Bearer ${token}` }
     }, { timeoutMs: 45000, timeoutMessage: "Cloud backup restoration timed out. Your account is signed in; restore from More → Account & Cloud." });
@@ -367,19 +373,10 @@ async function activateSession(payload) {
     if (localDataPresent && (sameAccount || sameOwner || (!previousAccount && !previousOwner))) {
         saveSession(payload);
         localStorage.setItem(LOCAL_DATA_OWNER_KEY, String(payload.user?.id || payload.user?.email || "signed-in"));
-        try {
-            await uploadPreservedLocalData(payload.token);
-        }
-        catch (error) {
-            console.warn("Newer on-device data was preserved but could not be backed up during sign-in:", error);
-            localStorage.setItem("level_up_cloud_restore_warning", JSON.stringify({
-                message: "Your on-device data was preserved, but cloud backup needs attention. Open More → Account & Cloud and tap Back Up Now.",
-                createdAt: new Date().toISOString()
-            }));
-        }
-        finally {
-            saveSession(payload);
-        }
+        // Existing local history is already safe. Do not make login wait on
+        // serializing history, upload receipts, analytics or the network. The
+        // normal background-sync startup handles this version-checked upload.
+        // Its conflict and history-reduction safeguards remain authoritative.
         return false;
     }
 
@@ -387,10 +384,18 @@ async function activateSession(payload) {
         throw new Error("This iPhone contains Level Up data for another account. It was not erased. Sign in with the original account to recover and back it up.");
     }
 
+    // Only an empty device needs the legacy backup/provider modules. Keep their
+    // import and IndexedDB initialization out of returning-user sign-in.
+    const backupManager = await withDeadline(
+        () => import("../core/backup-manager.js?v=reauth-data-safety-2"),
+        12000, "Account recovery could not be prepared. Your data was not erased. Please try again."
+    );
+    const { clearLocalAppData } = backupManager;
     await clearLocalAppData({ preserveDevicePreferences: true });
     saveSession(payload);
+    localStorage.setItem(LOCAL_DATA_OWNER_KEY, String(payload.user.id));
     try {
-        const restored = await restoreNativeAccountBackup(payload.token);
+        const restored = await restoreNativeAccountBackup(payload.token, backupManager);
         localStorage.setItem(LOCAL_DATA_OWNER_KEY, String(payload.user?.id || payload.user?.email || "signed-in"));
         return restored;
     }
@@ -407,56 +412,6 @@ async function activateSession(payload) {
     }
 }
 
-async function uploadPreservedLocalData(token) {
-    const accountId = backupAccountId();
-    const { response: metaResponse, payload: meta } = await requestSignInJson(`${API_URL}/v1/backup/meta`, {
-        headers: { Authorization: `Bearer ${token}` }
-    }, { timeoutMs: 20000, timeoutMessage: "Cloud backup status check timed out." });
-    if (!metaResponse.ok) throw new Error(meta.error || "Cloud backup status could not be checked.");
-
-    const backup = await createBackupSnapshot();
-    verifyBackupSnapshot(backup);
-    const fingerprint = await backupFingerprint(backup);
-    if (readJson(SESSION_KEY)?.token !== token || backupAccountId() !== accountId) return;
-    const expectedVersion = meta.backup ? Number(meta.backup.version) : null;
-    // Reauthentication must not silently overwrite a cloud version we have not seen.
-    if (meta.backup && Number(readJson(AUTO_STATE_KEY)?.version || 0) !== expectedVersion && Number(readJson(LAST_SYNC_KEY)?.version || 0) !== expectedVersion) return;
-    const attempt = prepareBackupUpload({ backup, expectedVersion, accountId, fingerprint });
-    const { response, payload: result } = await requestSignInJson(`${API_URL}/v1/backup`, {
-        method: "PUT",
-        headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-            backup,
-            expectedVersion,
-            uploadMode: "automatic"
-        })
-    }, { timeoutMs: 45000, timeoutMessage: "Cloud backup confirmation timed out. Your existing data is still on this device." });
-    if (!response.ok) throw new Error(result.error || "Your preserved device data could not be backed up.");
-    if (readJson(SESSION_KEY)?.token !== token || backupAccountId() !== accountId) return;
-    if (Number(result.version) !== (expectedVersion ?? 0) + 1) throw new Error("Backup confirmation was incomplete; it will be verified automatically.");
-    if (Math.max(Number(readJson(AUTO_STATE_KEY)?.version) || 0, Number(readJson(LAST_SYNC_KEY)?.version) || 0) > Number(result.version)) {
-        forgetBackupUpload(attempt);
-        return;
-    }
-
-    const completedAt = new Date().toISOString();
-    localStorage.setItem(LAST_SYNC_KEY, JSON.stringify({
-        direction: "reauth-preserved-upload",
-        updatedAt: result.updatedAt,
-        version: result.version,
-        completedAt
-    }));
-    localStorage.setItem(AUTO_STATE_KEY, JSON.stringify({
-        version: Number(result.version),
-        updatedAt: result.updatedAt,
-        completedAt,
-        status: "synced"
-    }));
-    forgetBackupUpload(attempt);
-}
 
 function hasMeaningfulLocalData() {
     const nonEmptyArray = key => {
@@ -473,8 +428,13 @@ function hasMeaningfulLocalData() {
         "forge_workout_plans",
         "level_up_body_measurements",
         "level_up_sleep_entries",
-        "level_up_nutrition_phases"
-    ].some(nonEmptyArray) || nonEmptyObject("level_up_food_log_v1");
+        "level_up_nutrition_phases",
+        "forge_custom_exercises",
+        "level_up_custom_foods_v1",
+        "level_up_saved_meals_v1",
+        "level_up_water_entries",
+        "level_up_circuit_sessions_v1"
+    ].some(nonEmptyArray) || nonEmptyObject("level_up_food_log_v1") || nonEmptyObject("level_up_active_workout");
 }
 
 function accountsMatch(left, right) {
@@ -536,13 +496,11 @@ async function completeEmailLogin(event) {
         if (submit) submit.disabled = true;
         setMessage(creating ? "Creating your Level Up account…" : "Signing in…");
         const endpoint = creating ? "/v1/account/email" : "/v1/session/email";
-        const result = await fetch(`${API_URL}${endpoint}`, {
+        const { response: result, payload } = await requestSignInJson(`${API_URL}${endpoint}`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email, password, ...await analyticsRuntimeContext() })
+            body: JSON.stringify({ email, password, ...await signInMetadata() })
         });
-        let payload = {};
-        try { payload = await result.json(); } catch {}
         if (!result.ok || !payload?.token) throw new Error(payload.error || "Email sign-in could not be completed.");
         await activateSession(payload);
         setMessage("Signed in. Opening Level Up…", "success");
@@ -604,13 +562,11 @@ function initializeGoogleButton(attempt = 0) {
 async function completeGoogleLogin(response) {
     try {
         setMessage("Connecting your Level Up account…");
-        const result = await fetch(`${API_URL}/v1/session/google`, {
+        const { response: result, payload } = await requestSignInJson(`${API_URL}/v1/session/google`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ credential: response?.credential, ...await analyticsRuntimeContext() })
+            body: JSON.stringify({ credential: response?.credential, ...await signInMetadata() })
         });
-        let payload = {};
-        try { payload = await result.json(); } catch {}
         if (!result.ok || !payload?.token) throw new Error(payload.error || "Google sign-in could not be completed.");
         await activateSession(payload);
         setMessage("Signed in. Opening Level Up…", "success");
@@ -651,3 +607,4 @@ function ensureStyles() {
     link.dataset.levelUpLogin = "true";
     document.head.appendChild(link);
 }
+

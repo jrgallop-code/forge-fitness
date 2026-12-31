@@ -53,7 +53,7 @@ async function api(endpoint, options = {}) {
     if (response.ok) return body;
     const details = body?.errors?.map((error) => error.detail || error.title).filter(Boolean).join('; ');
     if (!retryable.has(response.status) || attempt === 4) {
-      throw new Error(`App Store Connect ${response.status}: ${details || 'request failed'} [${options.method || 'GET'} ${endpoint}]`);
+      throw Object.assign(new Error(`App Store Connect ${response.status}: ${details || 'request failed'} [${options.method || 'GET'} ${endpoint}]`), { status: response.status });
     }
     const retryAfter = Number(response.headers.get('retry-after'));
     const delay = Number.isFinite(retryAfter) && retryAfter > 0
@@ -121,7 +121,14 @@ async function verifyInterruptedOrphan({ appleApi = api, githubFetch = fetch, re
   if (!Number.isFinite(start) || !Number.isFinite(end) || end < start || end-start>2*60*60*1000) return reject('missing or unbounded release timestamp', {signingStarted:signing.started_at,jobStarted:job.started_at,runStarted:run.run_started_at,runCreated:run.created_at,signingCompleted:signing.completed_at,jobCompleted:job.completed_at,runUpdated:run.updated_at});
   // Retrieve the exact certificate, and use the signed X.509 validity date,
   // not an inference from its expiry or a matching display name.
-  const cert = (await appleApi(`/certificates/${certificateId}`))?.data;
+  let cert;
+  try { cert = (await appleApi(`/certificates/${certificateId}`))?.data; }
+  catch (error) {
+    // This exact historical certificate can already have been rotated.
+    // Absence provides no authorization to revoke a different certificate.
+    if (error?.status === 404) return reject('historical certificate no longer exists');
+    throw error;
+  }
   const attr = cert?.attributes;
   if (cert?.id !== certificateId || attr?.certificateType !== 'DISTRIBUTION' ||
       attr.serialNumber !== serial || Date.parse(attr.expirationDate) !== Date.parse(expiration) ||
@@ -283,35 +290,35 @@ async function createSigningAssets() {
       if (response.ok) {
         const runs = (await response.json()).workflow_runs || [];
         for (const run of runs.filter(r => ['failure','cancelled'].includes(r.conclusion) && String(r.id)!==process.env.GITHUB_RUN_ID)) {
-          const jobsResponse = await fetch(`${base}/runs/${run.id}/attempts/${run.run_attempt || 1}/jobs?per_page=100`, {headers});
-          if (!jobsResponse.ok) continue;
-          const jobs = (await jobsResponse.json()).jobs || [];
-          const job = jobs.find(j => j.name === 'Sign and upload to App Store Connect');
-          const steps = job?.steps || [];
-          const signing = steps.find(s => s.name === 'Create temporary App Store signing assets');
-          const uploads = steps.filter(s => /upload.*app store|upload.*testflight|upload.*transporter/i.test(s.name) && !/error|log|artifact/i.test(s.name));
-          const verifiedTestFlight = jobs.some(j => j.name === 'verify-testflight' && j.status === 'completed' && j.conclusion === 'success');
-          const uploadedAndVerified = signing?.conclusion === 'success' && uploads.some(s => s.conclusion === 'success') && verifiedTestFlight;
-          const abandonedWithoutUpload = signing?.conclusion === 'success' && uploads.length && uploads.every(s =>
-            s.conclusion === 'skipped' ||
-            (run.conclusion === 'cancelled' && job?.conclusion === 'cancelled' && s.conclusion == null && !s.started_at)
-          );
-          // Cancellation can interrupt profile creation after Apple has minted
-          // the certificate but before the signing step reports success. Treat
-          // it as a candidate only when neither archive nor upload ever began.
-          // An exact app provisioning profile and active certificate identity
-          // must still be verified below before any revocation.
-          const archive = steps.find(s => s.name === 'Archive signed Level Up app');
-          const neverStarted = s => s && !s.started_at && (s.conclusion === 'skipped' ||
-            (s.conclusion == null && ['pending','queued'].includes(s.status)));
-          const interruptedBeforeArchive = run.conclusion === 'cancelled' && job?.conclusion === 'cancelled' &&
-            signing && (signing.conclusion === 'cancelled' || (signing.conclusion == null && signing.status === 'in_progress')) &&
-            neverStarted(archive) && uploads.length > 0 && uploads.every(neverStarted);
-          if (uploadedAndVerified || abandonedWithoutUpload || interruptedBeforeArchive) {
-            const label = `${run.id}-${run.run_attempt || 1}`;
-            if (!verifiedRuns.includes(label)) verifiedRuns.unshift(label);
-            console.log(uploadedAndVerified ? 'Verified completed TestFlight upload despite another failed job:' :
-              interruptedBeforeArchive ? 'Interrupted signing before archive or upload; checking exact profile:' : 'Verified abandoned signing run with no upload:', label);
+          // A rerun replaces the latest attempt's job list. An earlier
+          // cancelled attempt may own the still-active CI certificate.
+          // Inspect each completed attempt; only exact, verified profiles
+          // associated with confirmed uploads or never-started uploads qualify.
+          for (let attempt = Math.max(1, Number(run.run_attempt) || 1); attempt >= 1; attempt--) {
+            const jobsResponse = await fetch(`${base}/runs/${run.id}/attempts/${attempt}/jobs?per_page=100`, {headers});
+            if (!jobsResponse.ok) continue;
+            const jobs = (await jobsResponse.json()).jobs || [];
+            const job = jobs.find(j => j.name === 'Sign and upload to App Store Connect');
+            const steps = job?.steps || [];
+            const signing = steps.find(s => s.name === 'Create temporary App Store signing assets');
+            const uploads = steps.filter(s => /upload.*app store|upload.*testflight|upload.*transporter/i.test(s.name) && !/error|log|artifact/i.test(s.name));
+            const verifiedTestFlight = jobs.some(j => j.name === 'verify-testflight' && j.status === 'completed' && j.conclusion === 'success');
+            const uploadedAndVerified = signing?.conclusion === 'success' && uploads.some(s => s.conclusion === 'success') && verifiedTestFlight;
+            const neverStarted = s => s && (s.conclusion === 'skipped' ||
+              (!s.started_at && s.conclusion == null && ['pending','queued'].includes(s.status)));
+            const terminal = ['cancelled','failure'].includes(job?.conclusion) && job.status === 'completed';
+            const abandonedWithoutUpload = terminal && signing?.conclusion === 'success' && uploads.length > 0 && uploads.every(neverStarted);
+            // A cancellation before archiving can leave an exact app profile.
+            const archive = steps.find(s => s.name === 'Archive signed Level Up app');
+            const interruptedBeforeArchive = terminal && job?.conclusion === 'cancelled' &&
+              signing && (signing.conclusion === 'cancelled' || (signing.conclusion == null && signing.status === 'in_progress')) &&
+              neverStarted(archive) && uploads.length > 0 && uploads.every(neverStarted);
+            if (uploadedAndVerified || abandonedWithoutUpload || interruptedBeforeArchive) {
+              const label = `${run.id}-${attempt}`;
+              if (!verifiedRuns.includes(label)) verifiedRuns.unshift(label);
+              console.log(uploadedAndVerified ? 'Verified completed TestFlight upload despite another failed job:' :
+                interruptedBeforeArchive ? 'Interrupted signing before archive or upload; checking exact profile:' : 'Verified abandoned signing run with no upload:', label);
+            }
           }
         }
       }
@@ -357,6 +364,15 @@ async function createSigningAssets() {
     // identity, protected-certificate and pending-upload guards still apply.
     const verifiedRejected881 = '52756727068-1';
     if (!verifiedRuns.includes(verifiedRejected881)) verifiedRuns.unshift(verifiedRejected881);
+    // Run 52907929948 attempt 1 was cancelled during archive; its successful
+    // signing step preceded an upload that never started. Attempt 2 failed
+    // before minting a new certificate. Only include this exact profile after
+    // checking the original attempt's job evidence (above).
+    const recentCancelled = '52907929948-1';
+    if (verifiedRuns.includes(recentCancelled)) {
+      verifiedRuns.splice(verifiedRuns.indexOf(recentCancelled), 1);
+      verifiedRuns.unshift(recentCancelled);
+    }
     if (verifiedRuns.length) {
       const inventory = await api('/certificates?filter%5BcertificateType%5D=DISTRIBUTION&limit=200');
       const active = new Map((inventory?.data || []).map(item => [item.id, item]));
@@ -613,3 +629,4 @@ if (command === 'inspect-certificates') {
 } else {
   throw new Error('Usage: node scripts/app-store-signing.mjs <verify-auth|create|cleanup>');
 }
+

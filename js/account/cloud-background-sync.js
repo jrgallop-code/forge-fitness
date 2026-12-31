@@ -241,6 +241,9 @@ async function recordActivity() {
 }
 
 async function runAutomaticBackup() {
+    // First-launch authentication may already have saved a verified session
+    // while it restores cloud data. Never upload a partially restored device.
+    if (document.getElementById?.("level-up-login-gate")) { scheduleBackup(5000); return; }
     recoverSessionIfChanged();
     if (backupInFlight) {
         backupRequestedWhileInFlight = true;
@@ -656,3 +659,4 @@ function readJson(key) {
     try { return JSON.parse(localStorage.getItem(key) || "null"); }
     catch { return null; }
 }
+

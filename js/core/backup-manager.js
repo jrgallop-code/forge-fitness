@@ -2,7 +2,7 @@ import { BACKUP_UPLOAD_JOURNAL_KEY, invalidateBackupUploadJournal } from "../acc
 import {
     getBackupProviders
 }
-from "./backup-providers.js?v=backup-provider-2";
+from "./backup-providers.js?v=backup-provider-3";
 import { shareNativeJsonFile } from "./native-capabilities.js?v=native-json-export-1";
 
 const MAX_BACKUP_SIZE = 100 * 1024 * 1024;
@@ -492,3 +492,4 @@ function getLocalDateValue() {
     const day = String(now.getDate()).padStart(2, "0");
     return `${year}-${month}-${day}`;
 }
+

@@ -123,7 +123,9 @@ test("receipt is private bookkeeping and restores invalidate it",()=>{
     assert.match(manager,/invalidateBackupUploadJournal\(\);\s*Object\.keys\(backup\.data\)/);
     assert.match(source,/NON_TRIGGER_KEYS = new Set\(\[[^\n]*BACKUP_UPLOAD_JOURNAL_KEY/);
     assert.match(ui,/prepareBackupUpload\([\s\S]*method: "PUT"/);
-    assert.match(login,/prepareBackupUpload\([\s\S]*method: "PUT"/);
+    assert.doesNotMatch(login,/await uploadPreservedLocalData/);
+    assert.match(source,/prepareBackupUpload\([\s\S]*method: "PUT"/);
+    assert.match(source,/document.getElementById\?\.\("level-up-login-gate"\)/);
 });
 
 test("write-ahead receipt failure must prevent the request",async()=>{
@@ -145,3 +147,4 @@ test("recognizing an interrupted own upload does not bypass the history reductio
     assert.equal(read(storage,stateKey).status,"safety-blocked");
     assert.equal(cloud.backup.data.forge_weight_entries.length,12);
 });
+
