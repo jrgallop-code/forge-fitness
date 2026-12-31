@@ -1,0 +1,177 @@
+/* Level Up • shared Elevate type system.
+   Native system typography, restrained weights, clear hierarchy. Only font
+   properties change; spacing, hit targets, colours, dividers, media, timers,
+   onboarding/paywall and logo/share-card layout retain their own styles. */
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) {
+    --lu-type-family: -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", sans-serif;
+    --lu-type-page: 25px;
+    --lu-type-section: 19px;
+    --lu-type-row: 17px;
+    --lu-type-body: 15px;
+    --lu-type-detail: 13px;
+    --lu-type-caption: 12px;
+    --lu-type-nav: 11px;
+    --lu-type-regular: 400;
+    --lu-type-medium: 500;
+    --lu-type-semibold: 600;
+}
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) body {
+    font-family: var(--lu-type-family);
+}
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content :is(h1,h2,h3,h4),
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content :is(input,select,textarea,button),
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) .bottom-nav .nav-btn {
+    font-family: var(--lu-type-family);
+}
+
+/* Main page titles. The dashboard greeting stays the largest heading. */
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content :is(.dashboard-command-header,.workout-live-hero,.more-compact-header,.food-log-heading,.plan-detail-header) :is(h1,h2),
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content #standalone-exercise-library header h2 {
+    font-family: var(--lu-type-family) !important;
+    font-size: var(--lu-type-page) !important;
+    font-weight: var(--lu-type-semibold) !important;
+    letter-spacing: -.02em !important;
+    line-height: 1.22 !important;
+}
+/* Section names, including the outlined daily workout and training summary. */
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center :is(.schedule-dashboard-card.dashboard-command-today,.dashboard-command-today-empty) h2,
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center :is(.dashboard-command-weekly-head,.dashboard-command-insights-heading,.dashboard-habit-section-heading) h2,
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content :is(.workout-live-section-heading,.workout-catalogue-title) :is(h2,h3),
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content .progress-page :is(.analytics-card,.weight-chart-card,.seven-day-volume-map-card,.seven-day-volume-breakdown) :is(h2,h3),
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content #workout-plan-detail-screen .is-day-list .plan-detail-day-heading h3,
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content .more-menu-grid > .more-menu-group > h3 {
+    font-size: var(--lu-type-section) !important;
+    font-weight: var(--lu-type-semibold) !important;
+    letter-spacing: -.01em !important;
+    line-height: 1.3 !important;
+}
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content .more-menu-grid > .more-menu-group > h3 {
+    text-transform: none;
+}
+/* Compact eyebrow/date metadata, not heavy display typography. */
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center :is(.dashboard-command-date,.eyebrow,.schedule-day-label),
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content :is(.workout-live-hero,.workout-live-section-heading,.food-log-heading,.more-compact-header) :is(.eyebrow,.workout-live-kicker),
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content #standalone-exercise-library header .eyebrow,
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content #workout-plan-detail-screen .is-day-list .plan-detail-day-heading span {
+    font-size: var(--lu-type-caption) !important;
+    font-weight: var(--lu-type-medium) !important;
+    letter-spacing: 0 !important;
+    line-height: 1.35;
+}
+
+/* Repeated labels and exercise names: comparable text at comparable sizes. */
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content #workout-plan-detail-screen .is-day-list .plan-detail-exercise-name,
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content #standalone-exercise-library .exercise-library-guide strong,
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content .workout-live-row-copy > strong,
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content .more-menu-group > .more-menu-card strong,
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content .food-meal > summary .food-meal-title strong,
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content #saved-plan-list .preset-plan-card h4 {
+    font-size: var(--lu-type-row) !important;
+    font-weight: var(--lu-type-semibold) !important;
+    letter-spacing: 0 !important;
+    line-height: 1.3 !important;
+}
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content .more-menu-group > .more-menu-card strong {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content #workout-plan-detail-screen .is-day-list .plan-detail-exercise-target,
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content #standalone-exercise-library .exercise-library-guide small,
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content .workout-live-row-copy > em,
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content .food-meal > summary .food-meal-title small {
+    font-size: var(--lu-type-detail) !important;
+    font-weight: var(--lu-type-regular) !important;
+    letter-spacing: 0 !important;
+    line-height: 1.4 !important;
+}
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content :is(.dashboard-command-header,.dashboard-command-today-empty,.schedule-dashboard-card.dashboard-command-today,.workout-catalogue-title) p,
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content #standalone-exercise-library header p {
+    font-size: var(--lu-type-body) !important;
+    font-weight: var(--lu-type-regular) !important;
+    letter-spacing: 0 !important;
+    line-height: 1.45;
+}
+
+/* Keep stats visually prominent, with less aggressive weights. */
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center .dashboard-weekly-metric > span,
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center .dashboard-weekly-metric em {
+    font-size: var(--lu-type-caption) !important;
+    font-weight: var(--lu-type-medium) !important;
+    letter-spacing: 0 !important;
+    line-height: 1.35;
+}
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center .dashboard-weekly-metric > strong {
+    font-size: clamp(19px, 5.7vw, 24px) !important;
+    font-weight: var(--lu-type-semibold) !important;
+    letter-spacing: -.02em !important;
+    font-variant-numeric: tabular-nums;
+}
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center .dashboard-weekly-metric > strong small {
+    font-size: var(--lu-type-caption) !important;
+    font-weight: var(--lu-type-medium) !important;
+}
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center .dashboard-weekly-toggle button {
+    font-weight: var(--lu-type-semibold) !important;
+    font-size: var(--lu-type-detail) !important;
+    letter-spacing: 0 !important;
+}
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center .dashboard-food-summary-heading > h3,
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center .dashboard :is(.dashboard-habit-card,.metric-card) :is(h3,h4) {
+    font-weight: var(--lu-type-semibold) !important;
+    letter-spacing: 0 !important;
+}
+
+/* Live training: legible names and compact column labels. Preserve row and
+   keyboard dimensions, timers, icon glyphs and completed-set feedback. */
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content #workout-session-logger .session-exercise-card :is(h2,h3,h4) {
+    font-size: var(--lu-type-row) !important;
+    font-weight: var(--lu-type-semibold) !important;
+    letter-spacing: 0 !important;
+    line-height: 1.3 !important;
+}
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content #workout-session-logger :is(.session-target,.compact-target) {
+    font-size: var(--lu-type-detail) !important;
+    font-weight: var(--lu-type-regular) !important;
+    line-height: 1.4 !important;
+}
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content #workout-session-logger :is(.session-set-header,.logger-exercise-position) {
+    font-size: 11px !important;
+    font-weight: var(--lu-type-medium) !important;
+    letter-spacing: 0 !important;
+}
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content #workout-session-logger :is(.session-set-row,.session-warmup-row) input,
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content #workout-session-logger .cardio-metrics-grid input {
+    font-size: 16px !important;
+    font-weight: var(--lu-type-medium) !important;
+    font-variant-numeric: tabular-nums;
+}
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content #workout-session-logger .logger-compact-time-group #workout-duration-display {
+    font-weight: var(--lu-type-semibold) !important;
+    letter-spacing: -.015em !important;
+}
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) [data-levelup-logger-keypad] .lu-keypad-grid button {
+    font-weight: var(--lu-type-medium);
+}
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) body .bottom-nav.ios-quick-log-nav-enabled > .nav-btn > span:not(.ios-tab-glass) {
+    font-size: clamp(8.5px, 2.5vw, var(--lu-type-nav)) !important;
+    font-weight: var(--lu-type-medium) !important;
+    letter-spacing: 0 !important;
+}
+
+/* Title/action roles on compact progress headers, list tags and standard
+   page actions. Keep existing responsive sizes for compact action clusters. */
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content > .progress-page > h2,
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content #workout-plan-detail-screen :is(.plan-detail-panel h3,.plan-workouts-title) {
+    font-weight: var(--lu-type-semibold) !important;
+    letter-spacing: -.01em !important;
+}
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content .workout-live-row-copy > small {
+    font-size: 11px !important;
+    font-weight: var(--lu-type-medium) !important;
+    letter-spacing: 0 !important;
+}
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center .schedule-actions > button,
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content :is(.workout-live-landing,.food-log-page,#workout-plan-detail-screen,#standalone-exercise-library) :is(.primary-btn,.secondary-btn) {
+    font-weight: var(--lu-type-semibold) !important;
+    letter-spacing: 0 !important;
+}
