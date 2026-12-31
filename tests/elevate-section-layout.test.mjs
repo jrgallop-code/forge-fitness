@@ -4,9 +4,9 @@ import {readFileSync} from 'node:fs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('section layout is loaded after existing Elevate styling and cached offline',()=>{
   const html=read('index.html'), sw=read('service-worker.js');
-  const stylesheet='css/elevate-section-layout.css?v=5';
+  const stylesheet='css/elevate-section-layout.css?v=6';
   assert(html.indexOf(stylesheet)>html.indexOf('css/progress-streamlined.css?v=8'));
-  assert.equal(html.match(/href="css\/elevate-section-layout\.css\?v=5"/g)?.length,1);
+  assert.equal(html.match(/href="css\/elevate-section-layout\.css\?v=6"/g)?.length,1);
   assert(sw.includes('"./'+stylesheet+'"'));
   assert.match(sw,/const CACHE_VERSION = "[^"]*cardio-keypad-20261231-1[^"]*"/);
 });
@@ -31,10 +31,11 @@ test("major sections use stronger 4px rules and rows use 2px rules; weekly metri
  assert.match(css,/--lu-section-major-rule: #cbd2dc/);
  assert.match(css,/--lu-section-major-rule: #454a54/);
 });
-test("only today's workout action uses a clear neutral outline without a fill",()=>{
+test("today's workout, habit and muscle cards use a clear neutral outline without a fill",()=>{
  const css=read("css/elevate-section-layout.css");
  assert.doesNotMatch(css,/--lu-action-card-outline/);
  assert.match(css,/:is\(\.schedule-dashboard-card\.dashboard-command-today,\.dashboard-command-today-empty\)[^{}]*\{[\s\S]*?background: transparent !important;[\s\S]*?border: 2px solid var\(--lu-section-major-rule\) !important;[\s\S]*?border-radius: 14px !important/);
+ assert.match(css,/\.dashboard-habit-grid > \.dashboard-habit-card[^{}]*,\n[^{}]*\.dashboard-muscle-snapshot-grid > \.dashboard-muscle-card[^{}]*\{[\s\S]*?background: transparent !important;[\s\S]*?border: 2px solid var\(--lu-section-major-rule\) !important;[\s\S]*?border-radius: 14px !important/);
  assert.match(css,/\.dashboard-command-weekly:not\([^{}]*\{[\s\S]*?background: transparent !important/);
  assert.match(css,/\.schedule-actions:has\(\[data-schedule-start\]\)/);
  assert.match(css,/min-height: 44px !important/);

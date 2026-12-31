@@ -17,8 +17,16 @@ const fixtures = [
     <section id="weekly" class="dashboard-command-weekly"><div class="dashboard-command-weekly-head"><h2>Training Summary</h2></div>
       <div class="dashboard-weekly-grid">${['Workouts','Working Sets','Exercises'].map((s,i)=>`<div class="dashboard-weekly-metric" id="metric${i}"><span>${s}</span><strong>${i+4}</strong><em>last 7 days</em></div>`).join('')}</div></section>
     <section class="dashboard dashboard-command-insights"><article id="food" class="dashboard-food-summary-card"><h3>Nutrition</h3><p>1,920 kcal</p></article><article id="weight" class="metric-card dashboard-weight-trend-card"><h3>Weight trend</h3><p>168 lb</p></article><article id="sets" class="metric-card dashboard-seven-day-sets-card"><h3>Sets</h3><p>54</p></article><article id="locked" class="metric-card sim-locked-dashboard"><h3>Pro feature</h3><button class="primary-btn" data-sim-preview>Upgrade to Pro</button></article></section>
-    <section class="dashboard-habit-section"><div class="dashboard-habit-grid"><button id="habit" class="dashboard-habit-card dashboard-habit-card--weigh-in"><strong>Weigh-ins</strong></button><div id="checkin" class="dashboard-habit-card dashboard-habit-checkins-locked"><div class="dashboard-checkins-pro-overlay"><button class="primary-btn">Upgrade to Pro</button></div></div></div></section>`,
-    flat:['weekly','food','weight','sets','habit'], action:'today-card', unchanged:['locked','checkin'] },
+    <div class="dashboard-muscle-snapshot-grid" data-dashboard-muscle-snapshot>
+      <button id="recovery" class="dashboard-muscle-card is-recovery" data-dashboard-open-muscle-mode="recovery"><span class="dashboard-muscle-copy"><strong>Recovery</strong></span><span class="dashboard-muscle-visual"><svg width="46" height="84"></svg></span></button>
+      <button id="volume" class="dashboard-muscle-card is-volume" data-dashboard-open-muscle-mode="volume"><span class="dashboard-muscle-copy"><strong>Volume</strong></span><span class="dashboard-muscle-visual"><svg width="46" height="84"></svg></span></button>
+    </div>
+    <section class="dashboard-habit-section"><div class="dashboard-habit-grid" id="habits">
+      ${[['habit','weigh-in','Weigh-In',30],['workouts','workouts','Workouts',30],['checkin','checkins','Check-Ins',31]].map(([id,kind,label,cells])=>`<button id="${id}" class="dashboard-habit-card dashboard-habit-card--${kind}"><span class="dashboard-habit-card-heading"><strong>${label}</strong><small>Last 30 Days</small></span><span class="dashboard-habit-heatmap">${'<i class="dashboard-habit-cell"></i>'.repeat(cells)}</span><span class="dashboard-habit-divider"></span><span class="dashboard-habit-summary"><b>3/7</b><small>last 7 days</small></span></button>`).join('')}
+    </div></section>
+    <div class="dashboard-habit-grid"><div id="locked-checkin" class="dashboard-habit-card dashboard-habit-card--checkins dashboard-habit-checkins-locked"><div class="dashboard-checkins-pro-overlay"><button class="primary-btn">Upgrade to Pro</button></div></div></div>
+    <div class="dashboard-muscle-snapshot-grid"><button id="locked-recovery" class="dashboard-muscle-card is-recovery sim-locked-dashboard">Unlock Pro</button></div>`,
+    flat:['weekly','food','weight','sets'], outlined:['habit','workouts','checkin','recovery','volume'], action:'today-card', unchanged:['locked','locked-checkin','locked-recovery'] },
   {name:'today-empty',cls:'dashboard-command-center',markup:`<section id="today-fallback" class="section-card dashboard-command-today dashboard-command-today-empty"><div><span class="eyebrow">TODAY</span><h2>No workout scheduled</h2><p>Choose your next workout.</p></div><button class="primary-btn" data-dashboard-open-workout>Open Workout</button></section>`,flat:[],action:'today-fallback',unchanged:[]},
   {name:'nutrition',markup:`<section class="food-log-page"><header class="food-log-heading"><h2>Nutrition</h2><button class="primary-btn" id="add">+ Log Food</button></header><article class="food-daily-summary" id="summary"><div class="food-calorie-total"><strong>1,740</strong><small>of 2,400 calories</small></div></article>
     <div class="food-meals"><details class="food-meal" id="meal"><summary><span class="food-meal-title"><strong>Breakfast</strong><small>2 items</small></span><b>520 kcal</b></summary><div class="food-meal-body"><p>Food entry</p></div></details><details class="food-meal"><summary><strong>Lunch</strong></summary></details></div></section>`,flat:['summary','meal'],unchanged:['add']},
@@ -31,7 +39,7 @@ const fixtures = [
 ];
 // Match the explicit hierarchy in elevate-section-layout.css; do not weaken
 // checks for individual rows and metric separators.
-const bottomRules={weekly:'4px',food:'4px',summary:'4px',chart:'4px',meal:'2px',routine:'2px',weight:'2px',sets:'2px',habit:'2px',training:'2px',account:'2px','program-row':'2px','library-row':'2px'};
+const bottomRules={weekly:'4px',food:'4px',summary:'4px',chart:'4px',meal:'2px',routine:'2px',weight:'2px',sets:'2px',training:'2px',account:'2px','program-row':'2px','library-row':'2px'};
 const engine=process.env.SECTION_ENGINE||'firefox';
 const browser=await ({firefox,webkit,chromium}[engine]).launch({
   headless:true,...(process.env.SECTION_CHROMIUM_PATH?{executablePath:process.env.SECTION_CHROMIUM_PATH,args:['--no-sandbox']}:{}),
@@ -73,6 +81,22 @@ try {
           assert.equal(await primaryBtn.getAttribute('data-test-click'),'yes','Existing workout action remains tappable');
         }
         if(f.name==='today'){
+          const todayStyle=await page.locator('#today-card').evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.borderTopColor,s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth,s.borderRadius,s.boxShadow];});
+          for(const id of f.outlined){
+            const card=page.locator('#'+id);
+            const cardStyle=await card.evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.borderTopColor,s.borderTopWidth,s.borderRightWidth,s.borderBottomWidth,s.borderLeftWidth,s.borderRadius,s.boxShadow];});
+            assert.deepEqual(cardStyle,todayStyle,`${theme} ${width}px ${id} matches today's workout outline`);
+            const rect=await card.boundingBox();
+            assert(rect&&rect.width>0&&rect.height>=44&&rect.x>=-1&&rect.x+rect.width<=width+1,`${id} fits viewport and remains tappable`);
+            await card.evaluate(el=>el.addEventListener('click',()=>el.dataset.testClick='yes',{once:true}));
+            await card.click();
+            assert.equal(await card.getAttribute('data-test-click'),'yes',`${id} remains interactive`);
+          }
+          const [weigh,workouts,checkin,recovery,volume]=await Promise.all(['habit','workouts','checkin','recovery','volume'].map(id=>page.locator('#'+id).boundingBox()));
+          assert(Math.abs(weigh.y-workouts.y)<1&&weigh.x+weigh.width<workouts.x,'Weigh-in and workouts retain two distinct columns');
+          assert(Math.abs(recovery.y-volume.y)<1&&recovery.x+recovery.width<volume.x,'Recovery and volume retain two distinct columns');
+          assert(checkin.y>weigh.y+weigh.height&&Math.abs(checkin.width-(workouts.x+workouts.width-weigh.x))<2,'Check-ins remains a full-width card below habits');
+          assert.equal(await page.locator('#checkin .dashboard-habit-cell').count(),31,'Check-in heatmap remains intact');
           assert.equal(await page.locator('#metric0').evaluate(el=>getComputedStyle(el).borderInlineEndWidth),'0px','Weekly metrics are open and unboxed');
           assert((await page.locator('#today-card').boundingBox()).y < (await page.locator('#weekly').boundingBox()).y,'Workout action remains above training summary');
         }
@@ -102,5 +126,5 @@ try {
       }
     }
   }
-  console.log('Selective-card Elevate: both themes, three iPhone widths, action card, major/row rules, protected surfaces and tap targets passed ('+engine+')');
+  console.log('Selective-card Elevate: both themes, three iPhone widths, action/habit/muscle outlines, major/row rules, protected surfaces and tap targets passed ('+engine+')');
 }finally{await browser.close();}

@@ -5,7 +5,7 @@ const read = p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const css=read('css/elevate-typography.css');
 test('load the shared type layer after legacy theme and keypad styles; cache for offline use',()=>{
     const html=read('index.html');
-    const asset='css/elevate-typography.css?v=1';
+    const asset='css/elevate-typography.css?v=2';
     assert.equal(html.split(asset).length,2);
     assert(html.indexOf(asset)>html.indexOf('css/elevate-section-layout.css'));
     assert(html.indexOf(asset)>html.indexOf('css/logger-keypad.css'));

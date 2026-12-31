@@ -1,6 +1,6 @@
 /* Level Up: selective-card Elevate layout.
-   One purposeful action card on the dashboard; informational sections stay
-   flat, with strong hierarchy. Keep art, controls and protected surfaces. */
+   Purposeful outlined cards for daily actions, habits and muscle snapshots;
+   other informational sections stay flat. Preserve protected surfaces. */
 html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content {
     --lu-section-rule: #dce1e8;
     --lu-section-major-rule: #cbd2dc;
@@ -10,7 +10,7 @@ html[data-theme="elevate-dark"] #content {
     --lu-section-major-rule: #454a54;
 }
 
-/* Dashboard: everything informational stays on one continuous canvas. */
+/* Dashboard: training totals and other informational sections stay flat. */
 html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center .dashboard-command-weekly:not(:has(.sim-glass-wrap, [data-sim-preview])) {
     background: transparent !important;
     border: 0 !important;
@@ -42,8 +42,7 @@ html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dash
     min-height: 2.35em;
 }
 html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center .dashboard-command-insights :is(
-    .metric-card, .dashboard-food-summary-card, .dashboard-nutrition-target-card,
-    .dashboard-muscle-card, .dashboard-habit-card
+    .metric-card, .dashboard-food-summary-card, .dashboard-nutrition-target-card
 ):not(.sim-locked-dashboard, .dashboard-habit-checkins-locked, .sim-inline-locked, [data-sim-preview], .sim-glass-wrap *, .sim-inline-locked *):not(:has(.sim-glass-wrap, .dashboard-checkins-pro-overlay, [data-sim-preview])) {
     background: transparent !important;
     border: 0 !important;
@@ -51,13 +50,17 @@ html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dash
     border-radius: 0 !important;
     box-shadow: none !important;
 }
-html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center .dashboard-habit-grid > .dashboard-habit-card:not(.sim-locked-dashboard, .dashboard-habit-checkins-locked):not(:has(.dashboard-checkins-pro-overlay, .sim-glass-wrap, [data-sim-preview])),
+/* Habit and muscle snapshot tiles are purposeful, individual outlined
+   cards. Match today's workout border and radius; retain existing grid,
+   interior insets, heatmaps, anatomy art, and locked Pro treatments. */
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center .dashboard-habit-grid > .dashboard-habit-card:not(.sim-locked-dashboard, .dashboard-habit-checkins-locked, .sim-inline-locked, [data-sim-preview], .sim-glass-wrap *, .sim-inline-locked *):not(:has(.dashboard-checkins-pro-overlay, .sim-glass-wrap, [data-sim-preview])),
 html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center .dashboard-muscle-snapshot-grid > .dashboard-muscle-card:not(.sim-locked-dashboard, .sim-inline-locked, [data-sim-preview], .sim-glass-wrap *, .sim-inline-locked *):not(:has(.sim-glass-wrap, [data-sim-preview])) {
     background: transparent !important;
-    border: 0 !important;
-    border-bottom: 2px solid var(--lu-section-rule) !important;
-    border-radius: 0 !important;
+    border: 2px solid var(--lu-section-major-rule) !important;
+    border-radius: 14px !important;
     box-shadow: none !important;
+    box-sizing: border-box;
+    min-width: 0;
 }
 /* Preserve the existing fixed-height weight and sets chart grid. */
 html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center .dashboard-command-insights .dashboard-food-summary-card:not(.sim-locked-dashboard):not(:has(.sim-glass-wrap, [data-sim-preview])) {
@@ -172,8 +175,8 @@ html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content .foo
 }
 
 
-/* The only newly emphasised dashboard card is today's primary action. Both
-   the scheduled-workout and no-schedule state use the same surface. */
+/* Today's primary action uses the same outline as the habit and muscle
+   cards, in both the scheduled and no-schedule states. */
 html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center :is(.schedule-dashboard-card.dashboard-command-today,.dashboard-command-today-empty):not(.sim-locked-dashboard,[data-sim-preview]):not(:has(.sim-glass-wrap,[data-sim-preview])) {
     background: transparent !important;
     color: var(--text) !important;
