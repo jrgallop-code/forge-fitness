@@ -29,7 +29,11 @@ try {
   const field=page.locator('.session-weight').first();
   await field.focus();
   const panel=page.locator('[data-levelup-logger-keypad]');
+  assert.equal(await panel.count(),1);
+  assert.equal(await page.locator('html').getAttribute('data-levelup-logger-keypad'),null);
+  assert.equal(await page.locator('html').getAttribute('data-levelup-logger-keypad-ready'),'1');
   assert.equal(await panel.isVisible(),true);
+  assert.equal(await panel.evaluate(el=>getComputedStyle(el).backgroundColor),theme==='elevate-dark'?'rgb(23, 25, 30)':'rgb(238, 242, 247)');
   assert.equal(await field.getAttribute('inputmode'),'none');
   const press=key=>panel.locator(`[data-lu-key="${key}"]`).click();
   await press('2');await press('.');await press('5');
@@ -38,6 +42,18 @@ try {
   assert.equal(await field.inputValue(),unit==='kg'?'5':'7.5');
   assert.equal(await page.evaluate(()=>document.activeElement.classList.contains('session-weight')),true);
   assert.equal(await page.evaluate(()=>window.lastWeight),unit==='kg'?'5':'7.5');
+  // Ordinary logger buttons must still execute the existing canonical-unit
+  // bridge; only actual keypad buttons may skip its temporary conversion.
+  const normalActionUnit=await page.evaluate(()=>{
+    const field=document.querySelector('.session-weight');
+    const button=document.querySelector('.complete-set-btn');
+    let rendered;
+    button.addEventListener('click',()=>{rendered=field.dataset.levelUpRenderedUnit},{once:true});
+    button.click();
+    return rendered;
+  });
+  assert.equal(normalActionUnit,'imperial');
+  assert.equal(await field.inputValue(),unit==='kg'?'5':'7.5');
   await press('rir');await press('rir-2');
   assert.equal(await page.evaluate(()=>window.rirChange.value),2);
   assert.equal(await page.locator('.drop-set-menu-trigger').first().locator('sup').textContent(),'2');

@@ -26,13 +26,16 @@ test('native live RIR routes through existing set storage; history and web keep 
     const runtime=await read('js/workouts/drop-set-runtime.js');
     assert.match(runtime,/menu\.innerHTML = usesLoggerKeypad\(row\) \? .*Add Drop Set/);
     assert.match(runtime,/levelup:keypad-set-rir/);
+    assert.match(runtime,/document\.documentElement\.dataset\.levelupLoggerKeypadReady === "1"/);
     assert.match(runtime,/!row\.closest\("#workout-session-logger"\)\?\.dataset\.editingSessionId/);
     assert.match(runtime,/levelup:set-rir-changed/);
     const keypad=await read('js/workouts/logger-keypad.js');
+    assert.match(keypad,/root\.dataset\.levelupLoggerKeypadReady = "1"/);
+    assert.doesNotMatch(keypad,/root\.dataset\.levelupLoggerKeypad\b/);
     assert.match(keypad,/getPlatform\?\.\(\) !== "ios"/);
     assert.match(keypad,/setAttribute\("inputmode", "none"\)/);
     assert.match(keypad,/field\.dispatchEvent\(new Event\("input", \{ bubbles: true \}\)\)/);
     assert.match(await read('js/core/unit-system.js'),/if \(event\.target\.closest\("\[data-levelup-logger-keypad\]"\)\) return;/);
     assert.match(await read('index.html'),/logger-keypad\.css\?v=1/);
-    assert.match(await read('service-worker.js'),/logger-keypad\.js\?v=1/);
+    assert.match(await read('service-worker.js'),/logger-keypad\.js\?v=2/);
 });

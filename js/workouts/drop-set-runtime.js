@@ -1,4 +1,4 @@
-import "./logger-keypad.js?v=1";
+import "./logger-keypad.js?v=2";
 import { getExerciseById } from "./exercise-library.js?v=exercise-library-cardio-3";
 import { canonicalInputValue, setCanonicalUnitPlaceholder } from "../core/unit-system.js?v=granular-units-1";
 
@@ -216,7 +216,7 @@ function hasRirValue(value) {
 }
 
 function usesLoggerKeypad(row) {
-    return document.documentElement.dataset.levelupLoggerKeypad === "1" && !row.closest("#workout-session-logger")?.dataset.editingSessionId && Boolean(row.querySelector("input:is(.session-weight,.session-reps,.session-duration[data-hold-time])"));
+    return document.documentElement.dataset.levelupLoggerKeypadReady === "1" && !row.closest("#workout-session-logger")?.dataset.editingSessionId && Boolean(row.querySelector("input:is(.session-weight,.session-reps,.session-duration[data-hold-time])"));
 }
 
 function updateSetTrigger(row, value) {

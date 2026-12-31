@@ -27,7 +27,7 @@ export function adjustBuffer(buffer, delta, min = 0, max = 999999) {
 
 function install() {
     const root = document.documentElement;
-    if (root.dataset.levelupLoggerKeypad === "1") return;
+    if (root.dataset.levelupLoggerKeypadReady === "1") return;
     if (window.Capacitor?.getPlatform?.() !== "ios" && !root.classList.contains("levelup-native-ios")) return;
     const panel = document.createElement("section");
     panel.dataset.levelupLoggerKeypad = "";
@@ -287,7 +287,7 @@ function install() {
     observer.observe(document.body, { childList:true, subtree:true, attributes:true, attributeFilter:["hidden","data-exercise-collapsed"] });
     if (typeof ResizeObserver !== "undefined") new ResizeObserver(layout).observe(panel);
     window.addEventListener("resize", layout);
-    root.dataset.levelupLoggerKeypad = "1";
+    root.dataset.levelupLoggerKeypadReady = "1";
     prepareTree(document.body);
 }
 if (typeof document !== "undefined") {
