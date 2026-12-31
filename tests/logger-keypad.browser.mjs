@@ -18,9 +18,9 @@ try {
     window.Capacitor={getPlatform:()=> 'ios'};
     localStorage.setItem('level_up_unit_preferences_v2',JSON.stringify({liftingWeight:unit}));
     const row=i=>`<div class="session-set-row" data-set-index="${i}" style="display:flex;align-items:center;gap:5px;height:60px"><strong>${i+1}</strong><input class="session-weight" type="number" min="0" inputmode="decimal" style="width:75px"><input class="session-reps" type="number" min="0" inputmode="numeric" style="width:65px"><button class="complete-set-btn">✓</button></div>`;
-    document.body.innerHTML=`<section id="levelup-workout-mode"><section id="workout-session-logger"><article class="session-exercise-card" data-exercise-index="0" data-exercise-id="test" data-tracking-type="reps"><div style="height:420px"></div>${row(0)}${row(1)}<textarea aria-label="Notes"></textarea></article></section></section>`;
+    document.body.innerHTML=`<section id="levelup-workout-mode"><section id="workout-session-logger"><article class="session-exercise-card" data-exercise-index="0" data-exercise-id="test" data-tracking-type="reps"><div style="height:420px"></div>${row(0)}${row(1)}${row(2)}<textarea aria-label="Notes"></textarea></article></section></section>`;
     const logger=document.getElementById('workout-session-logger');
-    logger.__levelUpSession={exercises:[{sets:[{},{}]}]};
+    logger.__levelUpSession={exercises:[{sets:[{},{},{}]}]};
     logger.addEventListener('levelup:set-rir-changed',e=>{window.rirChange=e.detail});
     logger.addEventListener('input',e=>{if(e.target.matches('.session-weight')) window.lastWeight=e.target.value});
   },{theme,unit});
@@ -55,7 +55,14 @@ try {
   assert.equal(normalAction.unit,'imperial');
   assert.ok(Math.abs(normalAction.value-(unit==='kg'?5/0.45359237:7.5))<0.001,'ordinary button reads canonical pounds');
   assert.equal(await field.inputValue(),unit==='kg'?'5':'7.5');
-  await press('rir');await press('rir-2');
+  await press('rir');
+  assert.match(await panel.locator('[data-lu-choices]').innerText(),/Optional/);
+  await press('rir-info');
+  assert.match(await panel.locator('[data-lu-choices]').innerText(),/completely optional/);
+  assert.match(await panel.locator('[data-lu-choices]').innerText(),/2 RIR/);
+  assert.equal(await page.evaluate(()=>document.activeElement.classList.contains('session-weight')),true);
+  assert.equal(await page.evaluate(()=>window.rirChange),undefined);
+  await press('rir-info-back');await press('rir-2');
   assert.equal(await page.evaluate(()=>window.rirChange.value),2);
   assert.equal(await page.locator('.drop-set-menu-trigger').first().locator('sup').textContent(),'2');
   await press('next');
@@ -70,6 +77,18 @@ try {
     return p.left>=0&&p.right<=innerWidth+1&&p.bottom<=innerHeight+1&&f.bottom<=p.top;
   });
   assert.equal(fits,true);
+  // Reproduce an earlier row retaining focus while another row is checked off.
+  await page.evaluate(()=>{
+    const rows=[...document.querySelectorAll('.session-set-row')];
+    rows[0].classList.add('completed');
+    for(const row of rows.slice(1)) row.querySelector('.complete-set-btn').addEventListener('click',()=>row.classList.toggle('completed'));
+  });
+  await page.locator('.session-reps').first().focus();
+  await page.locator('.complete-set-btn').nth(1).click();
+  assert.equal(await panel.isVisible(),true);
+  assert.equal(await page.evaluate(()=>document.activeElement.closest('.session-set-row').dataset.setIndex),'2');
+  assert.equal(await page.evaluate(()=>document.activeElement.classList.contains('session-weight')),true);
+  assert.equal(await panel.locator('[data-lu-key="rir"]').textContent(),'RIR');
   await press('collapse');assert.equal(await panel.isVisible(),false);
   await page.locator('.drop-set-menu-trigger').first().click();
   const menu=page.locator('.drop-set-menu').first();

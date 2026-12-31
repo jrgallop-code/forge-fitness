@@ -52,3 +52,8 @@ body.lu-keypad-open #levelup-workout-mode{bottom:var(--lu-keypad-height,300px)!i
 #workout-session-logger input.lu-keypad-active-field{outline:2px solid var(--accent)!important;outline-offset:-1px}
 html.levelup-native-ios:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) body.lu-keypad-open:has(#workout-session-logger) #level-up-rest-alarm-banner.elevate-rest-dock:not(.dock-outside){bottom:var(--lu-keypad-height,300px)!important;visibility:visible!important;pointer-events:auto!important;padding-bottom:0!important}
 @media(max-height:520px){[data-levelup-logger-keypad]{--lu-height:40px;padding-top:4px}[data-levelup-logger-keypad] .lu-keypad-bar{height:34px;margin-bottom:4px}}
+
+[data-levelup-logger-keypad] .lu-keypad-choice-title{display:flex;align-items:center;gap:5px;min-width:0}
+[data-levelup-logger-keypad] .lu-keypad-choice-head .lu-keypad-info{display:grid;place-items:center;flex:0 0 44px;width:44px;min-height:44px;padding:0;border:0;background:transparent;color:var(--accent-text,var(--accent))}
+[data-levelup-logger-keypad] .lu-keypad-rir-help{display:grid;gap:12px;padding:2px 1px;line-height:1.45}
+[data-levelup-logger-keypad] .lu-keypad-rir-help strong{color:var(--text);font-weight:700}

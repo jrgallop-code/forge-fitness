@@ -97,7 +97,7 @@ function install() {
         const rir = currentRir();
         rirButton.disabled = !rowForRir();
         rirButton.textContent = rir == null ? "RIR" : "RIR " + (rir === 4 ? "4+" : rir);
-        rirButton.setAttribute("aria-expanded", String(screen === "rir"));
+        rirButton.setAttribute("aria-expanded", String(screen === "rir" || screen === "rir-info"));
         panel.querySelector('[data-lu-key="."]').disabled = kind() !== "weight";
     }
     function layout() {
@@ -185,10 +185,13 @@ function install() {
         choices.hidden = false;
         if (type === "rir") {
             const selected = currentRir();
-            choices.innerHTML = `<div class="lu-keypad-choice-head"><strong>Reps in reserve</strong><button type="button" data-lu-key="back">Back</button></div>
-                <p>How many good-form reps were left?</p>
+            choices.innerHTML = `<div class="lu-keypad-choice-head"><div class="lu-keypad-choice-title"><strong>Reps in reserve</strong><button type="button" class="lu-keypad-info" data-lu-key="rir-info" aria-label="What is RIR?" title="What is RIR?"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></button></div><button type="button" data-lu-key="back">Back</button></div>
+                <p>Optional · How many good-form reps were left?</p>
                 <div class="set-rir-options">${[0,1,2,3,4].map(n => `<button type="button" data-lu-key="rir-${n}" data-rir-tone="${n}" aria-pressed="${selected === n}" class="${selected === n ? "selected" : ""}">${n === 4 ? "4+" : n}</button>`).join("")}</div>
                 <button type="button" data-lu-key="clear-rir"${selected === null ? " disabled" : ""}>Clear RIR</button>`;
+        } else if (type === "rir-info") {
+            choices.innerHTML = `<div class="lu-keypad-choice-head"><strong>What is RIR?</strong><button type="button" data-lu-key="rir-info-back">Back</button></div>
+                <div class="lu-keypad-rir-help"><p><strong>RIR (reps in reserve)</strong> is your estimate of how many more reps you could have completed with good form at the end of a set.</p><p><strong>0 RIR:</strong> no more good-form reps left. <strong>2 RIR:</strong> you could have done about two more reps.</p><p>Logging RIR is completely optional. You can leave it blank and still complete your set.</p></div>`;
         } else {
             choices.innerHTML = `<div class="lu-keypad-choice-head"><strong>Weight increment · ${unit()}</strong><button type="button" data-lu-key="back">Back</button></div><div class="lu-keypad-increments">${presets().map(n => `<button type="button" data-lu-key="step-${n}" aria-pressed="${step() === n}">${n}</button>`).join("")}</div>`;
         }
@@ -208,7 +211,9 @@ function install() {
         if (key === "next") { nextField(); return; }
         if (key === "rir") { if (rowForRir()) showChoices("rir"); return; }
         if (key === "step") { if (kind() === "weight") showChoices("step"); return; }
-        if (key === "back") { numbers(); return; }
+        if (key === "rir-info") { showChoices("rir-info"); return; }
+        if (key === "rir-info-back") { showChoices("rir"); return; }
+        if (key === "back") { numbers(); layout(); return; }
         if (key === "clear-rir" || /^rir-[0-4]$/.test(key)) {
             rowForRir()?.row.dispatchEvent(new CustomEvent("levelup:keypad-set-rir", { bubbles:true, detail:{value:key === "clear-rir" ? null : Number(key.slice(4))}}));
             numbers();
@@ -230,19 +235,21 @@ function install() {
     });
     // The actual workout field retains focus, preserving trusted set-completion
     // focus transfers and the existing draft, unit and timer handlers.
-    let completionRow = null;
+    let completionTap = null;
     document.addEventListener("pointerdown", event => {
         prepare(event.target);
-        completionRow = null;
+        completionTap = null;
         const button = event.target.closest?.(".complete-warmup-btn,.drop-set-complete,.complete-set-btn");
         const row = button?.closest(ROW);
-        if (field && row?.contains(field) && (!row.matches(".session-set-row") || field.matches(".session-duration"))) {
-            completionRow = row;
+        // The custom keypad can stay open even when the user completes a row
+        // other than the focused one in the same exercise. Never advance on undo.
+        if (field && row && field.closest(".session-exercise-card") === row.closest(".session-exercise-card") && !row.classList.contains("completed")) {
+            completionTap = { row, previous: field };
             event.preventDefault();
         }
     }, true);
     document.addEventListener("mousedown", event => {
-        if (completionRow?.contains(event.target) && event.target.closest(".complete-warmup-btn,.drop-set-complete,.complete-set-btn")) event.preventDefault();
+        if (completionTap?.row.contains(event.target) && event.target.closest(".complete-warmup-btn,.drop-set-complete,.complete-set-btn")) event.preventDefault();
     }, true);
     document.addEventListener("focusin", event => {
         if (eligible(event.target)) { prepare(event.target); open(event.target); }
@@ -259,16 +266,26 @@ function install() {
         if (focused) queueMicrotask(() => {
             if (field === focused && !buffer.endsWith(".")) { buffer = field.value; updateHeader(); }
         });
-        if (completionRow?.contains(event.target) && event.target.closest(".complete-warmup-btn,.drop-set-complete,.complete-set-btn")) {
-            const completed = completionRow;
-            completionRow = null;
+        if (completionTap?.row.contains(event.target) && event.target.closest(".complete-warmup-btn,.drop-set-complete,.complete-set-btn")) {
+            const { row: completed, previous } = completionTap;
+            completionTap = null;
             queueMicrotask(() => {
-                if (!field || !completed.contains(field) || !completed.classList.contains("completed")) return;
-                const rows = [...(completed.closest(".session-exercise-card")?.querySelectorAll(ROW) || [])];
-                const next = rows.slice(rows.indexOf(completed) + 1).filter(row => !row.classList.contains("completed"))
-                    .flatMap(row => [...row.querySelectorAll(SELECTOR)]).find(visible);
-                if (next) { prepare(next); next.focus({ preventScroll:true }); open(next); }
-                else close(true);
+                if (!field || !completed.classList.contains("completed")) return;
+                // The original logger may already have handed focus to the next
+                // set. Otherwise advance from the row actually checked off.
+                if (field === previous || completed.contains(field)) {
+                    const rows = [...(completed.closest(".session-exercise-card")?.querySelectorAll(ROW) || [])];
+                    const next = rows.slice(rows.indexOf(completed) + 1).filter(row => !row.classList.contains("completed"))
+                        .flatMap(row => [...row.querySelectorAll(SELECTOR)]).find(visible);
+                    loggerFor(completed)?.__levelUpCancelSetScrollRestore?.();
+                    if (!next) { close(true); return; }
+                    prepare(next); next.focus({ preventScroll:true }); open(next);
+                }
+                const target = field;
+                const reveal = () => { if (field === target) layout(); };
+                reveal(); requestAnimationFrame(reveal);
+                // Rest timer DOM may appear just after completion.
+                setTimeout(reveal, 140);
             });
             return;
         }

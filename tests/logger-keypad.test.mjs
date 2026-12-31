@@ -36,6 +36,15 @@ test('native live RIR routes through existing set storage; history and web keep 
     assert.match(keypad,/setAttribute\("inputmode", "none"\)/);
     assert.match(keypad,/field\.dispatchEvent\(new Event\("input", \{ bubbles: true \}\)\)/);
     assert.match(await read('js/core/unit-system.js'),/if \(event\.target\.closest\("\[data-levelup-logger-keypad\]"\)\) return;/);
-    assert.match(await read('index.html'),/logger-keypad\.css\?v=1/);
-    assert.match(await read('service-worker.js'),/logger-keypad\.js\?v=2/);
+    assert.match(await read('index.html'),/logger-keypad\.css\?v=2/);
+    assert.match(await read('service-worker.js'),/logger-keypad\.js\?v=3/);
+});
+
+test('RIR help is optional and returns without setting a value; completion follows the checked row',async()=>{
+    const keypad=await read('js/workouts/logger-keypad.js');
+    assert.match(keypad,/aria-label="What is RIR\?"/);
+    assert.match(keypad,/Logging RIR is completely optional/);
+    assert.match(keypad,/key === "rir-info-back"\) \{ showChoices\("rir"\); return;/);
+    assert.match(keypad,/completionTap = \{ row, previous: field \}/);
+    assert.match(keypad,/rows\.slice\(rows\.indexOf\(completed\) \+ 1\)/);
 });
