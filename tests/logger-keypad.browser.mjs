@@ -44,15 +44,16 @@ try {
   assert.equal(await page.evaluate(()=>window.lastWeight),unit==='kg'?'5':'7.5');
   // Ordinary logger buttons must still execute the existing canonical-unit
   // bridge; only actual keypad buttons may skip its temporary conversion.
-  const normalActionUnit=await page.evaluate(()=>{
+  const normalAction=await page.evaluate(()=>{
     const field=document.querySelector('.session-weight');
     const button=document.querySelector('.complete-set-btn');
     let rendered;
-    button.addEventListener('click',()=>{rendered=field.dataset.levelUpRenderedUnit},{once:true});
+    button.addEventListener('click',()=>{rendered={unit:field.dataset.levelUpRenderedUnit || 'imperial',value:Number(field.value)}},{once:true});
     button.click();
     return rendered;
   });
-  assert.equal(normalActionUnit,'imperial');
+  assert.equal(normalAction.unit,'imperial');
+  assert.ok(Math.abs(normalAction.value-(unit==='kg'?5/0.45359237:7.5))<0.001,'ordinary button reads canonical pounds');
   assert.equal(await field.inputValue(),unit==='kg'?'5':'7.5');
   await press('rir');await press('rir-2');
   assert.equal(await page.evaluate(()=>window.rirChange.value),2);

@@ -1,1 +1,1 @@
-2026-12-30 — Correct keypad-only DOM scope and dated cache revision; retest native workout keypad.
+2026-12-30 — Verify keypad regression on implicit imperial defaults and actual canonical weights.
