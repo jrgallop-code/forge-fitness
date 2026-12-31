@@ -5,7 +5,25 @@ import { getAnatomyConfig } from "../core/anatomy-profile.js?v=female-recovery-p
 import { getSetBandColor, getSetBandIndex, setBandStyle, renderSetRangeLegend } from "../core/muscle-map-colors.js?v=set-spectrum-1";
 import { formatMass, UNIT_KINDS } from "../core/unit-system.js?v=granular-units-1";
 
-const states = new WeakMap();
+// ES modules loaded with different cache-busting URLs otherwise own separate
+// WeakMaps. Keep ownership on the real DOM row so every caller shares it.
+const LIVE_SUMMARY_STATE = Symbol.for("levelup.logger.live-summary.state");
+
+function ownedSummary(header, sessionId) {
+    const rows = [...header.querySelectorAll(".logger-live-summary")];
+    const row = rows.find(candidate => {
+        const state = candidate[LIVE_SUMMARY_STATE];
+        return candidate.parentElement === header && state?.row === candidate &&
+            state.sessionId === sessionId && candidate.contains(state.button);
+    });
+    return { rows, row, state: row?.[LIVE_SUMMARY_STATE] };
+}
+
+export function hasCurrentLiveWorkoutSummary(header, sessionId) {
+    if (!header) return false;
+    const { rows, row } = ownedSummary(header, sessionId);
+    return rows.length === 1 && Boolean(row);
+}
 const escapeHtml = value => String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 // Exactly the completed working sets; warmups and unconfirmed planned
@@ -77,7 +95,16 @@ export function refreshLiveWorkoutSummary(logger,session=logger?.__levelUpSessio
     if(!logger||!session||logger.dataset.editingSessionId)return;
     const header=logger.querySelector(".logger-compact-workout-header");
     if(!header)return;
-    let state=states.get(header);
+    const existing=ownedSummary(header, session.id);
+    let state=existing.state;
+    // Remove orphaned/cloned or duplicate summaries, even when the set
+    // fingerprint has not changed. A DOM clone carries markup but not state.
+    for(const row of existing.rows){
+        if(row===existing.row)continue;
+        const stale=row[LIVE_SUMMARY_STATE];
+        if(stale?.dialog?.open)stale.dialog.close();
+        row.remove();
+    }
     if(!state){
         const row=document.createElement("div");
         row.className="logger-live-summary";
@@ -85,7 +112,7 @@ export function refreshLiveWorkoutSummary(logger,session=logger?.__levelUpSessio
         header.append(row);
         state={row,button:row.querySelector("button"),sessionId:session.id,metrics:null,key:null,dialog:null};
         state.button.addEventListener("click",()=>openBreakdown(state));
-        states.set(header,state);
+        row[LIVE_SUMMARY_STATE]=state;
     }
     // Fingerprint the logged values only, so clock/rest updates do not repaint.
     const key=JSON.stringify([session.id, ...((session.exercises||[]).map(e=>[e.exerciseId,e.trackingType,e.type,e.muscleGroup,(e.sets||[]).filter(s=>s.completed===true).map(s=>[s.weight,s.reps,s.durationSeconds,s.isWarmup,s.warmup,s.type,s.dropSets])]))]);

@@ -21,8 +21,8 @@ import {
 from "./exercise-library.js?v=exercise-library-catalogue-2";
 import { classifyWorkoutSource } from "./workout-source.js?v=workout-source-stats-1";
 import { openWorkoutMode } from "./workout-mode.js?v=pinned-header-1";
-import { ensureCompactHeader, compactDurationText } from "./logger-compact-header.js?v=pinned-header-1-live-summary-1";
-import { refreshLiveWorkoutSummary } from "./logger-live-summary.js?v=live-summary-2";
+import { ensureCompactHeader, compactDurationText } from "./logger-compact-header.js?v=pinned-header-1-live-summary-3";
+import { refreshLiveWorkoutSummary } from "./logger-live-summary.js?v=live-summary-3";
 import {
     UNIT_KINDS,
     canonicalInputValue,

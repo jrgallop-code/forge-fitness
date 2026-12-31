@@ -1,4 +1,4 @@
-import { refreshLiveWorkoutSummary } from "./logger-live-summary.js?v=live-summary-1";
+import { refreshLiveWorkoutSummary, hasCurrentLiveWorkoutSummary } from "./logger-live-summary.js?v=live-summary-3";
 const ACTIVE_WORKOUT_STORAGE_KEY = "level_up_active_workout";
 
 function readActiveWorkout() {
@@ -127,9 +127,8 @@ export function ensureCompactHeader(logger) {
     compactDurationDisplay(display);
     syncMetadata(logger);
     bindDetailsToggle(logger, header.querySelector(".logger-compact-edit-details"), fields);
-    if (!header.querySelector(".logger-live-summary") || header.dataset.liveSummarySession !== String(active.id)) {
+    if (!hasCurrentLiveWorkoutSummary(header, active.id)) {
         refreshLiveWorkoutSummary(logger, active);
-        header.dataset.liveSummarySession = String(active.id);
     }
 }
 

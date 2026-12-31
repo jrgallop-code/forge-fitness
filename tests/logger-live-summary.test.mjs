@@ -72,3 +72,21 @@ test('live calf and shin masks follow the same completed-set band, clear on undo
  assert.equal(nodes[0].style.values['fill-opacity'],'0');
  assert.equal(nodes[1].style.values['fill-opacity'],'0');
 });
+
+
+test('compact header, ordinary set saves and superset saves import exactly one summary URL',()=>{
+ const urls=['js/workouts/logger-compact-header.js','js/workouts/workout-session.js','js/workouts/superset-runtime.js'].map(path=>read(path).match(/from ["'](\.\/logger-live-summary\.js\?v=[^"']+)["']/)?.[1]);
+ assert.ok(urls.every(Boolean));
+ assert.equal(new Set(urls).size,1);
+ assert.ok(read('service-worker.js').includes(urls[0].replace('./','./js/workouts/')));
+ const compactUrl=read('js/workouts/workout-session.js').match(/from ["'](\.\/logger-compact-header\.js\?v=[^"']+)["']/)?.[1];
+ assert.ok(compactUrl);
+ assert.ok(read('index.html').includes(compactUrl.replace('./','js/workouts/')));
+ assert.match(read('js/workouts/logger-compact-header.js'),/hasCurrentLiveWorkoutSummary\(header, active.id\)/);
+});
+test('ownership is DOM-local and stale rows are removed before the unchanged-fingerprint return',()=>{
+ assert.match(source,/Symbol\.for\("levelup\.logger\.live-summary\.state"\)/);
+ assert.doesNotMatch(source,/new WeakMap\(/);
+ assert.match(source,/row\[LIVE_SUMMARY_STATE\]=state/);
+ assert.ok(source.indexOf('row.remove()') < source.indexOf('if(key===state.key)return'));
+});
