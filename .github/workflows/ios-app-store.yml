@@ -59,6 +59,8 @@ jobs:
         run: node --test tests/elevate-theme-leaks.test.mjs
       - name: Verify section-based Elevate styling and cache registration
         run: node --test tests/elevate-section-layout.test.mjs tests/elevate-typography.test.mjs tests/workout-share-art.test.mjs tests/workout-recap-hero.test.mjs tests/stories-program-layout.test.mjs
+      - name: Verify workout history feed, recorded sets and controls
+        run: node --test tests/workout-history-feed.test.mjs
       - name: Verify retired workout tutorial and retained walkthroughs
         run: node --test tests/workout-tutorial-retired.test.mjs tests/learn-level-up.test.mjs
       - name: Validate approved ChatGPT routine sync
@@ -104,6 +106,10 @@ jobs:
       - run: npm ci
       - run: npm install --no-save --package-lock=false playwright@1.56.1
       - run: npx playwright install --with-deps firefox webkit
+      - name: Verify workout history feed and details in both Elevate themes
+        run: |
+          node tests/workout-history-feed.browser.mjs
+          HISTORY_ENGINE=webkit node tests/workout-history-feed.browser.mjs
       - name: Verify Program Builder footer in both Elevate themes
         run: |
           node --test tests/routine-builder-footer.test.mjs
