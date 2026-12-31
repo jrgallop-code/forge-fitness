@@ -36,8 +36,8 @@ test('native live RIR routes through existing set storage; history and web keep 
     assert.match(keypad,/setAttribute\("inputmode", "none"\)/);
     assert.match(keypad,/field\.dispatchEvent\(new Event\("input", \{ bubbles: true \}\)\)/);
     assert.match(await read('js/core/unit-system.js'),/if \(event\.target\.closest\("\[data-levelup-logger-keypad\]"\)\) return;/);
-    assert.match(await read('index.html'),/logger-keypad\.css\?v=2/);
-    assert.match(await read('service-worker.js'),/logger-keypad\.js\?v=3/);
+    assert.match(await read('index.html'),/logger-keypad\.css\?v=3/);
+    assert.match(await read('service-worker.js'),/logger-keypad\.js\?v=4/);
 });
 
 test('RIR help is optional and returns without setting a value; completion follows the checked row',async()=>{
@@ -47,4 +47,14 @@ test('RIR help is optional and returns without setting a value; completion follo
     assert.match(keypad,/key === "rir-info-back"\) \{ showChoices\("rir"\); return;/);
     assert.match(keypad,/completionTap = \{ row, previous: field \}/);
     assert.match(keypad,/rows\.slice\(rows\.indexOf\(completed\) \+ 1\)/);
+});
+
+test('RIR help navigation cannot bubble to outside dismissal and live fields activate on the first released tap',async()=>{
+    const keypad=await read('js/workouts/logger-keypad.js');
+    assert.match(keypad,/panel.addEventListener\("click",[\s\S]*?event.stopPropagation\(\);[\s\S]*?const key/);
+    assert.match(keypad,/event.composedPath\(\).includes\(panel\)/);
+    assert.match(keypad,/document.addEventListener\("pointerup"/);
+    assert.match(keypad,/tap.activated = true;\s*activateField\(tap.input\)/);
+    assert.match(keypad,/document.addEventListener\("pointercancel"/);
+    assert.match(keypad,/if \(event.target !== tap.input\) \{\s*event.preventDefault\(\);\s*event.stopImmediatePropagation\(\);/);
 });

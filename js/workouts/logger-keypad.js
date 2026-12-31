@@ -205,6 +205,10 @@ function install() {
         if (event.target.closest("button")) event.preventDefault();
     });
     panel.addEventListener("click", event => {
+        // RIR help and Back replace the choice DOM during this click. Stop
+        // propagation before the old target gets detached and is mistaken for
+        // an outside tap by the logger.
+        event.stopPropagation();
         const key = event.target.closest("[data-lu-key]")?.dataset.luKey;
         if (!key || !visible(field)) return;
         if (key === "collapse") { close(true); return; }
@@ -236,9 +240,28 @@ function install() {
     // The actual workout field retains focus, preserving trusted set-completion
     // focus transfers and the existing draft, unit and timer handlers.
     let completionTap = null;
+    let fieldTap = null;
+    function activateField(el) {
+        if (!visible(el)) return;
+        prepare(el);
+        if (document.activeElement !== el) el.focus({ preventScroll:true });
+        open(el);
+    }
+    function nearTap(tap, event) {
+        return Math.hypot(event.clientX - tap.x, event.clientY - tap.y) <= 10;
+    }
     document.addEventListener("pointerdown", event => {
         prepare(event.target);
         completionTap = null;
+        fieldTap = null;
+        if (event.isPrimary !== false && event.button === 0 && visible(event.target)) {
+            // Suppress WebKit's early native focus. Opening the custom keypad
+            // during pointerdown/focusin changes the scroll area before the
+            // original touch is released and can turn it into an outside tap.
+            fieldTap = { input:event.target, id:event.pointerId, x:event.clientX, y:event.clientY, released:false, activated:false };
+            if (event.cancelable) event.preventDefault();
+            return;
+        }
         const button = event.target.closest?.(".complete-warmup-btn,.drop-set-complete,.complete-set-btn");
         const row = button?.closest(ROW);
         // The custom keypad can stay open even when the user completes a row
@@ -248,12 +271,56 @@ function install() {
             event.preventDefault();
         }
     }, true);
+    document.addEventListener("pointermove", event => {
+        if (fieldTap?.id === event.pointerId && !fieldTap.released && !nearTap(fieldTap,event)) fieldTap = null;
+    }, {capture:true,passive:true});
+    document.addEventListener("pointercancel", event => {
+        if (fieldTap?.id === event.pointerId) fieldTap = null;
+    }, true);
+    document.addEventListener("pointerup", event => {
+        const tap = fieldTap;
+        if (!tap || tap.id !== event.pointerId) return;
+        if (!nearTap(tap,event) || !visible(tap.input)) { fieldTap = null; return; }
+        tap.released = true;
+        // Normal clicks open in capture after the hit-test is settled. If
+        // WebKit suppresses its follow-up click, release still opens the
+        // custom keypad on the very first tap (not on a scroll gesture).
+        requestAnimationFrame(() => {
+            if (fieldTap !== tap || tap.activated) return;
+            tap.activated = true;
+            activateField(tap.input);
+        });
+    }, true);
+    document.addEventListener("click", event => {
+        if (event.composedPath().includes(panel)) return;
+        const tap = fieldTap;
+        if (tap?.released && event.detail > 0 && nearTap(tap,event)) {
+            fieldTap = null;
+            // A delayed synthetic click may hit a different element after
+            // the release fallback changed layout. It still belongs to the
+            // input the user tapped, never to a checkmark or outside area.
+            if (event.target !== tap.input) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+            }
+            if (!tap.activated) activateField(tap.input);
+            return;
+        }
+        if (eligible(event.target)) {
+            fieldTap = null;
+            activateField(event.target);
+        }
+    }, true);
     document.addEventListener("mousedown", event => {
+        if (fieldTap?.input === event.target) event.preventDefault();
         if (completionTap?.row.contains(event.target) && event.target.closest(".complete-warmup-btn,.drop-set-complete,.complete-set-btn")) event.preventDefault();
     }, true);
     document.addEventListener("focusin", event => {
-        if (eligible(event.target)) { prepare(event.target); open(event.target); }
-        else if (!panel.contains(event.target)) close();
+        if (eligible(event.target)) {
+            prepare(event.target);
+            if (fieldTap?.input === event.target && !fieldTap.activated) return;
+            open(event.target);
+        } else if (!panel.contains(event.target)) close();
     });
     document.addEventListener("input", event => {
         if (event.target === field && !writing) {
@@ -261,7 +328,7 @@ function install() {
         }
     });
     document.addEventListener("click", event => {
-        if (panel.contains(event.target)) return;
+        if (event.composedPath().includes(panel)) return;
         const focused = field;
         if (focused) queueMicrotask(() => {
             if (field === focused && !buffer.endsWith(".")) { buffer = field.value; updateHeader(); }
@@ -289,7 +356,7 @@ function install() {
             });
             return;
         }
-        if (eligible(event.target)) { open(event.target); return; }
+        if (eligible(event.target)) return; // handled in capture, including drop-set fields
         if (!field) return;
         if (event.target.closest(".drop-set-menu-trigger,.drop-set-menu") || !loggerFor(event.target) && !event.target.closest("#level-up-rest-alarm-banner")) close(true);
     });
