@@ -1,4 +1,4 @@
-import "./logger-keypad.js?v=4";
+import "./logger-keypad.js?v=5";
 import { getExerciseById } from "./exercise-library.js?v=exercise-library-cardio-3";
 import { canonicalInputValue, setCanonicalUnitPlaceholder } from "../core/unit-system.js?v=granular-units-1";
 

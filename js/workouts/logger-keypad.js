@@ -1,18 +1,32 @@
-import { massUnit, UNIT_KINDS } from "../core/unit-system.js?v=granular-units-1";
+import { massUnit, distanceUnit, UNIT_KINDS } from "../core/unit-system.js?v=granular-units-1";
 
-const SELECTOR = "input:is(.session-weight,.session-reps,.session-duration[data-hold-time],.session-warmup-weight,.session-warmup-reps,.drop-set-weight,.drop-set-reps)";
+const SELECTOR = "input:is(.session-weight,.session-reps,.session-duration[data-hold-time],.session-warmup-weight,.session-warmup-reps,.drop-set-weight,.drop-set-reps,.session-cardio-duration,.session-cardio-distance,.session-cardio-rpe)";
 const ROW = ".session-set-row,.session-warmup-row,.drop-set-row";
 export function fieldKind(field) {
+    if (field.matches(".session-cardio-duration")) return "cardio-minutes";
+    if (field.matches(".session-cardio-distance")) return "cardio-distance";
+    if (field.matches(".session-cardio-rpe")) return "cardio-rpe";
     return field.matches(".session-weight,.session-warmup-weight,.drop-set-weight") ? "weight"
         : field.matches(".session-duration") ? "duration" : "reps";
 }
+export function parseCardioDistance(value) {
+    const text = String(value ?? "").trim();
+    if (!text) return { amount: "", unit: "" };
+    const match = /^(\d+(?:\.\d*)?|\.\d+)\s*(km|mi|m)?$/i.exec(text);
+    return match ? { amount: match[1], unit: (match[2] || "").toLowerCase() } : null;
+}
+const isCardioKind = kind => kind.startsWith("cardio-");
+const allowsDecimal = kind => kind === "weight" || isCardioKind(kind);
 export function defaultStep(kind, unit) {
+    if (kind === "cardio-minutes") return 1;
+    if (kind === "cardio-rpe") return 0.5;
+    if (kind === "cardio-distance") return unit === "m" ? 100 : 0.1;
     return kind === "weight" ? (unit === "kg" ? 2.5 : 5) : kind === "duration" ? 5 : 1;
 }
 export function editBuffer(buffer, key, kind, replace = false) {
     if (key === "delete") return replace ? "" : buffer.slice(0, -1);
     if (key === ".") {
-        if (kind !== "weight") return buffer;
+        if (!allowsDecimal(kind)) return buffer;
         if (replace || !buffer) return "0.";
         return buffer.includes(".") ? buffer : buffer + ".";
     }
@@ -55,11 +69,15 @@ function install() {
     const stepButton = panel.querySelector('[data-lu-key="step"]');
     const rirButton = panel.querySelector('[data-lu-key="rir"]');
     let field = null, buffer = "", replace = true, screen = "numbers", writing = false;
+    let selectedDistanceUnit = "";
+    const manualDistance = new WeakSet();
     const loggerFor = el => el?.closest?.("#workout-session-logger");
-    const eligible = el => Boolean(el?.matches?.(SELECTOR) && loggerFor(el) && !loggerFor(el).dataset.editingSessionId && !el.disabled && !el.readOnly);
+    const eligible = el => Boolean(el?.matches?.(SELECTOR) && loggerFor(el) && !loggerFor(el).dataset.editingSessionId && !el.disabled && !el.readOnly
+        && (!el.matches(".session-cardio-distance") || (!manualDistance.has(el) && parseCardioDistance(el.value))));
     const visible = el => eligible(el) && el.isConnected && el.getClientRects().length > 0 && !el.closest("[hidden]");
     function prepare(el) {
         if (eligible(el) && el.getAttribute("inputmode") !== "none") el.setAttribute("inputmode", "none");
+        else if (el?.matches?.(".session-cardio-distance") && loggerFor(el) && el.getAttribute("inputmode") === "none" && !eligible(el)) el.setAttribute("inputmode", "text");
     }
     function prepareTree(node) {
         if (node.nodeType !== 1) return;
@@ -67,11 +85,18 @@ function install() {
         node.querySelectorAll?.(SELECTOR).forEach(prepare);
     }
     const kind = () => fieldKind(field);
+    function readField(resetUnit = false) {
+        if (kind() !== "cardio-distance") { buffer = field.value; return; }
+        const parsed = parseCardioDistance(field.value);
+        buffer = parsed?.amount ?? "";
+        if (parsed?.unit) selectedDistanceUnit = parsed.unit;
+        else if (resetUnit) selectedDistanceUnit = parseCardioDistance(field.placeholder)?.unit || distanceUnit();
+    }
     const unit = () => field.dataset.levelUpRenderedUnit === "metric" ? "kg"
         : field.dataset.levelUpRenderedUnit === "imperial" ? "lb" : massUnit(UNIT_KINDS.LIFTING_WEIGHT);
     const presets = () => unit() === "kg" ? [0.5,1,2.5,5,10] : [1,2.5,5,10,25];
     function step() {
-        const base = defaultStep(kind(), unit());
+        const base = defaultStep(kind(), kind() === "cardio-distance" ? selectedDistanceUnit : unit());
         if (kind() !== "weight") return base;
         try {
             const n = Number(localStorage.getItem("level_up_keypad_step_" + unit()));
@@ -79,7 +104,8 @@ function install() {
         } catch { return base; }
     }
     function rowForRir() {
-        const row = field?.closest(".session-set-row");
+        if (!field || isCardioKind(kind())) return null;
+        const row = field.closest(".session-set-row");
         const card = row?.closest(".session-exercise-card");
         const set = loggerFor(row)?.__levelUpSession?.exercises?.[Number(card?.dataset.exerciseIndex)]?.sets?.[Number(row?.dataset.setIndex)];
         return set ? { row, set } : null;
@@ -90,15 +116,22 @@ function install() {
     }
     function updateHeader() {
         if (!field) return;
-        panel.querySelector("[data-lu-field]").textContent = kind() === "weight" ? "Weight · " + unit() : kind() === "duration" ? "Hold · sec" : "Reps";
+        const type = kind();
+        const cardio = isCardioKind(type);
+        const distance = type === "cardio-distance";
+        const cardioLabel = { "cardio-minutes": "Time · min", "cardio-distance": "Distance · " + selectedDistanceUnit, "cardio-rpe": "Effort · RPE" };
+        panel.querySelector("[data-lu-field]").textContent = cardio ? cardioLabel[type] : type === "weight" ? "Weight · " + unit() : type === "duration" ? "Hold · sec" : "Reps";
         panel.querySelector("[data-lu-value]").textContent = buffer || "—";
-        stepButton.hidden = kind() !== "weight";
-        stepButton.textContent = "± " + step() + " " + unit();
+        stepButton.hidden = type !== "weight" && !distance;
+        stepButton.textContent = distance ? selectedDistanceUnit + " ▾" : "± " + step() + " " + unit();
+        stepButton.setAttribute("aria-label", distance ? "Choose distance unit or text keyboard" : "Change weight increment");
+        grid.classList.toggle("lu-keypad-cardio", cardio);
+        rirButton.hidden = cardio;
         const rir = currentRir();
         rirButton.disabled = !rowForRir();
         rirButton.textContent = rir == null ? "RIR" : "RIR " + (rir === 4 ? "4+" : rir);
         rirButton.setAttribute("aria-expanded", String(screen === "rir" || screen === "rir-info"));
-        panel.querySelector('[data-lu-key="."]').disabled = kind() !== "weight";
+        panel.querySelector('[data-lu-key="."]').disabled = !allowsDecimal(type);
     }
     function layout() {
         if (panel.hidden || !field) return;
@@ -126,14 +159,14 @@ function install() {
         if (field !== el || panel.hidden) {
             field?.classList.remove("lu-keypad-active-field");
             field = el;
-            buffer = el.value;
+            readField(true);
             replace = true;
             field.classList.add("lu-keypad-active-field");
             numbers();
             // Other trusted logger buttons briefly convert kg to canonical lb.
             // Read the restored display value after those microtasks complete.
             queueMicrotask(() => {
-                if (field === el && replace) { buffer = el.value; updateHeader(); }
+                if (field === el && replace) { readField(); updateHeader(); }
             });
         }
         panel.hidden = false;
@@ -156,7 +189,8 @@ function install() {
         replace = false;
         // Number inputs cannot display a trailing decimal; retain it in the keypad
         // buffer and header while committing only the valid numeric portion.
-        const numeric = next === "" ? "" : String(Number(next));
+        const numeric = next === "" ? "" : kind() === "cardio-distance"
+            ? String(Number(next)) + " " + selectedDistanceUnit : String(Number(next));
         if (field.value !== numeric) {
             writing = true;
             field.value = numeric;
@@ -168,6 +202,13 @@ function install() {
     function nextField() {
         const row = field.closest(ROW);
         const card = field.closest(".session-exercise-card");
+        if (isCardioKind(kind())) {
+            const fields = [...(card?.querySelectorAll(SELECTOR) || [])].filter(visible);
+            const next = fields[fields.indexOf(field) + 1];
+            if (!next) { close(true); return; }
+            prepare(next); next.focus({ preventScroll: true }); open(next);
+            return;
+        }
         const within = [...(row?.querySelectorAll(SELECTOR) || [])].filter(visible);
         const after = within.slice(within.indexOf(field) + 1)[0];
         const rows = [...(card?.querySelectorAll(ROW) || [])];
@@ -192,6 +233,8 @@ function install() {
         } else if (type === "rir-info") {
             choices.innerHTML = `<div class="lu-keypad-choice-head"><strong>What is RIR?</strong><button type="button" data-lu-key="rir-info-back">Back</button></div>
                 <div class="lu-keypad-rir-help"><p><strong>RIR (reps in reserve)</strong> is your estimate of how many more reps you could have completed with good form at the end of a set.</p><p><strong>0 RIR:</strong> no more good-form reps left. <strong>2 RIR:</strong> you could have done about two more reps.</p><p>Logging RIR is completely optional. You can leave it blank and still complete your set.</p></div>`;
+        } else if (type === "distance") {
+            choices.innerHTML = `<div class="lu-keypad-choice-head"><strong>Distance unit</strong><button type="button" data-lu-key="back">Back</button></div><p>Choose the unit for the entered number.</p><div class="lu-keypad-increments lu-keypad-distance-units">${["m","km","mi"].map(u => `<button type="button" data-lu-key="distance-${u}" aria-pressed="${selectedDistanceUnit === u}">${u}</button>`).join("")}</div><button type="button" data-lu-key="distance-text">Use text keyboard</button>`;
         } else {
             choices.innerHTML = `<div class="lu-keypad-choice-head"><strong>Weight increment · ${unit()}</strong><button type="button" data-lu-key="back">Back</button></div><div class="lu-keypad-increments">${presets().map(n => `<button type="button" data-lu-key="step-${n}" aria-pressed="${step() === n}">${n}</button>`).join("")}</div>`;
         }
@@ -214,9 +257,26 @@ function install() {
         if (key === "collapse") { close(true); return; }
         if (key === "next") { nextField(); return; }
         if (key === "rir") { if (rowForRir()) showChoices("rir"); return; }
-        if (key === "step") { if (kind() === "weight") showChoices("step"); return; }
-        if (key === "rir-info") { showChoices("rir-info"); return; }
-        if (key === "rir-info-back") { showChoices("rir"); return; }
+        if (key === "step") {
+            if (kind() === "weight") showChoices("step");
+            else if (kind() === "cardio-distance") showChoices("distance");
+            return;
+        }
+        if (key === "distance-text" && kind() === "cardio-distance") {
+            const target = field;
+            close(true);
+            manualDistance.add(target);
+            target.setAttribute("inputmode", "text");
+            target.focus({ preventScroll: true });
+            return;
+        }
+        if (/^distance-(m|km|mi)$/.test(key) && kind() === "cardio-distance") {
+            selectedDistanceUnit = key.slice(9);
+            if (buffer) write(buffer);
+            numbers(); layout(); return;
+        }
+        if (key === "rir-info") { if (rowForRir()) showChoices("rir-info"); return; }
+        if (key === "rir-info-back") { if (rowForRir()) showChoices("rir"); return; }
         if (key === "back") { numbers(); layout(); return; }
         if (key === "clear-rir" || /^rir-[0-4]$/.test(key)) {
             rowForRir()?.row.dispatchEvent(new CustomEvent("levelup:keypad-set-rir", { bubbles:true, detail:{value:key === "clear-rir" ? null : Number(key.slice(4))}}));
@@ -234,7 +294,8 @@ function install() {
         if (key === "plus" || key === "minus") {
             const min = field.min === "" ? 0 : Math.max(0, Number(field.min));
             const max = field.max === "" ? 999999 : Number(field.max);
-            write(adjustBuffer(buffer || (/^\d+(\.\d+)?$/.test(field.placeholder) ? field.placeholder : "0"), step() * (key === "plus" ? 1 : -1), min, max));
+            const placeholder = kind() === "cardio-distance" ? parseCardioDistance(field.placeholder)?.amount || "" : field.placeholder;
+            write(adjustBuffer(buffer || (/^\d+(\.\d+)?$/.test(placeholder) ? placeholder : "0"), step() * (key === "plus" ? 1 : -1), min, max));
         } else write(editBuffer(buffer,key,kind(),replace));
     });
     // The actual workout field retains focus, preserving trusted set-completion
@@ -322,16 +383,19 @@ function install() {
             open(event.target);
         } else if (!panel.contains(event.target)) close();
     });
+    document.addEventListener("focusout", event => {
+        if (manualDistance.delete(event.target)) prepare(event.target);
+    });
     document.addEventListener("input", event => {
         if (event.target === field && !writing) {
-            buffer = field.value; replace = false; updateHeader();
+            readField(); replace = false; updateHeader();
         }
     });
     document.addEventListener("click", event => {
         if (event.composedPath().includes(panel)) return;
         const focused = field;
         if (focused) queueMicrotask(() => {
-            if (field === focused && !buffer.endsWith(".")) { buffer = field.value; updateHeader(); }
+            if (field === focused && !buffer.endsWith(".")) { readField(); updateHeader(); }
         });
         if (completionTap?.row.contains(event.target) && event.target.closest(".complete-warmup-btn,.drop-set-complete,.complete-set-btn")) {
             const { row: completed, previous } = completionTap;

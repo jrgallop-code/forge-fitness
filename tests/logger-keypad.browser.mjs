@@ -130,7 +130,70 @@ try {
   await page.locator('textarea').focus();
   assert.equal(await panel.isVisible(),false);
   assert.equal(await page.locator('textarea').getAttribute('inputmode'),null);
-  console.log(theme,width,unit,'first tap, cancelled gesture, release fallback, RIR help, next, collapse, drop-only menu OK');
+  // Add a realistic cardio card after initial setup: all numeric fields use
+  // the existing first-tap behaviour and original input/save event path.
+  await page.evaluate(()=>{
+    const logger=document.querySelector('#workout-session-logger');
+    logger.insertAdjacentHTML('beforeend',`<article class="session-exercise-card cardio-session-card" data-exercise-index="1" data-tracking-type="notes">
+      <h4>Rower</h4>
+      <label>Time (minutes)<input class="session-cardio-duration" type="number" min="0" step="0.1" inputmode="decimal" placeholder="20"></label>
+      <label>Distance (optional)<input class="session-cardio-distance" type="text" placeholder="1500 m"></label>
+      <label>Effort (RPE)<input class="session-cardio-rpe" type="number" min="1" max="10" step="0.5" inputmode="decimal"></label>
+      <label>Notes<textarea class="session-cardio-notes"></textarea></label>
+    </article>`);
+    window.cardioEdits={};
+    logger.addEventListener('input',e=>{if(e.target.className.startsWith('session-cardio')) window.cardioEdits[e.target.className.split(' ')[0]]=e.target.value;});
+  });
+  const duration=page.locator('.session-cardio-duration');
+  const distance=page.locator('.session-cardio-distance');
+  const effort=page.locator('.session-cardio-rpe');
+  await tap(duration);
+  await panel.waitFor({state:'visible',timeout:1200});
+  assert.equal(await duration.getAttribute('inputmode'),'none');
+  assert.equal(await panel.locator('[data-lu-key="rir"]').isVisible(),false);
+  assert.equal(await panel.locator('[data-lu-key="step"]').isVisible(),false);
+  for (const key of ['1','2','.','5','plus']) await press(key);
+  assert.equal(await duration.inputValue(),'13.5');
+  await press('next');
+  assert.equal(await distance.getAttribute('inputmode'),'none');
+  assert.equal(await page.evaluate(()=>document.activeElement.classList.contains('session-cardio-distance')),true);
+  assert.match(await panel.locator('[data-lu-field]').innerText(),/Distance · m/);
+  for (const key of ['1','5','0','0','plus']) await press(key);
+  assert.equal(await distance.inputValue(),'1600 m');
+  await press('step');
+  await press('distance-km');
+  assert.equal(await distance.inputValue(),'1600 km');
+  await press('collapse');
+  await tap(distance);
+  await panel.waitFor({state:'visible',timeout:1200});
+  for (const key of ['2','.','5']) await press(key);
+  assert.equal(await distance.inputValue(),'2.5 km');
+  await press('next');
+  assert.equal(await page.evaluate(()=>document.activeElement.classList.contains('session-cardio-rpe')),true);
+  assert.equal(await effort.getAttribute('inputmode'),'none');
+  assert.equal(await panel.locator('[data-lu-key="rir"]').isVisible(),false);
+  for (const key of ['8','.','5','plus']) await press(key);
+  assert.equal(await effort.inputValue(),'9');
+  assert.deepEqual(await page.evaluate(()=>window.cardioEdits),{'session-cardio-duration':'13.5','session-cardio-distance':'2.5 km','session-cardio-rpe':'9'});
+  await press('next');
+  assert.equal(await panel.isVisible(),false);
+  await tap(distance);
+  await press('step');
+  await press('distance-text');
+  assert.equal(await panel.isVisible(),false);
+  assert.equal(await distance.getAttribute('inputmode'),'text');
+  await distance.fill('2 x 500 m');
+  await page.locator('.session-cardio-notes').focus();
+  assert.equal(await panel.isVisible(),false);
+  assert.equal(await page.locator('.session-cardio-notes').getAttribute('inputmode'),null);
+  await tap(distance);
+  assert.equal(await panel.isVisible(),false,'Free-form distance remains editable with the text keyboard');
+  assert.equal(await distance.inputValue(),'2 x 500 m');
+  await tap(field);
+  await panel.waitFor({state:'visible',timeout:1200});
+  assert.equal(await panel.locator('[data-lu-key="rir"]').isVisible(),true,'RIR returns for lifting');
+  await press('collapse');
+  console.log(theme,width,unit,'first tap, RIR, cardio time/distance/effort, text fallback, next, collapse and drop-only menu OK');
   await page.close();
  }
 }finally{await browser.close()}

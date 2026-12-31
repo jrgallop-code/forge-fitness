@@ -63,7 +63,7 @@ try {
           assert.equal(s.radius,'14px');
           assert.equal(s.border,'2px');assert.equal(s.shadow,'none');
           const outline=await card.evaluate(el=>{const s=getComputedStyle(el);return [s.borderTopColor,s.borderTopStyle,s.paddingTop];});
-          assert.deepEqual(outline,[theme==='elevate-dark'?'rgb(201, 204, 211)':'rgb(178, 187, 199)','solid','12px'],`${theme} neutral outline and preserved inset`);
+          assert.deepEqual(outline,[theme==='elevate-dark'?'rgb(69, 74, 84)':'rgb(203, 210, 220)','solid','12px'],`${theme} major-divider color and preserved inset`);
           const box=await card.boundingBox(), primary=await card.locator('.primary-btn').boundingBox();
           assert(box.x>=-1&&box.x+box.width<=width+1,'Action card fits viewport');
           assert(primary.height>=44&&primary.x>=box.x&&primary.x+primary.width<=box.x+box.width+1,'Primary action is a usable touch target');

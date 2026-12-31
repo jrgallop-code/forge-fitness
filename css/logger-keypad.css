@@ -60,3 +60,9 @@ html.levelup-native-ios:is([data-theme="elevate-light"],[data-theme="elevate-dar
 
 /* Keep the whole information/key button a single touch target in WebKit. */
 [data-levelup-logger-keypad] button svg{pointer-events:none}
+
+/* Cardio has no RIR. The increase key fills the unused space without moving
+   the numeral, decrease, delete or advance keys from their usual positions. */
+[data-levelup-logger-keypad] .lu-keypad-cardio [data-lu-key="plus"]{grid-column:4;grid-row:1 / span 2;height:auto}
+[data-levelup-logger-keypad] .lu-keypad-distance-units{grid-template-columns:repeat(3,minmax(0,1fr))}
+[data-levelup-logger-keypad] [data-lu-key="distance-text"]{min-height:42px}
