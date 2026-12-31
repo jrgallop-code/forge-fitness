@@ -319,6 +319,7 @@ function handleCanonicalEvent(event) {
 }
 
 function handleActionClick(event) {
+    if (event.target.closest("[data-levelup-logger-keypad]")) return;
     if (!event.target.closest("button,input[type=submit]")) return;
     handleCanonicalEvent(event);
 }

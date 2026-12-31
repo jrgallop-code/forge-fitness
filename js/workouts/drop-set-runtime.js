@@ -1,3 +1,4 @@
+import "./logger-keypad.js?v=1";
 import { getExerciseById } from "./exercise-library.js?v=exercise-library-cardio-3";
 import { canonicalInputValue, setCanonicalUnitPlaceholder } from "../core/unit-system.js?v=granular-units-1";
 
@@ -214,6 +215,10 @@ function hasRirValue(value) {
     return value !== null && value !== "" && value !== undefined && Number.isFinite(Number(value));
 }
 
+function usesLoggerKeypad(row) {
+    return document.documentElement.dataset.levelupLoggerKeypad === "1" && !row.closest("#workout-session-logger")?.dataset.editingSessionId && Boolean(row.querySelector("input:is(.session-weight,.session-reps,.session-duration[data-hold-time])"));
+}
+
 function updateSetTrigger(row, value) {
     const trigger = row?.querySelector(":scope > .drop-set-menu-trigger");
     if (!trigger) return;
@@ -224,7 +229,9 @@ function updateSetTrigger(row, value) {
     trigger.classList.toggle("has-rir", hasRir);
     if (hasRir) trigger.dataset.rir = String(rir);
     else delete trigger.dataset.rir;
-    trigger.setAttribute("aria-label", hasRir
+    trigger.setAttribute("aria-label", usesLoggerKeypad(row)
+        ? `Set ${setNumber}${hasRir ? `, RIR ${rir === 4 ? "4 or more" : rir}` : ""}. Drop set options`
+        : hasRir
         ? `Set ${setNumber}, RIR ${rir === 4 ? "4 or more" : rir}. Open set options`
         : `Set ${setNumber}. Add optional RIR or a drop set`);
 }
@@ -252,7 +259,7 @@ function setRir(row, nextValue) {
     const current = hasRirValue(set.rir) ? Math.min(4, Math.max(0, Number(set.rir))) : null;
     const value = nextValue === null || current === nextValue ? null : nextValue;
     set.rir = value;
-    persistRuntimeSession(row, active);
+    if (card.closest("#workout-session-logger")?.__levelUpSession !== active) persistRuntimeSession(row, active);
     card.closest("#workout-session-logger")?.dispatchEvent(new CustomEvent("levelup:set-rir-changed", {
         detail: { kind: "set-rir", exerciseIndex, setIndex, value }
     }));
@@ -342,7 +349,7 @@ function enhanceRow(row) {
     menu.hidden = true;
     menu.setAttribute("role", "dialog");
     menu.setAttribute("aria-label", `Set ${Number(row.dataset.setIndex) + 1} options`);
-    menu.innerHTML = `
+    menu.innerHTML = usesLoggerKeypad(row) ? `<div class="set-rir-menu-heading"><div><span>SET ${Number(row.dataset.setIndex) + 1}</span><strong>Drop sets</strong></div><button class="set-rir-menu-close" type="button" data-close-set-menu aria-label="Close set options">×</button></div><button class="add-drop-set-from-menu" type="button" data-add-drop-set>Add Drop Set</button>` : `
         <div class="set-rir-menu-heading">
             <div>
                 <span>SET ${Number(row.dataset.setIndex) + 1} · EFFORT</span>
@@ -383,6 +390,13 @@ function rowForDropControl(control) {
 function enhance() {
     document.querySelectorAll("#workout-session-logger .session-set-row").forEach(enhanceRow);
 }
+
+document.addEventListener("levelup:keypad-set-rir", event => {
+    const row = event.target;
+    const value = event.detail?.value;
+    if (!row?.matches?.(".session-set-row") || !usesLoggerKeypad(row) || !(value === null || Number.isInteger(value) && value >= 0 && value <= 4)) return;
+    setRir(row, value);
+});
 
 document.addEventListener("click", event => {
     const trigger = event.target.closest(".drop-set-menu-trigger");

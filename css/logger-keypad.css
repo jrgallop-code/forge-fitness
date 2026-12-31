@@ -1,0 +1,54 @@
+/* Dedicated numeric entry for native live workouts; text inputs retain iOS keyboard. */
+[data-levelup-logger-keypad] {
+    --lu-keyboard-bg: var(--surface,#f0f3f7);
+    --lu-key: var(--surface-raised,#fff);
+    --lu-action: color-mix(in srgb,var(--accent,#3788fa) 11%,var(--lu-key));
+    --lu-height: clamp(44px,6.6vh,57px);
+    position:fixed; left:0; right:0; bottom:0; z-index:31050;
+    box-sizing:border-box; max-width:100vw;
+    padding:8px max(12px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+    background:var(--lu-keyboard-bg); color:var(--text,#171b23);
+    border-top:1px solid var(--line,#d6dbe3); border-radius:18px 18px 0 0;
+    box-shadow:0 -5px 22px #0002; user-select:none; -webkit-user-select:none;
+}
+html[data-theme="elevate-dark"] [data-levelup-logger-keypad] {
+    --lu-keyboard-bg:#17191e; --lu-key:#282b32; --lu-action:#202c40;
+}
+html[data-theme="elevate-light"] [data-levelup-logger-keypad] {
+    --lu-keyboard-bg:#eef2f7; --lu-key:#fff; --lu-action:#e0ebfb;
+}
+[data-levelup-logger-keypad][hidden], [data-levelup-logger-keypad] [hidden]{display:none!important}
+[data-levelup-logger-keypad] button {
+    appearance:none; box-sizing:border-box; margin:0; min-width:0;
+    border:1px solid var(--line,#d6dbe3); border-radius:12px;
+    background:var(--lu-key); color:var(--text,#171b23);
+    padding:0 5px; font:inherit; font-weight:700; touch-action:manipulation;
+    -webkit-tap-highlight-color:transparent;
+}
+[data-levelup-logger-keypad] button:active {filter:brightness(.88);transform:scale(.96)}
+[data-levelup-logger-keypad] button:disabled {opacity:.37;transform:none}
+[data-levelup-logger-keypad] .lu-keypad-bar {display:flex;align-items:center;gap:8px;height:42px;margin-bottom:7px}
+[data-levelup-logger-keypad] .lu-keypad-entry{display:flex;align-items:baseline;gap:7px;flex:1;min-width:0}
+[data-levelup-logger-keypad] .lu-keypad-entry span{white-space:nowrap;color:var(--muted);font-size:12px;font-weight:650}
+[data-levelup-logger-keypad] .lu-keypad-entry strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:21px;font-variant-numeric:tabular-nums}
+[data-levelup-logger-keypad] .lu-keypad-step{height:36px;padding:0 10px;font-size:12px;background:var(--lu-action);color:var(--accent-text,var(--accent));white-space:nowrap}
+[data-levelup-logger-keypad] .lu-keypad-collapse{height:40px;width:44px;display:grid;place-items:center}
+[data-levelup-logger-keypad] .lu-keypad-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(58px,.85fr);gap:6px}
+[data-levelup-logger-keypad] .lu-keypad-grid button{height:var(--lu-height);font-size:26px;font-variant-numeric:tabular-nums}
+[data-levelup-logger-keypad] .lu-keypad-grid .lu-keypad-action{background:var(--lu-action);color:var(--accent-text,var(--accent))}
+[data-levelup-logger-keypad] .lu-keypad-grid [data-lu-key="rir"]{font-size:15px;white-space:nowrap}
+[data-levelup-logger-keypad] .lu-keypad-grid [data-lu-key="next"]{background:#2879e9;border-color:#2879e9;color:white}
+[data-levelup-logger-keypad] .lu-keypad-choices{min-height:calc(4 * var(--lu-height) + 18px);box-sizing:border-box;display:flex;flex-direction:column;gap:12px;padding:7px 3px}
+[data-levelup-logger-keypad] .lu-keypad-choice-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+[data-levelup-logger-keypad] .lu-keypad-choice-head button{min-height:40px;padding:0 14px;font-size:13px}
+[data-levelup-logger-keypad] .lu-keypad-choices p{margin:0;color:var(--muted);font-size:13px}
+[data-levelup-logger-keypad] .set-rir-options,[data-levelup-logger-keypad] .lu-keypad-increments{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:0}
+[data-levelup-logger-keypad] .set-rir-options button{height:53px;font-size:19px;background:color-mix(in srgb,var(--rir-choice) 14%,var(--lu-key));border-color:var(--rir-choice)}
+[data-levelup-logger-keypad] .set-rir-options button.selected{background:var(--rir-choice);color:var(--rir-choice-contrast,#fff)}
+[data-levelup-logger-keypad] .lu-keypad-increments button{height:48px;font-size:16px}
+[data-levelup-logger-keypad] .lu-keypad-increments [aria-pressed="true"]{background:var(--lu-action);border-color:var(--accent);color:var(--accent-text,var(--accent))}
+[data-levelup-logger-keypad] [data-lu-key="clear-rir"]{min-height:42px;color:var(--muted)}
+body.lu-keypad-open #levelup-workout-mode{bottom:var(--lu-keypad-height,300px)!important;scroll-padding-bottom:16px!important;padding-bottom:0!important}
+#workout-session-logger input.lu-keypad-active-field{outline:2px solid var(--accent)!important;outline-offset:-1px}
+html.levelup-native-ios:is([data-theme="elevate-light"],[data-theme="elevate-dark"]) body.lu-keypad-open:has(#workout-session-logger) #level-up-rest-alarm-banner.elevate-rest-dock:not(.dock-outside){bottom:var(--lu-keypad-height,300px)!important;visibility:visible!important;pointer-events:auto!important;padding-bottom:0!important}
+@media(max-height:520px){[data-levelup-logger-keypad]{--lu-height:40px;padding-top:4px}[data-levelup-logger-keypad] .lu-keypad-bar{height:34px;margin-bottom:4px}}

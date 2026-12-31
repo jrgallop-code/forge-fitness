@@ -1,0 +1,296 @@
+import { massUnit, UNIT_KINDS } from "../core/unit-system.js?v=granular-units-1";
+
+const SELECTOR = "input:is(.session-weight,.session-reps,.session-duration[data-hold-time],.session-warmup-weight,.session-warmup-reps,.drop-set-weight,.drop-set-reps)";
+const ROW = ".session-set-row,.session-warmup-row,.drop-set-row";
+export function fieldKind(field) {
+    return field.matches(".session-weight,.session-warmup-weight,.drop-set-weight") ? "weight"
+        : field.matches(".session-duration") ? "duration" : "reps";
+}
+export function defaultStep(kind, unit) {
+    return kind === "weight" ? (unit === "kg" ? 2.5 : 5) : kind === "duration" ? 5 : 1;
+}
+export function editBuffer(buffer, key, kind, replace = false) {
+    if (key === "delete") return replace ? "" : buffer.slice(0, -1);
+    if (key === ".") {
+        if (kind !== "weight") return buffer;
+        if (replace || !buffer) return "0.";
+        return buffer.includes(".") ? buffer : buffer + ".";
+    }
+    if (!/^\d$/.test(key)) return buffer;
+    const next = replace ? key : (buffer === "0" ? key : buffer + key);
+    return /^\d{1,6}(?:\.\d{0,2})?$/.test(next) ? next : buffer;
+}
+export function adjustBuffer(buffer, delta, min = 0, max = 999999) {
+    const n = Number(buffer);
+    return String(Math.round(Math.min(max, Math.max(min, (Number.isFinite(n) ? n : 0) + delta)) * 100) / 100);
+}
+
+function install() {
+    const root = document.documentElement;
+    if (root.dataset.levelupLoggerKeypad === "1") return;
+    if (window.Capacitor?.getPlatform?.() !== "ios" && !root.classList.contains("levelup-native-ios")) return;
+    const panel = document.createElement("section");
+    panel.dataset.levelupLoggerKeypad = "";
+    panel.dataset.unitTextIgnore = "";
+    panel.setAttribute("role", "group");
+    panel.setAttribute("aria-label", "Workout number keypad");
+    panel.hidden = true;
+    panel.innerHTML = `
+        <div class="lu-keypad-bar">
+            <div class="lu-keypad-entry"><span data-lu-field></span><strong data-lu-value></strong></div>
+            <button type="button" data-lu-key="step" class="lu-keypad-step" aria-label="Change weight increment"></button>
+            <button type="button" data-lu-key="collapse" class="lu-keypad-collapse" aria-label="Hide keypad"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="12" rx="3"/><path d="M7 7h.1M12 7h.1M17 7h.1M7 11h.1M12 11h.1M17 11h.1M9 18l3 3 3-3"/></svg></button>
+        </div>
+        <div class="lu-keypad-grid" data-lu-grid>
+            ${["1","2","3","rir","4","5","6","plus","7","8","9","minus",".","0","delete","next"].map(key => {
+                const labels = {rir:"Reps in reserve",plus:"Increase value",minus:"Decrease value",delete:"Backspace",next:"Next field",".":"Decimal point"};
+                const glyphs = {rir:"RIR",plus:"+",minus:"−",delete:"⌫",next:"→"};
+                return `<button type="button" data-lu-key="${key}" aria-label="${labels[key] || key}" class="${["rir","plus","minus","next"].includes(key) ? "lu-keypad-action" : ""}">${glyphs[key] || key}</button>`;
+            }).join("")}
+        </div>
+        <div class="lu-keypad-choices" data-lu-choices hidden></div>`;
+    document.body.append(panel);
+    const grid = panel.querySelector("[data-lu-grid]");
+    const choices = panel.querySelector("[data-lu-choices]");
+    const stepButton = panel.querySelector('[data-lu-key="step"]');
+    const rirButton = panel.querySelector('[data-lu-key="rir"]');
+    let field = null, buffer = "", replace = true, screen = "numbers", writing = false;
+    const loggerFor = el => el?.closest?.("#workout-session-logger");
+    const eligible = el => Boolean(el?.matches?.(SELECTOR) && loggerFor(el) && !loggerFor(el).dataset.editingSessionId && !el.disabled && !el.readOnly);
+    const visible = el => eligible(el) && el.isConnected && el.getClientRects().length > 0 && !el.closest("[hidden]");
+    function prepare(el) {
+        if (eligible(el) && el.getAttribute("inputmode") !== "none") el.setAttribute("inputmode", "none");
+    }
+    function prepareTree(node) {
+        if (node.nodeType !== 1) return;
+        prepare(node);
+        node.querySelectorAll?.(SELECTOR).forEach(prepare);
+    }
+    const kind = () => fieldKind(field);
+    const unit = () => field.dataset.levelUpRenderedUnit === "metric" ? "kg"
+        : field.dataset.levelUpRenderedUnit === "imperial" ? "lb" : massUnit(UNIT_KINDS.LIFTING_WEIGHT);
+    const presets = () => unit() === "kg" ? [0.5,1,2.5,5,10] : [1,2.5,5,10,25];
+    function step() {
+        const base = defaultStep(kind(), unit());
+        if (kind() !== "weight") return base;
+        try {
+            const n = Number(localStorage.getItem("level_up_keypad_step_" + unit()));
+            return presets().includes(n) ? n : base;
+        } catch { return base; }
+    }
+    function rowForRir() {
+        const row = field?.closest(".session-set-row");
+        const card = row?.closest(".session-exercise-card");
+        const set = loggerFor(row)?.__levelUpSession?.exercises?.[Number(card?.dataset.exerciseIndex)]?.sets?.[Number(row?.dataset.setIndex)];
+        return set ? { row, set } : null;
+    }
+    function currentRir() {
+        const value = rowForRir()?.set.rir;
+        return value != null && value !== "" && Number.isInteger(Number(value)) && Number(value) >= 0 && Number(value) <= 4 ? Number(value) : null;
+    }
+    function updateHeader() {
+        if (!field) return;
+        panel.querySelector("[data-lu-field]").textContent = kind() === "weight" ? "Weight · " + unit() : kind() === "duration" ? "Hold · sec" : "Reps";
+        panel.querySelector("[data-lu-value]").textContent = buffer || "—";
+        stepButton.hidden = kind() !== "weight";
+        stepButton.textContent = "± " + step() + " " + unit();
+        const rir = currentRir();
+        rirButton.disabled = !rowForRir();
+        rirButton.textContent = rir == null ? "RIR" : "RIR " + (rir === 4 ? "4+" : rir);
+        rirButton.setAttribute("aria-expanded", String(screen === "rir"));
+        panel.querySelector('[data-lu-key="."]').disabled = kind() !== "weight";
+    }
+    function layout() {
+        if (panel.hidden || !field) return;
+        root.style.setProperty("--lu-keypad-height", Math.ceil(panel.getBoundingClientRect().height) + "px");
+        const mode = field.closest("#levelup-workout-mode");
+        if (!mode || !visible(field)) return;
+        const rect = field.getBoundingClientRect(), bounds = mode.getBoundingClientRect();
+        const header = mode.querySelector(".logger-compact-workout-header");
+        const top = Math.max(bounds.top, header?.getBoundingClientRect().bottom || 0) + 8;
+        const dock = document.getElementById("level-up-rest-alarm-banner");
+        const dockVisible = dock && dock.getClientRects().length && getComputedStyle(dock).visibility !== "hidden" && !dock.classList.contains("dock-outside");
+        const bottom = Math.min(bounds.bottom, panel.getBoundingClientRect().top, dockVisible ? dock.getBoundingClientRect().top : Infinity) - 12;
+        if (bottom <= top) return;
+        if (rect.bottom > bottom) mode.scrollTop += rect.bottom - bottom;
+        else if (rect.top < top) mode.scrollTop += rect.top - top;
+    }
+    function numbers() {
+        screen = "numbers";
+        choices.hidden = true;
+        grid.hidden = false;
+        updateHeader();
+    }
+    function open(el) {
+        if (!visible(el)) return;
+        if (field !== el || panel.hidden) {
+            field?.classList.remove("lu-keypad-active-field");
+            field = el;
+            buffer = el.value;
+            replace = true;
+            field.classList.add("lu-keypad-active-field");
+            numbers();
+            // Other trusted logger buttons briefly convert kg to canonical lb.
+            // Read the restored display value after those microtasks complete.
+            queueMicrotask(() => {
+                if (field === el && replace) { buffer = el.value; updateHeader(); }
+            });
+        }
+        panel.hidden = false;
+        document.body.classList.add("lu-keypad-open");
+        layout();
+    }
+    function close(blur = false) {
+        if (!field) return;
+        const previous = field;
+        field = null;
+        previous.classList.remove("lu-keypad-active-field");
+        panel.hidden = true;
+        document.body.classList.remove("lu-keypad-open");
+        root.style.removeProperty("--lu-keypad-height");
+        if (blur && document.activeElement === previous) previous.blur();
+        if (blur) loggerFor(previous)?.__levelUpFlushWorkoutDraft?.();
+    }
+    function write(next) {
+        buffer = next;
+        replace = false;
+        // Number inputs cannot display a trailing decimal; retain it in the keypad
+        // buffer and header while committing only the valid numeric portion.
+        const numeric = next === "" ? "" : String(Number(next));
+        if (field.value !== numeric) {
+            writing = true;
+            field.value = numeric;
+            field.dispatchEvent(new Event("input", { bubbles: true }));
+            writing = false;
+        }
+        updateHeader();
+    }
+    function nextField() {
+        const row = field.closest(ROW);
+        const card = field.closest(".session-exercise-card");
+        const within = [...(row?.querySelectorAll(SELECTOR) || [])].filter(visible);
+        const after = within.slice(within.indexOf(field) + 1)[0];
+        const rows = [...(card?.querySelectorAll(ROW) || [])];
+        const following = rows.slice(rows.indexOf(row) + 1).filter(r => !r.classList.contains("completed"))
+            .flatMap(r => [...r.querySelectorAll(SELECTOR)]).find(visible);
+        const next = after || following;
+        if (!next) { close(true); return; }
+        prepare(next);
+        next.focus({ preventScroll: true });
+        open(next);
+    }
+    function showChoices(type) {
+        screen = type;
+        grid.hidden = true;
+        choices.hidden = false;
+        if (type === "rir") {
+            const selected = currentRir();
+            choices.innerHTML = `<div class="lu-keypad-choice-head"><strong>Reps in reserve</strong><button type="button" data-lu-key="back">Back</button></div>
+                <p>How many good-form reps were left?</p>
+                <div class="set-rir-options">${[0,1,2,3,4].map(n => `<button type="button" data-lu-key="rir-${n}" data-rir-tone="${n}" aria-pressed="${selected === n}" class="${selected === n ? "selected" : ""}">${n === 4 ? "4+" : n}</button>`).join("")}</div>
+                <button type="button" data-lu-key="clear-rir"${selected === null ? " disabled" : ""}>Clear RIR</button>`;
+        } else {
+            choices.innerHTML = `<div class="lu-keypad-choice-head"><strong>Weight increment · ${unit()}</strong><button type="button" data-lu-key="back">Back</button></div><div class="lu-keypad-increments">${presets().map(n => `<button type="button" data-lu-key="step-${n}" aria-pressed="${step() === n}">${n}</button>`).join("")}</div>`;
+        }
+        updateHeader();
+        layout();
+    }
+    panel.addEventListener("pointerdown", event => {
+        if (event.target.closest("button")) event.preventDefault();
+    });
+    panel.addEventListener("mousedown", event => {
+        if (event.target.closest("button")) event.preventDefault();
+    });
+    panel.addEventListener("click", event => {
+        const key = event.target.closest("[data-lu-key]")?.dataset.luKey;
+        if (!key || !visible(field)) return;
+        if (key === "collapse") { close(true); return; }
+        if (key === "next") { nextField(); return; }
+        if (key === "rir") { if (rowForRir()) showChoices("rir"); return; }
+        if (key === "step") { if (kind() === "weight") showChoices("step"); return; }
+        if (key === "back") { numbers(); return; }
+        if (key === "clear-rir" || /^rir-[0-4]$/.test(key)) {
+            rowForRir()?.row.dispatchEvent(new CustomEvent("levelup:keypad-set-rir", { bubbles:true, detail:{value:key === "clear-rir" ? null : Number(key.slice(4))}}));
+            numbers();
+            return;
+        }
+        if (key.startsWith("step-")) {
+            const value = Number(key.slice(5));
+            if (presets().includes(value)) {
+                try { localStorage.setItem("level_up_keypad_step_" + unit(), String(value)); } catch {}
+            }
+            numbers();
+            return;
+        }
+        if (key === "plus" || key === "minus") {
+            const min = field.min === "" ? 0 : Math.max(0, Number(field.min));
+            const max = field.max === "" ? 999999 : Number(field.max);
+            write(adjustBuffer(buffer || (/^\d+(\.\d+)?$/.test(field.placeholder) ? field.placeholder : "0"), step() * (key === "plus" ? 1 : -1), min, max));
+        } else write(editBuffer(buffer,key,kind(),replace));
+    });
+    // The actual workout field retains focus, preserving trusted set-completion
+    // focus transfers and the existing draft, unit and timer handlers.
+    let completionRow = null;
+    document.addEventListener("pointerdown", event => {
+        prepare(event.target);
+        completionRow = null;
+        const button = event.target.closest?.(".complete-warmup-btn,.drop-set-complete,.complete-set-btn");
+        const row = button?.closest(ROW);
+        if (field && row?.contains(field) && (!row.matches(".session-set-row") || field.matches(".session-duration"))) {
+            completionRow = row;
+            event.preventDefault();
+        }
+    }, true);
+    document.addEventListener("mousedown", event => {
+        if (completionRow?.contains(event.target) && event.target.closest(".complete-warmup-btn,.drop-set-complete,.complete-set-btn")) event.preventDefault();
+    }, true);
+    document.addEventListener("focusin", event => {
+        if (eligible(event.target)) { prepare(event.target); open(event.target); }
+        else if (!panel.contains(event.target)) close();
+    });
+    document.addEventListener("input", event => {
+        if (event.target === field && !writing) {
+            buffer = field.value; replace = false; updateHeader();
+        }
+    });
+    document.addEventListener("click", event => {
+        if (panel.contains(event.target)) return;
+        const focused = field;
+        if (focused) queueMicrotask(() => {
+            if (field === focused && !buffer.endsWith(".")) { buffer = field.value; updateHeader(); }
+        });
+        if (completionRow?.contains(event.target) && event.target.closest(".complete-warmup-btn,.drop-set-complete,.complete-set-btn")) {
+            const completed = completionRow;
+            completionRow = null;
+            queueMicrotask(() => {
+                if (!field || !completed.contains(field) || !completed.classList.contains("completed")) return;
+                const rows = [...(completed.closest(".session-exercise-card")?.querySelectorAll(ROW) || [])];
+                const next = rows.slice(rows.indexOf(completed) + 1).filter(row => !row.classList.contains("completed"))
+                    .flatMap(row => [...row.querySelectorAll(SELECTOR)]).find(visible);
+                if (next) { prepare(next); next.focus({ preventScroll:true }); open(next); }
+                else close(true);
+            });
+            return;
+        }
+        if (eligible(event.target)) { open(event.target); return; }
+        if (!field) return;
+        if (event.target.closest(".drop-set-menu-trigger,.drop-set-menu") || !loggerFor(event.target) && !event.target.closest("#level-up-rest-alarm-banner")) close(true);
+    });
+    document.addEventListener("keydown", event => {
+        if (!field || event.key !== "Escape") return;
+        event.preventDefault(); event.stopImmediatePropagation(); close(true);
+    }, true);
+    const observer = new MutationObserver(records => {
+        for (const record of records) for (const node of record.addedNodes) if (!panel.contains(node)) prepareTree(node);
+        if (field && !visible(field)) close();
+    });
+    observer.observe(document.body, { childList:true, subtree:true, attributes:true, attributeFilter:["hidden","data-exercise-collapsed"] });
+    if (typeof ResizeObserver !== "undefined") new ResizeObserver(layout).observe(panel);
+    window.addEventListener("resize", layout);
+    root.dataset.levelupLoggerKeypad = "1";
+    prepareTree(document.body);
+}
+if (typeof document !== "undefined") {
+    if (document.body) install();
+    else document.addEventListener("DOMContentLoaded", install, { once:true });
+}
