@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import {DETAILED_BODY_TEST,detailedBodyMarkup} from '../js/core/detailed-anatomy.js';
 const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const strip=s=>s.replace(/^import .*;\n/gm,'').replace(/export /g,'');
 function colors(theme='level-up') {
@@ -10,6 +11,7 @@ function colors(theme='level-up') {
 }
 function ui(path,sex='male') {
  const c=colors();
+ Object.assign(c,{DETAILED_BODY_TEST,detailedBodyMarkup});
  c.getNutritionProfile=()=>({sex});
  vm.runInContext(strip(read('js/core/anatomy-profile.js')),c);
  c.document={querySelector:()=>null,getElementById:()=>null,addEventListener:()=>{},querySelectorAll:()=>[]};
@@ -47,6 +49,15 @@ test('Progress and plan render identical band colors for the same set count and 
    const c=ui(path,sex);
    const html=path.includes('target-map')?c.renderMuscleBreakdownSlide(new Map([['Chest',10],['Back',13.5]])):c.renderVolumeRow('Chest',10);
    assert.ok(html.includes('--set-band-5'));assert.ok(html.includes('10 sets'));
+   const detail=c.anatomyMarkup('front');
+   if(DETAILED_BODY_TEST){
+    assert.ok(detail.includes('levelup-detailed-anatomy'));
+    assert.ok(detail.includes(`${sex}-front-light.webp`));
+    assert.ok(detail.includes(`${sex}-front-dark.webp`));
+    assert.match(detail,/opacity="0.68"/);
+   }
+   // A rollback still uses the approved legacy sex-specific SVG.
+   c.DETAILED_BODY_TEST=false;
    const anatomy=c.anatomyMarkup('front');assert.ok(anatomy.includes(sex==='female'?'female-front-view':'recovery/front-view'));
   }
  }
@@ -58,3 +69,4 @@ test('live map fill uses uncapped set counts while legacy continuous colors rema
  assert.notEqual(nodes[4].style.v.fill,nodes[5].style.v.fill);
  assert.equal(c.getSetDistributionColor(.5),c.getSetDistributionPalette()[3]);
 });
+

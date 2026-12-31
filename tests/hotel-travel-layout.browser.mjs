@@ -9,13 +9,14 @@ import {presetPlans} from "../js/workouts/workout-plans.js";
 import {getPlanArtwork} from "../js/workouts/workout-art-manifest.js";
 import {getExerciseById} from "../js/workouts/exercise-library.js";
 import {getExerciseImpacts,getWeeklyPlanVolume} from "../js/workouts/plan-muscle-volume.js";
+import {DETAILED_BODY_TEST} from "../js/core/detailed-anatomy.js";
 const recommendations=presetPlans.filter(p=>p.days?.length&&p.trainingContext!=="circuit").slice(0,8);
 const referencePlans=[...hotelTravelWorkouts,...recommendations];
 const definitions=Object.fromEntries([...new Set(referencePlans.flatMap(p=>p.days.flatMap(d=>d.exercises.map(e=>e.id))))].map(id=>[id,getExerciseById(id)]));
 const impacts=Object.fromEntries(Object.keys(definitions).map(id=>[id,[...getExerciseImpacts({id})]]));
 const artwork=Object.fromEntries(referencePlans.map(p=>[p.id,getPlanArtwork(p)]));
 const root=fileURLToPath(new URL("../",import.meta.url));
-const css=await Promise.all(["styles.css","appearance-themes.css","elevate-light-ui.css","elevate-dark-ui.css","workout-plan-details.css","workout-landing-live.css","workout-landing-live-polish.css"].map(p=>readFile(resolve(root,"css",p),"utf8")));
+const css=await Promise.all(["styles.css","appearance-themes.css","elevate-light-ui.css","elevate-dark-ui.css","workout-plan-details.css","workout-landing-live.css","workout-landing-live-polish.css","detailed-anatomy.css"].map(p=>readFile(resolve(root,"css",p),"utf8")));
 const module=(await readFile(resolve(root,"js/workouts/hotel-travel-series.js"),"utf8")).replace(/^import .*;\s*$/gm,"").replace(/export function /g,"function ");
 const seriesModule=(await readFile(resolve(root,"js/workouts/workout-series-browser.js"),"utf8")).replace(/^import .*;\s*$/gm,"").replace(/export function /g,"function ");
 const strip=source=>source.replace(/^import .*;\s*$/gm,"").replace(/export function /g,"function ");
@@ -28,7 +29,7 @@ const server=createServer(async(req,res)=>{
     try{
         const path=resolve(root,"."+decodeURIComponent(req.url.split("?")[0]));
         if(!path.startsWith(root))throw Error();
-        res.setHeader("Content-Type",extname(path)===".webp"?"image/webp":extname(path)===".svg"?"image/svg+xml":"application/octet-stream");res.end(await readFile(path));
+        res.setHeader("Content-Type",extname(path)===".webp"?"image/webp":extname(path)===".svg"?"image/svg+xml":extname(path)===".js"?"text/javascript":"application/octet-stream");res.end(await readFile(path));
     }catch{res.statusCode=404;res.end();}
 });
 await new Promise(r=>server.listen(0,"127.0.0.1",r));
@@ -39,6 +40,14 @@ try{
         await page.goto("http://127.0.0.1:"+server.address().port);
         await page.evaluate(theme=>{document.documentElement.dataset.theme=theme;document.documentElement.dataset.themeMode=theme==="elevate-light"?"light":"dark"},theme);
         for(const content of css)await page.addStyleTag({content});
+        // The shared plan module is evaluated in an isolated fixture below.
+        // Supply its real anatomy and palette imports rather than dropping them.
+        await page.evaluate(async theme=>{
+            const {DETAILED_BODY_TEST,detailedBodyMarkup}=await import("/js/core/detailed-anatomy.js");
+            localStorage.setItem("level_up_appearance_settings",JSON.stringify({theme}));
+            const {getSetBandColor}=await import("/js/core/muscle-map-colors.js?v=set-spectrum-1");
+            Object.assign(window,{DETAILED_BODY_TEST,detailedBodyMarkup,getSetBandColor:sets=>getSetBandColor(sets,theme)});
+        },theme);
         await page.addScriptTag({content:`const hotelTravelWorkouts=${JSON.stringify(hotelTravelWorkouts)},hotelTravelDescription=${JSON.stringify(hotelTravelDescription)};const fixture=${JSON.stringify(fixtureData)};
 const presetPlans=fixture.recommendations, getPresetPlan=id=>presetPlans.find(p=>p.id===id), getExerciseById=id=>fixture.definitions[id], getPlanArtwork=p=>fixture.artwork[p.id];
 const getExerciseImpacts=e=>new Map(fixture.impacts[e.id||e.exerciseId]||[]),getSetCount=e=>Array.isArray(e.sets)?e.sets.length:Number(e.sets)||0;
@@ -80,6 +89,16 @@ const openWorkoutLogger=(plan,index,options)=>{window.startedPlan=plan;window.st
             assert.match(await detail.locator(".plan-about summary").textContent(),/About this workout/);
             assert.equal(await detail.locator(".plan-about").getAttribute("open"),null);
             assert.equal(await detail.locator(".plan-vertical-figures svg").count(),2);
+            if(DETAILED_BODY_TEST){
+                assert.equal(await detail.locator(".plan-vertical-figures .levelup-detailed-anatomy").count(),2);
+                const visible=await detail.locator(".plan-vertical-figures svg image").evaluateAll(async nodes=>{
+                    const active=nodes.filter(n=>getComputedStyle(n).display!=="none");
+                    await Promise.all(active.map(async n=>{const img=new Image();img.src=n.getAttribute("href");await img.decode();assertImage(img);function assertImage(i){if(i.naturalWidth!==1365||i.naturalHeight!==2048)throw Error("Incorrect anatomy image dimensions");}}));
+                    return active.map(n=>n.getAttribute("href"));
+                });
+                assert.equal(visible.length,2);
+                assert.ok(visible.every(path=>path.endsWith(theme==="elevate-light"?"-light.webp":"-dark.webp")));
+            }
             assert.ok(await detail.locator("[data-plan-target-muscle][data-planned-sets]:not([data-planned-sets='0'])").count()>0);
             assert.match(await detail.locator(".plan-muscle-breakdown-heading").textContent(),/Sets per Muscle Group/);
             assert.equal(await detail.locator(".plan-detail-exercise-row").count(),w.days[0].exercises.length);
@@ -115,3 +134,4 @@ const openWorkoutLogger=(plan,index,options)=>{window.startedPlan=plan;window.st
         await page.close();
     }
 } finally {await browser.close();await new Promise(r=>server.close(r));}
+

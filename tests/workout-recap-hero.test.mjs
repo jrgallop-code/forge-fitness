@@ -7,8 +7,9 @@ test("recap retains existing arm artwork, anatomy and current Level Up mark in p
  assert.match(recap,/assets\/workout-complete-arm\.webp\?v=2/);
  assert.match(recap,/assets\/home-icons\/elevate-gradient\.png/);
  assert.match(art,/drawContained\(ctx,assets\.hero/);
- assert.match(recap,/makeAnatomyImage\("front",data\.muscleStats,p\.accent\)/);
- assert.match(recap,/makeAnatomyImage\("back",data\.muscleStats,p\.accent\)/);
+ assert.match(recap,/makeAnatomyImage\("front",data\.muscleStats,p\.accent,theme\)/);
+ assert.match(recap,/makeAnatomyImage\("back",data\.muscleStats,p\.accent,theme\)/);
+ assert.match(recap,/detailedImagePath\(sex,side,resolveAppearanceTheme\(theme\)/);
  assert.match(art,/drawContained\(ctx,assets\.front/);
  assert.match(art,/drawContained\(ctx,assets\.back/);
  assert.match(art,/drawBrandMark\(ctx,logo/);
@@ -20,3 +21,4 @@ test("swipeable recap retains share, Photos export, background control and curre
  assert.match(recap,/openInstagramStories/);
  assert.match(art,/kind:"calendar"/);assert.match(art,/data\.wins\.slice\(0,5\)/);
 });
+

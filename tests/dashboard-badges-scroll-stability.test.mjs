@@ -19,11 +19,11 @@ function setup({goalsPresent=true}={}) {
    querySelector(selector){return selector==='#lifting-goals-dashboard'?this.children.find(c=>c.id==='lifting-goals-dashboard')||null:null;}
  }
  const content=new Node('content'),dashboard=new Node('dashboard'),muscles=new Node('muscles'),welcome=new Node(),heading=new Node();
- muscles.dataset.signature=JSON.stringify({recovery:[],volume:[]});
+ muscles.dataset.signature=JSON.stringify({sex:"male",recovery:[],volume:[]});
  content.appendChild(dashboard);dashboard.appendChild(new Node('stats'));dashboard.appendChild(muscles);
  let goals=null;if(goalsPresent){goals=new Node('lifting-goals-dashboard');goals.__goalsMarkup='stable';dashboard.appendChild(goals);}
  content.querySelector=s=>s===':scope > .dashboard'?dashboard:s===':scope > .dashboard-welcome'?welcome:s==='[data-dashboard-muscle-snapshot]'?dashboard.children.find(c=>c.id==='muscles'):s==='.dashboard-command-insights-heading'?heading:null;
- const context=vm.createContext({document:{getElementById:id=>id==='content'?content:dashboard.children.find(c=>c.id===id)||null,createElement:()=>new Node()},getRecoveryStates:()=>new Map(),getLastSevenDayVolume:()=>new Map(),dashboardMarkup:()=> 'stable'});
+ const context=vm.createContext({document:{getElementById:id=>id==='content'?content:dashboard.children.find(c=>c.id===id)||null,createElement:()=>new Node()},getRecoveryStates:()=>new Map(),getLastSevenDayVolume:()=>new Map(),getAnatomyConfig:()=>({sex:"male"}),dashboardMarkup:()=> 'stable'});
  const files=[['../js/dashboard/dashboard-recovery-card.js','function ensureMuscleSnapshot()','function openMuscleMode'],['../js/dashboard/dashboard-command-center.js','function prepareInsights(','function enhanceDashboard()'],['../js/goals/lifting-goals-ui.js','function renderDashboard()','function queueRender()']];
  for(const [path,start,end] of files){const source=fs.readFileSync(new URL(path,import.meta.url),'utf8');vm.runInContext(source.slice(source.indexOf(start),source.indexOf(end)),context);}
  const refresh=()=>vm.runInContext('ensureMuscleSnapshot(); prepareInsights(document.getElementById("content"),document.getElementById("content").querySelector(":scope > .dashboard")); renderDashboard();',context);
@@ -42,3 +42,4 @@ test('a displaced muscle card is repaired once, then repeated updates do not mov
  const h=setup();h.dashboard.appendChild(h.muscles);h.reset();h.refresh();assert.equal(h.mutations,1);h.reset();
  for(let i=0;i<60;i++)h.refresh();assert.equal(h.mutations,0);
 });
+

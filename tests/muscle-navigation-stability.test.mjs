@@ -2,13 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import {DETAILED_BODY_TEST,detailedBodyMarkup} from '../js/core/detailed-anatomy.js';
 import {formatSets} from '../js/progress/muscle-breakdown-metrics.js';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const strip=s=>s.replace(/^import[\s\S]*?;\n/gm,'').replace(/export /g,'');
 function overview() {
  const state={sessions:'[]',sex:'male',writes:0},nodes=[{dataset:{sevenDayMuscle:'Chest'},style:{v:{},setProperty(k,v){this.v[k]=v}}}];
  const root={querySelectorAll:()=>nodes,set innerHTML(s){state.writes++;this.html=s},get innerHTML(){return this.html}};
- const c=vm.createContext({isSimulatedLocked:()=>false,applyGlassLock:()=>{throw Error("Unlocked map must not invoke the paywall")},measureProgress:(_name,fn)=>fn(),perfStart:()=>null,perfEnd:()=>{},document:{querySelector:s=>s==='[data-seven-day-volume-root]'?root:null,getElementById:()=>null,addEventListener:()=>{}},window:{addEventListener:()=>{},setTimeout:()=>{}},requestAnimationFrame:()=>{},localStorage:{getItem:k=>k==='forge_workout_sessions'?state.sessions:'all'},getAnatomyConfig:()=>({sex:state.sex,asset:'map.svg',regions:{},viewBox:'0 0 960 1920',imageX:0}),renderSetRangeLegend:()=>'<div>Legend</div>',setBandStyle:()=>'',getSetBandColor:n=>'color-'+n});
+ const c=vm.createContext({DETAILED_BODY_TEST,detailedBodyMarkup,isSimulatedLocked:()=>false,applyGlassLock:()=>{throw Error("Unlocked map must not invoke the paywall")},measureProgress:(_name,fn)=>fn(),perfStart:()=>null,perfEnd:()=>{},document:{querySelector:s=>s==='[data-seven-day-volume-root]'?root:null,getElementById:()=>null,addEventListener:()=>{}},window:{addEventListener:()=>{},setTimeout:()=>{}},requestAnimationFrame:()=>{},localStorage:{getItem:k=>k==='forge_workout_sessions'?state.sessions:'all'},getAnatomyConfig:()=>({sex:state.sex,asset:'map.svg',regions:{},viewBox:'0 0 960 1920',imageX:0}),renderSetRangeLegend:()=>'<div>Legend</div>',setBandStyle:()=>'',getSetBandColor:n=>'color-'+n});
  vm.runInContext(strip(read('js/progress/muscle-overview-v2.js')),c);
  c.getLastSevenDayVolume=()=>({startDate:'2026-10-24',endDate:'2026-10-30',volume:new Map([['Chest',10]])});
  return {c,state,root,nodes};
@@ -44,3 +45,4 @@ test('destination panels are selected synchronously before route is revealed',()
  const weight={hidden:false};c.document.querySelectorAll=()=>tabs;c.document.getElementById=id=>id==='lifting-progress'?lifting:id==='weight-progress'?weight:null;let mode;
  c.enhanceMuscleOverview=m=>mode=m;assert.equal(c.initializeMuscleOverviewDestination('volume'),nav);assert.equal(mode,'volume');assert.equal(lifting.hidden,false);assert.equal(weight.hidden,true);assert.equal(panels[0].hidden,false);assert.equal(panels[1].hidden,true);
 });
+
