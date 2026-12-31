@@ -4,12 +4,12 @@
 html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content {
     --lu-section-rule: #dce1e8;
     --lu-section-major-rule: #cbd2dc;
-    --lu-action-card-bg: #f0f5fc;
+    --lu-action-card-outline: #b2bbc7;
 }
 html[data-theme="elevate-dark"] #content {
     --lu-section-rule: #35383f;
     --lu-section-major-rule: #454a54;
-    --lu-action-card-bg: #1b2535;
+    --lu-action-card-outline: #c9ccd3;
 }
 
 /* Dashboard: everything informational stays on one continuous canvas. */
@@ -177,12 +177,14 @@ html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content .foo
 /* The only newly emphasised dashboard card is today's primary action. Both
    the scheduled-workout and no-schedule state use the same surface. */
 html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center :is(.schedule-dashboard-card.dashboard-command-today,.dashboard-command-today-empty):not(.sim-locked-dashboard,[data-sim-preview]):not(:has(.sim-glass-wrap,[data-sim-preview])) {
-    background: var(--lu-action-card-bg) !important;
+    background: transparent !important;
     color: var(--text) !important;
-    border: 0 !important;
+    border: 2px solid var(--lu-action-card-outline) !important;
     border-radius: 14px !important;
     box-shadow: none !important;
-    padding: 14px !important;
+    box-sizing: border-box;
+    /* Preserve the previous content inset: 12px padding + 2px border. */
+    padding: 12px !important;
     margin-block: 8px 16px !important;
     min-width: 0;
 }

@@ -4,11 +4,11 @@ import {readFileSync} from 'node:fs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('section layout is loaded after existing Elevate styling and cached offline',()=>{
   const html=read('index.html'), sw=read('service-worker.js');
-  const stylesheet='css/elevate-section-layout.css?v=3';
+  const stylesheet='css/elevate-section-layout.css?v=4';
   assert(html.indexOf(stylesheet)>html.indexOf('css/progress-streamlined.css?v=8'));
-  assert.equal(html.match(/href="css\/elevate-section-layout\.css\?v=3"/g)?.length,1);
+  assert.equal(html.match(/href="css\/elevate-section-layout\.css\?v=4"/g)?.length,1);
   assert(sw.includes('"./'+stylesheet+'"'));
-  assert.match(sw,/const CACHE_VERSION = "[^"]*selective-cards-20261230-1[^"]*"/);
+  assert.match(sw,/const CACHE_VERSION = "[^"]*outlined-workout-20261231-1[^"]*"/);
 });
 test('only named content sections are restyled in both Elevate appearances',()=>{
   const css=read('css/elevate-section-layout.css');
@@ -31,11 +31,11 @@ test("major sections use stronger 4px rules and rows use 2px rules; weekly metri
  assert.match(css,/--lu-section-major-rule: #cbd2dc/);
  assert.match(css,/--lu-section-major-rule: #454a54/);
 });
-test("only today's workout action is restored as a themed dashboard card",()=>{
+test("only today's workout action uses a clear neutral outline without a fill",()=>{
  const css=read("css/elevate-section-layout.css");
- assert.match(css,/--lu-action-card-bg: #f0f5fc/);
- assert.match(css,/--lu-action-card-bg: #1b2535/);
- assert.match(css,/:is\(\.schedule-dashboard-card\.dashboard-command-today,\.dashboard-command-today-empty\)[^{}]*\{[\s\S]*?background: var\(--lu-action-card-bg\) !important;[\s\S]*?border-radius: 14px !important/);
+ assert.match(css,/--lu-action-card-outline: #b2bbc7/);
+ assert.match(css,/--lu-action-card-outline: #c9ccd3/);
+ assert.match(css,/:is\(\.schedule-dashboard-card\.dashboard-command-today,\.dashboard-command-today-empty\)[^{}]*\{[\s\S]*?background: transparent !important;[\s\S]*?border: 2px solid var\(--lu-action-card-outline\) !important;[\s\S]*?border-radius: 14px !important/);
  assert.match(css,/\.dashboard-command-weekly:not\([^{}]*\{[\s\S]*?background: transparent !important/);
  assert.match(css,/\.schedule-actions:has\(\[data-schedule-start\]\)/);
  assert.match(css,/min-height: 44px !important/);

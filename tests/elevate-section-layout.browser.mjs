@@ -59,9 +59,11 @@ try {
         }
         if(f.action){
           const card=page.locator('#'+f.action), s=await snapshot(f.action);
-          assert.equal(s.background,theme==='elevate-dark'?'rgb(27, 37, 53)':'rgb(240, 245, 252)',`${theme} action tint`);
+          assert.equal(s.background,'rgba(0, 0, 0, 0)',`${theme} action uses the page background`);
           assert.equal(s.radius,'14px');
-          assert.equal(s.border,'0px');assert.equal(s.shadow,'none');
+          assert.equal(s.border,'2px');assert.equal(s.shadow,'none');
+          const outline=await card.evaluate(el=>{const s=getComputedStyle(el);return [s.borderTopColor,s.borderTopStyle,s.paddingTop];});
+          assert.deepEqual(outline,[theme==='elevate-dark'?'rgb(201, 204, 211)':'rgb(178, 187, 199)','solid','12px'],`${theme} neutral outline and preserved inset`);
           const box=await card.boundingBox(), primary=await card.locator('.primary-btn').boundingBox();
           assert(box.x>=-1&&box.x+box.width<=width+1,'Action card fits viewport');
           assert(primary.height>=44&&primary.x>=box.x&&primary.x+primary.width<=box.x+box.width+1,'Primary action is a usable touch target');
