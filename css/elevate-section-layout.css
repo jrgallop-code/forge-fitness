@@ -1,21 +1,22 @@
-/* Level Up: section-based Elevate surfaces.
-   Keep primary actions, program artwork, input controls, overlays and logger
-   panels intact. Only the named signed-in informational surfaces change. */
+/* Level Up: selective-card Elevate layout.
+   One purposeful action card on the dashboard; informational sections stay
+   flat, with strong hierarchy. Keep art, controls and protected surfaces. */
 html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content {
-    --lu-section-rule: var(--line);
+    --lu-section-rule: #dce1e8;
+    --lu-section-major-rule: #cbd2dc;
+    --lu-action-card-bg: #f0f5fc;
+}
+html[data-theme="elevate-dark"] #content {
+    --lu-section-rule: #35383f;
+    --lu-section-major-rule: #454a54;
+    --lu-action-card-bg: #1b2535;
 }
 
-@supports (color: color-mix(in srgb, black 13%, transparent)) {
-    html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content {
-        --lu-section-rule: color-mix(in srgb, var(--text) 13%, transparent);
-    }
-}
-
-/* Today — one continuous canvas, with a clear rhythm between sections. */
-html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center :is(.dashboard-command-weekly, .schedule-dashboard-card.dashboard-command-today):not(:has(.sim-glass-wrap, [data-sim-preview])) {
+/* Dashboard: everything informational stays on one continuous canvas. */
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center .dashboard-command-weekly:not(:has(.sim-glass-wrap, [data-sim-preview])) {
     background: transparent !important;
     border: 0 !important;
-    border-bottom: 1px solid var(--lu-section-rule) !important;
+    border-bottom: 2px solid var(--lu-section-rule) !important;
     border-radius: 0 !important;
     box-shadow: none !important;
     padding-inline: 0 !important;
@@ -29,11 +30,11 @@ html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dash
     border: 0 !important;
     border-radius: 0 !important;
     box-shadow: none !important;
-    padding: 4px 10px !important;
+    padding: 4px 8px !important;
     min-width: 0;
 }
 html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center .dashboard-weekly-metric:not(:last-child) {
-    border-inline-end: 1px solid var(--lu-section-rule) !important;
+    border-inline-end: 0 !important;
 }
 html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center .dashboard-weekly-metric:first-child { padding-inline-start: 0 !important; }
 html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center .dashboard-weekly-metric:last-child { padding-inline-end: 0 !important; }
@@ -48,7 +49,7 @@ html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dash
 ):not(.sim-locked-dashboard, .dashboard-habit-checkins-locked, .sim-inline-locked, [data-sim-preview], .sim-glass-wrap *, .sim-inline-locked *):not(:has(.sim-glass-wrap, .dashboard-checkins-pro-overlay, [data-sim-preview])) {
     background: transparent !important;
     border: 0 !important;
-    border-bottom: 1px solid var(--lu-section-rule) !important;
+    border-bottom: 2px solid var(--lu-section-rule) !important;
     border-radius: 0 !important;
     box-shadow: none !important;
 }
@@ -56,7 +57,7 @@ html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dash
 html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center .dashboard-muscle-snapshot-grid > .dashboard-muscle-card:not(.sim-locked-dashboard, .sim-inline-locked, [data-sim-preview], .sim-glass-wrap *, .sim-inline-locked *):not(:has(.sim-glass-wrap, [data-sim-preview])) {
     background: transparent !important;
     border: 0 !important;
-    border-bottom: 1px solid var(--lu-section-rule) !important;
+    border-bottom: 2px solid var(--lu-section-rule) !important;
     border-radius: 0 !important;
     box-shadow: none !important;
 }
@@ -71,7 +72,7 @@ html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content .foo
 html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content .food-log-page .food-meals > .food-meal {
     background: transparent !important;
     border: 0 !important;
-    border-bottom: 1px solid var(--lu-section-rule) !important;
+    border-bottom: 2px solid var(--lu-section-rule) !important;
     border-radius: 0 !important;
     box-shadow: none !important;
 }
@@ -103,7 +104,7 @@ html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content .wor
 html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content .workout-live-plan-list > .workout-live-plan-row {
     background: transparent !important;
     border: 0 !important;
-    border-bottom: 1px solid var(--lu-section-rule) !important;
+    border-bottom: 2px solid var(--lu-section-rule) !important;
     border-radius: 0 !important;
     box-shadow: none !important;
     padding-block: 12px !important;
@@ -125,7 +126,7 @@ html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content .pro
 ):not(.sim-locked-dashboard, .sim-inline-locked, [data-sim-preview], .sim-glass-wrap *, .sim-inline-locked *):not(:has(.sim-glass-wrap, [data-sim-preview], [data-program-pro-lock])) {
     background: transparent !important;
     border: 0 !important;
-    border-bottom: 1px solid var(--lu-section-rule) !important;
+    border-bottom: 2px solid var(--lu-section-rule) !important;
     border-radius: 0 !important;
     box-shadow: none !important;
 }
@@ -147,7 +148,7 @@ html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content .mor
     padding-inline: 0 !important;
 }
 html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content .more-menu-group > .more-menu-card {
-    border-bottom: 1px solid var(--lu-section-rule) !important;
+    border-bottom: 2px solid var(--lu-section-rule) !important;
     padding-inline: 0 !important;
 }
 @media (max-width: 360px) {
@@ -156,26 +157,95 @@ html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content .mor
     }
 }
 
-/* Section hierarchy: major horizontal rules span the full available content
-   width; fine dividers remain for small metrics, lists and settings rows. */
-html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content {
-    --lu-section-major-rule: var(--line);
-}
-@supports (color: color-mix(in srgb, black 20%, transparent)) {
-    html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content {
-        --lu-section-major-rule: color-mix(in srgb, var(--text) 22%, transparent);
-    }
-}
-html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center :is(.dashboard-command-weekly,.schedule-dashboard-card.dashboard-command-today):not(:has(.sim-glass-wrap,[data-sim-preview])),
+/* Major sections use a higher-contrast 4px rule across the content width;
+   peer rows use the quieter 2px rule. */
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center .dashboard-command-weekly:not(:has(.sim-glass-wrap,[data-sim-preview])),
 html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center .dashboard-command-insights :is(.dashboard-food-summary-card,.dashboard-nutrition-target-card):not(.sim-locked-dashboard,.sim-inline-locked,.sim-glass-wrap *,.sim-inline-locked *,[data-sim-preview]):not(:has(.sim-glass-wrap,[data-sim-preview])),
 html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content .food-log-page > .food-daily-summary,
 html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content .progress-page :is(.analytics-card,.weight-chart-card,.seven-day-volume-map-card,.seven-day-volume-breakdown):not(.sim-locked-dashboard,.sim-inline-locked,.sim-glass-wrap *,.sim-inline-locked *,[data-sim-preview]):not(:has(.sim-glass-wrap,[data-sim-preview],[data-program-pro-lock])),
 html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content .workout-live-landing :is(.workout-live-section,.workout-live-schedule-section):not([hidden]),
 html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content .more-menu-grid > .more-menu-group:not(:last-child) {
-    border-bottom: 3px solid var(--lu-section-major-rule) !important;
+    border-bottom: 4px solid var(--lu-section-major-rule) !important;
     padding-bottom: 18px !important;
     margin-bottom: 12px;
 }
 html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content .food-log-page .food-meals > .food-meal {
     border-bottom: 2px solid var(--lu-section-rule) !important;
+}
+
+
+/* The only newly emphasised dashboard card is today's primary action. Both
+   the scheduled-workout and no-schedule state use the same surface. */
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center :is(.schedule-dashboard-card.dashboard-command-today,.dashboard-command-today-empty):not(.sim-locked-dashboard,[data-sim-preview]):not(:has(.sim-glass-wrap,[data-sim-preview])) {
+    background: var(--lu-action-card-bg) !important;
+    color: var(--text) !important;
+    border: 0 !important;
+    border-radius: 14px !important;
+    box-shadow: none !important;
+    padding: 14px !important;
+    margin-block: 8px 16px !important;
+    min-width: 0;
+}
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center :is(.schedule-dashboard-card.dashboard-command-today,.dashboard-command-today-empty) h2 {
+    color: var(--heading) !important;
+    font-size: 20px !important;
+    font-weight: 750;
+    line-height: 1.25;
+    letter-spacing: -.025em;
+    overflow-wrap: anywhere;
+}
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center .schedule-dashboard-card.dashboard-command-today .schedule-heading > div {
+    min-width: 0;
+}
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center .schedule-dashboard-card.dashboard-command-today .schedule-day-label {
+    color: var(--muted) !important;
+    text-align: end;
+    max-width: 38%;
+    overflow-wrap: anywhere;
+}
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center .schedule-dashboard-card.dashboard-command-today .schedule-actions:has([data-schedule-start]) {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    gap: 8px;
+}
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center .schedule-dashboard-card.dashboard-command-today .schedule-actions > button,
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center .dashboard-command-today-empty > .primary-btn {
+    min-height: 44px !important;
+}
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center .schedule-dashboard-card.dashboard-command-today .schedule-actions > [data-schedule-start] {
+    width: 100%;
+    min-width: 0;
+    font-size: 14px;
+}
+
+/* Headings answer where the next section begins. Preserve existing controls,
+   long chart captions, and fixed-height chart composition. */
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center :is(.dashboard-command-weekly-head,.dashboard-command-insights-heading,.dashboard-habit-section-heading) > h2,
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center .dashboard-command-weekly-head > div > h2 {
+    font-size: 20px !important;
+    font-weight: 750;
+    letter-spacing: -.025em;
+}
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content.dashboard-command-center .dashboard-food-summary-heading > h3,
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content .more-menu-grid > .more-menu-group > h3 {
+    font-size: 18px !important;
+    font-weight: 700;
+    letter-spacing: -.02em;
+}
+
+/* Finished program days remain an unboxed list. The rule between days is
+   deliberately stronger than the rule between exercises. Avoid changing
+   thumbnails, action/navigation layout, or workout logger geometry. */
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content #workout-plan-detail-screen .plan-detail-days.is-day-list > .plan-detail-day {
+    border-top: 4px solid var(--lu-section-major-rule) !important;
+}
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content #workout-plan-detail-screen .is-day-list .plan-detail-exercise-row:not(:last-child),
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content #standalone-exercise-library .exercise-library-row {
+    border-bottom: 2px solid var(--lu-section-rule) !important;
+}
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content #standalone-exercise-library [data-library-count] {
+    border-bottom: 4px solid var(--lu-section-major-rule) !important;
+}
+html:is([data-theme="elevate-light"], [data-theme="elevate-dark"]) #content .more-menu-grid > .more-menu-group > .more-menu-card:last-child {
+    border-bottom: 0 !important;
 }

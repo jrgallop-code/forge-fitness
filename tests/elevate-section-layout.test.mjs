@@ -4,11 +4,11 @@ import {readFileSync} from 'node:fs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('section layout is loaded after existing Elevate styling and cached offline',()=>{
   const html=read('index.html'), sw=read('service-worker.js');
-  const stylesheet='css/elevate-section-layout.css?v=2';
+  const stylesheet='css/elevate-section-layout.css?v=3';
   assert(html.indexOf(stylesheet)>html.indexOf('css/progress-streamlined.css?v=8'));
-  assert.equal(html.match(/href="css\/elevate-section-layout\.css\?v=2"/g)?.length,1);
+  assert.equal(html.match(/href="css\/elevate-section-layout\.css\?v=3"/g)?.length,1);
   assert(sw.includes('"./'+stylesheet+'"'));
-  assert.match(sw,/const CACHE_VERSION = "[^"]*section-layout-20261230-1[^"]*"/);
+  assert.match(sw,/const CACHE_VERSION = "[^"]*selective-cards-20261230-1[^"]*"/);
 });
 test('only named content sections are restyled in both Elevate appearances',()=>{
   const css=read('css/elevate-section-layout.css');
@@ -17,9 +17,26 @@ test('only named content sections are restyled in both Elevate appearances',()=>
   for(const selector of ['dashboard-command-weekly','dashboard-weekly-metric','dashboard-command-insights','food-daily-summary','food-meal','workout-live-plan-row','progress-page','analytics-card','more-menu-group']) assert(code.includes('.'+selector),selector);
   for(const selector of ['.sim-inline-locked','.sim-glass-wrap','.sim-locked-dashboard','.dashboard-habit-checkins-locked','[data-sim-preview]',':has(.workout-live-landing:not([hidden]))']) assert(code.includes(selector),selector);
   assert(!/\.session-exercise-card|\.sim-paywall|\.food-sheet-card|\.workout-live-program-card|\.bottom-nav|\.onboarding/.test(code));
-  for(const line of code.split('\n').filter(l=>l.trim().startsWith('html:'))) {
-    assert(line.includes('[data-theme="elevate-light"]')&&line.includes('[data-theme="elevate-dark"]')&&line.includes('#content'),line);
+  for(const line of code.split('\n').filter(l=>l.trim().startsWith('html'))) {
+    assert((line.includes('[data-theme="elevate-light"]')||line.includes('[data-theme="elevate-dark"]'))&&line.includes('#content'),line);
   }
 });
 
-test("major sections use broader horizontal rules while fine grid lines remain",()=>{const css=read("css/elevate-section-layout.css");assert.match(css,/border-bottom: 3px solid var\(--lu-section-major-rule\)/);assert.match(css,/border-bottom: 2px solid var\(--lu-section-rule\)/);assert.match(css,/border-inline-end: 1px solid var\(--lu-section-rule\)/);});
+test("major sections use stronger 4px rules and rows use 2px rules; weekly metrics remain open",()=>{
+ const css=read("css/elevate-section-layout.css");
+ assert.match(css,/border-bottom: 4px solid var\(--lu-section-major-rule\)/);
+ assert.match(css,/border-top: 4px solid var\(--lu-section-major-rule\)/);
+ assert.match(css,/border-bottom: 2px solid var\(--lu-section-rule\)/);
+ assert.match(css,/border-inline-end: 0 !important/);
+ assert.match(css,/--lu-section-major-rule: #cbd2dc/);
+ assert.match(css,/--lu-section-major-rule: #454a54/);
+});
+test("only today's workout action is restored as a themed dashboard card",()=>{
+ const css=read("css/elevate-section-layout.css");
+ assert.match(css,/--lu-action-card-bg: #f0f5fc/);
+ assert.match(css,/--lu-action-card-bg: #1b2535/);
+ assert.match(css,/:is\(\.schedule-dashboard-card\.dashboard-command-today,\.dashboard-command-today-empty\)[^{}]*\{[\s\S]*?background: var\(--lu-action-card-bg\) !important;[\s\S]*?border-radius: 14px !important/);
+ assert.match(css,/\.dashboard-command-weekly:not\([^{}]*\{[\s\S]*?background: transparent !important/);
+ assert.match(css,/\.schedule-actions:has\(\[data-schedule-start\]\)/);
+ assert.match(css,/min-height: 44px !important/);
+});
