@@ -1,3 +1,4 @@
+import { DETAILED_BODY_TEST, detailedBodyMarkup } from "../core/detailed-anatomy.js?v=body-test-1";
 import { getAnatomyConfig } from "../core/anatomy-profile.js?v=female-recovery-parity-1";
 import { renderSetRangeLegend, setBandStyle } from "../core/muscle-map-colors.js?v=set-spectrum-1";
 import { getExerciseById } from "../workouts/exercise-library.js";
@@ -184,6 +185,10 @@ function getLastSevenDayVolume() {
 
 function anatomyMarkup(side) {
     const front = side === "front";
+    if (DETAILED_BODY_TEST) {
+        const label = front ? "Front" : "Back";
+        return `<figure class="seven-day-volume-figure">${detailedBodyMarkup(getAnatomyConfig(side).sex,side,"seven-day-volume-anatomy",label+" muscle volume",(muscle)=>`data-seven-day-muscle="${escapeHtml(muscle)}" class="seven-day-volume-muscle" fill-opacity="0"`)}<figcaption>${label}</figcaption></figure>`;
+    }
     const { asset, regions, viewBox, imageX } = getAnatomyConfig(side);
 
     const overlays = Object.entries(regions).flatMap(([muscle, ids]) =>
@@ -391,3 +396,4 @@ function escapeHtml(value) {
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#039;");
 }
+

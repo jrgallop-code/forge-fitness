@@ -1,4 +1,4 @@
-const CACHE_VERSION = "logger-thumbnail-frame-fill-20261228-1-backup-ack-20261229-1-form-guide-preview-20261229-2-full-size-20261229-3-equipment-visual-20261229-4-guide-preload-20261230-1-apple-signin-20261230-1-startup-auth-20261230-2-auth-recovery-20261231-1-section-layout-20261230-1-selective-cards-20261230-1-outlined-workout-20261231-1-cardio-keypad-20261231-1-motion-first-20261230-1-first-party-20261230-1-square-recap-20261230-1-social-export-3-stories0261230-2-translucent-nav-20261230-1-stories-flat-plans-20261230-1-full-thumbnails-20261230-1-logger-keypad-20261230-4-typography-20261231-1-dashboard-outlined-20261231-1-history-feed-20261231-1-strength-legend-20261231-1";
+const CACHE_VERSION = "logger-thumbnail-frame-fill-20261228-1-backup-ack-20261229-1-form-guide-preview-20261229-2-full-size-20261229-3-equipment-visual-20261229-4-guide-preload-20261230-1-apple-signin-20261230-1-startup-auth-20261230-2-auth-recovery-20261231-1-section-layout-20261230-1-selective-cards-20261230-1-outlined-workout-20261231-1-cardio-keypad-20261231-1-motion-first-20261230-1-first-party-20261230-1-square-recap-20261230-1-social-export-3-stories0261230-2-translucent-nav-20261230-1-stories-flat-plans-20261230-1-full-thumbnails-20261230-1-logger-keypad-20261230-4-typography-20261231-1-dashboard-outlined-20261231-1-history-feed-20261231-1-strength-legend-20261231-1-detailed-anatomy-test-1";
 const CACHE_PREFIX = "level-up-";
 const SHELL_CACHE = `${CACHE_PREFIX}shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `${CACHE_PREFIX}runtime-${CACHE_VERSION}`;
@@ -13,6 +13,17 @@ const CORE_ASSETS = [
     "./js/workouts/exercise-guide-motion-gate.js?v=1",
     "./js/privacy/first-party-events.js?v=1",
     "./js/workouts/equipment-visual-picker.js",
+    "./css/detailed-anatomy.css?v=body-test-1",
+    "./js/core/detailed-anatomy.js?v=body-test-1",
+    "./js/core/detailed-anatomy-masks.js",
+    "./assets/detailed-anatomy/female-back-dark.webp",
+    "./assets/detailed-anatomy/female-back-light.webp",
+    "./assets/detailed-anatomy/female-front-dark.webp",
+    "./assets/detailed-anatomy/female-front-light.webp",
+    "./assets/detailed-anatomy/male-back-dark.webp",
+    "./assets/detailed-anatomy/male-back-light.webp",
+    "./assets/detailed-anatomy/male-front-dark.webp",
+    "./assets/detailed-anatomy/male-front-light.webp",
     "./assets/equipment-art/barbell-v1.webp",
     "./assets/equipment-art/battle-ropes-v1.webp",
     "./assets/equipment-art/bodyweight-v1.webp",
@@ -260,6 +271,7 @@ self.addEventListener("notificationclick", event => {
         })
     );
 });
+
 
 
 

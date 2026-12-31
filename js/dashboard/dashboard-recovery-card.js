@@ -1,3 +1,4 @@
+import { DETAILED_BODY_TEST, detailedBodyMarkup } from "../core/detailed-anatomy.js?v=body-test-1";
 import { isSimulatedLocked } from "../core/membership-simulator.js";
 import {
     getRecoveryStates,
@@ -206,6 +207,12 @@ function renderOverlayUses(regions, values, asset, mode) {
 }
 
 function renderFigure(side, values, mode) {
+    if (DETAILED_BODY_TEST) return detailedBodyMarkup(getAnatomyConfig(side).sex,side,`dashboard-muscle-figure dashboard-muscle-${side}`,`${side} ${mode} preview`,muscle=>{
+        const state=values.get(muscle);
+        const opacity=mode==="recovery"?Number(state?.opacity??0):Math.max(0,Math.min(1,Number(state||0)/NORMALIZATION_SETS));
+        if(opacity<=0)return null;
+        return `class="dashboard-muscle-region" style="--dashboard-muscle-fill:${mode==="recovery"?"#ff315f":TARGET_GREEN};--dashboard-muscle-opacity:${opacity}"`;
+    });
     const front = side === "front";
     const { asset, regions, viewBox, imageX } = getAnatomyConfig(side);
     const label = `${front ? "Front" : "Back"} ${mode === "recovery" ? "muscle recovery" : "seven-day muscle volume"} preview`;
@@ -283,6 +290,7 @@ function ensureMuscleSnapshot() {
     const recoveryStates = getRecoveryStates();
     const volume = getLastSevenDayVolume();
     const signature = JSON.stringify({
+        sex: getAnatomyConfig("front").sex,
         recovery: [...recoveryStates.entries()]
             .map(([muscle, state]) => [muscle, state.percent])
             .sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
@@ -347,6 +355,8 @@ window.addEventListener("storage", event => {
 });
 
 window.addEventListener("focus", queueEnsureMuscleSnapshot);
+window.addEventListener("levelup:profile-updated", queueEnsureMuscleSnapshot);
 
 installStyles();
 queueEnsureMuscleSnapshot();
+

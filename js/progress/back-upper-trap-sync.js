@@ -33,6 +33,7 @@ function copyRecoveryState(source, target) {
 
 function syncRecoveryBack() {
     document.querySelectorAll(".recovery-user-back-svg").forEach(svg => {
+        if (svg.classList.contains("levelup-detailed-anatomy")) return;
         const source = svg.querySelector('[data-recovery-muscle="Back"]');
         if (!source) return;
 
@@ -63,6 +64,7 @@ function copyPlanState(source, target) {
 
 function syncPlanTargetBack() {
     document.querySelectorAll('.plan-target-map-slide[data-plan-target-map="back"] .plan-target-anatomy-svg').forEach(svg => {
+        if (svg.classList.contains("levelup-detailed-anatomy")) return;
         const source = svg.querySelector('[data-plan-target-muscle="Back"]');
         if (!source) return;
 
@@ -140,3 +142,4 @@ window.addEventListener("levelup:profile-updated", schedule);
 window.addEventListener("levelup:muscle-map-colors-changed", schedule);
 
 schedule();
+

@@ -39,6 +39,8 @@ jobs:
           fi
       - name: Verify native Apple sign-in and release-signing recovery
         run: node --test tests/native-apple-sign-in.test.mjs tests/native-login-startup.test.mjs tests/apple-distribution-safety.test.mjs tests/ios-cloud-build.test.mjs
+      - name: Verify detailed full-body anatomy assets and masks
+        run: node --test tests/detailed-anatomy.test.mjs
       - name: Verify visual equipment picker and offline artwork
         run: node --test tests/equipment-visual-picker.test.mjs
       - name: Verify direct Monthly Reports navigation
@@ -576,5 +578,6 @@ jobs:
           trap 'rm -f "$AUTH_KEY_PATH"' EXIT
           printf '%s' "$APP_STORE_CONNECT_PRIVATE_KEY" > "$AUTH_KEY_PATH"
           node scripts/verify-testflight.mjs
+
 
 

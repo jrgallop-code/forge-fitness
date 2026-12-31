@@ -1,3 +1,4 @@
+import { DETAILED_BODY_TEST, detailedImagePath, detailedExportSvg } from "../core/detailed-anatomy.js?v=body-test-1";
 import { SHARE_IMAGE_SIZE,shareFormat,workoutCalendar,shareCardModels,drawWorkoutShareArt,drawShareExport } from "./workout-share-art.js?v=2";
 import { evaluateLiveWorkoutPrs } from "./workout-pr-badges.js";
 import { renderSessionBadges } from '../goals/lifting-goals-ui.js';
@@ -177,8 +178,8 @@ function paintPreview(overlay,data,index){
   drawWorkoutShareArt(ctx,card,data,p);
   const logo=assetFor(data,"logo",()=>loadImage(BRAND_MARK_URL));
   const hero=card.kind==="celebration"?assetFor(data,"hero",()=>loadImage(ARM_HERO_URL)):null;
-  const front=card.kind==="muscles"?assetFor(data,theme+"-front",()=>makeAnatomyImage("front",data.muscleStats,p.accent)):null;
-  const back=card.kind==="muscles"?assetFor(data,theme+"-back",()=>makeAnatomyImage("back",data.muscleStats,p.accent)):null;
+  const front=card.kind==="muscles"?assetFor(data,theme+"-front",()=>makeAnatomyImage("front",data.muscleStats,p.accent,theme)):null;
+  const back=card.kind==="muscles"?assetFor(data,theme+"-back",()=>makeAnatomyImage("back",data.muscleStats,p.accent,theme)):null;
   canvas.__artReady=Promise.all([logo,hero,front,back]).then(([logo,hero,front,back])=>{
     if(canvas.__artTheme===theme)drawWorkoutShareArt(ctx,card,data,p,{logo,hero,front,back});
     return canvas;
@@ -237,7 +238,22 @@ function initializeShareActions(overlay,payload) { overlay.querySelectorAll("[da
 async function saveImageToPhotos(blob) { const plugin=window.Capacitor?.Plugins?.LevelUpInstagramShare;if(!window.Capacitor?.isNativePlatform?.()||!plugin?.saveImage)return false;const imageData=await blobToBase64(blob);const result=await plugin.saveImage({imageData});return result?.saved===true; }
 function blobToBase64(blob) { return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||"").split(",")[1]||"");reader.onerror=()=>reject(reader.error||new Error("Image conversion failed"));reader.readAsDataURL(blob);}); }
 
-async function makeAnatomyImage(side,muscleStats,accent){const config=getAnatomyConfig(side),response=await fetch(config.asset);if(!response.ok)throw new Error("Anatomy unavailable");const source=await response.text(),doc=new DOMParser().parseFromString(source,"image/svg+xml"),roles=new Map(muscleStats.map(item=>[normalizeMuscle(item.muscle),item.primarySets>0?"primary":"secondary"])),uses=Object.entries(config.regions).flatMap(([muscle,ids])=>{const role=roles.get(normalizeMuscle(muscle));if(!role)return[];const opacity=role==="primary"?1:.38,glow=role==="primary"?`filter:drop-shadow(0 0 10px ${accent});`:"";return ids.map(id=>`<use href="#${id}" style="fill:${accent}!important;stroke:${accent}!important;opacity:${opacity};${glow}"/>`);}).join(""),svg=`<svg xmlns="http://www.w3.org/2000/svg" width="960" height="1920" viewBox="${config.viewBox}">${doc.documentElement.innerHTML}<g>${uses}</g></svg>`,blob=new Blob([svg],{type:"image/svg+xml"}),url=URL.createObjectURL(blob);try{return await loadImage(url);}finally{URL.revokeObjectURL(url);}}
+async function makeAnatomyImage(side,muscleStats,accent,theme){
+ if(DETAILED_BODY_TEST){
+  try{
+   const sex=getAnatomyConfig(side).sex;
+   const response=await fetch(detailedImagePath(sex,side,resolveAppearanceTheme(theme)==="elevate-light"?"light":"dark"));
+   if(!response.ok)throw new Error("Detailed anatomy unavailable");
+   const imageData=await blobToBase64(await response.blob());
+   const roles=new Map(muscleStats.map(item=>[normalizeMuscle(item.muscle),item.primarySets>0?"primary":"secondary"]));
+   const svg=detailedExportSvg(sex,side,`data:image/webp;base64,${imageData}`,muscle=>{
+    const role=roles.get(normalizeMuscle(muscle));return role?`fill="${accent}" fill-opacity="${role==="primary"?1:.38}" stroke="none"`:null;
+   });
+   const url=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml"}));
+   try{return await loadImage(url);}finally{URL.revokeObjectURL(url);}
+  }catch{/* Preserve the existing share card if the detailed asset cannot render. */}
+ }
+const config=getAnatomyConfig(side),response=await fetch(config.asset);if(!response.ok)throw new Error("Anatomy unavailable");const source=await response.text(),doc=new DOMParser().parseFromString(source,"image/svg+xml"),roles=new Map(muscleStats.map(item=>[normalizeMuscle(item.muscle),item.primarySets>0?"primary":"secondary"])),uses=Object.entries(config.regions).flatMap(([muscle,ids])=>{const role=roles.get(normalizeMuscle(muscle));if(!role)return[];const opacity=role==="primary"?1:.38,glow=role==="primary"?`filter:drop-shadow(0 0 10px ${accent});`:"";return ids.map(id=>`<use href="#${id}" style="fill:${accent}!important;stroke:${accent}!important;opacity:${opacity};${glow}"/>`);}).join(""),svg=`<svg xmlns="http://www.w3.org/2000/svg" width="960" height="1920" viewBox="${config.viewBox}">${doc.documentElement.innerHTML}<g>${uses}</g></svg>`,blob=new Blob([svg],{type:"image/svg+xml"}),url=URL.createObjectURL(blob);try{return await loadImage(url);}finally{URL.revokeObjectURL(url);}}
 function loadImage(src){return new Promise((resolve,reject)=>{const image=new Image();const timer=setTimeout(()=>{image.onload=image.onerror=null;reject(new Error("Share image timed out"));},5000);image.onload=()=>{clearTimeout(timer);resolve(image);};image.onerror=()=>{clearTimeout(timer);reject(new Error("Share image unavailable"));};image.src=src;});}
 
 function renderConfetti(){return Array.from({length:18},(_,i)=>`<i style="--i:${i};--x:${(i*37)%96}%;--d:${(i%7)*.12}s"></i>`).join("");}
@@ -257,5 +273,6 @@ function closeRecap(options = {}){const sessionId = document.querySelector("[dat
 function readSessions(){try{const parsed=JSON.parse(localStorage.getItem(SESSION_STORAGE_KEY)||"[]");if(!Array.isArray(parsed))return[];const repaired=repairWorkoutSessionList(parsed);if(repaired.changed){try{localStorage.setItem(SESSION_STORAGE_KEY,JSON.stringify(repaired.sessions));}catch{ /* Repairs remain usable even when persistence is unavailable. */ }}return repaired.sessions;}catch{return[];}}
 function formatDurationShort(ms){const total=Math.max(0,Math.round((Number(ms)||0)/60000));return`${total} min`;}
 function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));}
+
 
 

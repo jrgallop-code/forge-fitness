@@ -1,3 +1,4 @@
+import { DETAILED_BODY_TEST, detailedBodyMarkup } from "../core/detailed-anatomy.js?v=body-test-1";
 import { getAnatomyConfig } from "../core/anatomy-profile.js?v=female-recovery-parity-1";
 
 const FRONT_REGIONS = {
@@ -57,6 +58,7 @@ function applyStyles(root, styles) {
 }
 
 function frontMarkup() {
+  if (DETAILED_BODY_TEST) return detailedBodyMarkup(getAnatomyConfig("front").sex,"front","recovery-user-front-svg","Front muscle recovery map",muscle=>`data-recovery-muscle="${muscle}" class="recovery-user-muscle recovery-user-fill no-data"`);
   const { asset, regions, viewBox, imageX } = getAnatomyConfig("front");
   const paths = Object.entries(regions).flatMap(([muscle, ids]) =>
     ids.map(id => {
@@ -99,3 +101,4 @@ if (content) {
 
 window.setTimeout(installUserFront, 0);
 window.addEventListener("levelup:profile-updated", installUserFront);
+

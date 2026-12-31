@@ -2,7 +2,7 @@ function addGrayBases(root) {
   if (!root || root.dataset.grayRecoveryBase === 'true') return;
 
   const svg = root.querySelector('.recovery-user-front-svg, .recovery-user-back-svg');
-  if (!svg) return;
+  if (!svg || svg.classList.contains("levelup-detailed-anatomy")) return;
 
   const muscles = [...svg.querySelectorAll('.recovery-user-muscle')];
   muscles.forEach(muscle => {
@@ -36,3 +36,4 @@ if (content) {
 }
 
 window.setTimeout(installGrayRecoveryBases, 0);
+

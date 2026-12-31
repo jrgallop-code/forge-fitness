@@ -1,3 +1,4 @@
+import { DETAILED_BODY_TEST, detailedBodyMarkup } from "../core/detailed-anatomy.js?v=body-test-1";
 import { APPEARANCE_THEMES, applyAppearanceTheme, getAppearanceTheme, resolveAppearanceTheme } from "../core/appearance-theme.js?v=appearance-themes-3";
 import { getAnatomyConfig } from "../core/anatomy-profile.js?v=female-recovery-parity-1";
 import { hapticNotification } from "../core/native-capabilities.js?v=interactive-live-activity-1";
@@ -206,6 +207,7 @@ function musclePreviewBodies() {
 }
 
 function anatomyPreview(side) {
+    if (DETAILED_BODY_TEST) return detailedBodyMarkup(getAnatomyConfig(side).sex,side,"",`${side} muscle colour preview`,(muscle,index)=>`class="appearance-anatomy-muscle${index%3===1?" is-mid":index%3===2?" is-low":""}"`);
     const config = getAnatomyConfig(side);
     const ids = Object.values(config.regions || {}).flat().filter(Boolean);
     const overlays = ids.map((id, index) => {
@@ -244,3 +246,4 @@ function announceMuscleColor(kind) {
     const status = document.querySelector("[data-muscle-color-status]");
     if (status) status.textContent = `${label} colour updated to ${preset?.name || color}.`;
 }
+

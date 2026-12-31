@@ -1,0 +1,11 @@
+/* Test only: preserve the texture of the original anatomy below the colour. */
+.levelup-detailed-anatomy .detailed-body-light { display:none; }
+.levelup-detailed-anatomy .detailed-body-dark { display:inline; }
+html[data-theme-mode="light"] .levelup-detailed-anatomy .detailed-body-light,
+html[data-theme="elevate-light"] .levelup-detailed-anatomy .detailed-body-light { display:inline; }
+html[data-theme-mode="light"] .levelup-detailed-anatomy .detailed-body-dark,
+html[data-theme="elevate-light"] .levelup-detailed-anatomy .detailed-body-dark { display:none; }
+html body .levelup-detailed-anatomy image { transform:none!important; }
+html body .levelup-detailed-anatomy [data-detailed-mask] { stroke:none!important; stroke-opacity:0!important; }
+.levelup-detailed-anatomy .recovery-user-muscle-base { display:none!important; }
+.levelup-detailed-anatomy .recovery-user-muscle.no-data { fill-opacity:0!important; }

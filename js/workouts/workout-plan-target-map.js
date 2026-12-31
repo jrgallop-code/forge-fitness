@@ -1,4 +1,5 @@
-import { renderSetRangeLegend, setBandStyle } from "../core/muscle-map-colors.js?v=set-spectrum-1";
+import { DETAILED_BODY_TEST, detailedBodyMarkup } from "../core/detailed-anatomy.js?v=body-test-1";
+import { renderSetRangeLegend, setBandStyle, getSetBandColor } from "../core/muscle-map-colors.js?v=set-spectrum-1";
 import { getPresetPlan } from "./workout-plans.js";
 import { getAnatomyConfig } from "../core/anatomy-profile.js?v=female-recovery-parity-1";
 import { formatSetCredits, getWeeklyPlanVolume } from "./plan-muscle-volume.js?v=plan-volume-shared-1";
@@ -110,6 +111,10 @@ function rememberPlanFromKeyboard(event) {
 }
 
 function anatomyMarkup(side, volume = new Map(), standalone = false) {
+    if (DETAILED_BODY_TEST) return detailedBodyMarkup(getAnatomyConfig(side).sex,side,`recovery-user-${side}-svg plan-target-anatomy-svg`,`${side} ${standalone?"session":"weekly"} planned muscle-set distribution`,muscle=>{
+        const sets=volume.get(muscle)||0, intensity=Math.max(0,Math.min(1,sets/NORMALIZATION_SETS));
+        return `data-plan-target-muscle="${escapeHtml(muscle)}" data-planned-sets="${Math.round(sets*10)/10}" style="--plan-target-fill:${TARGET_GREEN};--plan-target-intensity:${intensity};fill:${getSetBandColor(sets)}" class="plan-target-muscle" fill-opacity="${sets?1:0}"`;
+    });
     const front = side === "front";
     const { asset, regions, viewBox, imageX } = getAnatomyConfig(side);
     const svgClass = front ? "recovery-user-front-svg" : "recovery-user-back-svg";
@@ -387,3 +392,4 @@ function escapeHtml(value) {
 }
 
 // Explicitly called by the plan detail renderer. No global DOM observer.
+

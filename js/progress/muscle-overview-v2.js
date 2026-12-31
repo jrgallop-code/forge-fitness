@@ -1,3 +1,4 @@
+import { DETAILED_BODY_TEST, detailedBodyMarkup } from "../core/detailed-anatomy.js?v=body-test-1";
 import { isSimulatedLocked, renderLockedFeature, openProPreview, applyGlassLock, mountInlineProOverlay } from "../core/membership-simulator.js";
 import { installProgressExercisePicker } from "./exercise-progress-v2.js?v=weight-reps-progress-1";
 import { measureProgress, perfStart, perfEnd } from "./progress-diagnostics.js";
@@ -183,6 +184,10 @@ function getLastSevenDayVolume() {
 
 function anatomyMarkup(side) {
     const front = side === "front";
+    if (DETAILED_BODY_TEST) {
+        const label = front ? "Front" : "Back";
+        return `<figure class="seven-day-volume-figure">${detailedBodyMarkup(getAnatomyConfig(side).sex,side,"seven-day-volume-anatomy",label+" muscle volume",(muscle)=>`data-seven-day-muscle="${escapeHtml(muscle)}" class="seven-day-volume-muscle" fill-opacity="0"`)}<figcaption>${label}</figcaption></figure>`;
+    }
     const { asset, regions, viewBox, imageX } = getAnatomyConfig(side);
 
     const overlays = Object.entries(regions).flatMap(([muscle, ids]) =>
@@ -510,6 +515,7 @@ function loadStrengthSvg(asset) {
  return strengthSvgCache.get(asset);
 }
 function warmStrengthAssets() {
+ if (DETAILED_BODY_TEST) return;
  for (const side of ["front", "back"]) void loadStrengthSvg(getAnatomyConfig(side).asset).catch(() => {});
 }
 function scheduleStrengthWarmup() {
@@ -575,6 +581,20 @@ async function paintStrengthAnatomyMeasured(root, groups, key) {
  const theme=getComputedStyle(document.documentElement);
  const color=(token,fallback)=>theme.getPropertyValue(token).trim()||fallback;
  const palette={up:color("--success","#22c55e"),down:color("--danger","#ef4444"),stable:color("--accent","#909962"),old:color("--muted","#858793")};
+ if (DETAILED_BODY_TEST) {
+  // Inline bitmap + a few dozen masks: no external SVG parsing/rasterization.
+  if(root.__strengthMapKey!==key)return;
+  for(const node of root.querySelectorAll(".levelup-detailed-anatomy [data-seven-day-muscle]")){
+   const name=node.dataset.sevenDayMuscle,group=groups.find(g=>g.name===name);
+   node.removeAttribute("data-seven-day-muscle");
+   node.setAttribute("data-strength-muscle",name);
+   const fill=group?.change==null||group.stale?palette.old:group.change>3?palette.up:group.change< -3?palette.down:palette.stable;
+   node.style.setProperty("fill",fill,"important");
+   node.style.setProperty("fill-opacity",group?.change==null?"0":group.stale?".8":"1","important");
+   node.style.setProperty("stroke","none","important");
+  }
+  return;
+ }
  await Promise.all(["front","back"].map(async side=>{
   const config=getAnatomyConfig(side);
   try {
@@ -730,7 +750,7 @@ function renderMuscleStrengthMeasured(root) {
    host.querySelectorAll("[data-seven-day-muscle]").forEach(node=>{
     const match=groups.find(g=>g.name===node.dataset.sevenDayMuscle),v=match?.change;
     node.style.setProperty("fill",match?.stale?"var(--muted)":v>3?"var(--success)":v< -3?"var(--danger)":"var(--accent)","important");
-    node.style.setProperty("fill-opacity",v==null?"0":"0.85","important");
+    node.style.setProperty("fill-opacity",v==null?"0":DETAILED_BODY_TEST?"1":"0.85","important");
     node.style.setProperty("stroke-opacity","0","important");
    });
    host.querySelectorAll("svg.seven-day-volume-anatomy").forEach(node=>node.setAttribute("aria-label","Muscle strength change"));
@@ -762,3 +782,4 @@ window.addEventListener("levelup:profile-updated", scheduleStrengthWarmup);
 
 queueStrengthAnalyticsWarmup();
 for(const event of ["storage","focus","levelup:cloud-sync-complete","levelup:workout-library-changed"])window.addEventListener(event,queueStrengthAnalyticsWarmup);
+
