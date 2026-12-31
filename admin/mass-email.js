@@ -79,10 +79,70 @@ export function renderMassEmail(root,api){
  sync();
  act(async()=>{await refresh();const creative=await api(API+"/creative");q("[data-preview]").srcdoc=creative.html;await quota();if(job?.broadcastId)await delivery();}).then(startPoll);
 }
+
+const REPORTS="/v1/admin/email/mass/broadcasts";
+function metricGrid(root,items){
+ root.replaceChildren(...items.map(([label,value])=>{const el=document.createElement("div"),span=document.createElement("span"),strong=document.createElement("strong");span.textContent=label;strong.textContent=typeof value==="number"?count(value):value??"—";el.append(span,strong);return el;}));
+}
+function renderBroadcastReports(root,api){
+ root.innerHTML=`<section class="owner-campaign"><div class="campaign-head"><div><h2>Email campaigns</h2><p>Resend broadcast reports</p></div><button type="button" class="owner-primary" data-list-refresh>Refresh</button></div>
+ <div class="campaign-controls"><label>Campaign <select data-campaign aria-label="Campaign" style="width:100%;max-width:100%;margin-top:8px;padding:10px;background:var(--panel,#19191d);color:inherit;border:1px solid #777;border-radius:8px;font:inherit"></select></label>
+ <p data-list-note role="status"></p></div>
+ <div class="campaign-controls" data-report hidden><h3 data-title></h3><p data-sent></p><div class="campaign-metrics" data-totals></div><p data-notes role="status"></p><h3>Link activity</h3><div data-links></div><h3>Recipients</h3>
+ <p class="campaign-note">Privacy proxies can register opens and security scanners can register clicks. Resend recipient lists may take up to 15 minutes to update.</p><div class="campaign-actions"><button class="owner-primary" data-opened>Who opened</button><button class="owner-primary" data-clicked>Who clicked</button></div><p data-recipient-note role="status"></p><div data-recipients style="overflow-wrap:anywhere"></div><button class="owner-primary" data-more hidden>Load more</button></div></section>`;
+ const section=root.querySelector("section"),q=s=>section.querySelector(s),select=q("[data-campaign]"),report=q("[data-report]");
+ let busy=false,id=null,recipientType=null,next=null,reportTracking="unknown";
+ const date=v=>v?new Date(v).toLocaleString("en-CA",{timeZone:"America/Halifax",dateStyle:"medium",timeStyle:"short"})+" Atlantic":"Not sent";
+ function sync(){q("[data-list-refresh]").disabled=busy;select.disabled=busy;q("[data-opened]").disabled=busy||!id||reportTracking==="disabled";q("[data-clicked]").disabled=busy||!id||reportTracking==="disabled";q("[data-more]").disabled=busy;}
+ async function act(fn){if(busy||!section.isConnected)return;busy=true;sync();try{await fn();}catch(e){q("[data-list-note]").textContent=e.message;}finally{busy=false;sync();}}
+ function clearPeople(){recipientType=null;next=null;q("[data-recipients]").replaceChildren();q("[data-recipient-note]").textContent="";q("[data-more]").hidden=true;}
+ async function reportFor(value){
+  id=value||null;clearPeople();report.hidden=true;q("[data-list-note]").textContent=id?"Loading this campaign’s report…":"No broadcasts found.";
+  if(!id)return;
+  const d=await api(REPORTS+"/"+encodeURIComponent(id)+"/performance");
+  if(d.campaign?.id!==id)throw Error("The provider returned a different campaign. No analytics were displayed.");
+  reportTracking=d.tracking;
+  q("[data-title]").textContent=d.campaign.subject||d.campaign.name;
+  q("[data-sent]").textContent=d.campaign.status+" · "+date(d.campaign.sentAt);
+  const c=d.counts||{},rate=n=>Number.isInteger(n)&&Number.isInteger(d.recipientCount)&&d.recipientCount>0?(100*n/d.recipientCount).toFixed(1)+"%":"—";
+  metricGrid(q("[data-totals]"),[["Recipients",d.recipientCount],["Sent",c.sent],["Delivered",c.delivered],["Unique opens",c.unique_opened],["Open rate",rate(c.unique_opened)],["Unique clickers",c.unique_clicked],["Click rate",rate(c.unique_clicked)],["Bounced",c.bounced],["Suppressed",c.suppressed],["Unsubscribed",c.unsubscribed]]);
+  q("[data-notes]").textContent=[d.tracking==="disabled"?"Tracking was disabled at send time. Opens and clicks cannot be recovered.":d.tracking==="enabled"?"Open and click tracking were enabled when this broadcast was sent.":"Send-time tracking settings are unverified; missing events do not imply zero.",...(d.notes||[])].join(" ");
+  const linkBox=q("[data-links]");linkBox.replaceChildren();
+  if(!d.linksAvailable||!d.links?.length){linkBox.textContent=d.linksAvailable?"No recorded link clicks.":"Link analytics unavailable."; }
+  else for(const link of d.links){const p=document.createElement("p");p.textContent=link.label+" · "+count(link.uniqueClickers)+" unique / "+count(link.clicks)+" total";linkBox.append(p);}
+  report.hidden=false;q("[data-list-note]").textContent="Report for this campaign only. Rates use the known recipient count (when available).";
+  sync();
+ }
+ async function list(){
+  const d=await api(REPORTS),campaigns=d.campaigns||[];
+  const desired=campaigns.find(b=>b.id===id)||[...campaigns].sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)))[0];
+  select.replaceChildren(...campaigns.map(b=>{const o=document.createElement("option");o.value=b.id;o.textContent=b.name+" · "+date(b.sentAt||b.createdAt);return o;}));
+  select.value=desired?.id||"";await reportFor(select.value);
+ }
+ async function people(type,append=false){
+  if(!append){clearPeople();recipientType=type;}
+  const params=new URLSearchParams({type});if(append&&next)params.set("after",next);
+  q("[data-recipient-note]").textContent="Loading "+type+" recipients…";
+  try{
+   const d=await api(REPORTS+"/"+encodeURIComponent(id)+"/recipients?"+params);
+   if(d.campaignId!==id||d.type!==type)throw Error("Unexpected campaign or recipient event.");
+   for(const r of d.recipients||[]){const p=document.createElement("p");p.style.borderBottom="1px solid #555";p.style.padding="10px 0";const strong=document.createElement("strong");strong.textContent=r.email;const details=document.createElement("div");details.textContent=type==="opened"?count(r.count)+" opens":count(r.count)+" clicks"+(r.clickedLinks?.length?" · "+r.clickedLinks.map(l=>l.label+" ("+count(l.clicks)+")").join(", "):"");p.append(strong,details);q("[data-recipients]").append(p);}
+   next=d.next||null;q("[data-more]").hidden=!next;
+   q("[data-recipient-note]").textContent=q("[data-recipients]").children.length+" "+type+" recipients shown"+(next?" · more available.":".");
+  }catch(e){q("[data-recipient-note]").textContent=e.message;}
+ }
+ q("[data-list-refresh]").onclick=()=>act(list);
+ select.onchange=()=>act(()=>reportFor(select.value));
+ q("[data-opened]").onclick=()=>act(()=>people("opened"));
+ q("[data-clicked]").onclick=()=>act(()=>people("clicked"));
+ q("[data-more]").onclick=()=>act(()=>people(recipientType,true));
+ act(list);
+}
 export function renderEmailCampaignConsole(root,api,renderHistory){
- root.innerHTML=`<div class="campaign-actions" style="margin-bottom:16px"><button class="owner-primary" type="button" data-new>New Year 2027</button><button class="owner-primary" type="button" data-history>December campaign history</button></div><div data-campaign-panel></div>`;
+ root.innerHTML=`<div class="campaign-actions" style="margin-bottom:16px"><button class="owner-primary" type="button" data-all>All campaigns</button><button class="owner-primary" type="button" data-new>30-day promotion</button><button class="owner-primary" type="button" data-history>December campaign history</button></div><div data-campaign-panel></div>`;
  const panel=root.querySelector("[data-campaign-panel]");
+ root.querySelector("[data-all]").onclick=()=>renderBroadcastReports(panel,api);
  root.querySelector("[data-new]").onclick=()=>renderMassEmail(panel,api);
  root.querySelector("[data-history]").onclick=()=>renderHistory(panel,api);
- renderMassEmail(panel,api);
+ renderBroadcastReports(panel,api);
 }

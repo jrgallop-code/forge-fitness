@@ -192,3 +192,30 @@ test("historical campaign with tracking disabled shows no zero engagement even w
   r=await call("/broadcast/performance");assert.equal(r.data.engagement.openRate,0);assert.equal(r.data.engagement.clickRate,0);assert.equal(r.data.engagement.uniqueOpened,0);assert.equal(clickQueries,1);
  }finally{globalThis.fetch=orig;sql.close();}
 });
+
+test("provider broadcast report selects only the requested broadcast, rejects writes and non-admins, and identifies review clicks",async()=>{
+ const id="5bdd50e0-d83c-43c4-9e9f-e12b3f2daaad",old="3cff67b0-908a-476c-bb05-5cf8acdf4657";
+ const original=globalThis.fetch,paths=[];
+ const call=(path,method="GET",admin=true)=>massEmailRoute({request:req("/v1/admin/email/mass/broadcasts"+path,method),env:{RESEND_API_KEY:"mock"},user:{email:"owner@example.com"},isAdmin:admin,json,readJson:async()=>({})});
+ globalThis.fetch=async(url,options)=>{
+  const u=new URL(url);paths.push(u.pathname);assert.equal(options.method||"GET","GET");
+  if(u.pathname==="/broadcasts")return Response.json({data:[{id,name:"New Year reviews",status:"sent",created_at:"2026-12-31T18:02:00Z"},{id:old,name:"Old promo",status:"sent",created_at:"2026-12-29T18:02:00Z"}],has_more:false});
+  if(u.pathname==="/broadcasts/"+id)return Response.json({id,name:"New Year reviews",subject:"Happy New Year!",status:"sent",created_at:"2026-12-31T18:02:00Z"});
+  if(u.pathname==="/emails/metrics"){
+   assert.equal(u.searchParams.get("broadcast_id"),id);
+   return Response.json({data:[{broadcast_id:old,unique_opened:999,sent:999,delivered:999,bounced:0},{broadcast_id:id,unique_opened:58,unique_clicked:1,sent:496,delivered:402,bounced:87}]});
+  }
+  if(u.pathname==="/broadcasts/"+id+"/clicked-links")return Response.json({data:[{url:"https://apps.apple.com/app/id6810024008?action=write-review",clicks:2,unique_clicks:1}],has_more:false});
+  if(u.pathname==="/broadcasts/"+id+"/recipients"){assert.equal(u.searchParams.get("type"),"clicked");return Response.json({data:[{id:"cursor",email:"owner@example.com",count:1,clicked_links:[{url:"https://apps.apple.com/app/id6810024008?action=write-review",clicks:1}]}],has_more:false});}
+  throw Error("Unexpected path "+u.pathname);
+ };
+ try{
+  assert.equal((await call("","GET",false)).status,403);
+  assert.equal((await call("","POST")).status,405);
+  assert.equal(paths.length,0);
+  const list=await call("");assert.equal(list.data.campaigns.length,2);
+  const report=await call("/"+id+"/performance");assert.equal(report.status,200);assert.equal(report.data.campaign.id,id);assert.equal(report.data.counts.unique_opened,58);assert.equal(report.data.links[0].review,true);assert.equal(report.data.links[0].clicks,2);
+  const people=await call("/"+id+"/recipients?type=clicked");assert.equal(people.data.recipients[0].clickedLinks[0].review,true);
+  assert.equal((await call("/"+old+"/recipients?type=clicked")).status,409);
+ }finally{globalThis.fetch=original;}
+});

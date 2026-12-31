@@ -1,3 +1,4 @@
+import {broadcastReportRoute} from "./broadcast-reports.js";
 import {marketingBroadcastRoute} from "./marketing-broadcast.js";
 import {getAudience,requestProvider,tokenHash,normalizeRecipient,LEGACY_SOURCE} from "./reactivation-campaign.js";
 import {NEW_YEAR_KEY,NEW_YEAR_SUBJECT,NEW_YEAR_DESTINATIONS,newYearEmailContent} from "./new-year-email.js";
@@ -108,6 +109,7 @@ export async function massEmailScheduled(env){
 export async function massEmailRoute({request,env,user,isAdmin,json,readJson}){
  if(!user||isAdmin!==true)return json({error:"Admin access required."},403,request,env);
  const url=new URL(request.url);
+ if(url.pathname==="/v1/admin/email/mass/broadcasts"||url.pathname.startsWith("/v1/admin/email/mass/broadcasts/"))return broadcastReportRoute({request,env,user,isAdmin,json});
  if(url.pathname.includes("/broadcast"))return marketingBroadcastRoute({request,env,user,isAdmin,json,readJson});
  const match=url.pathname.match(/^\/v1\/admin\/email\/mass\/([a-z0-9_]+)(?:\/(preview|creative|test|approve|send-next|pause|resume))?$/);
  const key=match?.[1],action=match?.[2]||"",campaign=getCampaign(key);
