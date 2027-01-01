@@ -1,289 +1,4 @@
-.activity-calendar-page {
-    position: fixed;
-    inset: 0;
-    z-index: 5000;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding: max(18px, env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom));
-    background:
-        radial-gradient(circle at 50% 0, rgba(225, 6, 0, 0.12), transparent 32%),
-        #09090b;
-    color: #fff;
-    --activity-checkin: #35d3b4;
-}
-
-html[data-theme="arctic"] .activity-calendar-page {
-    --activity-checkin: #17bfa6;
-}
-
-.activity-calendar-header {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    max-width: 720px;
-    margin: 0 auto 22px;
-}
-
-.activity-calendar-header h1 {
-    margin: 3px 0 0;
-    font-size: clamp(1.65rem, 7vw, 2.3rem);
-    line-height: 1;
-}
-
-.activity-calendar-back,
-.activity-calendar-month-controls > button {
-    display: grid;
-    flex: 0 0 auto;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    padding: 0;
-    border: 1px solid rgba(255, 255, 255, 0.11);
-    border-radius: 14px;
-    background: rgba(255, 255, 255, 0.04);
-    color: #fff;
-    font-size: 2rem;
-    line-height: 1;
-}
-
-.activity-calendar-content {
-    max-width: 720px;
-    margin: 0 auto;
-}
-
-.activity-calendar-month-controls {
-    display: grid;
-    grid-template-columns: 44px minmax(0, 1fr) 44px;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 14px;
-}
-
-.activity-calendar-month-controls label {
-    position: relative;
-    display: grid;
-    place-items: center;
-    min-height: 44px;
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    border-radius: 14px;
-    background: rgba(255, 255, 255, 0.035);
-    font-size: 0.95rem;
-    font-weight: 850;
-    letter-spacing: 0.02em;
-}
-
-.activity-calendar-month-controls input {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    opacity: 0;
-}
-
-.activity-calendar-card,
-.activity-calendar-details {
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    border-radius: 22px;
-    background: #121216;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.28);
-}
-
-.activity-calendar-card {
-    padding: 16px 12px 14px;
-}
-
-.activity-calendar-weekdays,
-.activity-calendar-grid {
-    display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-}
-
-.activity-calendar-weekdays {
-    margin-bottom: 8px;
-    color: #85858e;
-    font-size: 0.67rem;
-    font-weight: 850;
-    text-align: center;
-}
-
-.activity-calendar-grid {
-    gap: 5px 2px;
-}
-
-.activity-calendar-day {
-    position: relative;
-    display: grid;
-    place-items: center;
-    aspect-ratio: 1;
-    min-width: 0;
-    padding: 0;
-    border: 1px solid transparent;
-    border-radius: 13px;
-    background: transparent;
-    color: #d7d7dc;
-    font: inherit;
-    font-size: 0.83rem;
-    font-weight: 750;
-}
-
-.activity-calendar-day > span {
-    position: relative;
-    display: grid;
-    width: 34px;
-    height: 34px;
-    place-items: center;
-    border-radius: 50%;
-    transition:
-        background-color 160ms ease,
-        box-shadow 160ms ease,
-        transform 160ms ease;
-}
-
-/* Workout and weigh-in remain circular rings. Check-ins use the apple mark instead. */
-.activity-calendar-day.has-workout > span::before,
-.activity-calendar-day.has-weight > span::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background: var(--activity-calendar-ring);
-    pointer-events: none;
-    -webkit-mask: radial-gradient(
-        farthest-side,
-        transparent calc(100% - 2px),
-        #000 calc(100% - 1.75px)
-    );
-    mask: radial-gradient(
-        farthest-side,
-        transparent calc(100% - 2px),
-        #000 calc(100% - 1.75px)
-    );
-}
-
-.activity-calendar-day.has-workout:not(.has-weight) {
-    --activity-calendar-ring: var(--activity-workout, var(--accent, #ff2636));
-}
-
-.activity-calendar-day.has-weight:not(.has-workout) {
-    --activity-calendar-ring: var(--activity-weight, var(--success, #45d486));
-}
-
-.activity-calendar-day.has-workout.has-weight {
-    --activity-calendar-ring: conic-gradient(
-        from -90deg,
-        var(--activity-workout, var(--accent, #ff2636)) 0 50%,
-        var(--activity-weight, var(--success, #45d486)) 50% 100%
-    );
-}
-
-.activity-calendar-day.has-checkin > span::after {
-    content: "";
-    position: absolute;
-    inset: -2px;
-    background: var(--activity-checkin, #35d3b4);
-    pointer-events: none;
-    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12.1 7.2c-1.4-1.4-3.5-2-5.3-1.1-2.4 1.2-3.3 4.3-2.2 7.5 1.2 3.6 3.5 6.4 5.6 6.4 1.1 0 1.8-.7 3-.7s1.9.7 3 .7c1.8 0 3.5-2 4.6-4.5-1.4-.4-2.5-1.6-2.5-3.2 0-1.4.9-2.6 2.1-3.2-1.1-2.1-3.6-3.2-5.9-2.4-1 .3-1.7.8-2.4 1.5Z' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M12.3 6c.2-2 1.5-3.4 3.6-3.8-.2 1.9-1.4 3.2-3.6 3.8Z' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12.1 7.2c-1.4-1.4-3.5-2-5.3-1.1-2.4 1.2-3.3 4.3-2.2 7.5 1.2 3.6 3.5 6.4 5.6 6.4 1.1 0 1.8-.7 3-.7s1.9.7 3 .7c1.8 0 3.5-2 4.6-4.5-1.4-.4-2.5-1.6-2.5-3.2 0-1.4.9-2.6 2.1-3.2-1.1-2.1-3.6-3.2-5.9-2.4-1 .3-1.7.8-2.4 1.5Z' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M12.3 6c.2-2 1.5-3.4 3.6-3.8-.2 1.9-1.4 3.2-3.6 3.8Z' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
-}
-
-.activity-calendar-day.has-checkin:not(.has-workout):not(.has-weight) > span {
-    border-radius: 0;
-}
-
-.activity-calendar-day.checkin-waiting {
-    --activity-checkin: #f5b942;
-}
-
-.activity-calendar-day.checkin-past > span::after {
-    opacity: 0.62;
-}
-
-.activity-calendar-day.checkin-ready > span::after {
-    filter: drop-shadow(0 0 4px color-mix(in srgb, var(--activity-checkin, #35d3b4) 45%, transparent));
-}
-
-.activity-calendar-day:not(.is-empty):active {
-    transform: scale(0.96);
-}
-
-.activity-calendar-day.is-today {
-    border-color: transparent;
-}
-
-.activity-calendar-day.is-today:not(.is-selected) > span {
-    background: rgba(255, 255, 255, 0.075);
-    color: #fff;
-}
-
-.activity-calendar-day.has-checkin.is-today:not(.is-selected) > span {
-    background: transparent;
-}
-
-.activity-calendar-grid .activity-calendar-day.is-selected {
-    border-color: transparent;
-    background: transparent;
-    color: #fff;
-}
-
-.activity-calendar-day.is-selected > span {
-    background: rgba(118, 118, 128, 0.28);
-    box-shadow:
-        inset 0 0 0 1px rgba(255, 255, 255, 0.16),
-        0 2px 8px rgba(0, 0, 0, 0.2);
-}
-
-.activity-calendar-day.has-checkin.is-selected > span {
-    background: transparent;
-    box-shadow: none;
-}
-
-.activity-calendar-day > i {
-    display: none;
-}
-
-.activity-calendar-legend .workout-dot,
-.activity-calendar-legend .weight-dot {
-    display: inline-block;
-    width: 12px;
-    height: 12px;
-    box-sizing: border-box;
-    border: 2px solid currentColor;
-    border-radius: 50%;
-    background: transparent;
-}
-
-.activity-calendar-legend .workout-dot {
-    color: var(--activity-workout, var(--accent, #ff2636));
-}
-
-.activity-calendar-legend .weight-dot {
-    color: var(--activity-weight, var(--success, #45d486));
-}
-
-.activity-calendar-legend {
-    display: flex;
-    justify-content: center;
-    gap: 18px;
-    margin-top: 15px;
-    padding-top: 13px;
-    border-top: 1px solid rgba(255, 255, 255, 0.07);
-    color: #a5a5ad;
-    font-size: 0.7rem;
-    font-weight: 750;
-}
-
-.activity-calendar-legend span {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-}
-
-.activity-calendar-legend-checkin .level-up-checkin-apple {
-    width: 14px;
-    height: 14px;
-    color: var(--activity-checkin, #35d3b4);
-}
-
+/* Shared apple glyph is also used by Dashboard check-in heatmaps. */
 .level-up-checkin-apple {
     display: block;
     fill: none;
@@ -293,152 +8,391 @@ html[data-theme="arctic"] .activity-calendar-page {
     stroke-linejoin: round;
 }
 
-.activity-calendar-details {
-    min-height: 118px;
-    margin-top: 14px;
-    padding: 16px;
+/* Activity and Workout Calendars use the same Elevate surfaces, circular
+   day selection and flat week separators. Keep this scoped to the dialog
+   so the old generic card/theme rules cannot reintroduce nested cards. */
+#lu-activity-calendar {
+    --activity-workout-color: var(--accent, #3485ed);
+    --activity-weight-color: var(--success, #2fb87a);
+    --activity-checkin-color: #27bdad;
+    --activity-due-color: var(--warning-text, #e5ae4a);
+    --activity-divider: var(--line, #353740);
+    --activity-strong-divider: color-mix(in srgb, var(--line, #353740) 85%, var(--text, #fff) 15%);
+    position: fixed;
+    inset: 0;
+    z-index: 5000;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    box-sizing: border-box;
+    padding: max(12px, env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom));
+    background: var(--bg, #0d0d0f) !important;
+    color: var(--text, #f3f4f6) !important;
+    -webkit-overflow-scrolling: touch;
 }
 
-.activity-calendar-detail-head {
-    margin-bottom: 12px;
-    color: var(--accent-text, #ff4d5d);
-    font-size: 0.7rem;
-    font-weight: 850;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+html[data-theme-mode="light"] #lu-activity-calendar {
+    --activity-checkin-color: #087f73;
+    --activity-due-color: #93610b;
 }
 
-.activity-calendar-events {
+#lu-activity-calendar *,
+#lu-activity-calendar *::before,
+#lu-activity-calendar *::after { box-sizing: border-box; }
+
+#lu-activity-calendar button {
+    font-family: inherit;
+    font-weight: inherit;
+    box-shadow: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+#lu-activity-calendar button:focus-visible,
+#lu-activity-calendar label:focus-within {
+    outline: 2px solid var(--accent, #3485ed);
+    outline-offset: 2px;
+}
+
+.lu-activity-header,
+.lu-activity-content {
+    width: 100%;
+    max-width: 720px;
+    margin: 0 auto;
+}
+
+.lu-activity-header {
     display: grid;
-    gap: 9px;
-}
-
-.activity-calendar-event {
-    display: flex;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
     align-items: center;
-    gap: 12px;
-    padding: 13px;
-    border: 1px solid rgba(255, 255, 255, 0.07);
-    border-radius: 15px;
-    background: rgba(255, 255, 255, 0.025);
+    gap: 11px;
+    min-height: 62px;
+    padding: 0 0 12px;
+    border-bottom: 1px solid var(--activity-divider);
 }
 
-.activity-calendar-event > i {
-    flex: 0 0 auto;
-    align-self: stretch;
-    width: 9px;
+#lu-activity-calendar .lu-activity-header h1 {
+    margin: 0;
+    font-size: clamp(1.25rem, 5.8vw, 1.6rem);
+    line-height: 1.15;
+    font-weight: 700;
+    letter-spacing: -.035em;
+    color: var(--heading, #f3f4f6);
+}
+
+#lu-activity-calendar .lu-activity-round {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    padding: 0;
+    border: 1px solid var(--activity-divider);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--heading, #f3f4f6);
+}
+
+.lu-activity-round svg,
+.lu-activity-icon svg {
+    width: 23px;
+    height: 23px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+.lu-activity-next svg { transform: rotate(180deg); }
+
+#lu-activity-calendar .lu-activity-today {
     min-height: 44px;
-    border-radius: 999px;
-}
-
-.activity-calendar-event--workout > i {
-    background: var(--activity-workout, var(--accent, #ff2636));
-}
-
-.activity-calendar-event--weight > i {
-    background: var(--activity-weight, var(--success, #45d486));
-}
-
-.activity-calendar-event--checkin > .activity-calendar-checkin-icon {
-    display: grid;
-    width: 40px;
-    height: 40px;
-    min-height: 40px;
-    align-self: center;
-    place-items: center;
-    border: 1px solid rgba(53, 211, 180, 0.22);
-    border-radius: 12px;
-    background: rgba(53, 211, 180, 0.08);
-    color: var(--activity-checkin, #35d3b4);
-}
-
-.activity-calendar-event--checkin.is-waiting > .activity-calendar-checkin-icon {
-    border-color: rgba(245, 185, 66, 0.3);
-    background: rgba(245, 185, 66, 0.09);
-    color: #f5b942;
-}
-
-.activity-calendar-event--checkin .level-up-checkin-apple {
-    width: 22px;
-    height: 22px;
-}
-
-.activity-calendar-event span {
-    min-width: 0;
-}
-
-.activity-calendar-event small,
-.activity-calendar-event strong {
-    display: block;
-}
-
-.activity-calendar-event small {
-    margin-bottom: 3px;
-    color: #8f8f98;
-    font-size: 0.62rem;
-    font-weight: 850;
-    letter-spacing: 0.08em;
-}
-
-.activity-calendar-event strong {
-    overflow: hidden;
-    font-size: 0.9rem;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.activity-calendar-event-meta {
-    margin: 5px 0 0;
-    color: #a5a5ad;
-    font-size: 0.69rem;
+    padding: 0 0 0 4px;
+    border: 0;
+    background: transparent;
+    font-size: .95rem;
     font-weight: 650;
-    line-height: 1.4;
+    color: var(--accent-text, #78afff);
 }
 
-.activity-calendar-empty {
+.lu-activity-content { padding-top: 17px; }
+
+.lu-activity-modes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3px;
+    padding: 3px;
+    border: 1px solid var(--activity-divider);
+    border-radius: 12px;
+    margin-bottom: 16px;
+}
+
+#lu-activity-calendar .lu-activity-modes button {
+    min-height: 40px;
+    padding: 6px 10px;
+    border: 0;
+    border-radius: 9px;
+    color: var(--muted, #a1a1aa);
+    background: transparent;
+    font-size: .94rem;
+    font-weight: 650;
+}
+
+#lu-activity-calendar .lu-activity-modes button[aria-pressed="true"] {
+    background: var(--accent-soft, #192e49);
+    color: var(--accent-text, #78afff);
+}
+
+.lu-activity-period {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 12px;
+}
+
+.lu-activity-period-label {
+    position: relative;
     display: grid;
     place-items: center;
-    min-height: 84px;
+    min-width: 0;
+    min-height: 44px;
+    padding: 3px 0;
+    color: var(--heading, #f3f4f6);
+    text-align: center;
+    font-size: clamp(1.05rem, 4.9vw, 1.36rem);
+    line-height: 1.25;
+    font-weight: 700;
+    letter-spacing: -.025em;
+}
+#lu-activity-calendar[data-activity-view-mode="week"] .lu-activity-period-label { font-size: clamp(.91rem, 4.2vw, 1.16rem); }
+
+.lu-activity-period-label input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.lu-activity-weekdays,
+.lu-activity-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    column-gap: 0;
+    width: 100%;
     text-align: center;
 }
 
-.activity-calendar-empty strong {
-    font-size: 0.9rem;
+.lu-activity-weekdays {
+    padding: 7px 0 9px;
+    color: var(--muted, #a1a1aa);
+    font-size: .73rem;
+    font-weight: 550;
+    border-bottom: 1px solid var(--activity-divider);
 }
 
-.activity-calendar-empty span {
-    margin-top: 5px;
-    color: #8f8f98;
-    font-size: 0.72rem;
+.lu-activity-grid {
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
 }
 
-@media (max-width: 380px) {
-    .activity-calendar-page {
-        padding-left: 12px;
-        padding-right: 12px;
-    }
+#lu-activity-calendar .lu-activity-date {
+    min-width: 0;
+    min-height: 61px;
+    padding: 6px 0 5px;
+    border: 0;
+    border-bottom: 1px solid var(--activity-divider);
+    border-radius: 0;
+    background: transparent;
+    color: var(--muted, #a1a1aa);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+}
+#lu-activity-calendar[data-activity-view-mode="week"] .lu-activity-date { min-height: 71px; }
+#lu-activity-calendar .lu-activity-date.is-empty { pointer-events: none; }
 
-    .activity-calendar-card {
-        padding-left: 8px;
-        padding-right: 8px;
-    }
+.lu-activity-number {
+    display: grid;
+    place-items: center;
+    width: 33px;
+    height: 33px;
+    border: 1px solid var(--activity-divider);
+    border-radius: 50%;
+    font-size: 1rem;
+    line-height: 1;
+    font-weight: 550;
+    color: inherit;
+    font-variant-numeric: tabular-nums;
+}
+.lu-activity-date.has-activity .lu-activity-number {
+    color: var(--heading, #f3f4f6);
+    font-weight: 650;
+}
+.lu-activity-date.is-today .lu-activity-number {
+    border-color: var(--accent-text, #78afff);
+    color: var(--accent-text, #78afff);
+}
+.lu-activity-date.is-selected .lu-activity-number {
+    border: 2px solid var(--accent, #3485ed);
+    background: var(--accent-soft, #192e49);
+    color: var(--accent-text, #78afff);
+    font-weight: 700;
+}
 
-    .activity-calendar-grid {
-        gap: 4px 1px;
-    }
+.lu-activity-markers {
+    min-height: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+}
+.lu-activity-dot {
+    display: inline-block;
+    flex: none;
+    width: 6px;
+    height: 6px;
+    background: var(--activity-event-color);
+    border-radius: 50%;
+}
+.lu-activity-workout { --activity-event-color: var(--activity-workout-color); }
+.lu-activity-weight { --activity-event-color: var(--activity-weight-color); }
+.lu-activity-checkin { --activity-event-color: var(--activity-checkin-color); }
+.lu-activity-checkin.is-waiting { --activity-event-color: var(--activity-due-color); }
+.lu-activity-checkin.is-past .lu-activity-icon,
+.lu-activity-dot.lu-activity-checkin.is-past { opacity: .7; }
+.lu-activity-dot.lu-activity-checkin.is-upcoming {
+    background: transparent;
+    border: 1px solid var(--activity-event-color);
+}
 
-    .activity-calendar-day {
-        border-radius: 11px;
-        font-size: 0.76rem;
-    }
+.lu-activity-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 9px 18px;
+    padding: 14px 0 15px;
+    color: var(--muted, #a1a1aa);
+    font-size: .76rem;
+    font-weight: 550;
+}
+.lu-activity-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.lu-activity-legend .lu-activity-dot { width: 8px; height: 8px; }
 
-    .activity-calendar-day > span {
-        width: 32px;
-        height: 32px;
-    }
+.lu-activity-lock:empty { display: none; }
+.lu-activity-lock { margin: 0 0 14px; }
 
-    .activity-calendar-legend {
-        gap: 12px;
-        font-size: 0.65rem;
-    }
+.lu-activity-details {
+    min-height: 110px;
+    padding: 16px 0 0;
+    border-top: 3px solid var(--activity-strong-divider, var(--activity-divider));
+}
+
+#lu-activity-calendar .lu-activity-details h2 {
+    margin: 0 0 7px;
+    color: var(--heading, #f3f4f6);
+    font-size: 1.18rem;
+    line-height: 1.3;
+    font-weight: 700;
+    letter-spacing: -.025em;
+}
+
+#lu-activity-calendar .lu-activity-feed-heading {
+    margin: 20px 0 2px;
+    padding-top: 17px;
+    border-top: 3px solid var(--activity-strong-divider, var(--activity-divider));
+}
+#lu-activity-calendar .lu-activity-day-group h3 {
+    margin: 16px 0 2px;
+    color: var(--heading, #f3f4f6);
+    font-size: .94rem;
+    line-height: 1.35;
+    font-weight: 650;
+}
+
+.lu-activity-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding: 13px 0;
+    border-bottom: 1px solid var(--activity-divider);
+}
+
+.lu-activity-icon {
+    flex: 0 0 41px;
+    width: 41px;
+    height: 41px;
+    display: grid;
+    place-items: center;
+    color: var(--activity-event-color);
+    background: color-mix(in srgb, var(--activity-event-color) 11%, var(--bg, #0d0d0f));
+    border-radius: 12px;
+}
+.lu-activity-icon .level-up-checkin-apple { stroke-width: 1.75; }
+
+.lu-activity-row-copy { flex: 1; min-width: 0; }
+.lu-activity-row-copy small {
+    display: block;
+    margin-bottom: 2px;
+    color: var(--muted, #a1a1aa);
+    font-size: .73rem;
+    font-weight: 500;
+}
+#lu-activity-calendar .lu-activity-row-copy strong {
+    display: block;
+    color: var(--heading, #f3f4f6);
+    font-size: .98rem;
+    line-height: 1.3;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+}
+#lu-activity-calendar .lu-activity-row-copy p {
+    margin: 4px 0 0;
+    color: var(--muted, #a1a1aa);
+    font-size: .79rem;
+    line-height: 1.42;
+    overflow-wrap: anywhere;
+}
+.lu-activity-completed {
+    flex: none;
+    color: var(--accent-text, #78afff);
+    font-size: .75rem;
+    font-weight: 600;
+}
+
+.lu-activity-empty {
+    display: grid;
+    gap: 4px;
+    padding: 15px 0 17px;
+    color: var(--muted, #a1a1aa);
+    font-size: .8rem;
+    line-height: 1.5;
+}
+.lu-activity-empty strong {
+    color: var(--heading, #f3f4f6);
+    font-size: .93rem;
+    font-weight: 600;
+}
+
+@media (min-width: 500px) {
+    #lu-activity-calendar { padding-left: 24px; padding-right: 24px; }
+    #lu-activity-calendar .lu-activity-date { min-height: 75px; }
+    .lu-activity-number { width: 38px; height: 38px; }
+}
+
+@media (max-width: 350px) {
+    #lu-activity-calendar { padding-left: 10px; padding-right: 10px; }
+    .lu-activity-header { gap: 7px; }
+    .lu-activity-number { width: 30px; height: 30px; }
+    .lu-activity-weekdays { font-size: .68rem; }
+    .lu-activity-legend { gap: 8px 12px; }
 }

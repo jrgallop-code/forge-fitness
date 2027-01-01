@@ -11,7 +11,9 @@ const HOLD_STORAGE_KEY = "level_up_phase_reassessment_hold";
 
 let viewDate = new Date();
 let selectedDate = "";
+let viewMode = "month";
 let previousOverflow = "";
+let previousFocus = null;
 
 function readArray(key) {
     try {
@@ -193,68 +195,102 @@ function checkInMeta(event) {
     return "Scheduled weekly calorie check-in. Keep logging nutrition and weigh-ins so it is ready on time.";
 }
 
-function renderDetails(dateKey, sessions, weights, checkIns) {
-    if (!dateKey) {
-        return `
-            <div class="activity-calendar-empty">
-                <strong>Select a highlighted day</strong>
-                <span>See workouts, weigh-ins and calorie check-ins.</span>
-            </div>
-        `;
+function dateAtNoon(value) {
+    return new Date(`${value}T12:00:00`);
+}
+
+function addDays(date, count) {
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate() + count, 12);
+}
+
+function weekDays(date) {
+    const start = addDays(date, -date.getDay());
+    return Array.from({ length: 7 }, (_, index) => addDays(start, index));
+}
+
+function weekLabel(days) {
+    const first = days[0], last = days[6];
+    const short = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
+    const end = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" });
+    return `${short.format(first)} – ${end.format(last)}`;
+}
+
+// A week may straddle two calendar months. Query each visible month once;
+// the canonical check-in module alone decides eligibility, state and dates.
+function visibleCheckIns(days, locked = isSimulatedLocked()) {
+    if (locked) return [];
+    const months = new Map();
+    days.filter(Boolean).forEach(date => months.set(monthKey(date), date));
+    const events = new Map();
+    months.forEach(date => getMonthlyCheckInEvents(date).forEach(event => events.set(event.date, event)));
+    return [...events.values()];
+}
+
+function activityForDate(dateKey, sessions, weights, checkIns) {
+    return {
+        sessions: sessions.filter(session => workoutDate(session) === dateKey),
+        weights: weights.filter(entry => normalizeDate(entry?.date) === dateKey),
+        checkIns: checkIns.filter(event => event.date === dateKey)
+    };
+}
+
+function hasActivity(activity) {
+    return Boolean(activity.sessions.length || activity.weights.length || activity.checkIns.length);
+}
+
+const WORKOUT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 9v6m3-8v10m12-10v10m3-8v6M6 12h12"/></svg>';
+const WEIGHT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M7 10a5 5 0 0 1 10 0m-5 2 2.5-3"/></svg>';
+const CHEVRON_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg>';
+
+function renderEventRows(activity, allWeights) {
+    if (!hasActivity(activity)) {
+        return '<div class="lu-activity-empty"><strong>No activity logged</strong><span>No workout, weigh-in or check-in recorded for this day.</span></div>';
     }
 
-    const daySessions = sessions.filter(session => workoutDate(session) === dateKey);
-    const dayWeights = weights.filter(entry => normalizeDate(entry?.date) === dateKey);
-    const dayCheckIns = checkIns.filter(event => event.date === dateKey);
+    return `<div class="lu-activity-rows">
+        ${activity.sessions.map(session => {
+            const summary = workoutSummary(session);
+            return `<div class="lu-activity-row lu-activity-workout">
+                <span class="lu-activity-icon" aria-hidden="true">${WORKOUT_ICON}</span>
+                <div class="lu-activity-row-copy"><small>Workout</small><strong>${escapeHtml(workoutName(session))}</strong>
+                ${summary ? `<p>${escapeHtml(summary)}</p>` : ""}</div>
+                <span class="lu-activity-completed">Done</span>
+            </div>`;
+        }).join("")}
+        ${activity.weights.map(entry => `<div class="lu-activity-row lu-activity-weight">
+            <span class="lu-activity-icon" aria-hidden="true">${WEIGHT_ICON}</span>
+            <div class="lu-activity-row-copy"><small>Weigh-in</small><strong>${escapeHtml(formatWeight(entry?.weight))}</strong>
+            <p>${escapeHtml(weighInChange(entry, allWeights))}</p></div>
+        </div>`).join("")}
+        ${activity.checkIns.map(event => `<div class="lu-activity-row lu-activity-checkin is-${escapeHtml(event.state)}">
+            <span class="lu-activity-icon" aria-hidden="true">${CHECK_IN_APPLE_SVG}</span>
+            <div class="lu-activity-row-copy"><small>Calorie check-in</small><strong>${escapeHtml(event.label)}</strong>
+            <p>${escapeHtml(checkInMeta(event))}</p></div>
+        </div>`).join("")}
+    </div>`;
+}
 
-    if (!daySessions.length && !dayWeights.length && !dayCheckIns.length) {
-        return `
-            <div class="activity-calendar-detail-head"><span>${fullDateLabel(dateKey)}</span></div>
-            <div class="activity-calendar-empty">
-                <strong>No activity logged</strong>
-                <span>No workout, weigh-in or calorie check-in is recorded on this day.</span>
-            </div>
-        `;
+function renderDetails(dateKey, sessions, weights, checkIns, days, mode) {
+    const selected = activityForDate(dateKey, sessions, weights, checkIns);
+    let html = `<section class="lu-activity-day-group">
+        <h2>${escapeHtml(fullDateLabel(dateKey))}</h2>
+        ${renderEventRows(selected, weights)}
+    </section>`;
+
+    if (mode === "week") {
+        const otherDays = days.filter(Boolean).map(localDate).filter(key => key !== dateKey)
+            .sort((a, b) => b.localeCompare(a))
+            .map(key => ({ key, activity: activityForDate(key, sessions, weights, checkIns) }))
+            .filter(({ activity }) => hasActivity(activity));
+        if (otherDays.length) {
+            html += '<h2 class="lu-activity-feed-heading">Other activity this week</h2>' +
+                otherDays.map(({ key, activity }) => `<section class="lu-activity-day-group">
+                    <h3>${escapeHtml(fullDateLabel(key))}</h3>
+                    ${renderEventRows(activity, weights)}
+                </section>`).join("");
+        }
     }
-
-    return `
-        <div class="activity-calendar-detail-head"><span>${fullDateLabel(dateKey)}</span></div>
-        <div class="activity-calendar-events">
-            ${dayCheckIns.map(event => `
-                <div class="activity-calendar-event activity-calendar-event--checkin is-${event.state}">
-                    <i class="activity-calendar-checkin-icon" aria-hidden="true">${CHECK_IN_APPLE_SVG}</i>
-                    <span>
-                        <small>CALORIE CHECK-IN</small>
-                        <strong>${escapeHtml(event.label)}</strong>
-                        <p class="activity-calendar-event-meta">${escapeHtml(checkInMeta(event))}</p>
-                    </span>
-                </div>
-            `).join("")}
-            ${daySessions.map(session => {
-                const summary = workoutSummary(session);
-                return `
-                <div class="activity-calendar-event activity-calendar-event--workout">
-                    <i aria-hidden="true"></i>
-                    <span>
-                        <small>WORKOUT</small>
-                        <strong>${escapeHtml(workoutName(session))}</strong>
-                        ${summary ? `<p class="activity-calendar-event-meta">${escapeHtml(summary)}</p>` : ""}
-                    </span>
-                </div>
-            `;
-            }).join("")}
-            ${dayWeights.map(entry => `
-                <div class="activity-calendar-event activity-calendar-event--weight">
-                    <i aria-hidden="true"></i>
-                    <span>
-                        <small>WEIGH-IN</small>
-                        <strong>${formatWeight(entry?.weight)}</strong>
-                        <p class="activity-calendar-event-meta">${weighInChange(entry, weights)}</p>
-                    </span>
-                </div>
-            `).join("")}
-        </div>
-    `;
+    return html;
 }
 
 function renderCalendar() {
@@ -263,145 +299,202 @@ function renderCalendar() {
 
     const sessions = completedWorkouts();
     const weights = weighIns();
-    const checkIns = isSimulatedLocked() ? [] : getMonthlyCheckInEvents(viewDate);
+    const days = viewMode === "week" ? weekDays(viewDate) : calendarDays(viewDate);
+    const locked = isSimulatedLocked();
+    const checkIns = visibleCheckIns(days, locked);
     const workoutDates = new Set(sessions.map(workoutDate));
     const weightDates = new Set(weights.map(entry => normalizeDate(entry?.date)));
     const checkInDates = new Map(checkIns.map(event => [event.date, event]));
     const today = localDate();
 
-    page.querySelector("[data-activity-calendar-month-label]").textContent = monthLabel(viewDate);
+    page.dataset.activityViewMode = viewMode;
+    page.querySelector("[data-activity-calendar-month-label]").textContent = viewMode === "week" ? weekLabel(days) : monthLabel(viewDate);
     page.querySelector("[data-activity-calendar-month-input]").value = monthKey(viewDate);
+    page.querySelector("[data-activity-calendar-previous]").setAttribute("aria-label", `Previous ${viewMode}`);
+    page.querySelector("[data-activity-calendar-next]").setAttribute("aria-label", `Next ${viewMode}`);
+    page.querySelectorAll("[data-activity-calendar-mode]").forEach(button => {
+        button.setAttribute("aria-pressed", String(button.dataset.activityCalendarMode === viewMode));
+    });
 
-    page.querySelector("[data-activity-calendar-grid]").innerHTML = calendarDays(viewDate)
-        .map(date => {
-            if (!date) return '<span class="activity-calendar-day is-empty" aria-hidden="true"></span>';
-            const key = localDate(date);
-            const hasWorkout = workoutDates.has(key);
-            const hasWeight = weightDates.has(key);
-            const checkIn = checkInDates.get(key);
-            const hasCheckIn = Boolean(checkIn);
-            return `
-                <button
-                    type="button"
-                    class="activity-calendar-day ${hasWorkout ? "has-workout" : ""} ${hasWeight ? "has-weight" : ""} ${hasCheckIn ? `has-checkin checkin-${checkIn.state}` : ""} ${key === today ? "is-today" : ""} ${key === selectedDate ? "is-selected" : ""}"
-                    data-activity-calendar-date="${key}"
-                    aria-label="${fullDateLabel(key)}${hasWorkout ? ", workout logged" : ""}${hasWeight ? ", weigh-in logged" : ""}${hasCheckIn ? `, ${checkIn.label.toLowerCase()}` : ""}"
-                >
-                    <span>${date.getDate()}</span>
-                    <i aria-hidden="true">
-                        ${hasWorkout ? '<b class="workout-dot"></b>' : ""}
-                        ${hasWeight ? '<b class="weight-dot"></b>' : ""}
-                        ${hasCheckIn ? '<b class="checkin-dot"></b>' : ""}
-                    </i>
-                </button>
-            `;
-        }).join("");
+    page.querySelector("[data-activity-calendar-grid]").innerHTML = days.map(date => {
+        if (!date) return '<span class="lu-activity-date is-empty" aria-hidden="true"></span>';
+        const key = localDate(date);
+        const hasWorkout = workoutDates.has(key);
+        const hasWeight = weightDates.has(key);
+        const checkIn = checkInDates.get(key);
+        const state = checkIn?.state || "";
+        const description = fullDateLabel(key) + (hasWorkout ? ", workout logged" : "") +
+            (hasWeight ? ", weigh-in logged" : "") + (checkIn ? `, ${checkIn.label}` : "");
+        return `<button type="button"
+            class="lu-activity-date ${hasWorkout || hasWeight || checkIn ? "has-activity" : ""} ${key === today ? "is-today" : ""} ${key === selectedDate ? "is-selected" : ""}"
+            data-activity-calendar-date="${key}" aria-label="${escapeHtml(description)}"
+            aria-pressed="${key === selectedDate}" ${key === today ? 'aria-current="date"' : ""}>
+            <span class="lu-activity-number">${date.getDate()}</span>
+            <span class="lu-activity-markers" aria-hidden="true">
+                ${hasWorkout ? '<i class="lu-activity-dot lu-activity-workout"></i>' : ""}
+                ${hasWeight ? '<i class="lu-activity-dot lu-activity-weight"></i>' : ""}
+                ${checkIn ? `<i class="lu-activity-dot lu-activity-checkin is-${escapeHtml(state)}"></i>` : ""}
+            </span>
+        </button>`;
+    }).join("");
 
+    // Keep the existing entitlement rule; the locked check-in history is
+    // never read or included in date badges, summaries, or the weekly feed.
+    const legend = page.querySelector("[data-activity-calendar-legend]");
+    legend.innerHTML = `<span><i class="lu-activity-dot lu-activity-workout"></i>Workout</span>
+        <span><i class="lu-activity-dot lu-activity-weight"></i>Weigh-in</span>
+        ${locked ? "" : '<span><i class="lu-activity-dot lu-activity-checkin"></i>Check-in</span>'}
+        ${!locked && days.some(date => date && checkInDates.get(localDate(date))?.state === "waiting") ? '<span><i class="lu-activity-dot lu-activity-checkin is-waiting"></i>Due</span>' : ""}`;
+    const lockHost = page.querySelector("[data-activity-calendar-lock]");
+    if (locked && !lockHost.firstElementChild) {
+        const lock = compactProLock("Weekly check-ins");
+        lock.setAttribute("aria-label", "Upgrade to Pro for weekly check-ins");
+        lockHost.appendChild(lock);
+    } else if (!locked && lockHost.firstElementChild) {
+        lockHost.replaceChildren();
+    }
     page.querySelector("[data-activity-calendar-details]").innerHTML =
-        renderDetails(selectedDate, sessions, weights, checkIns);
+        renderDetails(selectedDate, sessions, weights, checkIns, days, viewMode);
+}
+
+function movePeriod(direction) {
+    if (viewMode === "week") {
+        viewDate = addDays(dateAtNoon(selectedDate), direction * 7);
+    } else {
+        const current = dateAtNoon(selectedDate);
+        const target = new Date(viewDate.getFullYear(), viewDate.getMonth() + direction, 1, 12);
+        const last = new Date(target.getFullYear(), target.getMonth() + 1, 0, 12).getDate();
+        viewDate = new Date(target.getFullYear(), target.getMonth(), Math.min(current.getDate(), last), 12);
+    }
+    selectedDate = localDate(viewDate);
+    renderCalendar();
 }
 
 function closeActivityCalendar() {
     document.querySelector("[data-activity-calendar-page]")?.remove();
     document.body.style.overflow = previousOverflow;
+    if (previousFocus?.isConnected) previousFocus.focus?.({ preventScroll: true });
+    previousFocus = null;
 }
 
 export function openActivityCalendar() {
     if (document.querySelector("[data-activity-calendar-page]")) return;
     viewDate = new Date();
-    selectedDate = "";
+    selectedDate = localDate(viewDate);
+    viewMode = "month";
+    previousFocus = document.activeElement;
     previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
     const page = document.createElement("section");
-    page.className = "activity-calendar-page";
+    page.id = "lu-activity-calendar";
+    page.className = "activity-calendar-page lu-activity-calendar";
     page.dataset.activityCalendarPage = "true";
+    page.setAttribute("role", "dialog");
+    page.setAttribute("aria-modal", "true");
     page.setAttribute("aria-label", "Activity Calendar");
     page.innerHTML = `
-        <header class="activity-calendar-header">
-            <button type="button" class="activity-calendar-back" data-activity-calendar-close aria-label="Close Activity Calendar">‹</button>
-            <div>
-                <span class="eyebrow">CONSISTENCY</span>
-                <h1>Activity Calendar</h1>
-            </div>
+        <header class="lu-activity-header">
+            <button type="button" class="lu-activity-round" data-activity-calendar-close aria-label="Close Activity Calendar">${CHEVRON_ICON}</button>
+            <h1>Activity Calendar</h1>
+            <button type="button" class="lu-activity-today" data-activity-calendar-today>Today</button>
         </header>
-        <div class="activity-calendar-content">
-            <div class="activity-calendar-month-controls">
-                <button type="button" data-activity-calendar-previous aria-label="Previous month">‹</button>
-                <label>
+        <div class="lu-activity-content">
+            <div class="lu-activity-modes" role="group" aria-label="Calendar view">
+                <button type="button" data-activity-calendar-mode="month" aria-pressed="true">Month</button>
+                <button type="button" data-activity-calendar-mode="week" aria-pressed="false">Week</button>
+            </div>
+            <div class="lu-activity-period">
+                <button type="button" class="lu-activity-round" data-activity-calendar-previous aria-label="Previous month">${CHEVRON_ICON}</button>
+                <label class="lu-activity-period-label">
                     <span data-activity-calendar-month-label></span>
-                    <input type="month" data-activity-calendar-month-input aria-label="Select month">
+                    <input type="month" data-activity-calendar-month-input aria-label="Jump to month">
                 </label>
-                <button type="button" data-activity-calendar-next aria-label="Next month">›</button>
+                <button type="button" class="lu-activity-round lu-activity-next" data-activity-calendar-next aria-label="Next month">${CHEVRON_ICON}</button>
             </div>
-            <div class="activity-calendar-card">
-                <div class="activity-calendar-weekdays" aria-hidden="true">
-                    <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
+            <div class="lu-activity-calendar-body">
+                <div class="lu-activity-weekdays" aria-hidden="true">
+                    <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
                 </div>
-                <div class="activity-calendar-grid" data-activity-calendar-grid></div>
-                <div class="activity-calendar-legend">
-                    <span><i class="workout-dot"></i>Workout</span>
-                    <span><i class="weight-dot"></i>Weigh-in</span>
-                    ${isSimulatedLocked() ? "" : `<span class="activity-calendar-legend-checkin">${CHECK_IN_APPLE_SVG}Check-in</span>`}
-                </div>
+                <div class="lu-activity-grid" data-activity-calendar-grid></div>
+                <div class="lu-activity-legend" data-activity-calendar-legend></div>
+                <div class="lu-activity-lock" data-activity-calendar-lock></div>
             </div>
-            <div class="activity-calendar-details" data-activity-calendar-details></div>
-        </div>
-    `;
+            <div class="lu-activity-details" aria-live="polite" data-activity-calendar-details></div>
+        </div>`;
     document.body.appendChild(page);
-    if (isSimulatedLocked()) {
-        const legend = page.querySelector(".activity-calendar-legend");
-        if (legend) {
-            const lock = compactProLock("Weekly check-ins");
-            lock.setAttribute("aria-label", "Upgrade to Pro for weekly check-ins");
-            legend.insertAdjacentElement("afterend", lock);
+
+    page.addEventListener("click", event => {
+        if (event.target.closest("[data-activity-calendar-close]")) {
+            closeActivityCalendar();
+            return;
         }
-    }
+        if (event.target.closest("[data-activity-calendar-today]")) {
+            viewDate = new Date();
+            selectedDate = localDate(viewDate);
+        } else if (event.target.closest("[data-activity-calendar-previous]")) {
+            movePeriod(-1);
+            return;
+        } else if (event.target.closest("[data-activity-calendar-next]")) {
+            movePeriod(1);
+            return;
+        } else {
+            const mode = event.target.closest("[data-activity-calendar-mode]");
+            const day = event.target.closest("[data-activity-calendar-date]");
+            if (mode) {
+                viewMode = mode.dataset.activityCalendarMode;
+                viewDate = dateAtNoon(selectedDate);
+            } else if (day) {
+                selectedDate = day.dataset.activityCalendarDate;
+                viewDate = dateAtNoon(selectedDate);
+            } else return;
+        }
+        renderCalendar();
+    });
+
+    page.addEventListener("change", event => {
+        const input = event.target.closest("[data-activity-calendar-month-input]");
+        if (!input?.value) return;
+        const [year, month] = input.value.split("-").map(Number);
+        if (!Number.isFinite(year) || !Number.isFinite(month) || month < 1 || month > 12) return;
+        viewDate = new Date(year, month - 1, 1, 12);
+        selectedDate = localDate(viewDate);
+        renderCalendar();
+    });
+    page.addEventListener("keydown", event => {
+        if (event.key === "Escape") closeActivityCalendar();
+    });
+
+    // Horizontal swipes change one week/month; vertical gestures always
+    // remain free to scroll the calendar and the selected day's details.
+    const grid = page.querySelector("[data-activity-calendar-grid]");
+    let touchOrigin = null;
+    grid.addEventListener("touchstart", event => {
+        touchOrigin = event.touches.length === 1 ? { x: event.touches[0].clientX, y: event.touches[0].clientY } : null;
+    }, { passive: true });
+    grid.addEventListener("touchcancel", () => { touchOrigin = null; }, { passive: true });
+    grid.addEventListener("touchend", event => {
+        const start = touchOrigin;
+        touchOrigin = null;
+        const end = event.changedTouches[0];
+        if (!start || !end) return;
+        const dx = end.clientX - start.x, dy = end.clientY - start.y;
+        if (Math.abs(dx) < 55 || Math.abs(dx) <= Math.abs(dy) * 1.5) return;
+        if (event.cancelable) event.preventDefault();
+        movePeriod(dx < 0 ? 1 : -1);
+    }, { passive: false });
+
     renderCalendar();
+    page.querySelector("[data-activity-calendar-close]")?.focus?.({ preventScroll: true });
 }
-
-document.addEventListener("click", event => {
-    if (event.target.closest("[data-activity-calendar-close]")) {
-        closeActivityCalendar();
-        return;
-    }
-
-    if (event.target.closest("[data-activity-calendar-previous]")) {
-        viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth() - 1, 1, 12);
-        selectedDate = "";
-        renderCalendar();
-        return;
-    }
-
-    if (event.target.closest("[data-activity-calendar-next]")) {
-        viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth() + 1, 1, 12);
-        selectedDate = "";
-        renderCalendar();
-        return;
-    }
-
-    const day = event.target.closest("[data-activity-calendar-date]");
-    if (day) {
-        selectedDate = day.dataset.activityCalendarDate || "";
-        renderCalendar();
-    }
-});
-
-document.addEventListener("change", event => {
-    const input = event.target.closest("[data-activity-calendar-month-input]");
-    if (!input?.value) return;
-    const [year, month] = input.value.split("-").map(Number);
-    if (!Number.isFinite(year) || !Number.isFinite(month)) return;
-    viewDate = new Date(year, month - 1, 1, 12);
-    selectedDate = "";
-    renderCalendar();
-});
 
 [
     "levelup:nutrition-phase-updated",
     "levelup:maintenance-check-in-updated",
     "levelup:weekly-calorie-review-readiness",
-    "levelup:calorie-target-applied"
+    "levelup:calorie-target-applied",
+    "levelup:workout-history-updated",
+    "levelup:weight-updated"
 ].forEach(name => window.addEventListener(name, renderCalendar));
 
 window.addEventListener("storage", event => {
