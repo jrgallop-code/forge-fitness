@@ -63,30 +63,41 @@ test("an admin replay can display the same paywall even with existing Pro, witho
   assert.deepEqual(calls,["render","offer"]);
  }
 });
-test("the read-only replay entry uses server-admin status, not StoreKit sandbox state",async()=>{
+test("the owner replay is discoverable directly in More and independently verified by the server",async()=>{
  const ui=readFileSync(new URL("../js/more/account-cloud-ui.js",import.meta.url),"utf8");
+ const more=readFileSync(new URL("../js/more/more-ui-v2.js",import.meta.url),"utf8");
  const access=readFileSync(new URL("../js/core/referral-membership.js",import.meta.url),"utf8");
- const source=ui.slice(ui.indexOf("function initializeOnboardingReplay()"),ui.indexOf("function initializeGoogleButton"));
- assert.match(ui,/account\?\.isAdmin!==true\|\|!isNativeIOS\(\)/);
- assert.doesNotMatch(source,/canTestPurchases|testEnvironment|setPurchaseTest/);
+ const code=ui.slice(ui.indexOf("function showOwnerReplay("),ui.indexOf("function initializeGoogleButton")).replace("export function","function");
+ assert.match(more,/data-owner-onboarding-replay hidden style="display:none!important"/);
+ assert.match(more,/Onboarding simulator/);
+ assert.match(more,/initializeMore\(\) \{[\s\S]*?initializeOnboardingReplay\(\)/);
+ assert.doesNotMatch(code,/canTestPurchases|testEnvironment|setPurchaseTest|readJson|ACCOUNT_KEY/);
  assert.match(access,/if\(!environment\?\.sandbox\)throw/);
  assert.match(access,/user\?\.isAdmin===true/);
- for(const scenario of ["admin","not-admin","changed-account","expired-session","offline"]){
-  const calls=[];let trigger, token="session";
-  const card={hidden:false,isConnected:true},button={disabled:false,addEventListener:(_,fn)=>{trigger=fn;}},status={textContent:""};
-  const profile={id:"owner",isAdmin:true};
-  const ctx={document:{getElementById:id=>id==="account-onboarding-replay"?card:id.endsWith("-start")?button:status,dispatchEvent:e=>calls.push(e.type)},isNativeIOS:()=>true,getSession:()=>({token}),readJson:()=>profile,ACCOUNT_KEY:"account",CustomEvent:class{constructor(type){this.type=type;}},api:async path=>{
-   assert.equal(path,"/v1/me");
-   if(scenario==="offline")throw Error("offline");
-   if(scenario==="expired-session")token="other";
-   return {user:{id:scenario==="changed-account"?"someone-else":"owner",isAdmin:scenario!=="not-admin"}};
+ const settle=()=>new Promise(resolve=>setImmediate(resolve));
+ for(const scenario of ["admin","not-admin","changed-user","changed-session","revoked","expired-session","offline","initial-offline","non-ios","no-token"]){
+  const calls=[];let trigger, token=scenario==="no-token"?null:"session", requests=0,display="none";
+  const status={textContent:""};
+  const host={hidden:true,isConnected:true,disabled:false,matches:()=>true,querySelector:()=>status,
+    style:{setProperty:(_,value)=>{display=value;},removeProperty:()=>{display="";}},
+    addEventListener:(_,fn)=>{trigger=fn;}};
+  const ctx={document:{querySelectorAll:()=>[host],dispatchEvent:e=>calls.push(e.type)},isNativeIOS:()=>scenario!=="non-ios",getSession:()=>({token}),CustomEvent:class{constructor(type){this.type=type;}},api:async path=>{
+   assert.equal(path,"/v1/me"); requests++;
+   if(scenario==="initial-offline" || (requests===2&&scenario==="offline"))throw Error("offline");
+   if(requests===2&&scenario==="expired-session")throw Object.assign(Error("expired"),{status:401});
+   if(requests===2&&scenario==="changed-session")token="other";
+   return {user:{id:requests===2&&scenario==="changed-user"?"someone-else":"owner",isAdmin:scenario!=="not-admin"&&!(requests===2&&scenario==="revoked")}};
   }};
-  vm.runInNewContext(source+"\ninitializeOnboardingReplay()",ctx);
-  await trigger();
-  assert.equal(button.disabled,false);
+  vm.runInNewContext(code+"\ninitializeOnboardingReplay()",ctx);
+  await settle();
+  const shouldShow=!["not-admin","initial-offline","non-ios","no-token"].includes(scenario);
+  assert.equal(host.hidden,!shouldShow,scenario);
+  assert.equal(display,shouldShow?"":"none",scenario);
+  if(shouldShow){trigger();await settle();}
+  assert.equal(host.disabled,false,scenario);
   assert.deepEqual(calls,scenario==="admin"?["levelup:preview-onboarding"]:[],scenario);
-  if(scenario==="offline")assert.match(status.textContent,/Unable to verify admin access/);
-  if(["not-admin","changed-account","expired-session"].includes(scenario))assert.equal(card.hidden,true);
+  if(scenario==="offline")assert.match(status.textContent,/Unable to verify owner access/);
+  if(["changed-user","changed-session","revoked","expired-session"].includes(scenario))assert.equal(host.hidden,true,scenario);
  }
 });
 

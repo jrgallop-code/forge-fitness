@@ -47,11 +47,11 @@ export function renderAccountCloud() {
             <span id="account-cloud-updated">Your current data remains stored on this device.</span>
         </div>
     </section>
-    ${nativeIOS ? `<section class="section-card" id="account-onboarding-replay" hidden>
+    ${nativeIOS ? `<section class="section-card" id="account-onboarding-replay" data-owner-onboarding-replay hidden style="display:none!important">
         <span class="eyebrow">ADMIN ONLY · READ-ONLY PREVIEW</span><h3>Onboarding simulator</h3>
         <p>Walk through the new-user experience from the beginning, including the Pro paywall. No answers, purchases or onboarding events are saved.</p>
-        <button class="secondary-btn" id="account-onboarding-replay-start" type="button">Open onboarding simulator</button>
-        <p id="account-onboarding-replay-status" role="status"></p>
+        <button class="secondary-btn" id="account-onboarding-replay-start" data-owner-onboarding-start type="button">Open onboarding simulator</button>
+        <p id="account-onboarding-replay-status" data-owner-onboarding-status role="status"></p>
     </section>` : ""}
     <section class="section-card account-cloud-privacy">
         <span class="eyebrow">PRIVACY</span><h3>App activity and privacy</h3>
@@ -115,24 +115,72 @@ export function initializeAccountCloud({ onBack } = {}) {
     else initializeGoogleButton();
 }
 
-function initializeOnboardingReplay() {
-    const card=document.getElementById("account-onboarding-replay"),button=document.getElementById("account-onboarding-replay-start"),status=document.getElementById("account-onboarding-replay-status");
-    if(!card||!button||!isNativeIOS())return;
-    button.addEventListener("click",async()=>{
-        const token=getSession()?.token,account=readJson(ACCOUNT_KEY);
-        if(!token||!account?.id||account.isAdmin!==true){card.hidden=true;return;}
-        button.disabled=true;
-        if(status)status.textContent="Checking admin access…";
-        try{
-            // This is a read-only UI replay, not a purchase test. No StoreKit
-            // environment check or membership override is needed or performed.
-            const {user}=await api("/v1/me");
-            if(getSession()?.token!==token||user?.id!==account.id||user?.isAdmin!==true){card.hidden=true;return;}
-            if(!card.isConnected)return;
-            if(status)status.textContent="";
-            document.dispatchEvent(new CustomEvent("levelup:preview-onboarding"));
-        }catch{if(status)status.textContent="Unable to verify admin access. Check your connection and try again.";}
-        finally{button.disabled=false;}
+// The owner preview is independent of backup metadata, cached role flags,
+// and StoreKit. It is visible only for a server-authorized session.
+function showOwnerReplay(host, visible) {
+    host.hidden = !visible;
+    if (visible) host.style.removeProperty("display");
+    else host.style.setProperty("display","none","important");
+}
+const boundOwnerReplay = new WeakMap();
+export function initializeOnboardingReplay(root = document) {
+    if (!isNativeIOS()) return;
+    for (const host of root.querySelectorAll("[data-owner-onboarding-replay]")) {
+        if (boundOwnerReplay.has(host)) {
+            void boundOwnerReplay.get(host)();
+            continue;
+        }
+        const button = host.matches("button") ? host : host.querySelector("[data-owner-onboarding-start]");
+        const status = host.querySelector("[data-owner-onboarding-status]");
+        if (!button) continue;
+        let verifiedToken = null;
+        let verifiedUserId = null;
+        let generation = 0;
+        const verify = async ({launch=false}={}) => {
+            const token = getSession()?.token;
+            if (!token || (verifiedToken && verifiedToken!==token)) {
+                verifiedToken=null; verifiedUserId=null; showOwnerReplay(host,false);
+            }
+            if (!token) return;
+            const requestId = ++generation;
+            if (launch) { button.disabled=true; if(status) status.textContent="Checking owner access…"; }
+            try {
+                const {user} = await api("/v1/me");
+                if (!host.isConnected || requestId!==generation) return;
+                if (getSession()?.token!==token) {
+                    verifiedToken=null; verifiedUserId=null; showOwnerReplay(host,false); return;
+                }
+                const allowed = Boolean(user?.id && (!verifiedUserId || user.id===verifiedUserId) &&
+                    user.isAdmin===true);
+                verifiedToken = allowed ? token : null;
+                verifiedUserId = allowed ? user.id : null;
+                showOwnerReplay(host,allowed);
+                if(status) status.textContent = allowed ? (host.matches("button")?"Read-only preview · no data saved":"") : "";
+                if (allowed && launch) document.dispatchEvent(new CustomEvent("levelup:preview-onboarding"));
+            } catch(error) {
+                if (!host.isConnected || requestId!==generation) return;
+                if (getSession()?.token!==token) {
+                    verifiedToken=null; verifiedUserId=null; showOwnerReplay(host,false); return;
+                }
+                if (error?.status===401 || error?.status===403) { verifiedToken=null; verifiedUserId=null; }
+                showOwnerReplay(host,verifiedToken===token);
+                if (status && launch && verifiedToken===token) status.textContent="Unable to verify owner access. Check your connection and try again.";
+            } finally { if(launch) button.disabled=false; }
+        };
+        boundOwnerReplay.set(host,verify);
+        button.addEventListener("click",()=>void verify({launch:true}));
+        // A fresh session check, not the account/backup refresh, controls visibility.
+        void verify();
+    }
+}
+if(typeof window!=="undefined") {
+    window.addEventListener("levelup:cloud-session-started",()=>initializeOnboardingReplay());
+    window.addEventListener("online",()=>initializeOnboardingReplay());
+    window.addEventListener("levelup:cloud-session-ended",()=>{
+        for(const el of document.querySelectorAll("[data-owner-onboarding-replay]")) {
+            showOwnerReplay(el,false);
+            void boundOwnerReplay.get(el)?.();
+        }
     });
 }
 
@@ -346,8 +394,6 @@ function renderSession() {
     const session = getSession();
     const account = readJson(ACCOUNT_KEY);
     const signedIn = Boolean(session?.token && account?.email);
-    // refreshAccount receives isAdmin directly from the authenticated cloud profile.
-    document.getElementById("account-onboarding-replay")?.toggleAttribute("hidden",!signedIn||account?.isAdmin!==true||!isNativeIOS());
     updateMembershipCard();
     document.getElementById("account-cloud-actions")?.toggleAttribute("hidden", !signedIn);
     document.getElementById("account-cloud-delete-section")?.toggleAttribute("hidden", !signedIn);

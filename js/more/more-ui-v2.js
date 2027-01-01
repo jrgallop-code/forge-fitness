@@ -9,7 +9,7 @@ import { initializeBackupManager } from "../core/backup-manager.js?v=backup-comp
 import { initializeGoogleDriveSync } from "../core/google-drive-sync-v2.js?v=visible-drive-backup-3";
 import { initializeDataSpreadsheetExport } from "../core/data-spreadsheet-export.js?v=full-data-export-1";
 import { renderBmiCard, initializeBmiCard } from "./bmi-card.js?v=bmi-medical-sources-1";
-import { renderAccountCloud, initializeAccountCloud, membershipBadge } from "./account-cloud-ui.js?v=sqlite-history-diagnostic-2-owner-simulator-1";
+import { renderAccountCloud, initializeAccountCloud, membershipBadge, initializeOnboardingReplay } from "./account-cloud-ui.js?v=sqlite-history-diagnostic-2-owner-simulator-2";
 import { renderUnitSettings, initializeUnitSettings } from "./unit-settings.js?v=more-units-miles-1";
 import { renderProfileAppearance, initializeProfileAppearance } from "./profile-appearance.js?v=profile-display-name-1";
 import { renderDynamicWarmupSettings, initializeDynamicWarmupSettings } from "./dynamic-warmup-settings.js?v=dynamic-warmup-settings-1";
@@ -55,6 +55,7 @@ export function renderMore() {
     <button class="more-menu-card" type="button" data-more-page="invite-friends"><span class="more-menu-icon" style="background:linear-gradient(135deg,#ffe2a0,#bd8834)!important;color:#30210c!important;border:0!important;border-radius:50%"><svg class="app-silhouette-icon" viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:#30210c;stroke-width:1.7;stroke-linejoin:round"><path d="M3 9h18v4H3zM5 13v8h14v-8M12 9v12M12 9C4 9 5 2 9 4l3 5Zm0 0c8 0 7-7 3-5l-3 5Z"/></svg></span><span><strong>Give friends 30 days of Pro</strong><small>Earn Pro by inviting friends</small></span></button>
     <button class="more-menu-card" type="button" data-more-page="referral-code"><span class="more-menu-icon"><svg class="app-silhouette-icon" viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:1.8"><path d="M3 3h8l10 10-8 8L3 11Z"/><circle cx="7.5" cy="7.5" r="1"/></svg></span><span><strong>Referral code</strong><small>Redeem an invitation code</small></span></button>
     <button class="more-menu-card" type="button" data-more-page="account-cloud"><span class="more-menu-icon">${ICONS.account}</span><span><strong>Account & Cloud</strong><span id="more-membership">${membershipBadge()}</span><small>Sign in for private cloud backup and device transfer.</small></span></button>
+    ${isNativeIOS() ? `<button class="more-menu-card" type="button" data-owner-onboarding-replay hidden style="display:none!important"><span class="more-menu-icon">${ICONS.features}</span><span><strong>Onboarding simulator</strong><small data-owner-onboarding-status>Read-only preview · no data saved</small></span></button>` : ""}
     <button class="more-menu-card" type="button" data-more-page="appearance"><span class="more-menu-icon">${ICONS.appearance}</span><span><strong>Appearance</strong><small>Choose from light, dark and system-aware Level Up themes.</small></span></button>
     ${simulatorAvailable() ? `<button class="more-menu-card" type="button" data-more-page="membership"><span class="more-menu-icon">${ICONS.account}</span><span><strong>Level Up Pro</strong><small>${membershipMode()==="free"?"Compare plans or restore purchases":"Manage membership"}</small></span></button>` : ""}
     ${widgetCard}
@@ -84,6 +85,7 @@ export function renderMore() {
 
 export function initializeMore() {
     initializeSupportControls();
+    initializeOnboardingReplay();
 
     document.querySelectorAll("[data-more-page]").forEach(button => button.addEventListener("click", () => {
         const page = button.dataset.morePage;
