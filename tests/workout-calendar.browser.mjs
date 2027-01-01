@@ -5,13 +5,15 @@ import {resolve,extname,sep} from "node:path";
 import {createRequire} from "node:module";
 const {firefox,webkit}=createRequire(import.meta.url)("playwright");
 const root=resolve(new URL("..",import.meta.url).pathname);
-const fixture=`<!doctype html><html data-theme="elevate-dark"><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>html{--bg:#0d0d10;--text:#fff;--heading:#fff;--muted:#aaa;--line:#383841;--accent:#3485ed;--accent-text:#80b5ff;--accent-soft:#1c2e45;--card:#1c1c22;color-scheme:dark}html[data-theme=elevate-light]{--bg:#fff;--text:#16191e;--heading:#16191e;--muted:#596275;--line:#d8dce3;--accent:#246ac5;--accent-text:#1759a5;--accent-soft:#e4effd;--card:#f4f6fa;color-scheme:light}body{margin:0;font-family:Arial,sans-serif}</style><link rel="stylesheet" href="/css/workout-calendar.css?v=2"></head><body><div id="content"><button id="open">Calendar</button></div><script type="module">
-import {openWorkoutCalendar} from "/js/workouts/workout-calendar.js?v=2";
-import {dateKey,shiftDate} from "/js/workouts/workout-calendar-model.js?v=2";
+const fixture=`<!doctype html><html data-theme="elevate-dark"><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>html{--bg:#0d0d10;--text:#fff;--heading:#fff;--muted:#aaa;--line:#383841;--accent:#3485ed;--accent-text:#80b5ff;--accent-soft:#1c2e45;--card:#1c1c22;color-scheme:dark}html[data-theme=elevate-light]{--bg:#fff;--text:#16191e;--heading:#16191e;--muted:#596275;--line:#d8dce3;--accent:#246ac5;--accent-text:#1759a5;--accent-soft:#e4effd;--card:#f4f6fa;color-scheme:light}body{margin:0;font-family:Arial,sans-serif}</style><link rel="stylesheet" href="/css/workout-calendar.css?v=3"></head><body><div id="content" class="workout-live-page"><button id="open">Calendar</button><section id="strip"></section></div><script type="module">
+import {openWorkoutCalendar} from "/js/workouts/workout-calendar.js?v=3";
+import {dateKey,shiftDate} from "/js/workouts/workout-calendar-model.js?v=3";
+import {mountWorkoutDateCarousel} from "/js/workouts/workout-date-carousel.js?v=1";
 const plans=[{id:"program-a",name:"Upper Body",days:[{name:"Push Day",exercises:[{id:"barbell-bench-press",sets:3}]}]},{id:"program-b",name:"Leg Day Plan",days:[{name:"Leg Day",exercises:[{id:"barbell-squat",sets:3}]}]}];
 window.testDate=shiftDate(dateKey(),1);window.calendarState=null;
-const api={read:()=>({plans,schedule:window.calendarState,sessions:[]}),save:next=>{window.calendarState=next;},start:()=>{},history:()=>{}};
+const api={read:()=>({plans,schedule:window.calendarState,sessions:[]}),save:next=>{window.calendarState=next;strip.refresh();},start:()=>{},history:()=>{}};
 document.getElementById("open").addEventListener("click",()=>openWorkoutCalendar(api));
+const strip=mountWorkoutDateCarousel(document.getElementById("strip"),{read:api.read,open:date=>openWorkoutCalendar(api,date,false,true)});
 window.fixtureReady=true;
 </script></body></html>`;
 const http=createServer(async(req,res)=>{
@@ -35,6 +37,13 @@ try{
                 const errors=[];page.on("pageerror",e=>errors.push(e.message));
                 await page.goto(url);await page.waitForFunction(()=>window.fixtureReady);
                 await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
+                const viewport=page.locator("[data-routine-calendar-viewport]");
+                await page.waitForFunction(()=>document.querySelector("[data-routine-calendar-viewport]").scrollLeft>0);
+                const before=await viewport.evaluate(el=>el.scrollLeft);
+                await viewport.evaluate(el=>{el.scrollLeft+=el.clientWidth;});
+                await page.waitForFunction(before=>document.querySelector("[data-routine-calendar-viewport]").scrollLeft>before+100,before);
+                await page.locator("[data-routine-calendar-today]").click();
+                await page.waitForFunction(before=>Math.abs(document.querySelector("[data-routine-calendar-viewport]").scrollLeft-before)<2,before);
                 await page.locator("#open").click();
                 await page.locator("#lu-workout-calendar .lu-cal-month-section").first().waitFor();
                 assert.equal(await page.locator(".lu-cal-month-section").count(),6);
@@ -61,6 +70,21 @@ try{
                 await page.locator('[data-cal-action="remove"]').click();
                 await page.locator('[data-cal-action="remove-confirm"]').click();
                 assert.equal(await page.evaluate(()=>Object.values(window.calendarState.exceptions).filter(x=>x.status==="assigned").length),0);
+                await page.locator('[data-cal-action="close"]').click();
+                await page.locator(`[data-routine-calendar-date="${date}"]`).click();
+                await page.getByRole("dialog",{name:"Workout date"}).waitFor();
+                await page.locator('[data-cal-action="choose"]').click();
+                await page.locator('[data-cal-action="pick-workout"][data-program="program-a"]').click();
+                await page.locator('[data-cal-action="repeat-weekly"]').click();
+                await page.locator('[data-cal-action="save"]').click();
+                await page.locator('[data-cal-action="clear-all"]').click();
+                await page.locator('[data-cal-action="sheet-close"]').last().click();
+                assert.equal(await page.evaluate(()=>Object.values(window.calendarState.exceptions).filter(x=>x.status==="assigned").length),6);
+                await page.locator('[data-cal-action="clear-all"]').click();
+                await page.locator('[data-cal-action="clear-confirm"]').click();
+                assert.equal(await page.evaluate(()=>Object.values(window.calendarState.exceptions).filter(x=>x.status==="assigned").length),0);
+                await page.locator('[data-cal-action="close"]').click();
+                assert.equal(await page.locator(`[data-routine-calendar-date="${date}"]`).getAttribute("data-planned"),"none");
                 assert.deepEqual(errors,[]);
                 await page.close();
             }

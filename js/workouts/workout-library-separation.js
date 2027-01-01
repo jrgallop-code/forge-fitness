@@ -4,9 +4,9 @@ import { exercises as builtInExercises } from "./exercise-library.js?v=exercise-
 import { syncApprovedChatGPTDrafts } from "./approved-chatgpt-routines.js?v=approved-routines-2";
 import { initializeInstagramSavedVideos } from "./instagram-saved-videos.js";
 import "./workout-template-adoption.js?v=workout-template-adoption-1";
+import { mountRoutineScheduleStrip, getScheduledRoutinePlanId } from "./workout-schedule.js?v=onboarding-training-days-1-calendar-3";
 
 const PLAN_KEY = "forge_workout_plans";
-const SCHEDULE_KEY = "level_up_workout_schedule_v1";
 const OPEN_ROUTINES_KEY = "level_up_open_my_routines_v1";
 const STYLE_ID = "workout-library-separation-styles";
 const VIEW_KEY = "workoutLibraryView";
@@ -35,7 +35,7 @@ export function initializeWorkoutLibrarySeparation(landing) {
     const savedRows = [...landing.querySelectorAll(".workout-live-plan-row.is-saved")];
     const savedPlans = readSavedPlans();
     const savedById = new Map(savedPlans.map(plan => [String(plan.id), plan]));
-    const scheduledPlanId = String(readSchedule()?.planId || "");
+    const scheduledPlanId = String(getScheduledRoutinePlanId());
 
     let switcher = landing.querySelector("[data-workout-library-switcher]");
     let navigation = landing.querySelector(".lu-workout-library-nav");
@@ -92,7 +92,7 @@ export function initializeWorkoutLibrarySeparation(landing) {
 
     const rowKey = savedRows.map(row=>rowPlanId(row)).join("|")+"::"+scheduledPlanId;
     if (routinesPanel.dataset.rowKey !== rowKey || !routinesPanel.querySelector("[data-workout-live-your-training-list]")) {
-        const retained=[...routinesPanel.children].filter(el=>el.matches("[data-workout-live-new-plan], .lu-routines-tools"));
+        const retained=[...routinesPanel.children].filter(el=>el.matches("[data-workout-live-new-plan], .lu-routines-tools, [data-routine-calendar-strip]"));
         routinesPanel.innerHTML = renderRoutinesHeader(savedPlans.length);
         retained.reverse().forEach(el=>routinesPanel.prepend(el));
         routinesPanel.dataset.rowKey = rowKey;
@@ -119,9 +119,9 @@ export function initializeWorkoutLibrarySeparation(landing) {
             if (label) label.textContent = isCurrent ? "CURRENT PLAN" : planSourceLabel(plan);
 
             const description = row.querySelector(".workout-live-row-copy > em");
-            if (description && (!plan?.description || /your saved workout plan|saved to your training library/i.test(description.textContent || ""))) {
+            if (description && (!plan?.description || /your saved workout plan|saved to your training library|(?:scheduled in your current training week|on your workout calendar)|saved to My Routines/i.test(description.textContent || ""))) {
                 description.textContent = isCurrent
-                    ? "Scheduled in your current training week."
+                    ? "On your workout calendar."
                     : plan?.sourceTemplateId
                         ? "Saved from the Level Up workout library."
                         : "Saved to My Routines.";
@@ -184,6 +184,7 @@ export function initializeWorkoutLibrarySeparation(landing) {
         });
         explorePanel.hidden = next !== "explore";
         routinesPanel.hidden = next !== "routines";
+        if(next==="routines")mountRoutineScheduleStrip(routinesPanel);
         if(hasVideos){
             if(next==="routines" && (previous!=="routines" || !chatgptStatus.has(landing))) void runChatGPTSync(landing);
         }
@@ -233,7 +234,7 @@ function bindSwipeNavigation({ panels, landing, applyView }) {
     panels.addEventListener("touchstart", event => {
         const touch = event.changedTouches?.[0];
         if (!touch) return;
-        ignoreSwipe = Boolean(event.target.closest?.(".workout-live-recommended,.workout-live-filter-strip,input,textarea,select"));
+        ignoreSwipe = Boolean(event.target.closest?.(".workout-live-recommended,.workout-live-filter-strip,.lu-routine-calendar-strip,input,textarea,select"));
         startX = touch.clientX;
         startY = touch.clientY;
     }, { passive: true });
@@ -335,15 +336,7 @@ function readSavedPlans() {
     }
 }
 
-function readSchedule() {
-    try {
-        const value = JSON.parse(localStorage.getItem(SCHEDULE_KEY) || "null");
-        return value && typeof value === "object" ? value : null;
-    }
-    catch {
-        return null;
-    }
-}
+
 
 function ensureStyles() {
     if (document.getElementById(STYLE_ID)) return;

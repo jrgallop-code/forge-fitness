@@ -1,8 +1,9 @@
 import { openWorkoutLogger, getWorkoutSessions, getActiveWorkout } from "../workouts/workout-session.js?v=native-navigation-stability-1";
 import { getTrainingPreferences } from "../core/training-preferences.js?v=onboarding-training-days-1";
 import { createOnboardingSchedule } from "./onboarding-schedule.js?v=onboarding-training-days-1";
-import { openWorkoutCalendar } from "./workout-calendar.js?v=2";
-import { calendarDay, dateKey } from "./workout-calendar-model.js?v=2";
+import { openWorkoutCalendar } from "./workout-calendar.js?v=3";
+import { mountWorkoutDateCarousel } from "./workout-date-carousel.js?v=1";
+import { calendarDay, dateKey, nextPendingWorkout } from "./workout-calendar-model.js?v=3";
 
 const PLAN_KEY = "forge_workout_plans";
 const SCHEDULE_KEY = "level_up_workout_schedule_v1";
@@ -80,13 +81,33 @@ function getSessions(){
     try{const active=getActiveWorkout();return getWorkoutSessions().filter(session=>session.id!==active?.resumedFromSessionId&&session.status!=="in_progress");}
     catch{return [];}
 }
-function showCalendar(){
+function readCalendarData(){const plans=getPlans();return {plans,schedule:ensureOnboardingSchedule(plans,getSchedule()),sessions:getSessions()};}
+export function getScheduledRoutinePlanId(){
+    const {plans,schedule,sessions}=readCalendarData();
+    return nextPendingWorkout(schedule,plans,sessions)?.planId??"";
+}
+export function mountRoutineScheduleStrip(panel){
+    if(!panel||panel.hidden)return;
+    let host=panel.querySelector("[data-routine-calendar-strip]");
+    if(!host){
+        host=document.createElement("section");
+        host.dataset.routineCalendarStrip="";
+        const tools=panel.querySelector(".lu-routines-tools");
+        if(tools)tools.insertAdjacentElement("afterend",host);
+        else panel.insertBefore(host,panel.querySelector(".workout-live-library-heading"));
+    }
+    mountWorkoutDateCarousel(host,{read:readCalendarData,open:date=>showCalendar(date,true)});
+}
+function showCalendar(date=localDate(),openDate=false){
     openWorkoutCalendar({
-        read(){const plans=getPlans();return {plans,schedule:ensureOnboardingSchedule(plans,getSchedule()),sessions:getSessions()};},
-        save(next){saveSchedule(next);},
+        read:readCalendarData,
+        save(next){
+            saveSchedule(next);
+            document.dispatchEvent(new CustomEvent("levelup:workout-schedule-changed"));
+        },
         start(plan,index){openWorkoutLogger(plan,index,{startImmediately:true});},
         async history(id){const {openWorkoutPreview}=await import("./workout-history.js?v=history-feed-1-calendar-1");openWorkoutPreview(id);}
-    });
+    },date,false,openDate);
 }
 function getSchedule(){try{const value=JSON.parse(localStorage.getItem(SCHEDULE_KEY)||"null");return value&&typeof value==="object"?value:null;}catch{return null;}}
 function saveSchedule(value){localStorage.setItem(SCHEDULE_KEY,JSON.stringify(value));}

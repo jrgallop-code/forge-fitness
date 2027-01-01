@@ -128,7 +128,7 @@ export function moveDate(schedule,plans,sessions,from,to,today=dateKey()) {
     return {...schedule,exceptions:{...schedule.exceptions,[from]:{status:"moved",dayIndex:null},[to]:destination}};
 }
 function editableSchedule(schedule,today) {
-    return {...(schedule||{planId:null,weekly:{},effectiveFrom:today}),source:"manual",exceptions:{...schedule?.exceptions},weeklyEnds:{...schedule?.weeklyEnds},updatedAt:new Date().toISOString()};
+    return {...(schedule||{planId:null,weekly:{},effectiveFrom:today}),source:"manual",effectiveFrom:effectiveDate(schedule)||today,exceptions:{...schedule?.exceptions},weeklyEnds:{...schedule?.weeklyEnds},updatedAt:new Date().toISOString()};
 }
 function completedOn(sessions,date) {
     return sessions.some(s=>s?.date===date&&s.status!=="in_progress");
@@ -172,4 +172,76 @@ export function saveScheduledWorkout(schedule,plans,sessions,draft,today=dateKey
     const id=weeks>1?(seriesId||"series-"+date+"-"+String(planId)+"-"+n+"-"+Date.now()):null;
     for(const key of dates) next.exceptions[key]={status:"assigned",planId:plan.id,dayIndex:n,time,seriesId:id,seriesWeeks:weeks};
     return {schedule:next,dates};
+}
+
+// Build one local index rather than scanning the entire training history
+// separately for every day in the horizontal date strip or bulk-clear action.
+export function indexCompletedSessions(sessions=[]) {
+    const byDate=new Map();
+    for(const session of sessions) {
+        if(!session?.date||session.status==="in_progress")continue;
+        if(!byDate.has(session.date))byDate.set(session.date,[]);
+        byDate.get(session.date).push(session);
+    }
+    return byDate;
+}
+
+// Retire all future recurrence rules without erasing their historical
+// assignments. Keep matching completed occurrences as snapshots and never
+// write to workout history or the user's routine library.
+export function clearFutureSchedule(schedule,plans,sessions=[],today=dateKey()) {
+    if(!validDate(today))return null;
+    const next=editableSchedule(schedule,today);
+    const completed=indexCompletedSessions(sessions);
+    const keep={};
+    for(const [date,records] of completed) {
+        if(date<today||!validDate(date))continue;
+        const occurrence=calendarDay(date,schedule,plans,records,today);
+        if(occurrence.matched)keep[date]={
+            ...schedule?.exceptions?.[date],status:"assigned",planId:occurrence.planId,
+            dayIndex:occurrence.dayIndex,time:occurrence.time,
+            seriesId:occurrence.seriesId,seriesWeeks:occurrence.seriesWeeks
+        };
+    }
+    for(const date of Object.keys(next.exceptions))if(validDate(date)&&date>=today)delete next.exceptions[date];
+    for(let weekday=0;weekday<7;weekday++) {
+        const previous=next.weeklyEnds[weekday];
+        if(!validDate(previous)||previous>today)next.weeklyEnds[weekday]=today;
+    }
+    Object.assign(next.exceptions,keep);
+    return next;
+}
+
+// Resolve the first still-pending appointment, including dates belonging to
+// other routines, instead of treating a historical planId as an active plan.
+export function nextPendingWorkout(schedule,plans,sessions=[],today=dateKey()) {
+    if(!schedule)return null;
+    const byDate=indexCompletedSessions(sessions);
+    let best=null;
+    const consider=date=>{
+        if(!validDate(date)||date<today||(best&&date>=best.date))return;
+        const result=calendarDay(date,schedule,plans,byDate.get(date)||[],today);
+        if(result.pending)best=result;
+    };
+    for(const date of Object.keys(schedule.exceptions||{}))consider(date);
+    const plan=findPlan(plans,schedule.planId);
+    if(!plan)return best;
+    const effective=effectiveDate(schedule)||today;
+    const first=effective>today?effective:today;
+    const firstWeekday=parseDate(first).getDay();
+    for(let weekday=0;weekday<7;weekday++){
+        const n=schedule.weekly?.[weekday];
+        if(n==null||!plan.days?.[Number(n)])continue;
+        const end=schedule.weeklyEnds?.[weekday];
+        let candidate=shiftDate(first,(weekday-firstWeekday+7)%7);
+        // Only explicitly overridden or completed dates can obstruct a valid
+        // weekly occurrence: the number of such dates is bounded by storage.
+        const max=Object.keys(schedule.exceptions||{}).length+byDate.size+1;
+        for(let i=0;i<max&&(!end||candidate<end)&&(!best||candidate<best.date);i++){
+            consider(candidate);
+            if(best?.date===candidate)break;
+            candidate=shiftDate(candidate,7);
+        }
+    }
+    return best;
 }

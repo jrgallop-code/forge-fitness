@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { ART_KEYS, workoutArt, dateKey, shiftDate, shiftMonth, monthDates, weekDates, calendarDay, withWeeklySchedule, editDate, moveDate, saveScheduledWorkout, removeScheduledWorkout } from "../js/workouts/workout-calendar-model.js";
+import { ART_KEYS, workoutArt, dateKey, shiftDate, shiftMonth, monthDates, weekDates, calendarDay, withWeeklySchedule, editDate, moveDate, saveScheduledWorkout, removeScheduledWorkout, clearFutureSchedule, nextPendingWorkout } from "../js/workouts/workout-calendar-model.js";
 const today="2027-01-01";
 const plan={id:"p",days:[{name:"Push",exercises:[]},{name:"Legs",exercises:[]}]};
 const weekly={0:null,1:0,2:null,3:1,4:null,5:0,6:null};
@@ -131,5 +131,49 @@ test("new calendar has one fixed icon, themed selectors and scrolling month sect
     assert.match(ui,/scope-future/);
     assert.match(css,/\.lu-cal-month-grid \{gap:0/);
     assert.match(css,/\.lu-cal-month-marker \{[^}]*border-radius:50%/);
-    assert.ok(sw.includes("workout-calendar.js?v=2"));
+    assert.ok(sw.includes("workout-calendar.js?v=3"));
+});
+
+test("clear all future schedules across routines and stop legacy repeats without losing history",()=>{
+    const other={id:"other",days:[{name:"Pull",exercises:[]}]}, plans=[plan,other];
+    let existing=withWeeklySchedule(null,"p",weekly,"2026-12-01");
+    const previous={...existing,source:"onboarding",weeklyEnds:{1:"2026-12-29"}};
+    existing=saveScheduledWorkout(previous,plans,[],{date:"2027-01-02",planId:"other",dayIndex:0,weeks:25,time:null,seriesId:"repeat"},today).schedule;
+    const sessions=[{date:today,planId:"p",trainingDayIndex:0},{date:"2026-12-25",planId:"p",trainingDayIndex:0},{date:"2027-01-09",planId:"other",trainingDayIndex:0},{date:"2027-01-16",status:"in_progress"}];
+    const before=JSON.stringify(existing),history=JSON.stringify(sessions);
+    assert.equal(nextPendingWorkout(existing,plans,sessions,today).date,"2027-01-02");
+    const cleared=clearFutureSchedule(existing,plans,sessions,today);
+    assert.equal(cleared.source,"manual");
+    assert.equal(cleared.effectiveFrom,"2026-12-01");
+    assert.equal(cleared.weeklyEnds[1],"2026-12-29");
+    assert.equal(calendarDay("2026-12-25",cleared,plans,sessions,today).matched,true);
+    assert.equal(calendarDay(today,cleared,plans,sessions,today).matched,true);
+    assert.equal(calendarDay("2027-01-09",cleared,plans,sessions,today).matched,true);
+    assert.equal(calendarDay("2027-01-16",cleared,plans,sessions,today).pending,false);
+    assert.equal(nextPendingWorkout(cleared,plans,sessions,today),null);
+    for(let i=0;i<400;i++)assert.equal(calendarDay(shiftDate(today,i),cleared,plans,sessions,today).pending,false);
+    assert.equal(JSON.stringify(existing),before);
+    assert.equal(JSON.stringify(sessions),history);
+    const renewed=saveScheduledWorkout(cleared,plans,sessions,{date:"2027-01-23",planId:"other",dayIndex:0,weeks:6},today);
+    assert.equal(renewed.dates.length,6);
+    assert.equal(nextPendingWorkout(renewed.schedule,plans,sessions,today).planId,"other");
+});
+test("clear preserves historical fallback date and prevents automatic schedule regeneration",()=>{
+    const legacy={planId:"p",weekly,updatedAt:"2026-12-01T12:00:00",source:"onboarding",exceptions:{"2026-12-30":{status:"skipped",dayIndex:null}}};
+    const cleared=clearFutureSchedule(legacy,[plan],[],today);
+    assert.equal(cleared.effectiveFrom,"2026-12-01");
+    assert.equal(cleared.exceptions["2026-12-30"].status,"skipped");
+    assert.equal(calendarDay("2026-12-25",cleared,[plan],[],today).pending,true);
+    assert.equal(nextPendingWorkout(cleared,[plan],[],today),null);
+    assert.equal(clearFutureSchedule(null,[plan],[],today).source,"manual");
+});
+test("routine strip uses the shared schedule and does not trigger library swipes",async()=>{
+    const read=path=>readFile(new URL("../"+path,import.meta.url),"utf8");
+    const [strip,library,ui,scheduleUI,css,sw]=await Promise.all(["js/workouts/workout-date-carousel.js","js/workouts/workout-library-separation.js","js/workouts/workout-calendar.js","js/workouts/workout-schedule.js","css/workout-calendar.css","service-worker.js"].map(read));
+    assert.match(strip,/calendarDay\(date,snapshot.schedule/);
+    assert.match(library,/ignoreSwipe = Boolean\([^\n]+\.lu-routine-calendar-strip/);
+    assert.match(scheduleUI,/tools.insertAdjacentElement\("afterend",host\)/);
+    assert.match(ui,/if\(action==="clear-confirm"\)/);
+    assert.match(css,/scroll-snap-type:x mandatory/);
+    assert.match(sw,/workout-date-carousel\.js\?v=1/);
 });

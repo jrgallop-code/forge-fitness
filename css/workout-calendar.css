@@ -142,3 +142,31 @@ html[data-theme-mode="light"] #lu-workout-calendar {background:var(--bg,#fff)}
 .lu-cal-month-cell:has(.lu-cal-month-marker.is-unlogged) .lu-cal-month-name {color:var(--muted,#a1a1aa)}
 #lu-workout-calendar .lu-cal-more-months {display:block;width:100%;border:1px solid var(--line,#34363f);border-radius:12px;color:var(--accent-text,#78afff);font-weight:650;margin:5px 0 16px}
 @media(min-width:500px){.lu-cal-view-controls{padding-left:24px;padding-right:24px}.lu-cal-month-cell,.lu-cal-month-spacer{min-height:100px!important}.lu-cal-month-name{font-size:12px}}
+
+/* A compact, swipeable week strip between routine shortcuts and the list. */
+.workout-live-page .lu-routine-calendar-strip {min-width:0;max-width:100%;margin:2px 0 18px;padding:0 0 9px;border-bottom:1px solid var(--line,#353740)}
+.lu-routine-date-header {display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 3px;color:var(--muted,#a1a1aa);font-size:13px;font-weight:600}
+.workout-live-page .lu-routine-date-header button {border:0;background:transparent;color:var(--accent-text,#78afff);box-shadow:none;padding:6px 8px;min-height:36px;font-size:13px;font-weight:650;cursor:pointer}
+.lu-routine-date-viewport {display:flex;width:100%;min-width:0;max-width:100%;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}
+.lu-routine-date-viewport::-webkit-scrollbar {display:none}
+.lu-routine-date-week {flex:0 0 100%;width:100%;min-width:100%;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;scroll-snap-align:start;scroll-snap-stop:always}
+.workout-live-page .lu-routine-calendar-strip .lu-routine-date {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:70px;width:100%;padding:4px 0;background:none;box-shadow:none;border:0;border-radius:8px;cursor:pointer;color:var(--heading,var(--text,#f3f4f6));font-weight:600;touch-action:pan-x pan-y}
+.lu-routine-date-weekday {font-size:11px;color:var(--muted,#a1a1aa);line-height:15px}
+.lu-routine-date-number {display:grid;place-items:center;width:33px;height:33px;font-size:17px;font-weight:650;line-height:1;border:1px solid transparent;border-radius:10px}
+.lu-routine-date.is-selected .lu-routine-date-number {background:var(--accent-soft,#192e49);border-color:var(--accent,#3485ed);color:var(--accent-text,#78afff)}
+.lu-routine-date.is-today .lu-routine-date-weekday {color:var(--accent-text,#78afff);font-weight:700}
+.lu-routine-date.is-today:not(.is-selected) .lu-routine-date-number {border-color:var(--line,#353740)}
+.lu-routine-date-markers {display:flex;align-items:center;justify-content:center;gap:3px;height:8px}
+.lu-routine-date-markers i {display:none;width:6px;height:6px;border-radius:50%;flex:none}
+.lu-routine-date[data-planned="scheduled"] .lu-routine-date-planned {display:block;background:var(--accent,#3485ed)}
+.lu-routine-date[data-planned="unlogged"] .lu-routine-date-planned {display:block;background:#c18c48}
+.lu-routine-date[data-completed="true"] .lu-routine-date-complete {display:block;background:#30b77b}
+.lu-routine-calendar-strip button:focus-visible {outline:2px solid var(--accent,#3485ed);outline-offset:-2px}
+.lu-cal-header-actions {display:flex;align-items:center;gap:5px}
+#lu-workout-calendar .lu-cal-header-actions button {padding:4px 7px;white-space:nowrap}
+#lu-workout-calendar .lu-cal-clear-button {color:var(--danger-text,#ef5966);font-size:14px;font-weight:650}
+.lu-cal-clear-copy {font-size:15px;line-height:1.5;color:var(--muted,#a1a1aa);margin:0 0 16px}
+#lu-workout-calendar .lu-cal-clear-confirm {width:100%;border:1px solid var(--danger-text,#ef5966);border-radius:12px;color:var(--danger-text,#ef5966);font-weight:700;min-height:48px}
+#lu-workout-calendar .lu-cal-clear-cancel {width:100%;font-weight:600;margin-top:7px}
+.lu-cal-notice {color:var(--positive-text,#30b77b);font-size:13px;margin:8px 0 0}
+@media(max-width:350px){.lu-cal-header{gap:6px;padding-left:12px;padding-right:12px}.lu-cal-header h1{font-size:21px}.lu-cal-header-actions{gap:2px}}
