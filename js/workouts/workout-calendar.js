@@ -1,4 +1,4 @@
-import { ART_LABELS, WEEKDAYS, dateKey, parseDate, shiftDate, weekDates, monthDates, shiftMonth, workoutArt, calendarDay, saveScheduledWorkout, removeScheduledWorkout, clearFutureSchedule, previewProgramSchedule, saveProgramSchedule, MAX_REPEAT_WEEKS } from "./workout-calendar-model.js?v=4";
+import { ART_LABELS, WEEKDAYS, dateKey, parseDate, shiftDate, weekDates, monthDates, shiftMonth, workoutArt, calendarDay, saveScheduledWorkout, removeScheduledWorkout, clearFutureSchedule, previewProgramSchedule, saveProgramSchedule, defaultProgramAssignments, toggleProgramWeekday, assignProgramWorkout, MAX_REPEAT_WEEKS } from "./workout-calendar-model.js?v=5";
 import { getExerciseById } from "./exercise-library.js?v=exercise-library-catalogue-2";
 
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -22,7 +22,7 @@ export function openWorkoutCalendar(api, initialDate=dateKey(), initialEditor=fa
     if(content)content.inert=true;
     document.body.classList.add("lu-calendar-open");document.body.appendChild(root);
 
-    let selected=initialDate,mode="month",monthAnchor=initialDate,monthCount=6,sheet=null,draft=null,programFilter="",showPrograms=false,pickerMonth=initialDate,message="",confirmRemove=false,notice="",bulkDraft=null,bulkMenu=false;
+    let selected=initialDate,mode="month",monthAnchor=initialDate,monthCount=6,sheet=null,draft=null,programFilter="",showPrograms=false,pickerMonth=initialDate,message="",confirmRemove=false,notice="",bulkDraft=null,bulkMenu=false,bulkWorkoutMenu=null;
     let plans=[],schedule=null,sessions=[],byDate=new Map(),today=dateKey();
     function refresh(){
         today=dateKey();const data=api.read();({plans,schedule,sessions}=data);
@@ -49,7 +49,7 @@ export function openWorkoutCalendar(api, initialDate=dateKey(), initialEditor=fa
             sheet="options";
         }else{draft={date,originalDate:null,planId:null,dayIndex:null,time:null,weeks:1,scope:"one"};programFilter="";sheet="choose";}
     }
-    function sheetClose(){sheet=null;draft=null;bulkDraft=null;bulkMenu=false;message="";confirmRemove=false;showPrograms=false;}
+    function sheetClose(){sheet=null;draft=null;bulkDraft=null;bulkMenu=false;bulkWorkoutMenu=null;message="";confirmRemove=false;showPrograms=false;}
     function row(session,event){
         const isDone=Boolean(session), d=event.date;
         const key=isDone?art(session.exercises,true):art(event.day.exercises);
@@ -143,17 +143,27 @@ export function openWorkoutCalendar(api, initialDate=dateKey(), initialEditor=fa
         sheetClose();refresh();
         const available=plans.filter(p=>p.days.length<=7);
         const current=available.find(p=>String(p.id)===String(schedule?.planId))||available[0];
-        bulkDraft={date:selected<today?today:selected,planId:current?.id??null,weeks:6,weekdays:defaultDays(current?.days.length),skipConflicts:false};
+        const weekdays=defaultDays(current?.days.length);
+        bulkDraft={date:selected<today?today:selected,planId:current?.id??null,weeks:6,weekdays,weekdayAssignments:defaultProgramAssignments(weekdays,current?.days.length||0),skipConflicts:false};
         sheet="bulk";
     }
     function bulkPlanner(){
         const plan=findPlan(bulkDraft.planId),n=plan?.days.length||0;
         const result=previewProgramSchedule(schedule,plans,sessions,bulkDraft,today);
-        const first= parseDate(bulkDraft.date).getDay();
-        const firstWeek=bulkDraft.weekdays.slice().sort((a,b)=>(a-first+7)%7-(b-first+7)%7).map(weekday=>({weekday}));
+        const chosen=bulkWeekdays.filter(d=>bulkDraft.weekdays.includes(d));
+        const assigned=bulkDraft.weekdayAssignments;
+        const longWeekday=d=>["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][d];
         const choices=plans.filter(p=>p.days.length<=7);
         const picker=bulkMenu?`<div class="lu-cal-program-menu lu-cal-bulk-menu" role="group" aria-label="Choose saved routine">${choices.map(p=>button("bulk-program",`<span><strong>${esc(p.name||"Workout plan")}</strong><small>${p.days.length} workout${p.days.length===1?"":"s"} per week</small></span>${String(p.id)===String(bulkDraft.planId)?icon("check"):""}`,`class="lu-cal-program-option" data-program="${esc(p.id)}" aria-pressed="${String(p.id)===String(bulkDraft.planId)}"`)).join("")}</div>`:"";
-        const assignments=plan?.days.map((d,i)=>`<div class="lu-cal-bulk-assignment"><span class="lu-cal-bulk-day-label">${firstWeek[i]?WEEKDAYS[firstWeek[i].weekday]:"—"}</span>${image(art(d.exercises))}<span class="lu-cal-row-copy"><strong>${esc(d.name||"Day "+(i+1))}</strong><small>${d.exercises?.length||0} exercises</small></span>${firstWeek[i]?icon("check"):""}</div>`).join("")||"";
+        const assignments=plan?chosen.map(weekday=>{
+            const index=assigned[weekday],day=plan.days[index],opened=bulkWorkoutMenu===weekday;
+            const menu=opened?`<div class="lu-cal-program-menu lu-cal-workout-assignment-menu" data-bulk-workout-menu="${weekday}" role="group" aria-label="Choose ${longWeekday(weekday)} workout">${plan.days.map((option,i)=>{
+                const other=chosen.find(d=>d!==weekday&&assigned[d]===i);
+                const hint=other!==undefined?(day?"Swap with ":"Move from ")+longWeekday(other):`${option.exercises?.length||0} exercises`;
+                return button("bulk-assign-workout",`${image(art(option.exercises))}<span class="lu-cal-row-copy"><strong>${esc(option.name||"Day "+(i+1))}</strong><small>${esc(hint)}</small></span>${index===i?icon("check"):""}`,`class="lu-cal-program-option lu-cal-workout-assignment-option" data-weekday="${weekday}" data-day-index="${i}" aria-pressed="${index===i}"`);
+            }).join("")}</div>`:"";
+            return `<div class="lu-cal-bulk-edit-row"><span class="lu-cal-bulk-day-label">${WEEKDAYS[weekday]}</span>${button("bulk-workout-menu",`${day?image(art(day.exercises)):`<span class="lu-cal-bulk-empty-art">${icon("plus")}</span>`}<span class="lu-cal-row-copy"><strong>${esc(day?(day.name||"Day "+(index+1)):"Choose workout")}</strong><small>${day?`${day.exercises?.length||0} exercises`:"Not assigned"}</small></span>${icon("down")}`,`class="lu-cal-bulk-workout-select" data-weekday="${weekday}" aria-expanded="${opened}" aria-label="${esc(longWeekday(weekday)+": "+(day?(day.name||"Day "+(index+1)):"Choose workout"))}"`)}</div>${menu}`;
+        }).join(""):"";
         return `<div class="lu-cal-sheet-heading"><div><h2>Schedule a program</h2></div>${button("sheet-close",icon("close"),'class="lu-cal-icon-button" aria-label="Cancel"')}</div>
         ${!choices.length?'<p class="lu-cal-no-record">Save a routine with 1–7 workout days first.</p>':`
         <div class="lu-cal-bulk-settings">
@@ -164,8 +174,9 @@ export function openWorkoutCalendar(api, initialDate=dateKey(), initialEditor=fa
         </div>
         <div class="lu-cal-bulk-heading"><h3>Training days</h3><span>${bulkDraft.weekdays.length} of ${n} selected</span></div>
         <div class="lu-cal-bulk-week" role="group" aria-label="Choose training weekdays">${bulkWeekdays.map(d=>button("bulk-weekday",`<span>${WEEKDAYS[d]}</span><strong>${bulkDraft.weekdays.includes(d)?icon("check"):icon("plus")}</strong>`,`class="lu-cal-bulk-weekday" data-weekday="${d}" aria-pressed="${bulkDraft.weekdays.includes(d)}" aria-label="${WEEKDAYS[d]}"`)).join("")}</div>
-        <div class="lu-cal-bulk-assignments">${assignments}</div>
-        <div class="lu-cal-bulk-summary" aria-live="polite">${result.error?`<strong>Choose ${n} training day${n===1?"":"s"}</strong><small>One weekday per workout</small>`:`<strong>${result.appointments.length} workouts · ${bulkDraft.weeks} week${bulkDraft.weeks===1?"":"s"}</strong><small>${esc(shortDate(result.appointments[0].date))} – ${esc(shortDate(result.appointments.at(-1).date))}</small>`}</div>
+        <div class="lu-cal-bulk-assignment-header"><span>Day</span><span>Workout</span><span>Tap to change</span></div>
+        <div class="lu-cal-bulk-assignments">${assignments||'<p class="lu-cal-no-record">Choose training days to assign workouts.</p>'}</div>
+        <div class="lu-cal-bulk-summary" aria-live="polite">${result.error?`<strong>${chosen.length===n?"Assign each workout":`Choose ${n} training day${n===1?"":"s"}`}</strong><small>One weekday per workout</small>`:`<strong>${result.appointments.length} workouts · ${bulkDraft.weeks} week${bulkDraft.weeks===1?"":"s"}</strong><small>${esc(shortDate(result.appointments[0].date))} – ${esc(shortDate(result.appointments.at(-1).date))}</small>`}</div>
         ${button("bulk-preview",result.error?"Preview schedule":"Preview "+result.appointments.length+" workouts",`class="lu-cal-primary" ${result.error?"disabled":""}`)}`}`;
     }
     function bulkReview(){
@@ -231,15 +242,31 @@ export function openWorkoutCalendar(api, initialDate=dateKey(), initialEditor=fa
         if(action==="bulk-open"){openBulk();render({focus:true,keepScroll:false});return;}
         if(bulkDraft&&action.startsWith("bulk-")){
             message="";
-            if(action==="bulk-program-menu"){bulkMenu=!bulkMenu;if(sheet==="bulk-date")sheet="bulk";}
-            if(action==="bulk-program"){const plan=findPlan(b.dataset.program);if(plan){bulkDraft.planId=plan.id;bulkDraft.weekdays=defaultDays(plan.days.length);}bulkMenu=false;}
-            if(action==="bulk-date"){sheet=sheet==="bulk-date"?"bulk":"bulk-date";pickerMonth=bulkDraft.date;bulkMenu=false;}
+            if(action==="bulk-program-menu"){bulkMenu=!bulkMenu;bulkWorkoutMenu=null;if(sheet==="bulk-date")sheet="bulk";}
+            if(action==="bulk-program"){const plan=findPlan(b.dataset.program);if(plan){bulkDraft.planId=plan.id;bulkDraft.weekdays=defaultDays(plan.days.length);bulkDraft.weekdayAssignments=defaultProgramAssignments(bulkDraft.weekdays,plan.days.length);}bulkMenu=false;bulkWorkoutMenu=null;}
+            if(action==="bulk-date"){sheet=sheet==="bulk-date"?"bulk":"bulk-date";pickerMonth=bulkDraft.date;bulkMenu=false;bulkWorkoutMenu=null;}
             if(action==="bulk-pick-prev"||action==="bulk-pick-next")pickerMonth=shiftMonth(pickerMonth,action==="bulk-pick-prev"?-1:1);
             if(action==="bulk-pick-date"){bulkDraft.date=date;sheet="bulk";}
             if(action==="bulk-minus")bulkDraft.weeks=Math.max(1,bulkDraft.weeks-1);
             if(action==="bulk-plus")bulkDraft.weeks=Math.min(MAX_REPEAT_WEEKS,bulkDraft.weeks+1);
-            if(action==="bulk-weekday"){const day=Number(b.dataset.weekday);bulkDraft.weekdays=bulkDraft.weekdays.includes(day)?bulkDraft.weekdays.filter(d=>d!==day):[...bulkDraft.weekdays,day];}
-            if(action==="bulk-preview"){bulkMenu=false;bulkDraft.skipConflicts=false;sheet="bulk-review";render({focus:true,keepScroll:false});return;}
+            if(action==="bulk-weekday"){
+                const day=Number(b.dataset.weekday),count=findPlan(bulkDraft.planId)?.days.length||0;
+                const adding=!bulkDraft.weekdays.includes(day);
+                Object.assign(bulkDraft,toggleProgramWeekday(bulkDraft.weekdays,bulkDraft.weekdayAssignments,day,count));
+                bulkWorkoutMenu=adding?day:null;
+                bulkMenu=false;
+            }
+            if(action==="bulk-workout-menu"){
+                const day=Number(b.dataset.weekday);
+                bulkWorkoutMenu=bulkWorkoutMenu===day?null:day;bulkMenu=false;
+                if(sheet==="bulk-date")sheet="bulk";
+            }
+            if(action==="bulk-assign-workout"){
+                const day=Number(b.dataset.weekday),index=Number(b.dataset.dayIndex),count=findPlan(bulkDraft.planId)?.days.length||0;
+                bulkDraft.weekdayAssignments=assignProgramWorkout(bulkDraft.weekdays,bulkDraft.weekdayAssignments,day,index,count);
+                bulkWorkoutMenu=null;
+            }
+            if(action==="bulk-preview"){bulkMenu=false;bulkWorkoutMenu=null;bulkDraft.skipConflicts=false;sheet="bulk-review";render({focus:true,keepScroll:false});return;}
             if(action==="bulk-back"){bulkDraft.skipConflicts=false;sheet="bulk";render({focus:true,keepScroll:false});return;}
             if(action==="bulk-skip")bulkDraft.skipConflicts=!bulkDraft.skipConflicts;
             if(action==="bulk-confirm"){
@@ -250,7 +277,13 @@ export function openWorkoutCalendar(api, initialDate=dateKey(), initialEditor=fa
                 }
                 if(result.error)message=result.error;
             }
-            render();return;
+            render();
+            if(bulkWorkoutMenu!==null&&(action==="bulk-weekday"||action==="bulk-workout-menu")){
+                root.querySelector(`[data-bulk-workout-menu="${bulkWorkoutMenu}"]`)?.scrollIntoView({block:"nearest"});
+            }else if(action==="bulk-assign-workout"){
+                root.querySelector(`[data-cal-action="bulk-workout-menu"][data-weekday="${b.dataset.weekday}"]`)?.focus({preventScroll:true});
+            }
+            return;
         }
         if(!draft)return;
         if(action==="program-menu")showPrograms=!showPrograms;

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { ART_KEYS, workoutArt, dateKey, shiftDate, shiftMonth, monthDates, weekDates, calendarDay, withWeeklySchedule, editDate, moveDate, saveScheduledWorkout, removeScheduledWorkout, clearFutureSchedule, nextPendingWorkout, previewProgramSchedule, saveProgramSchedule } from "../js/workouts/workout-calendar-model.js";
+import { ART_KEYS, workoutArt, dateKey, shiftDate, shiftMonth, monthDates, weekDates, calendarDay, withWeeklySchedule, editDate, moveDate, saveScheduledWorkout, removeScheduledWorkout, clearFutureSchedule, nextPendingWorkout, previewProgramSchedule, saveProgramSchedule, defaultProgramAssignments, toggleProgramWeekday, assignProgramWorkout } from "../js/workouts/workout-calendar-model.js";
 const today="2027-01-01";
 const plan={id:"p",days:[{name:"Push",exercises:[]},{name:"Legs",exercises:[]}]};
 const weekly={0:null,1:0,2:null,3:1,4:null,5:0,6:null};
@@ -131,7 +131,7 @@ test("new calendar has one fixed icon, themed selectors and scrolling month sect
     assert.match(ui,/scope-future/);
     assert.match(css,/\.lu-cal-month-grid \{gap:0/);
     assert.match(css,/\.lu-cal-month-marker \{[^}]*border-radius:50%/);
-    assert.ok(sw.includes("workout-calendar.js?v=4"));
+    assert.ok(sw.includes("workout-calendar.js?v=5"));
 });
 
 test("clear all future schedules across routines and stop legacy repeats without losing history",()=>{
@@ -175,7 +175,7 @@ test("routine strip uses the shared schedule and does not trigger library swipes
     assert.match(scheduleUI,/tools.insertAdjacentElement\("afterend",host\)/);
     assert.match(ui,/if\(action==="clear-confirm"\)/);
     assert.match(css,/scroll-snap-type:x mandatory/);
-    assert.match(sw,/workout-date-carousel\.js\?v=2/);
+    assert.match(sw,/workout-date-carousel\.js\?v=3/);
 });
 
 test("whole program fills selected weekdays in training order from arbitrary start date",()=>{
@@ -226,4 +226,54 @@ test("bulk repeat series are independent for individual day edits",()=>{
     assert.equal(calendarDay("2027-01-18",updated,[p],[],today).pending,false);
     assert.equal(calendarDay("2027-01-19",updated,[p],[],today).pending,true);
     assert.equal(calendarDay("2027-01-20",updated,[p],[],today).pending,true);
+});
+
+test("explicit weekday assignments override program order and remain stable when start date changes",()=>{
+    const p={id:"custom",days:[{name:"Back"},{name:"Chest"},{name:"Legs"}]};
+    const weekdays=[1,3,5],weekdayAssignments={1:1,3:0,5:2};
+    const draft={date:"2027-01-04",planId:p.id,weeks:6,weekdays,weekdayAssignments};
+    const result=saveProgramSchedule(null,[p],[],draft,today);
+    assert.equal(result.dates.length,18);
+    for(let week=0;week<6;week++){
+        assert.equal(calendarDay(shiftDate("2027-01-04",week*7),result.schedule,[p],[],today).day.name,"Chest");
+        assert.equal(calendarDay(shiftDate("2027-01-06",week*7),result.schedule,[p],[],today).day.name,"Back");
+        assert.equal(calendarDay(shiftDate("2027-01-08",week*7),result.schedule,[p],[],today).day.name,"Legs");
+    }
+    const shifted=previewProgramSchedule(null,[p],[],{...draft,date:"2027-01-07",weeks:1},today);
+    assert.deepEqual(shifted.assignments.map(a=>[a.date,a.dayIndex]),[["2027-01-08",2],["2027-01-11",1],["2027-01-13",0]]);
+});
+test("weekday editing swaps selected workouts and keeps the other assignments when adding or removing days",()=>{
+    const weekdays=[1,3,5],initial=defaultProgramAssignments(weekdays,3);
+    assert.deepEqual(initial,{1:0,3:1,5:2});
+    const swapped=assignProgramWorkout(weekdays,initial,1,1,3);
+    assert.deepEqual(swapped,{1:1,3:0,5:2});
+    assert.deepEqual(initial,{1:0,3:1,5:2});
+    const removed=toggleProgramWeekday(weekdays,swapped,3,3);
+    assert.deepEqual(removed.weekdayAssignments,{1:1,5:2});
+    const added=toggleProgramWeekday(removed.weekdays,removed.weekdayAssignments,2,3);
+    assert.deepEqual(added.weekdayAssignments,{1:1,2:0,5:2});
+    assert.deepEqual(defaultProgramAssignments([0,1,5],3),{0:2,1:0,5:1});
+    const extra=toggleProgramWeekday(added.weekdays,added.weekdayAssignments,4,3);
+    assert.equal(extra.weekdayAssignments[4],undefined);
+    const moved=assignProgramWorkout(extra.weekdays,extra.weekdayAssignments,4,0,3);
+    assert.equal(moved[4],0);assert.equal(moved[2],undefined);
+});
+test("explicit assignments validate every selected weekday with a distinct valid workout before writes",()=>{
+    const p={id:"custom",days:[{name:"Back"},{name:"Chest"},{name:"Legs"}]};
+    const draft={date:"2027-01-04",planId:p.id,weeks:6,weekdays:[1,3,5]};
+    for(const mapping of [{1:1,3:0},{1:1,3:1,5:2},{1:1,3:0,5:9},{1:"1",3:0,5:2},null,[]]){
+        const result=saveProgramSchedule(null,[p],[],{...draft,weekdayAssignments:mapping},today);
+        assert.ok(result.error);assert.equal(result.schedule,undefined);
+    }
+});
+test("custom assignments retain conflict safety and independent repeat series",()=>{
+    const p={id:"custom",days:[{name:"Back"},{name:"Chest"},{name:"Legs"}]},plans=[p,plan];
+    const draft={date:"2027-01-04",planId:p.id,weeks:6,weekdays:[1,3,5],weekdayAssignments:{1:1,3:0,5:2}};
+    const existing=saveScheduledWorkout(null,plans,[],{date:"2027-01-04",planId:"p",dayIndex:0},today).schedule;
+    assert.equal(saveProgramSchedule(existing,plans,[],draft,today).schedule,undefined);
+    const saved=saveProgramSchedule(existing,plans,[],{...draft,skipConflicts:true},today);
+    assert.equal(saved.dates.length,17);assert.equal(saved.schedule.exceptions["2027-01-04"].planId,"p");
+    const updated=removeScheduledWorkout(saved.schedule,plans,[],"2027-01-11","future",today);
+    assert.equal(calendarDay("2027-01-18",updated,plans,[],today).pending,false);
+    assert.equal(calendarDay("2027-01-20",updated,plans,[],today).day.name,"Back");
 });

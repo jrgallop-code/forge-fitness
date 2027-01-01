@@ -1,4 +1,4 @@
-import {calendarDay,dateKey,indexCompletedSessions,parseDate,shiftDate,weekDates,WEEKDAYS} from "./workout-calendar-model.js?v=4";
+import {calendarDay,dateKey,indexCompletedSessions,parseDate,shiftDate,weekDates,WEEKDAYS} from "./workout-calendar-model.js?v=5";
 
 const mounted=new WeakMap();
 const BEFORE=8, AFTER=16;

@@ -4,7 +4,7 @@ import { exercises as builtInExercises } from "./exercise-library.js?v=exercise-
 import { syncApprovedChatGPTDrafts } from "./approved-chatgpt-routines.js?v=approved-routines-2";
 import { initializeInstagramSavedVideos } from "./instagram-saved-videos.js";
 import "./workout-template-adoption.js?v=workout-template-adoption-1";
-import { mountRoutineScheduleStrip, getScheduledRoutinePlanId } from "./workout-schedule.js?v=onboarding-training-days-1-calendar-4";
+import { mountRoutineScheduleStrip, getScheduledRoutinePlanId } from "./workout-schedule.js?v=onboarding-training-days-1-calendar-5";
 
 const PLAN_KEY = "forge_workout_plans";
 const OPEN_ROUTINES_KEY = "level_up_open_my_routines_v1";

@@ -246,19 +246,57 @@ export function nextPendingWorkout(schedule,plans,sessions=[],today=dateKey()) {
     return best;
 }
 
-// A single program fills the chosen weekdays in workout order, beginning
-// with the first selected weekday on or after the start date.
+// Default suggestions are Monday-to-Sunday. Once a user chooses a workout
+// for a weekday, that explicit choice survives changing the date or other days.
+export function defaultProgramAssignments(weekdays,dayCount) {
+    const sorted=[...new Set(weekdays||[])].filter(d=>Number.isInteger(d)&&d>=0&&d<=6).sort((a,b)=>(a+6)%7-(b+6)%7);
+    return Object.fromEntries(sorted.slice(0,dayCount).map((day,index)=>[day,index]));
+}
+export function toggleProgramWeekday(weekdays,assignments,day,dayCount) {
+    const next={...assignments};
+    if(weekdays.includes(day)){
+        delete next[day];
+        return {weekdays:weekdays.filter(d=>d!==day),weekdayAssignments:next};
+    }
+    const selected=[...weekdays,day];
+    const used=new Set(weekdays.map(d=>next[d]));
+    const free=Array.from({length:dayCount},(_,i)=>i).find(i=>!used.has(i));
+    if(free!==undefined)next[day]=free;
+    return {weekdays:selected,weekdayAssignments:next};
+}
+// Each program workout occupies one weekday. Choosing an occupied workout
+// swaps the two assignments (or moves it from an assigned day to a blank day).
+export function assignProgramWorkout(weekdays,assignments,day,index,dayCount) {
+    if(!weekdays.includes(day)||!Number.isInteger(index)||index<0||index>=dayCount)return {...assignments};
+    const next={...assignments};
+    const other=weekdays.find(d=>d!==day&&next[d]===index);
+    const prior=next[day];
+    if(other!==undefined){
+        if(Number.isInteger(prior)&&prior>=0&&prior<dayCount)next[other]=prior;
+        else delete next[other];
+    }
+    next[day]=index;
+    return next;
+}
+
+// The planner preserves explicit weekday-to-workout assignments. A legacy
+// caller without assignments retains the previous date-relative default.
 export function previewProgramSchedule(schedule,plans,sessions,draft,today=dateKey()) {
-    const {date,planId,weekdays,weeks}=draft||{};
+    const {date,planId,weekdays,weeks,weekdayAssignments}=draft||{};
     const plan=findPlan(plans,planId);
     const days=Array.isArray(plan?.days)?plan.days.length:0;
     const chosen=Array.isArray(weekdays)?[...new Set(weekdays)]:[];
     if(!validDate(date)||date<today||!days||days>7||!Number.isInteger(weeks)||weeks<1||weeks>MAX_REPEAT_WEEKS||
         chosen.length!==days||chosen.some(d=>!Number.isInteger(d)||d<0||d>6))return {error:"Choose a valid program, start date, duration and one weekday per workout."};
+    if(weekdayAssignments!==undefined){
+        if(!weekdayAssignments||typeof weekdayAssignments!=="object"||Array.isArray(weekdayAssignments))return {error:"Assign each workout to a weekday."};
+        const indices=chosen.map(d=>weekdayAssignments[d]);
+        if(indices.some(i=>!Number.isInteger(i)||i<0||i>=days)||new Set(indices).size!==days)return {error:"Assign each workout to a different weekday."};
+    }
     const firstDay=parseDate(date).getDay();
     const offsets=chosen.map(d=>(d-firstDay+7)%7).sort((a,b)=>a-b);
     const history=indexCompletedSessions(sessions);
-    const assignments=offsets.map((offset,dayIndex)=>({weekday:(firstDay+offset)%7,date:shiftDate(date,offset),dayIndex}));
+    const assignments=offsets.map((offset,defaultIndex)=>{const weekday=(firstDay+offset)%7;return {weekday,date:shiftDate(date,offset),dayIndex:weekdayAssignments===undefined?defaultIndex:weekdayAssignments[weekday]};});
     const appointments=[];
     for(let week=0;week<weeks;week++)for(const a of assignments){
         const key=shiftDate(a.date,week*7);

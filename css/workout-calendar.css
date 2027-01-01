@@ -217,3 +217,20 @@ html[data-theme-mode="light"] #lu-workout-calendar {background:var(--bg,#fff)}
 .lu-routine-date.is-selected .lu-routine-date-number {background:var(--accent-soft,#192e49);border:2px solid var(--accent,#3485ed);color:var(--accent-text,#78afff)}
 .lu-routine-date.is-today:not(.is-selected) .lu-routine-date-number {border-color:var(--accent-text,#78afff)}
 @media(max-width:350px){.lu-cal-view-controls{gap:5px;padding-left:12px;padding-right:12px}#lu-workout-calendar .lu-cal-bulk-open{font-size:12px;padding:5px 7px}.lu-cal-bulk-weekday strong,.lu-routine-date-number{width:31px;height:31px}.lu-cal-bulk-assignment{gap:6px}}
+
+/* Explicit, editable weekday-to-workout assignments. */
+.lu-cal-bulk-assignment-header {display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:8px;margin:2px 0 7px;color:var(--muted,#a1a1aa);font-size:11px;font-weight:600}
+.lu-cal-bulk-assignment-header>span:last-child {color:var(--accent-text,#78afff);text-align:right}
+.lu-cal-bulk-edit-row {display:grid;grid-template-columns:42px minmax(0,1fr);align-items:center;gap:8px;min-height:62px;border-bottom:1px solid var(--line,#34363f);padding:7px 0}
+.lu-cal-bulk-edit-row>.lu-cal-bulk-day-label {font-weight:650;color:var(--heading,var(--text))}
+#lu-workout-calendar .lu-cal-bulk-workout-select {display:grid;grid-template-columns:43px minmax(0,1fr) 17px;align-items:center;gap:9px;width:100%;min-width:0;min-height:53px;padding:5px 7px;text-align:left;background:var(--card,var(--surface,#19191e));border:1px solid var(--line,#34363f);border-radius:10px}
+#lu-workout-calendar .lu-cal-bulk-workout-select[aria-expanded=true] {border-color:var(--accent,#3485ed);background:var(--accent-soft,#192e49)}
+.lu-cal-bulk-workout-select .lu-cal-art,.lu-cal-bulk-empty-art {display:grid;place-items:center;width:43px;height:43px;border-radius:8px;flex:none}
+.lu-cal-bulk-empty-art {background:var(--accent-soft,#192e49);color:var(--accent-text,#78afff)}
+.lu-cal-bulk-workout-select>svg {width:17px;height:17px;color:var(--accent-text,#78afff)}
+.lu-cal-workout-assignment-menu {margin:5px 0 8px 50px;max-height:245px;scroll-margin:12px}
+#lu-workout-calendar .lu-cal-workout-assignment-option {display:grid;grid-template-columns:34px minmax(0,1fr) 19px;gap:8px;min-height:51px;padding:7px 9px}
+.lu-cal-workout-assignment-option .lu-cal-art {width:34px;height:34px;border-radius:6px}
+.lu-cal-workout-assignment-option>svg {width:18px;height:18px;flex:none}
+#lu-workout-calendar .lu-cal-workout-assignment-option[aria-pressed=true] {background:var(--accent-soft,#192e49);color:var(--accent-text,#78afff)}
+@media(max-width:350px){.lu-cal-bulk-assignment-header,.lu-cal-bulk-edit-row{grid-template-columns:36px minmax(0,1fr);gap:5px}.lu-cal-bulk-assignment-header{grid-template-columns:36px minmax(0,1fr) auto}.lu-cal-workout-assignment-menu{margin-left:41px}#lu-workout-calendar .lu-cal-bulk-workout-select{gap:6px;padding:5px}}
