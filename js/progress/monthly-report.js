@@ -8,6 +8,8 @@ import { calculateMacroTargets, poundsToKg } from "../nutrition/tdee-calculator.
 import { isNutritionEnabled } from "../core/app-feature-preferences.js?v=nutrition-feature-choice-1";
 import { calculateTrendWeightSeries, calculateVisibleWeightTrend, normalizeWeightEntries } from "../core/weight-trend.js?v=smoothed-visible-trend-1";
 import { getEnergyBalanceState } from "../nutrition/energy-balance-state.js?v=energy-balance-range-1";
+import { DETAILED_BODY_TEST } from "../core/detailed-anatomy.js?v=body-test-2";
+import { monthlyVolumeAnatomyMarkup, monthlyVolumePdfData } from "./monthly-report-anatomy.js";
 import { getAnatomyConfig } from "../core/anatomy-profile.js?v=female-recovery-parity-1";
 import { drawSharedWeightTrendChart } from "./weight-trend-chart.js?v=progress-range-first-paint-1";
 import { drawSharedCalorieExpenditureChart } from "../nutrition/tdee-calorie-expenditure-carousel.js?v=energy-balance-range-3";
@@ -394,6 +396,10 @@ function reportMuscleColor() {
 
 function monthlyAnatomyMarkup(report, side) {
     const config = getAnatomyConfig(side);
+    if (DETAILED_BODY_TEST) {
+        return '<span class="monthly-anatomy-side">' + (side === "front" ? "Front" : "Back") + '</span>' +
+            monthlyVolumeAnatomyMarkup(report.muscles.rows, config.sex, side) + '<small>Tap to flip</small>';
+    }
     const volume = new Map(report.muscles.rows.map(function (row) { return [row.name, row.sets]; }));
     const overlays = Object.entries(config.regions).flatMap(function (entry) {
         const muscle = entry[0];
@@ -880,6 +886,7 @@ async function exportPdf(report, screen, button) {
 
 async function buildPdfAnatomyData(report, side) {
     const config = getAnatomyConfig(side);
+    if (DETAILED_BODY_TEST) return monthlyVolumePdfData(report.muscles.rows, config.sex, side);
     const source = await fetch(config.asset).then(function (response) {
         if (!response.ok) throw new Error("The muscle map could not be loaded.");
         return response.text();
