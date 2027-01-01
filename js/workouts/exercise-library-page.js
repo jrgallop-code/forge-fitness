@@ -1,4 +1,4 @@
-import {mountEquipmentPicker,syncEquipmentPicker} from "./equipment-visual-picker.js";
+import {mountEquipmentPicker,syncEquipmentPicker} from "./equipment-visual-picker.js?v=round-1";
 import {getSelectableExercises,getCustomExercises,addCustomExercise,updateCustomExercise,deleteCustomExercise} from "./exercise-library.js?v=exercise-library-catalogue-2";
 import {renderMuscleCarousel,matchesExerciseBrowser,renderCustomExerciseFields,bindCustomExerciseFields,readCustomExerciseFields} from "./exercise-browser.js?v=isolated-carousel-1";
 import {exerciseThumbnail} from "./exercise-thumbnails.js";

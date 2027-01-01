@@ -137,6 +137,10 @@ jobs:
           KEYPAD_ENGINE=webkit node tests/logger-keypad.browser.mjs
       - name: Verify workout export PNG formats and logo masking
         run: node tests/workout-share-export.browser.mjs
+      - name: Verify round equipment filters and onboarding at iPhone widths
+        run: |
+          node tests/equipment-round-layout.browser.mjs
+          EQUIPMENT_ENGINE=webkit node tests/equipment-round-layout.browser.mjs
       - name: Verify visible onboarding Free choice on compact iPhones
         run: |
           node tests/onboarding-paywall-free.browser.mjs

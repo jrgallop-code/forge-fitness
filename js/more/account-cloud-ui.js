@@ -48,9 +48,9 @@ export function renderAccountCloud() {
         </div>
     </section>
     ${nativeIOS ? `<section class="section-card" id="account-onboarding-replay" hidden>
-        <span class="eyebrow">ADMIN ONLY · READ-ONLY PREVIEW</span><h3>Onboarding verification</h3>
-        <p>Replay new-user onboarding and the current Pro paywall. Your data, membership and production analytics will not be changed.</p>
-        <button class="secondary-btn" id="account-onboarding-replay-start" type="button">Replay onboarding &amp; paywall</button>
+        <span class="eyebrow">ADMIN ONLY · READ-ONLY PREVIEW</span><h3>Onboarding simulator</h3>
+        <p>Walk through the new-user experience from the beginning, including the Pro paywall. No answers, purchases or onboarding events are saved.</p>
+        <button class="secondary-btn" id="account-onboarding-replay-start" type="button">Open onboarding simulator</button>
         <p id="account-onboarding-replay-status" role="status"></p>
     </section>` : ""}
     <section class="section-card account-cloud-privacy">

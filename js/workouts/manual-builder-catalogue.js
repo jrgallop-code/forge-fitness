@@ -1,4 +1,4 @@
-import { mountEquipmentPicker } from "./equipment-visual-picker.js";
+import { mountEquipmentPicker } from "./equipment-visual-picker.js?v=round-1";
 import { exerciseThumbnail } from './exercise-thumbnails.js';
 import { exerciseKind } from './routine-builder-model.js';
 import { getSelectableExercises, getExerciseById } from "./exercise-library.js?v=exercise-library-catalogue-2";

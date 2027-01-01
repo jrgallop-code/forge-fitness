@@ -55,7 +55,19 @@ test("Library and Program Builder use the same accessible control and retain sea
  assert.match(picker,/aria-expanded/);
  assert.match(picker,/img\.width = img\.height = 256/);
  assert.match(picker,/object-fit:contain/);
- assert.match(picker,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+ assert.match(picker,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
  assert.match(picker,/var\(--accent/);
  assert.match(read("service-worker.js"),/equipment-visual-picker\.js/);
+});
+
+test("equipment art is circular while the labels remain outside the circle",()=>{
+ const picker=read("js/workouts/equipment-visual-picker.js");
+ assert.match(picker,/\.equipment-art-disc\{[^}]*aspect-ratio:1;[^}]*border-radius:50%/);
+ assert.match(picker,/button\.append\(disc,label,check\)/);
+ assert.match(picker,/\[aria-pressed="true"\] \.equipment-art-disc/);
+ const onboarding=read("js/onboarding/onboarding.js"),styles=read("css/onboarding.css");
+ assert.match(onboarding,/full_gym:"cable",home_gym:"barbell",minimal:"dumbbells",bodyweight:"bodyweight"/);
+ assert.match(onboarding,/data-training-setup="\$\{v\}" aria-pressed="\$\{answers\.trainingSetup===v\}"/);
+ assert.match(styles,/\.onboarding-setup-card \.ob-equipment-art\{[^}]*aspect-ratio:1;[^}]*border-radius:50%/);
+ assert.match(styles,/\.onboarding-setup-grid \.onboarding-setup-card\{[^}]*background:transparent;border:0/);
 });

@@ -89,3 +89,21 @@ test("the read-only replay entry uses server-admin status, not StoreKit sandbox 
   if(["not-admin","changed-account","expired-session"].includes(scenario))assert.equal(card.hidden,true);
  }
 });
+
+test("owner onboarding replay starts with new-user defaults and never saves the flow",()=>{
+ const source=readFileSync(new URL("../js/onboarding/onboarding.js",import.meta.url),"utf8");
+ assert.match(source,/answers=loadAnswers\(\{fresh:previewLaunch\}\)/);
+ const code=source.slice(source.indexOf("function loadAnswers("),source.indexOf("function goalWeightLbFromAnswers("));
+ const live={displayName:"Existing user",age:47,sex:"female"};
+ const context={getTrainingPreferences:()=>{throw Error("must not load account training preferences")},getNutritionProfile:()=>{throw Error("must not load account profile")},readJson:()=>{throw Error("must not read reported source")},getUnitPreferences:()=>{throw Error("must not use account units")},getMaintenanceUpdateMode:()=>{throw Error("must not use account mode")},getAppearanceTheme:()=>"elevate-dark",TRAINING_SETUPS:[["full_gym","Commercial gym","Full equipment",["Full Gym"]]],FEATURED_THEMES:[],trainingDaysForCount:()=>[1,2,4,5],ACTIVITY_LEVELS:{},suggestNutritionGoal:()=>"",poundsToKilograms:x=>x/2.2,navigator:{language:"en-CA"}};
+ vm.runInNewContext(code+"\nresult=loadAnswers({fresh:true});",context);
+ assert.equal(context.result.displayName,"");
+ assert.equal(context.result.age,"");
+ assert.equal(context.result.sex,"");
+ assert.equal(context.result.primaryGoal,"");
+ assert.equal(context.result.trainingSetup,"full_gym");
+ assert.deepEqual(Array.from(context.result.equipment),["Full Gym"]);
+ assert.equal(context.result.unitPreferences.distance,"km");
+ assert.match(source,/function finishRoute\(dest\)\{if\(previewLaunch\)return closeOnboarding\(\)/);
+ assert.match(source,/if\(!adaptive\|\|previewLaunch\|\|step>=screenKeys\(\)\.length\)return/);
+});
