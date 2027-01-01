@@ -1,11 +1,25 @@
-const CACHE_VERSION = "logger-thumbnail-frame-fill-20261228-1-backup-ack-20261229-1-form-guide-preview-20261229-2-full-size-20261229-3-equipment-visual-20261229-4-guide-preload-20261230-1-apple-signin-20261230-1-startup-auth-20261230-2-auth-recovery-20261231-1-section-layout-20261230-1-selective-cards-20261230-1-outlined-workout-20261231-1-cardio-keypad-20261231-1-motion-first-20261230-1-first-party-20261230-1-square-recap-20261230-1-social-export-3-stories0261230-2-translucent-nav-20261230-1-stories-flat-plans-20261230-1-full-thumbnails-20261230-1-logger-keypad-20261230-4-typography-20261231-1-dashboard-outlined-20261231-1-history-feed-20261231-1-strength-legend-20261231-1-detailed-anatomy-test-20261231-2-live-anatomy-20261231-3-single-live-summary-20261231-1-round-equipment-20261231-1-owner-simulator-20270101-2-voice-save-20270101-1";
+const CACHE_VERSION = "logger-thumbnail-frame-fill-20261228-1-backup-ack-20261229-1-form-guide-preview-20261229-2-full-size-20261229-3-equipment-visual-20261229-4-guide-preload-20261230-1-apple-signin-20261230-1-startup-auth-20261230-2-auth-recovery-20261231-1-section-layout-20261230-1-selective-cards-20261230-1-outlined-workout-20261231-1-cardio-keypad-20261231-1-motion-first-20261230-1-first-party-20261230-1-square-recap-20261230-1-social-export-3-stories0261230-2-translucent-nav-20261230-1-stories-flat-plans-20261230-1-full-thumbnails-20261230-1-logger-keypad-20261230-4-typography-20261231-1-dashboard-outlined-20261231-1-history-feed-20261231-1-strength-legend-20261231-1-detailed-anatomy-test-20261231-2-live-anatomy-20261231-3-single-live-summary-20261231-1-round-equipment-20261231-1-owner-simulator-20270101-2-voice-save-20270101-1-calendar-20270101-1";
 const CACHE_PREFIX = "level-up-";
 const SHELL_CACHE = `${CACHE_PREFIX}shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `${CACHE_PREFIX}runtime-${CACHE_VERSION}`;
 
 const CORE_ASSETS = [
+    "./css/workout-calendar.css?v=1",
+    "./js/workouts/workout-calendar.js?v=1",
+    "./js/workouts/workout-calendar-model.js?v=1",
+    "./js/workouts/workout-schedule.js?v=onboarding-training-days-1-calendar-1",
+    "./assets/calendar-art/push.webp",
+    "./assets/calendar-art/pull.webp",
+    "./assets/calendar-art/legs.webp",
+    "./assets/calendar-art/upper.webp",
+    "./assets/calendar-art/arms.webp",
+    "./assets/calendar-art/core.webp",
+    "./assets/calendar-art/full.webp",
+    "./assets/calendar-art/cardio.webp",
+    "./assets/calendar-art/recovery.webp",
+
     "./css/workout-history-preview.css?v=history-feed-1",
-    "./js/workouts/workout-history.js?v=history-feed-1",
+    "./js/workouts/workout-history.js?v=history-feed-1-calendar-1",
     "./css/logger-keypad.css?v=4",
     "./css/elevate-typography.css?v=2",
     "./js/workouts/logger-keypad.js?v=5",
@@ -274,6 +288,7 @@ self.addEventListener("notificationclick", event => {
         })
     );
 });
+
 
 
 

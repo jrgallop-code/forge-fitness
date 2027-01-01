@@ -29,6 +29,8 @@ jobs:
           node-version: 24
       - name: Verify independent workout recovery and persistence
         run: node --test tests/workout-finish-authority.test.mjs tests/workout-completion-resilience.test.mjs tests/storage-capacity.test.mjs
+      - name: Verify calendar scheduling and bundled artwork
+        run: node --test tests/workout-calendar.test.mjs tests/dashboard-schedule-my-routines.test.mjs tests/onboarding-training-schedule.test.mjs
       - name: Verify Form Guide previews and native YouTube search
         run: node --test tests/form-guide-media-preview.test.mjs tests/form-guide-video-autoplay.test.mjs tests/form-guide-video-expanded-id.test.mjs tests/form-guide-video-root-upload-path.test.mjs tests/form-guide-preload.test.mjs tests/form-guide-motion-first.test.mjs
       - name: Verify no ATT prompt or advertising identifier in native app code
@@ -582,6 +584,7 @@ jobs:
           trap 'rm -f "$AUTH_KEY_PATH"' EXIT
           printf '%s' "$APP_STORE_CONNECT_PRIVATE_KEY" > "$AUTH_KEY_PATH"
           node scripts/verify-testflight.mjs
+
 
 
 

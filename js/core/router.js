@@ -12,7 +12,7 @@ import { renderFirstWeekChecklist } from "../dashboard/first-week-checklist.js";
 import { renderDashboard } from "../dashboard/dashboard-ui.js?v=dashboard-workout-flow-1";
 import { initializeDashboardNutritionTargets } from "../dashboard/nutrition-target-card.js?v=dashboard-food-log-route-20261122";
 import { renderWorkoutPerformanceDashboard, initializeWorkoutPerformance } from "../dashboard/workout-performance.js?v=exercise-history-performance-1";
-import { renderDashboardSchedule, initializeWorkoutSchedule } from "../workouts/workout-schedule.js?v=onboarding-training-days-1";
+import { renderDashboardSchedule, initializeWorkoutSchedule } from "../workouts/workout-schedule.js?v=onboarding-training-days-1-calendar-1";
 import { initializeWorkoutLandingLive } from "../workouts/workout-landing-live.js?v=standalone-discovery-1";
 import { initializeWorkoutLandingLivePolish } from "../workouts/workout-landing-live-polish.js?v=standalone-discovery-1";
 import { renderProgress, renderStepsProgressDestination, renderPhotosProgressDestination } from "../progress/progress-ui.js?v=progress-streamlined-1";
@@ -40,7 +40,7 @@ import { initializeProteinTargetExplanation } from "../nutrition/protein-target-
 import { initializeNutritionPlanUI } from "../nutrition/nutrition-plan-ui-v4.js?v=current-goal-1-weekly-informational-checkin-1";
 import { initializeUnifiedGoalsCalories } from "../nutrition/unified-goals-calories.js?v=calorie-target-rounding-1";
 import { renderMore, initializeMore } from "../more/more-ui-v2.js?v=adaptive-onboarding-1-owner-simulator-2";
-import { renderWorkoutHistory, initializeWorkoutHistory } from "../workouts/workout-history.js?v=history-feed-1";
+import { renderWorkoutHistory, initializeWorkoutHistory } from "../workouts/workout-history.js?v=history-feed-1-calendar-1";
 import { initializeWorkoutPrBadges } from "../workouts/workout-pr-badges.js?v=workout-pr-badges-2";
 import { initializeBackupManager } from "./backup-manager.js?v=backup-complete-7";
 import { initializeGoogleDriveSync } from "./google-drive-sync-v2.js?v=visible-drive-backup-3";
@@ -414,4 +414,5 @@ function mountNormalScreenPro(content,page){
  if(heading){heading.classList.add("lu-pro-route-head");heading.append(button);return;}
  const toolbar=document.createElement("div");toolbar.className="lu-pro-route-toolbar";toolbar.append(button);content.prepend(toolbar);
 }
+
 

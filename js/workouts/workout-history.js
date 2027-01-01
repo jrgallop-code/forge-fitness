@@ -41,7 +41,7 @@ export function initializeWorkoutHistory() {
     }));
 }
 
-function openWorkoutPreview(sessionId, opener) {
+export function openWorkoutPreview(sessionId, opener) {
     const allSessions = getWorkoutSessions();
     const session = allSessions.find(item => String(item.id) === String(sessionId));
     if (!session) return;
@@ -262,4 +262,5 @@ function getActiveDuration(session) { const accumulated = Number(session.accumul
 function formatDuration(milliseconds) { const totalMinutes = Math.max(0, Math.round(milliseconds / 60000)); const hours = Math.floor(totalMinutes / 60); const minutes = totalMinutes % 60; return hours ? `${hours}h ${minutes}m` : `${minutes} min`; }
 function formatDate(value) { if (!value) return "Unknown date"; return new Date(`${value}T12:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }); }
 function escapeHtml(value) { return String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;"); }
+
 
