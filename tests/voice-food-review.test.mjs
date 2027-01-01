@@ -129,8 +129,9 @@ test('opening the food sheet never schedules text-field focus',async()=>{
  const {readFileSync}=await import('node:fs');const vm=await import('node:vm');const source=readFileSync('js/nutrition/food-log.js','utf8');
  const a=source.indexOf('function openFoodSheet('),b=source.indexOf('\nfunction closeFoodSheet(',a);let focused=0;
  const node={setAttribute(){},focus(){focused++;},hidden:true};
- const sandbox={MEALS:['Dinner'],document:{querySelector:()=>node,body:{classList:{add(){}}}},selectTargetMeal(){},renderRecents(){},renderSavedMeals(){},renderCustomFoods(){},showFoodMode(){},window:{setTimeout:fn=>fn()}};
+ const sandbox={MEALS:['Dinner'],foodSearchTimer:null,foodSearchController:null,setText(){},document:{querySelector:()=>node,body:{classList:{add(){}}}},selectTargetMeal(){},renderRecents(){},renderSavedMeals(){},renderCustomFoods(){},showFoodMode(){},window:{setTimeout:fn=>fn(),clearTimeout(){}}};
  vm.createContext(sandbox);vm.runInContext(source.slice(a,b)+'\nglobalThis.open=openFoodSheet;',sandbox);sandbox.open('Dinner');assert.equal(focused,0);
  const render=source.slice(source.indexOf('function renderFoodPortionPanel('),source.indexOf('\nfunction updatePortionPreview(',source.indexOf('function renderFoodPortionPanel(')));
  assert.doesNotMatch(render,/input[^\n]*\.focus|setTimeout/);assert.match(render,/dismissFoodKeyboard\(\)/);
 });
+

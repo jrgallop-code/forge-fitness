@@ -1682,7 +1682,8 @@ function saveMealDraft() {
     if (mealDraft?.voiceMode) {
         if(mealDraft.importing || mealDraft.voiceListening || mealDraft.voiceQueueRunning || mealDraft.importUnresolved.length || !mealDraft.items.length)return;
         const items = mealDraft.items.map(entry => ({ ...entry, meal: selectedMeal }));
-        saveEntries(selectedDate, [...entriesForDate(selectedDate), ...items]);
+        // saveEntries appends to the existing day; pass only the reviewed new foods.
+        saveEntries(selectedDate, items);
         const count = items.length;
         closeFoodSheet();
         showFoodToast(`${count} ingredient${count === 1 ? "" : "s"} added to ${selectedMeal}.`);
@@ -1784,3 +1785,4 @@ function readJson(key, fallback) { try { return JSON.parse(localStorage.getItem(
 function setText(selector, value) { const node = document.querySelector(selector); if (node) node.textContent = value; }
 function roundOne(value) { return Math.round((Number(value) || 0) * 10) / 10; }
 function escapeHtml(value) { return String(value ?? "").replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[character]); }
+

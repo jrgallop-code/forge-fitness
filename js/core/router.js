@@ -35,7 +35,7 @@ import { renderSleepTracker, initializeSleepTracker } from "../progress/sleep-tr
 import { renderMeasurementsTracker, initializeMeasurementsTracker } from "../progress/measurements-tracker.js?v=backup-lifecycle-2";
 import { renderNutrition, renderWater, initializeNutrition, showNutritionView } from "../nutrition/nutrition-ui.js?v=water-only-1";
 import { renderEnergyProfile, initializeEnergyProfile } from "../nutrition/energy-profile.js?v=food-log-macro-bars-1";
-import { renderCaloriesHub, initializeFoodLog } from "../nutrition/food-log.js?v=recipe-real-photo-5-20261124";
+import { renderCaloriesHub, initializeFoodLog } from "../nutrition/food-log.js?v=recipe-real-photo-5-20261124-voice-save-20270101-1";
 import { initializeProteinTargetExplanation } from "../nutrition/protein-target-ui.js?v=protein-target-1";
 import { initializeNutritionPlanUI } from "../nutrition/nutrition-plan-ui-v4.js?v=current-goal-1-weekly-informational-checkin-1";
 import { initializeUnifiedGoalsCalories } from "../nutrition/unified-goals-calories.js?v=calorie-target-rounding-1";
@@ -414,3 +414,4 @@ function mountNormalScreenPro(content,page){
  if(heading){heading.classList.add("lu-pro-route-head");heading.append(button);return;}
  const toolbar=document.createElement("div");toolbar.className="lu-pro-route-toolbar";toolbar.append(button);content.prepend(toolbar);
 }
+
