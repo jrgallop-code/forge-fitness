@@ -3,7 +3,7 @@ import { celebrityWorkoutPlans } from "./celebrity-workout-plans.js?v=celebrity-
 import { bodybuilderWorkoutPlans } from "./bodybuilder-workout-plans.js?v=bodybuilder-library-3";
 import { celebrityExpansionPlans } from "./celebrity-expansion-plans.js?v=celebrity-expansion-2";
 import "./manual-form-guide-fix.js?v=manual-guide-page-2";
-import { initializeWorkoutLibrarySeparation } from "./workout-library-separation.js?v=standalone-discovery-1";
+import { initializeWorkoutLibrarySeparation } from "./workout-library-separation.js?v=standalone-discovery-1-calendar-2";
 
 const STYLE_ID = "workout-landing-live-polish-styles";
 const STYLE_HREF = "/css/workout-landing-live-polish.css?v=hotel-card-parity-1";
@@ -32,9 +32,8 @@ export function initializeWorkoutLandingLivePolish(content = document) {
     syncPremadePlanDetailRegistry();
     ensureStylesheet();
 
-    // The main Workout landing already owns schedule DOM movement through its
-    // observer. Do not install a second observer here: two observers reshaping
-    // the same schedule can make Safari appear to ignore the Workout tab.
+    // The main Workout landing already owns surface navigation through its
+    // observer. Avoid a duplicate MutationObserver on the Workout tab.
     content.__workoutLandingPolishObserver?.disconnect?.();
     delete content.__workoutLandingPolishObserver;
     content.__workoutLandingPolishAbort?.abort?.();
@@ -47,13 +46,11 @@ export function initializeWorkoutLandingLivePolish(content = document) {
 
     removeLegacyRowIcons(landing);
     renameCustomPlanAction(landing);
-    configureSchedulePresentation(landing);
     decorateSavedPlanActions({ content, landing });
     initializeWorkoutLibrarySeparation(landing);
     requestAnimationFrame(() => {
         if (!landing.isConnected || controller.signal.aborted) return;
         renameCustomPlanAction(landing);
-        configureSchedulePresentation(landing);
         decorateSavedPlanActions({ content, landing });
         initializeWorkoutLibrarySeparation(landing);
     });
@@ -243,50 +240,6 @@ function updateSavedPlanSummary(landing) {
     }
 }
 
-function configureSchedulePresentation(landing) {
-    const shell = landing.querySelector(".workout-schedule-shell");
-    const heading = landing.querySelector(".workout-live-schedule-heading");
-    if (!shell || !heading) return;
-
-    // Keep the native schedule structure intact. The original Workout landing is
-    // the only owner of that DOM; this layer only hides the duplicate Today card
-    // and exposes its existing Edit action beside the weekly strip.
-    shell.querySelector(".schedule-banner-top")?.classList.add("workout-live-schedule-context-hidden");
-    shell.querySelector(".schedule-banner-actions")?.classList.add("workout-live-schedule-context-hidden");
-
-    const nativeEdit = shell.querySelector("[data-schedule-edit]");
-    const setupButton = shell.querySelector(".schedule-set-btn[data-schedule-edit]");
-    if (setupButton) setupButton.classList.add("workout-live-schedule-context-hidden");
-
-    let editButton = heading.querySelector("[data-workout-live-schedule-edit]");
-    if (!editButton) {
-        editButton = document.createElement("button");
-        editButton.type = "button";
-        editButton.className = "workout-live-schedule-edit";
-        editButton.dataset.workoutLiveScheduleEdit = "";
-        (heading.querySelector(".workout-live-schedule-actions") || heading).appendChild(editButton);
-    }
-
-    if (!nativeEdit) {
-        editButton.hidden = true;
-        return;
-    }
-
-    editButton.hidden = false;
-    editButton.textContent = shell.classList.contains("schedule-setup-shell") ? "Set Schedule" : "Edit";
-
-    if (editButton.dataset.boundScheduleEdit === "true") return;
-    editButton.dataset.boundScheduleEdit = "true";
-    editButton.addEventListener("click", () => {
-        const currentShell = landing.querySelector(".workout-schedule-shell");
-        currentShell?.querySelector("[data-schedule-edit]")?.click();
-        requestAnimationFrame(() => {
-            const editor = currentShell?.querySelector("[data-schedule-editor]");
-            if (editor && !editor.hidden) editor.scrollIntoView({ behavior: "smooth", block: "nearest" });
-        });
-    });
-}
-
 function cssEscape(value) {
     return globalThis.CSS?.escape ? CSS.escape(String(value)) : String(value).replace(/["\\]/g, "\\$&");
 }
@@ -303,3 +256,4 @@ function ensureStylesheet() {
     link.href = STYLE_HREF;
     document.head.appendChild(link);
 }
+

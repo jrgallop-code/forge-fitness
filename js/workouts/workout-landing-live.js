@@ -106,7 +106,7 @@ export function initializeWorkoutLandingLive(content = document) {
     }, { signal: controller.signal });
 
     let pendingFrame = 0;
-    const surfaceSelector = "#workout-plan-detail-screen,#standalone-exercise-library,#workout-session-logger,#plan-builder,[data-smart-build-wizard],[data-routine-import-wizard],.workout-schedule-shell";
+    const surfaceSelector = "#workout-plan-detail-screen,#standalone-exercise-library,#workout-session-logger,#plan-builder,[data-smart-build-wizard],[data-routine-import-wizard]";
     const observer = new MutationObserver(records => {
         if (!page.isConnected || pendingFrame) return;
         const relevant = records.some(record => {
@@ -120,7 +120,6 @@ export function initializeWorkoutLandingLive(content = document) {
         pendingFrame = requestAnimationFrame(() => {
             pendingFrame = 0;
             if (!page.isConnected || controller.signal.aborted) return;
-            mountSchedule({ page, sourceHome, landing });
             maybeRestoreLanding({ page, landing, render });
         });
     });
@@ -128,7 +127,6 @@ export function initializeWorkoutLandingLive(content = document) {
     controller.signal.addEventListener("abort", () => { observer.disconnect(); if (pendingFrame) cancelAnimationFrame(pendingFrame); }, {once:true});
     content.__workoutLandingObserver = observer;
 
-    mountSchedule({ page, sourceHome, landing });
     return true;
 }
 
@@ -147,8 +145,6 @@ function createInitialState() {
 }
 
 function renderLanding({ content, page, sourceHome, landing, state }) {
-    const existingSchedule = landing.querySelector(".workout-schedule-shell");
-    if (existingSchedule) sourceHome.prepend(existingSchedule);
 
     const matches = state.circuitsOnly ? circuitTemplates : filteredPlans(state.filters);
     ensureCircuitStyles();
@@ -159,16 +155,6 @@ function renderLanding({ content, page, sourceHome, landing, state }) {
 
     landing.classList.remove("lu-series-open");
     landing.innerHTML = `
-        <section class="workout-live-schedule-section" data-workout-live-schedule>
-            <div class="workout-live-schedule-heading">
-                <div><h2>This Week</h2><p>Your workout schedule at a glance.</p></div>
-                <div class="workout-live-schedule-actions"></div>
-            </div>
-            <div class="workout-live-schedule-slot" data-workout-live-schedule-slot>
-                <div class="workout-live-schedule-loading">Loading your schedule…</div>
-            </div>
-        </section>
-
         <header class="workout-live-hero">
             <div>
                 <span class="workout-live-kicker">TRAINING</span>
@@ -216,7 +202,6 @@ function renderLanding({ content, page, sourceHome, landing, state }) {
     queueLandingRatings(landing);
     bindLandingActions({ content, page, sourceHome, landing, state, render: () => renderLanding({ content, page, sourceHome, landing, state }) });
     installLiveDiscovery({landing, state, content});
-    mountSchedule({ page, sourceHome, landing });
 }
 
 function bindLandingActions({ content, page, sourceHome, landing, state, render }) {
@@ -532,35 +517,6 @@ function verifyDestination(landing) {
             showToast("That plan could not be opened. Please try again.");
         }
     }, 80);
-}
-
-function mountSchedule({ page, sourceHome, landing }) {
-    const slot = landing.querySelector("[data-workout-live-schedule-slot]");
-    if (!slot) return;
-
-    const shell = page.querySelector(".workout-schedule-shell");
-    if (!shell) return;
-
-    slot.querySelector(".workout-live-schedule-loading")?.remove();
-    if (shell.parentElement !== slot) slot.appendChild(shell);
-    shapeSchedule(shell);
-}
-
-function shapeSchedule(shell) {
-    if (!shell.classList.contains("schedule-banner")) return;
-
-    const top = shell.querySelector(".schedule-banner-top");
-    const actions = shell.querySelector(".schedule-banner-actions");
-    if (top && actions && !shell.querySelector(".workout-live-today-card")) {
-        const todayCard = document.createElement("div");
-        todayCard.className = "workout-live-today-card";
-        const editor = shell.querySelector(".schedule-editor");
-        shell.insertBefore(todayCard, editor || null);
-        todayCard.append(top, actions);
-    }
-
-    const eyebrow = shell.querySelector(".workout-live-today-card .eyebrow");
-    if (eyebrow && eyebrow.textContent.trim() !== "TODAY") eyebrow.textContent = "TODAY";
 }
 
 function maybeRestoreLanding({ page, landing, render }) {
@@ -927,3 +883,4 @@ function installLiveDiscovery({landing,state,content}) {
     results.addEventListener("click",event=>{const hotel=event.target.closest("[data-hotel-workout]");if(hotel){openHotelTravelCollection(landing,{initialWorkoutId:hotel.dataset.hotelWorkout,returnFocus:hotel});return;}const button=event.target.closest("[data-workout-live-catalogue-plan]");if(button)openCataloguePlan({content,landing,planId:button.dataset.workoutLiveCataloguePlan});});
     selectSource(state.discoverySource==="community"?"community":"official");
 }
+

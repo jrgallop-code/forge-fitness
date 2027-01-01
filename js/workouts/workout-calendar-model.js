@@ -70,31 +70,46 @@ function effectiveDate(schedule) {
     const date=new Date(schedule?.updatedAt||"");
     return Number.isFinite(date.getTime())?dateKey(date):null;
 }
-export function scheduledDay(date,schedule,plan) {
-    const exception=schedule?.exceptions?.[date];
-    if (!schedule||!plan||String(schedule.planId)!==String(plan.id)) return {dayIndex:null,kind:"unscheduled"};
-    // Dated exceptions take precedence; never infer regular history before the
-    // current weekly assignment was created/last edited.
+export const MAX_REPEAT_WEEKS = 52;
+const findPlan=(plans,id)=>(Array.isArray(plans)?plans:[plans]).find(p=>p&&id!=null&&String(p.id)===String(id));
+const validDate=key=>typeof key==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(key)&&Number.isFinite(parseDate(key).getTime())&&dateKey(parseDate(key))===key;
+const emptyOccurrence=kind=>({dayIndex:null,kind,plan:null,planId:null,time:null,seriesId:null,source:null});
+export function scheduledDay(date,schedule,plans) {
+    if (!schedule) return emptyOccurrence("unscheduled");
+    const exception=schedule.exceptions?.[date];
+    if (exception?.status==="skipped"||exception?.status==="cleared") return emptyOccurrence("skipped");
+    if (exception?.status==="moved"&&exception.dayIndex==null) return emptyOccurrence("moved");
+    const weekday=parseDate(date).getDay();
     const start=effectiveDate(schedule);
-    if (!exception&&(!start?date<dateKey():date<start)) return {dayIndex:null,kind:"unscheduled"};
-    const index=exception?exception.dayIndex:schedule.weekly?.[parseDate(date).getDay()];
-    if (exception?.status==="skipped") return {dayIndex:null,kind:"skipped"};
-    if (exception?.status==="moved"&&index==null) return {dayIndex:null,kind:"moved"};
-    if (index!=null&&Number.isInteger(Number(index))&&plan.days?.[Number(index)]) return {dayIndex:Number(index),kind:"scheduled"};
-    return {dayIndex:null,kind:"rest"};
+    if (!exception&&(!start?date<dateKey():date<start)) return emptyOccurrence("unscheduled");
+    // The old repeating plan stays authoritative unless a dated appointment
+    // overrides it. Stop rules are inclusive and leave prior weeks untouched.
+    if(!exception&&schedule.weeklyEnds?.[weekday]&&date>=schedule.weeklyEnds[weekday]) return emptyOccurrence("rest");
+    const planId=exception?.planId??schedule.planId;
+    const plan=findPlan(plans,planId);
+    const index=exception?exception.dayIndex:schedule.weekly?.[weekday];
+    if(index!=null&&Number.isInteger(Number(index))&&plan?.days?.[Number(index)]) return {
+        dayIndex:Number(index),kind:"scheduled",plan,planId:plan.id,
+        time:/^([01]\d|2[0-3]):[0-5]\d$/.test(exception?.time||"")?exception.time:null,
+        seriesId:exception?.seriesId||null,seriesWeeks:exception?.seriesWeeks||1,
+        source:exception?"appointment":"weekly"
+    };
+    return emptyOccurrence("rest");
 }
-export function calendarDay(date,schedule,plan,sessions=[],today=dateKey()) {
-    const {dayIndex,kind}=scheduledDay(date,schedule,plan);
+export function calendarDay(date,schedule,plans,sessions=[],today=dateKey()) {
+    const occurrence=scheduledDay(date,schedule,plans);
+    const {dayIndex,kind,plan}=occurrence;
     const completed=sessions.filter(s=>s?.date===date&&s.status!=="in_progress");
     const matching=dayIndex!=null&&completed.some(s=>String(s.planId)===String(plan?.id)&&s.trainingDayIndex!=null&&Number(s.trainingDayIndex)===dayIndex);
     const pending=dayIndex!=null&&!matching;
     const state=completed.length?"completed":kind==="scheduled"&&date<today?"unlogged":kind;
-    return {date,dayIndex,kind,state,completed,pending,day:dayIndex==null?null:plan.days[dayIndex]};
+    return {...occurrence,date,state,completed,pending,matched:matching,day:dayIndex==null?null:plan.days[dayIndex]};
 }
 export function withWeeklySchedule(previous,planId,weekly,today=dateKey()) {
     const same=String(previous?.planId)===String(planId);
     const changed=!same||WEEKDAYS.some((_,i)=>(previous?.weekly?.[i]??null)!==(weekly[i]??null));
-    return {...(same?previous:{}),planId,weekly,exceptions:same?{...previous.exceptions}:{},source:"manual",
+    const explicit=Object.fromEntries(Object.entries(previous?.exceptions||{}).filter(([,v])=>v?.planId!=null));
+    return {...(same?previous:{}),planId,weekly,exceptions:same?{...previous.exceptions}:explicit,source:"manual",
         effectiveFrom:changed?today:effectiveDate(previous)||today,updatedAt:new Date().toISOString()};
 }
 export function editDate(schedule,date,dayIndex,today=dateKey()) {
@@ -104,9 +119,57 @@ export function editDate(schedule,date,dayIndex,today=dateKey()) {
     else next.exceptions[date]={status:dayIndex==null?"skipped":"assigned",dayIndex};
     return next;
 }
-export function moveDate(schedule,plan,sessions,from,to,today=dateKey()) {
+export function moveDate(schedule,plans,sessions,from,to,today=dateKey()) {
     if (!schedule||from<today||to<today||from===to) return null;
-    const source=calendarDay(from,schedule,plan,sessions,today), target=calendarDay(to,schedule,plan,sessions,today);
+    const source=calendarDay(from,schedule,plans,sessions,today), target=calendarDay(to,schedule,plans,sessions,today);
     if (!source.pending||source.completed.length||target.pending||target.completed.length) return null;
-    return {...schedule,exceptions:{...schedule.exceptions,[from]:{status:"moved",dayIndex:null},[to]:{status:"moved",dayIndex:source.dayIndex}}};
+    const original=schedule.exceptions?.[from];
+    const destination={status:"moved",dayIndex:source.dayIndex,...(original?.planId!=null?{planId:source.planId,time:source.time}:{}),...(source.seriesId?{seriesId:source.seriesId,seriesWeeks:source.seriesWeeks}:{})};
+    return {...schedule,exceptions:{...schedule.exceptions,[from]:{status:"moved",dayIndex:null},[to]:destination}};
+}
+function editableSchedule(schedule,today) {
+    return {...(schedule||{planId:null,weekly:{},effectiveFrom:today}),source:"manual",exceptions:{...schedule?.exceptions},weeklyEnds:{...schedule?.weeklyEnds},updatedAt:new Date().toISOString()};
+}
+function completedOn(sessions,date) {
+    return sessions.some(s=>s?.date===date&&s.status!=="in_progress");
+}
+// Remove only the selected occurrence, or the uncompleted portion of its
+// series. Tombstones suppress the previous weekly template on those dates.
+export function removeScheduledWorkout(schedule,plans,sessions,date,scope="one",today=dateKey()) {
+    if(!schedule||!validDate(date)||date<today) return null;
+    const event=scheduledDay(date,schedule,plans);
+    if(event.dayIndex==null||completedOn(sessions,date)) return null;
+    const next=editableSchedule(schedule,today);
+    if(scope==="future"&&event.source==="weekly") {
+        const weekday=parseDate(date).getDay();
+        next.weeklyEnds[weekday]=date;
+    }
+    if(scope==="future"&&event.seriesId) {
+        for(const [key,value] of Object.entries(next.exceptions)) {
+            if(key>=date&&value?.seriesId===event.seriesId&&!completedOn(sessions,key)) next.exceptions[key]={status:"cleared",dayIndex:null};
+        }
+    }
+    next.exceptions[date]={status:"cleared",dayIndex:null};
+    return next;
+}
+// A repeat is a bounded collection of local dates, not an unbounded background
+// task. Save atomically: when a date is occupied, leave all old data intact.
+export function saveScheduledWorkout(schedule,plans,sessions,draft,today=dateKey()) {
+    const {date,planId,dayIndex,time=null,weeks=1,originalDate=null,scope="one",seriesId}=draft;
+    const plan=findPlan(plans,planId), n=Number(dayIndex);
+    if(!validDate(date)||date<today||!plan?.days?.[n]||dayIndex==null||!Number.isInteger(n)||!Number.isInteger(weeks)||weeks<1||weeks>MAX_REPEAT_WEEKS
+       ||(time!==null&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))) return {error:"Choose a valid workout, date, time and repeat duration."};
+    let next=editableSchedule(schedule,today);
+    const existing=originalDate?scheduledDay(originalDate,schedule,plans):null;
+    if(originalDate) {
+        if(!existing||existing.dayIndex==null||originalDate<today||completedOn(sessions,originalDate)) return {error:"This workout can no longer be edited."};
+        next=removeScheduledWorkout(schedule,plans,sessions,originalDate,scope,today);
+        if(!next)return {error:"This workout can no longer be edited."};
+    }
+    const dates=Array.from({length:weeks},(_,i)=>shiftDate(date,i*7));
+    const conflicts=dates.filter(key=>completedOn(sessions,key)||scheduledDay(key,next,plans).dayIndex!=null);
+    if(conflicts.length)return {conflicts,error:"Some dates already have workouts."};
+    const id=weeks>1?(seriesId||"series-"+date+"-"+String(planId)+"-"+n+"-"+Date.now()):null;
+    for(const key of dates) next.exceptions[key]={status:"assigned",planId:plan.id,dayIndex:n,time,seriesId:id,seriesWeeks:weeks};
+    return {schedule:next,dates};
 }

@@ -13,43 +13,32 @@ test("manual build Back returns through the real close-builder control", async (
   assert.match(polish, /queueMicrotask/);
 });
 
-test("Workout landing shows the week strip without a duplicate Today card", async () => {
-  const [polish, styles] = await Promise.all([
-    read("js/workouts/workout-landing-live-polish.js"),
-    read("css/workout-landing-live-polish.css")
+test("Workout landing uses a single calendar icon, not a schedule card", async () => {
+  const [landing, library, styles] = await Promise.all([
+    read("js/workouts/workout-landing-live.js"),
+    read("js/workouts/workout-library-separation.js"),
+    read("css/workout-calendar.css")
   ]);
-  assert.match(polish, /workout-live-schedule-edit/);
-  assert.match(polish, /schedule-banner-top/);
-  assert.match(polish, /schedule-banner-actions/);
-  assert.match(polish, /workout-live-schedule-context-hidden/);
-  assert.match(styles, /\.workout-live-today-card\{display:none!important\}/);
-  assert.match(styles, /\.workout-live-schedule-edit/);
+  assert.doesNotMatch(landing, /<section class="workout-live-schedule-section"/);
+  assert.doesNotMatch(library, /data-routine-create-shortcut="schedule"/);
+  assert.match(library, /data-workout-calendar-open/);
+  assert.match(styles, /\.lu-workout-calendar-icon/);
 });
-
-test("scheduled training days are visually distinct and compact", async () => {
-  const [schedule, styles] = await Promise.all([
-    read("js/workouts/workout-schedule.js"),
-    read("css/workout-landing-live-polish.css")
+test("Calendar month and week use distinct statuses and no rest cards", async () => {
+  const [calendar, styles] = await Promise.all([
+    read("js/workouts/workout-calendar.js"),read("css/workout-calendar.css")
   ]);
-  assert.match(schedule, /hasWorkout/);
-  assert.match(schedule, /is-workout/);
-  assert.match(schedule, /is-rest/);
-  assert.match(schedule, /`Workout \$\{workoutNumber\}`/);
-  assert.match(schedule, /"Rest"/);
-  assert.match(schedule, /aria-label=/);
-  assert.match(styles, /\.schedule-day\.is-workout:not\(\.is-today\) strong/);
-  assert.match(styles, /\.schedule-day\.is-workout small/);
-  assert.match(styles, /\.schedule-day\.is-rest:not\(\.is-today\) strong/);
-  assert.match(styles, /var\(--accent-soft\)/);
+  assert.match(calendar, /lu-cal-month-marker/);
+  assert.match(calendar, /lu-cal-agenda-day/);
+  assert.doesNotMatch(calendar, /Recovery day|Rest day|<select\b/);
+  assert.match(styles, /\.lu-cal-month-marker\.is-completed/);
+  assert.match(styles, /var\(--accent-soft/);
 });
-
-test("Workout polish does not install a second schedule MutationObserver", async () => {
+test("Workout polish does not install a second navigation MutationObserver", async () => {
   const polish = await read("js/workouts/workout-landing-live-polish.js");
   assert.doesNotMatch(polish, /new MutationObserver/);
-  assert.match(polish, /main Workout landing already owns schedule DOM movement/);
-  assert.match(polish, /configureSchedulePresentation/);
+  assert.match(polish, /main Workout landing already owns surface navigation/);
 });
-
 test("All Plans yields back to the current filter before opening its picker", async () => {
   const polish = await read("js/workouts/workout-landing-live-polish.js");
   assert.match(polish, /data-workout-live-show-matches/);
@@ -125,3 +114,4 @@ test("Workout polish cache-busts its refreshed stylesheet", async () => {
   const polish = await read("js/workouts/workout-landing-live-polish.js");
   assert.match(polish, /workout-landing-live-polish\.css\?v=workout-landing-live-polish-7/);
 });
+
