@@ -214,7 +214,7 @@ function renderCards() {
 }
 
 function openActivityCalendar() {
-    import("./activity-calendar.js?v=activity-calendar-20270101-2")
+    import("./activity-calendar.js?v=activity-calendar-20270101-3")
         .then(module => module.openActivityCalendar())
         .catch(error => console.warn("Activity Calendar could not open", error));
 }

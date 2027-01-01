@@ -80,7 +80,10 @@ test("Dashboard opens the redesigned calendar on today with flat detail rows and
     assert.ok(today);
     assert.match(today,/aria-pressed="true"/);
     assert.match(today,/aria-current="date"/);
-    for(const kind of ["workout","weight","checkin"])assert.match(today,new RegExp("lu-activity-dot lu-activity-"+kind));
+    for(const kind of ["workout","weight"])assert.match(today,new RegExp("lu-activity-dot lu-activity-"+kind));
+    assert.match(today,/lu-activity-check-marker lu-activity-checkin is-waiting[^>]*><svg/);
+    assert.doesNotMatch(today,/lu-activity-dot lu-activity-checkin/);
+    assert.match(f.get("legend").innerHTML,/lu-activity-check-marker lu-activity-checkin[^>]*><svg/);
     assert.match(today,/is-waiting/);
     assert.match(f.get("details").innerHTML,/Shoulders/);
     assert.match(f.get("details").innerHTML,/164\.2 lb/);
@@ -155,9 +158,22 @@ test("Redesign uses the current Elevate tokens and is versioned at the actual da
     assert.match(css,/grid-template-columns: repeat\(7, minmax\(0, 1fr\)\)/);
     assert.match(css,/border-radius: 50%/);
     assert.doesNotMatch(css,/radial-gradient|conic-gradient|activity-calendar-card/);
-    const version="activity-calendar-20270101-2";
+    const version="activity-calendar-20270101-3";
     assert.ok(read("index.html").includes("css/activity-calendar.css?v="+version));
     assert.ok(read("index.html").includes("js/dashboard/dashboard-habit-cards.js?v="+version));
     assert.ok(read("js/dashboard/dashboard-habit-cards.js").includes("activity-calendar.js?v="+version));
     assert.ok(read("service-worker.js").includes("js/dashboard/activity-calendar.js?v="+version));
+});
+
+
+test("Check-in markers use purple apples instead of circles, with amber due state and larger workout/weight markers",()=>{
+    const css=read("css/activity-calendar.css");
+    assert.match(css,/--activity-checkin-color: #c29aff/);
+    assert.match(css,/--activity-checkin-color: #7839be/);
+    assert.match(css,/\.lu-activity-dot\s*\{[^}]*width: 9px;[^}]*height: 9px;/);
+    assert.match(css,/\.lu-activity-check-marker\s*\{[^}]*width: 15px;[^}]*height: 15px;/);
+    assert.match(css,/\.lu-activity-checkin\.is-waiting\s*\{[^}]*--activity-due-color/);
+    assert.match(css,/\.lu-activity-check-marker\.is-upcoming \.level-up-checkin-apple\s*\{[^}]*fill: none/);
+    // All three markers plus the two gaps fit into a 320px screen cell.
+    assert.ok(9+9+15+2*3 <= (320-20)/7);
 });

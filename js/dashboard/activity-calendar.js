@@ -242,6 +242,12 @@ const WORKOUT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="fal
 const WEIGHT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M7 10a5 5 0 0 1 10 0m-5 2 2.5-3"/></svg>';
 const CHEVRON_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg>';
 
+// Use the same recognizable apple in the date grid, legend and detail rows.
+// Check-ins must be distinguishable from workouts and weigh-ins by shape.
+function checkInMarker(state = "") {
+    return `<i class="lu-activity-check-marker lu-activity-checkin${state ? " is-" + escapeHtml(state) : ""}" aria-hidden="true">${CHECK_IN_APPLE_SVG}</i>`;
+}
+
 function renderEventRows(activity, allWeights) {
     if (!hasActivity(activity)) {
         return '<div class="lu-activity-empty"><strong>No activity logged</strong><span>No workout, weigh-in or check-in recorded for this day.</span></div>';
@@ -333,7 +339,7 @@ function renderCalendar() {
             <span class="lu-activity-markers" aria-hidden="true">
                 ${hasWorkout ? '<i class="lu-activity-dot lu-activity-workout"></i>' : ""}
                 ${hasWeight ? '<i class="lu-activity-dot lu-activity-weight"></i>' : ""}
-                ${checkIn ? `<i class="lu-activity-dot lu-activity-checkin is-${escapeHtml(state)}"></i>` : ""}
+                ${checkIn ? checkInMarker(state) : ""}
             </span>
         </button>`;
     }).join("");
@@ -343,8 +349,8 @@ function renderCalendar() {
     const legend = page.querySelector("[data-activity-calendar-legend]");
     legend.innerHTML = `<span><i class="lu-activity-dot lu-activity-workout"></i>Workout</span>
         <span><i class="lu-activity-dot lu-activity-weight"></i>Weigh-in</span>
-        ${locked ? "" : '<span><i class="lu-activity-dot lu-activity-checkin"></i>Check-in</span>'}
-        ${!locked && days.some(date => date && checkInDates.get(localDate(date))?.state === "waiting") ? '<span><i class="lu-activity-dot lu-activity-checkin is-waiting"></i>Due</span>' : ""}`;
+        ${locked ? "" : `<span>${checkInMarker()}Check-in</span>`}
+        ${!locked && days.some(date => date && checkInDates.get(localDate(date))?.state === "waiting") ? `<span>${checkInMarker("waiting")}Due</span>` : ""}`;
     const lockHost = page.querySelector("[data-activity-calendar-lock]");
     if (locked && !lockHost.firstElementChild) {
         const lock = compactProLock("Weekly check-ins");
