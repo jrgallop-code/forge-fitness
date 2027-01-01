@@ -9,7 +9,7 @@ import { isNutritionEnabled } from "../core/app-feature-preferences.js?v=nutriti
 import { calculateTrendWeightSeries, calculateVisibleWeightTrend, normalizeWeightEntries } from "../core/weight-trend.js?v=smoothed-visible-trend-1";
 import { getEnergyBalanceState } from "../nutrition/energy-balance-state.js?v=energy-balance-range-1";
 import { DETAILED_BODY_TEST } from "../core/detailed-anatomy.js?v=body-test-2";
-import { monthlyVolumeAnatomyMarkup, monthlyVolumePdfData } from "./monthly-report-anatomy.js";
+import { monthlyVolumeAnatomyMarkup, monthlyVolumePdfData, encodePdfJpeg, PDF_LOGO_MAX_CHARS } from "./monthly-report-anatomy.js?v=pdf-size-1";
 import { getAnatomyConfig } from "../core/anatomy-profile.js?v=female-recovery-parity-1";
 import { drawSharedWeightTrendChart } from "./weight-trend-chart.js?v=progress-range-first-paint-1";
 import { drawSharedCalorieExpenditureChart } from "../nutrition/tdee-calorie-expenditure-carousel.js?v=energy-balance-range-3";
@@ -865,8 +865,12 @@ async function exportPdf(report, screen, button) {
     try {
         const markCanvas = document.createElement("canvas");
         markCanvas.width = markCanvas.height = 192;
-        markCanvas.getContext("2d").drawImage(await loadImage("assets/home-icons/elevate-gradient.png"), 0, 0, 192, 192);
-        const markSvg = markCanvas.toDataURL("image/png");
+        const markContext = markCanvas.getContext("2d");
+        markContext.fillStyle = "#fff";
+        markContext.fillRect(0, 0, 192, 192);
+        markContext.drawImage(await loadImage("assets/home-icons/elevate-gradient.png"), 0, 0, 192, 192);
+        // The logo is repeated on every page, so bound its data URL too.
+        const markSvg = encodePdfJpeg(markCanvas, PDF_LOGO_MAX_CHARS);
         const anatomy = report.muscles.available ? {
             front: await buildPdfAnatomyData(report, "front"),
             back: await buildPdfAnatomyData(report, "back")
@@ -1207,8 +1211,8 @@ function pdfEnergyChartSvg(points, startDate, endDate) {
 }
 
 function extractEmbeddedMarkData(svgText) {
-    if (String(svgText || "").startsWith("data:image/png;base64,")) return svgText;
-    const match = String(svgText || "").match(/href="(data:image\/png;base64,[^"]+)"/i);
+    if (/^data:image\/(?:png|jpeg);base64,/.test(String(svgText || ""))) return svgText;
+    const match = String(svgText || "").match(/href="(data:image\/(?:png|jpeg);base64,[^"]+)"/i);
     return match ? match[1] : "";
 }
 
