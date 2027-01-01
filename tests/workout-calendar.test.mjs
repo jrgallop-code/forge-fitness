@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { ART_KEYS, workoutArt, dateKey, shiftDate, shiftMonth, monthDates, weekDates, calendarDay, withWeeklySchedule, editDate, moveDate, saveScheduledWorkout, removeScheduledWorkout, clearFutureSchedule, nextPendingWorkout } from "../js/workouts/workout-calendar-model.js";
+import { ART_KEYS, workoutArt, dateKey, shiftDate, shiftMonth, monthDates, weekDates, calendarDay, withWeeklySchedule, editDate, moveDate, saveScheduledWorkout, removeScheduledWorkout, clearFutureSchedule, nextPendingWorkout, previewProgramSchedule, saveProgramSchedule } from "../js/workouts/workout-calendar-model.js";
 const today="2027-01-01";
 const plan={id:"p",days:[{name:"Push",exercises:[]},{name:"Legs",exercises:[]}]};
 const weekly={0:null,1:0,2:null,3:1,4:null,5:0,6:null};
@@ -131,7 +131,7 @@ test("new calendar has one fixed icon, themed selectors and scrolling month sect
     assert.match(ui,/scope-future/);
     assert.match(css,/\.lu-cal-month-grid \{gap:0/);
     assert.match(css,/\.lu-cal-month-marker \{[^}]*border-radius:50%/);
-    assert.ok(sw.includes("workout-calendar.js?v=3"));
+    assert.ok(sw.includes("workout-calendar.js?v=4"));
 });
 
 test("clear all future schedules across routines and stop legacy repeats without losing history",()=>{
@@ -175,5 +175,55 @@ test("routine strip uses the shared schedule and does not trigger library swipes
     assert.match(scheduleUI,/tools.insertAdjacentElement\("afterend",host\)/);
     assert.match(ui,/if\(action==="clear-confirm"\)/);
     assert.match(css,/scroll-snap-type:x mandatory/);
-    assert.match(sw,/workout-date-carousel\.js\?v=1/);
+    assert.match(sw,/workout-date-carousel\.js\?v=2/);
+});
+
+test("whole program fills selected weekdays in training order from arbitrary start date",()=>{
+    const p={id:"new",days:[{name:"Push"},{name:"Pull"},{name:"Legs"},{name:"Upper"}]};
+    const draft={date:"2027-01-04",planId:p.id,weekdays:[5,1,4,2],weeks:12};
+    const preview=previewProgramSchedule(null,[p],[],draft,today);
+    assert.equal(preview.appointments.length,48);assert.equal(preview.available,48);
+    assert.deepEqual(preview.assignments.map(a=>[a.date,a.dayIndex]),[["2027-01-04",0],["2027-01-05",1],["2027-01-07",2],["2027-01-08",3]]);
+    const saved=saveProgramSchedule(null,[p],[],draft,today);
+    assert.equal(saved.dates.length,48);assert.equal(saved.dates.at(-1),"2027-03-26");
+    assert.equal(calendarDay("2027-01-06",saved.schedule,[p],[],today).pending,false);
+    assert.equal(calendarDay("2027-01-15",saved.schedule,[p],[],today).dayIndex,3);
+    assert.equal(calendarDay("2027-04-02",saved.schedule,[p],[],today).pending,false);
+    const startMidWeek=previewProgramSchedule(null,[p],[],{...draft,date:"2027-01-07",weeks:1},today);
+    assert.deepEqual(startMidWeek.assignments.map(a=>[a.date,a.dayIndex]),[["2027-01-07",0],["2027-01-08",1],["2027-01-11",2],["2027-01-12",3]]);
+});
+test("bulk scheduling is atomic and occupied dates can only be skipped with explicit choice",()=>{
+    const p={id:"new",days:[{name:"Push"},{name:"Pull"},{name:"Legs"}]};
+    const draft={date:"2027-01-04",planId:p.id,weekdays:[1,2,3],weeks:6};
+    const existing=saveScheduledWorkout(null,[plan,p],[],{date:"2027-01-04",planId:"p",dayIndex:1,weeks:1},today).schedule;
+    const sessions=[{date:"2027-01-12",planId:"p",trainingDayIndex:0}];
+    const before=JSON.stringify(existing);
+    const blocked=saveProgramSchedule(existing,[plan,p],sessions,draft,today);
+    assert.equal(blocked.error!==undefined,true);
+    assert.equal(blocked.schedule,undefined);
+    assert.deepEqual(blocked.conflicts.map(a=>[a.date,a.conflict]),[["2027-01-04","scheduled"],["2027-01-12","completed"]]);
+    assert.equal(JSON.stringify(existing),before);
+    const saved=saveProgramSchedule(existing,[plan,p],sessions,{...draft,skipConflicts:true},today);
+    assert.equal(saved.dates.length,16);
+    assert.equal(saved.schedule.exceptions["2027-01-04"].planId,"p");
+    assert.equal(saved.schedule.exceptions["2027-01-12"],undefined);
+    assert.equal(calendarDay("2027-01-05",saved.schedule,[plan,p],sessions,today).dayIndex,1);
+    assert.equal(calendarDay("2027-01-06",saved.schedule,[plan,p],sessions,today).dayIndex,2);
+    const cleared=clearFutureSchedule(saved.schedule,[plan,p],sessions,today);
+    assert.equal(nextPendingWorkout(cleared,[plan,p],sessions,today),null);
+});
+test("bulk planner rejects invalid assignments, dates and duration",()=>{
+    const p={id:"new",days:[{name:"Push"},{name:"Pull"},{name:"Legs"}]};
+    const draft={date:"2027-01-04",planId:p.id,weekdays:[1,2,3],weeks:6};
+    for(const bad of [{weekdays:[1,1,2]},{weekdays:[1,2,3,4]},{weekdays:[1,2,7]},{weeks:53},{date:"2026-12-29"},{planId:"missing"}]){
+        assert.ok(previewProgramSchedule(null,[p],[],{...draft,...bad},today).error);
+    }
+});
+test("bulk repeat series are independent for individual day edits",()=>{
+    const p={id:"new",days:[{name:"Push"},{name:"Pull"},{name:"Legs"}]};
+    const saved=saveProgramSchedule(null,[p],[],{date:"2027-01-04",planId:p.id,weekdays:[1,2,3],weeks:6},today);
+    const updated=removeScheduledWorkout(saved.schedule,[p],[],"2027-01-11","future",today);
+    assert.equal(calendarDay("2027-01-18",updated,[p],[],today).pending,false);
+    assert.equal(calendarDay("2027-01-19",updated,[p],[],today).pending,true);
+    assert.equal(calendarDay("2027-01-20",updated,[p],[],today).pending,true);
 });

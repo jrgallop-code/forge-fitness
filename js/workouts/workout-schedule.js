@@ -1,9 +1,9 @@
 import { openWorkoutLogger, getWorkoutSessions, getActiveWorkout } from "../workouts/workout-session.js?v=native-navigation-stability-1";
 import { getTrainingPreferences } from "../core/training-preferences.js?v=onboarding-training-days-1";
 import { createOnboardingSchedule } from "./onboarding-schedule.js?v=onboarding-training-days-1";
-import { openWorkoutCalendar } from "./workout-calendar.js?v=3";
-import { mountWorkoutDateCarousel } from "./workout-date-carousel.js?v=1";
-import { calendarDay, dateKey, nextPendingWorkout } from "./workout-calendar-model.js?v=3";
+import { openWorkoutCalendar } from "./workout-calendar.js?v=4";
+import { mountWorkoutDateCarousel } from "./workout-date-carousel.js?v=2";
+import { calendarDay, dateKey, nextPendingWorkout } from "./workout-calendar-model.js?v=4";
 
 const PLAN_KEY = "forge_workout_plans";
 const SCHEDULE_KEY = "level_up_workout_schedule_v1";

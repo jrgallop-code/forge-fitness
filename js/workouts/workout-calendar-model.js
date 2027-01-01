@@ -245,3 +245,44 @@ export function nextPendingWorkout(schedule,plans,sessions=[],today=dateKey()) {
     }
     return best;
 }
+
+// A single program fills the chosen weekdays in workout order, beginning
+// with the first selected weekday on or after the start date.
+export function previewProgramSchedule(schedule,plans,sessions,draft,today=dateKey()) {
+    const {date,planId,weekdays,weeks}=draft||{};
+    const plan=findPlan(plans,planId);
+    const days=Array.isArray(plan?.days)?plan.days.length:0;
+    const chosen=Array.isArray(weekdays)?[...new Set(weekdays)]:[];
+    if(!validDate(date)||date<today||!days||days>7||!Number.isInteger(weeks)||weeks<1||weeks>MAX_REPEAT_WEEKS||
+        chosen.length!==days||chosen.some(d=>!Number.isInteger(d)||d<0||d>6))return {error:"Choose a valid program, start date, duration and one weekday per workout."};
+    const firstDay=parseDate(date).getDay();
+    const offsets=chosen.map(d=>(d-firstDay+7)%7).sort((a,b)=>a-b);
+    const history=indexCompletedSessions(sessions);
+    const assignments=offsets.map((offset,dayIndex)=>({weekday:(firstDay+offset)%7,date:shiftDate(date,offset),dayIndex}));
+    const appointments=[];
+    for(let week=0;week<weeks;week++)for(const a of assignments){
+        const key=shiftDate(a.date,week*7);
+        const existing=calendarDay(key,schedule,plans,history.get(key)||[],today);
+        appointments.push({date:key,dayIndex:a.dayIndex,weekday:a.weekday,conflict:existing.completed.length?"completed":existing.pending?"scheduled":null});
+    }
+    const conflicts=appointments.filter(a=>a.conflict);
+    return {plan,assignments,appointments,conflicts,available:appointments.length-conflicts.length};
+}
+
+// One storage write, never overwrite another appointment or completed workout.
+export function saveProgramSchedule(schedule,plans,sessions,draft,today=dateKey()) {
+    const preview=previewProgramSchedule(schedule,plans,sessions,draft,today);
+    if(preview.error)return preview;
+    if(preview.conflicts.length&&!draft.skipConflicts)return {...preview,error:"Some dates already have workouts. Review the conflicts before scheduling."};
+    if(!preview.available)return {...preview,error:"No free dates in this schedule."};
+    const next=editableSchedule(schedule,today);
+    const seriesBase="program-"+draft.date+"-"+String(preview.plan.id)+"-"+Date.now();
+    const dates=[];
+    for(const a of preview.appointments){
+        if(a.conflict)continue;
+        next.exceptions[a.date]={status:"assigned",planId:preview.plan.id,dayIndex:a.dayIndex,time:null,
+            seriesId:draft.weeks>1?seriesBase+"-"+a.dayIndex:null,seriesWeeks:draft.weeks};
+        dates.push(a.date);
+    }
+    return {...preview,schedule:next,dates};
+}

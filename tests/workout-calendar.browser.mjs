@@ -5,11 +5,11 @@ import {resolve,extname,sep} from "node:path";
 import {createRequire} from "node:module";
 const {firefox,webkit}=createRequire(import.meta.url)("playwright");
 const root=resolve(new URL("..",import.meta.url).pathname);
-const fixture=`<!doctype html><html data-theme="elevate-dark"><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>html{--bg:#0d0d10;--text:#fff;--heading:#fff;--muted:#aaa;--line:#383841;--accent:#3485ed;--accent-text:#80b5ff;--accent-soft:#1c2e45;--card:#1c1c22;color-scheme:dark}html[data-theme=elevate-light]{--bg:#fff;--text:#16191e;--heading:#16191e;--muted:#596275;--line:#d8dce3;--accent:#246ac5;--accent-text:#1759a5;--accent-soft:#e4effd;--card:#f4f6fa;color-scheme:light}body{margin:0;font-family:Arial,sans-serif}</style><link rel="stylesheet" href="/css/workout-calendar.css?v=3"></head><body><div id="content" class="workout-live-page"><button id="open">Calendar</button><section id="strip"></section></div><script type="module">
-import {openWorkoutCalendar} from "/js/workouts/workout-calendar.js?v=3";
-import {dateKey,shiftDate} from "/js/workouts/workout-calendar-model.js?v=3";
-import {mountWorkoutDateCarousel} from "/js/workouts/workout-date-carousel.js?v=1";
-const plans=[{id:"program-a",name:"Upper Body",days:[{name:"Push Day",exercises:[{id:"barbell-bench-press",sets:3}]}]},{id:"program-b",name:"Leg Day Plan",days:[{name:"Leg Day",exercises:[{id:"barbell-squat",sets:3}]}]}];
+const fixture=`<!doctype html><html data-theme="elevate-dark"><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>html{--bg:#0d0d10;--text:#fff;--heading:#fff;--muted:#aaa;--line:#383841;--accent:#3485ed;--accent-text:#80b5ff;--accent-soft:#1c2e45;--card:#1c1c22;color-scheme:dark}html[data-theme=elevate-light]{--bg:#fff;--text:#16191e;--heading:#16191e;--muted:#596275;--line:#d8dce3;--accent:#246ac5;--accent-text:#1759a5;--accent-soft:#e4effd;--card:#f4f6fa;color-scheme:light}body{margin:0;font-family:Arial,sans-serif}</style><link rel="stylesheet" href="/css/workout-calendar.css?v=4"></head><body><div id="content" class="workout-live-page"><button id="open">Calendar</button><section id="strip"></section></div><script type="module">
+import {openWorkoutCalendar} from "/js/workouts/workout-calendar.js?v=4";
+import {dateKey,shiftDate} from "/js/workouts/workout-calendar-model.js?v=4";
+import {mountWorkoutDateCarousel} from "/js/workouts/workout-date-carousel.js?v=2";
+const plans=[{id:"program-a",name:"Upper Body",days:[{name:"Push Day",exercises:[{id:"barbell-bench-press",sets:3}]}]},{id:"program-b",name:"Leg Day Plan",days:[{name:"Leg Day",exercises:[{id:"barbell-squat",sets:3}]}]},{id:"program-c",name:"Push / Pull / Legs",days:[{name:"Push",exercises:[]},{name:"Pull",exercises:[]},{name:"Legs",exercises:[]}]}];
 window.testDate=shiftDate(dateKey(),1);window.calendarState=null;
 const api={read:()=>({plans,schedule:window.calendarState,sessions:[]}),save:next=>{window.calendarState=next;strip.refresh();},start:()=>{},history:()=>{}};
 document.getElementById("open").addEventListener("click",()=>openWorkoutCalendar(api));
@@ -85,6 +85,20 @@ try{
                 assert.equal(await page.evaluate(()=>Object.values(window.calendarState.exceptions).filter(x=>x.status==="assigned").length),0);
                 await page.locator('[data-cal-action="close"]').click();
                 assert.equal(await page.locator(`[data-routine-calendar-date="${date}"]`).getAttribute("data-planned"),"none");
+                assert.equal(await page.locator(".lu-routine-date-number").first().evaluate(el=>getComputedStyle(el).borderRadius),"50%");
+                await page.locator("#open").click();
+                await page.locator('[data-cal-action="bulk-open"]').click();
+                await page.locator('[data-cal-action="bulk-program-menu"]').click();
+                await page.locator('[data-cal-action="bulk-program"][data-program="program-c"]').click();
+                assert.equal(await page.locator("#lu-workout-calendar select").count(),0);
+                await page.locator('[data-cal-action="bulk-weekday"][data-weekday="3"]').click();
+                assert.ok(await page.locator('[data-cal-action="bulk-preview"]').isDisabled());
+                await page.locator('[data-cal-action="bulk-weekday"][data-weekday="2"]').click();
+                await page.locator('[data-cal-action="bulk-minus"]').click();
+                await page.locator('[data-cal-action="bulk-preview"]').click();
+                assert.ok((await page.locator('[data-cal-action="bulk-confirm"]').textContent()).includes("15 workouts"));
+                await page.locator('[data-cal-action="bulk-confirm"]').click();
+                assert.equal(await page.evaluate(()=>Object.values(window.calendarState.exceptions).filter(x=>x.status==="assigned"&&x.planId==="program-c").length),15);
                 assert.deepEqual(errors,[]);
                 await page.close();
             }
