@@ -92,10 +92,14 @@ export function mountRoutineScheduleStrip(panel){
     if(!host){
         host=document.createElement("section");
         host.dataset.routineCalendarStrip="";
-        const tools=panel.querySelector(".lu-routines-tools");
-        if(tools)tools.insertAdjacentElement("afterend",host);
-        else panel.insertBefore(host,panel.querySelector(".workout-live-library-heading"));
     }
+    // Keep the date carousel directly above the routine creation shortcuts,
+    // including after the routine list rebuilds. Avoid moving an already
+    // positioned node so horizontal scroll and focus stay intact.
+    const tools=panel.querySelector(".lu-routines-tools");
+    if(tools){
+        if(host.nextElementSibling!==tools)tools.insertAdjacentElement("beforebegin",host);
+    }else if(!host.isConnected)panel.insertBefore(host,panel.querySelector(".workout-live-library-heading"));
     mountWorkoutDateCarousel(host,{read:readCalendarData,open:date=>showCalendar(date,true)});
 }
 function showCalendar(date=localDate(),openDate=false){

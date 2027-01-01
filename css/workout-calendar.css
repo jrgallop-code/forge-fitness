@@ -144,7 +144,7 @@ html[data-theme-mode="light"] #lu-workout-calendar {background:var(--bg,#fff)}
 @media(min-width:500px){.lu-cal-view-controls{padding-left:24px;padding-right:24px}.lu-cal-month-cell,.lu-cal-month-spacer{min-height:100px!important}.lu-cal-month-name{font-size:12px}}
 
 /* A compact, swipeable week strip between routine shortcuts and the list. */
-.workout-live-page .lu-routine-calendar-strip {min-width:0;max-width:100%;margin:2px 0 18px;padding:0 0 9px;border-bottom:1px solid var(--line,#353740)}
+.workout-live-page .lu-routine-calendar-strip {min-width:0;max-width:100%;margin:2px 0 8px;padding:0 0 9px;border-bottom:1px solid var(--line,#353740)}
 .lu-routine-date-header {display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 3px;color:var(--muted,#a1a1aa);font-size:13px;font-weight:600}
 .workout-live-page .lu-routine-date-header button {border:0;background:transparent;color:var(--accent-text,#78afff);box-shadow:none;padding:6px 8px;min-height:36px;font-size:13px;font-weight:650;cursor:pointer}
 .lu-routine-date-viewport {display:flex;width:100%;min-width:0;max-width:100%;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}

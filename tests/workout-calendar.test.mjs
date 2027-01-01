@@ -172,7 +172,8 @@ test("routine strip uses the shared schedule and does not trigger library swipes
     const [strip,library,ui,scheduleUI,css,sw]=await Promise.all(["js/workouts/workout-date-carousel.js","js/workouts/workout-library-separation.js","js/workouts/workout-calendar.js","js/workouts/workout-schedule.js","css/workout-calendar.css","service-worker.js"].map(read));
     assert.match(strip,/calendarDay\(date,snapshot.schedule/);
     assert.match(library,/ignoreSwipe = Boolean\([^\n]+\.lu-routine-calendar-strip/);
-    assert.match(scheduleUI,/tools.insertAdjacentElement\("afterend",host\)/);
+    assert.match(scheduleUI,/if\(host.nextElementSibling!==tools\)tools.insertAdjacentElement\("beforebegin",host\)/);
+    assert.doesNotMatch(scheduleUI,/tools.insertAdjacentElement\("afterend",host\)/);
     assert.match(ui,/if\(action==="clear-confirm"\)/);
     assert.match(css,/scroll-snap-type:x mandatory/);
     assert.match(sw,/workout-date-carousel\.js\?v=3/);
