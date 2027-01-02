@@ -1,3 +1,4 @@
+import {analyticsAllowed} from "../privacy/analytics-consent.js";
 import { analyticsRuntimeContext } from "./runtime-context.js?v=platform-analytics-1";
 
 const API_URL = "https://api.leveluphypertrophy.com";
@@ -53,6 +54,7 @@ function queueSnapshot(delay = 0, force = false) {
 }
 
 export async function sendProductStateSnapshot(force = false) {
+    if(!analyticsAllowed())return false;
     const token = sessionToken();
     if (!token || !navigator.onLine) return false;
 
@@ -109,6 +111,7 @@ function demographicState() {
 }
 
 export async function reconcileRecentProgramUsage(force = false) {
+    if(!analyticsAllowed())return false;
     const token = sessionToken();
     if (!token || !navigator.onLine) return false;
     const sessions = recentProgramSessions();
@@ -128,6 +131,7 @@ export async function reconcileRecentProgramUsage(force = false) {
 }
 
 async function sendCompletedProgram(sessionId) {
+    if(!analyticsAllowed())return false;
     const token = sessionToken();
     if (!token || !navigator.onLine || !sessionId) return false;
     const sessions = safeRead(WORKOUT_LOG_KEY);
@@ -137,6 +141,7 @@ async function sendCompletedProgram(sessionId) {
 }
 
 async function sendProgramSession(session, token) {
+    if(!analyticsAllowed())return false;
     const programName = cleanText(session?.planName, 160);
     const programId = cleanText(session?.planId, 128);
     if (!session?.id || (!programName && !programId) || session?.workoutSource === "one_off") return false;

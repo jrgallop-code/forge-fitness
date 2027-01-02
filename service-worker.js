@@ -1,4 +1,4 @@
-const CACHE_VERSION = "monthly-reports-dedicated-20261228-web-backup-ack-20261229-1-form-guide-preview-1-full-size-20261229-3-equipment-visual-20261229-4";
+const CACHE_VERSION = "monthly-reports-dedicated-20261228-web-backup-ack-20261229-1-form-guide-preview-1-full-size-20261229-3-equipment-visual-20261229-4-usage-review-1";
 const CACHE_PREFIX = "level-up-";
 const SHELL_CACHE = `${CACHE_PREFIX}shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `${CACHE_PREFIX}runtime-${CACHE_VERSION}`;
@@ -119,7 +119,10 @@ const CORE_ASSETS = [
     "./assets/audio/arcade/damage-grunt-3.wav",
     "./assets/audio/arcade/game-over-scream.wav",
     "./js/account/cloud-backup-history-ui.js?v=backup-history-ui-1",
-    "./js/account/cloud-background-sync.js?v=backup-lifecycle-2",
+    "./js/account/cloud-background-sync.js?v=usage-review-1",
+    "./js/privacy/basic-engagement.js",
+    "./js/privacy/analytics-consent.js",
+    "./css/analytics-consent.css?v=app-review-privacy-1",
     "./js/analytics/product-state.js?v=user-demographics-1",
     "./js/core/body-composition.js?v=female-body-fat-ranges-1",
     "./js/core/muscle-map-colors.js?v=set-spectrum-1",

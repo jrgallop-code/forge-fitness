@@ -27,14 +27,14 @@ function setup(){
   const db={prepare(statement){return {async first(){return sql.prepare(statement).get();},bind(...args){return {async first(){return sql.prepare(statement).get(...args);},async all(){return {results:sql.prepare(statement).all(...args)};},async run(){return sql.prepare(statement).run(...args);}};}};},async batch(statements){for(const s of statements)await s.run();}};
   return {db,sql};
 }
-test('authenticated account, exact allowlist, retry dedupe, 30-minute app-open window, legacy preference scope',async()=>{
+test('authenticated account, exact allowlist, retry dedupe, once per Atlantic calendar day app-open window, legacy preference scope',async()=>{
   const {db,sql}=setup();
   const begin=event('a','app_open',stamp('2026-12-30'));
   assert.equal((await ingestFirstPartyEvents(db,'a',begin,NOW)).status,200);
   assert.equal((await ingestFirstPartyEvents(db,'a',begin,NOW)).status,200);
   await ingestFirstPartyEvents(db,'a',event('a','app_open','2026-12-30T14:15:00.000Z'),NOW);
   await ingestFirstPartyEvents(db,'a',event('a','app_open','2026-12-30T14:30:00.000Z'),NOW);
-  assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM first_party_events WHERE event='app_open'").get().n,2);
+  assert.equal(sql.prepare("SELECT COUNT(*) AS n FROM first_party_events WHERE event='app_open'").get().n,1);
   assert.equal((await ingestFirstPartyEvents(db,'b',event('b','app_open',stamp('2026-12-30')),NOW)).status,200);
   assert.equal((await ingestFirstPartyEvents(db,'b',event('b','meal_logged',stamp('2026-12-30')),NOW)).status,403);
   assert.equal((await ingestFirstPartyEvents(db,'no',event('no','app_open',stamp('2026-12-30')),NOW)).status,403);
@@ -58,7 +58,7 @@ test('seeded report distinct DAU/WAU/MAU, action counts, verified trials/paid an
   txn.run('Production','promo',Date.parse(stamp('2026-12-30')),0,0);
   const r=await firstPartyReport(db,{days:30,now:NOW,end:'2026-12-30'});
   assert.deepEqual({...r.active},{dau:3,wau:3,mau:3});
-  const last=r.daily.at(-1);assert.equal(last.day,'2026-12-30');assert.equal(last.dau,3);assert.equal(last.observed_dau,3);assert.equal(last.direct_open_users,2);assert.equal(last.opened_users,3);assert.equal(last.logged_users,1);assert.equal(last.opened_without_reported_log,2);assert.equal(last.workouts_started,1);assert.equal(last.workouts_finished,1);assert.equal(last.meals_logged,1);assert.equal(last.paywall_views,1);assert.equal(last.subscriptions_started,1);
+  const last=r.daily.at(-1);assert.equal(r.daily.find(x=>x.day==='2026-11-29'),undefined);assert.equal(r.daily.find(x=>x.day==='2026-12-23').first_workout_signups,0);assert.equal(last.day,'2026-12-30');assert.equal(last.dau,3);assert.equal(last.observed_dau,3);assert.equal(last.direct_open_users,2);assert.equal(last.opened_users,3);assert.equal(last.logged_users,1);assert.equal(last.opened_without_reported_log,2);assert.equal(last.workouts_started,1);assert.equal(last.workouts_finished,1);assert.equal(last.meals_logged,1);assert.equal(last.paywall_views,1);assert.equal(last.subscriptions_started,1);
   assert.equal(r.daily.at(-2).trial_starts,1);
   const b=r.retention.find(x=>x.day==='2026-12-23');assert.equal(b.d1,0);assert.equal(b.d7,null);assert.equal(b.d30,null);
   const c=r.retention.find(x=>x.day==='2026-12-29');assert.equal(c.d1,null);
@@ -112,4 +112,14 @@ test('historical users on every platform count before the new build, without dup
  assert.equal(historical.active.dau,1);
  assert.equal(historical.active.mau,3);
  assert.ok(![...await observedUsersOnDay(db,'2026-12-30')].includes('no-observation'));
+});
+
+test('signup cohort counts each first observed workout once, across sources and signup dates',async()=>{
+ const {db,sql}=setup();
+ sql.exec("INSERT INTO product_events VALUES('b','workout_completed','2026-12-26T14:00:00.000Z'),('b','workout_completed','2026-12-27T14:00:00.000Z'); INSERT INTO daily_engagement VALUES('b','2026-12-26','workout'),('c','2026-12-30','workout');");
+ const r=await firstPartyReport(db,{days:30,now:NOW,end:'2026-12-30'});
+ assert.equal(r.daily.find(x=>x.day==='2026-12-23').cohort_signups,1);
+ assert.equal(r.daily.find(x=>x.day==='2026-12-23').first_workout_signups,1);
+ assert.equal(r.daily.find(x=>x.day==='2026-12-29').cohort_signups,2);
+ assert.equal(r.daily.find(x=>x.day==='2026-12-29').first_workout_signups,1);
 });

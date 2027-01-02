@@ -1,3 +1,4 @@
+import {analyticsAllowed} from "../privacy/analytics-consent.js";
 import { analyticsRuntimeContext } from "./runtime-context.js?v=platform-analytics-1";
 
 const API_URL = "https://api.leveluphypertrophy.com";
@@ -62,6 +63,7 @@ export function saveReportedSource(source,otherText=""){
 }
 
 export async function trackProductEvent(eventName,{eventKey,metadata={},occurredAt}={}){
+    if(!analyticsAllowed())return false;
     const token=sessionToken();
     const event={eventName,eventKey:String(eventKey||crypto.randomUUID()),occurredAt:validOccurredAt(occurredAt),metadata:{...metadata,...await analyticsRuntimeContext()}};
     if(!token||!navigator.onLine){queueEvent(event);return false;}
@@ -73,6 +75,7 @@ export async function trackProductEvent(eventName,{eventKey,metadata={},occurred
 }
 
 async function reconcileRecentFoodLogEvents(){
+    if(!analyticsAllowed())return false;
     if(localStorage.getItem(FOOD_RECONCILE_KEY)==="complete")return;
     const log=safeRead(FOOD_LOG_KEY);
     if(!log||typeof log!=="object"||Array.isArray(log)){localStorage.setItem(FOOD_RECONCILE_KEY,"complete");return;}
@@ -92,6 +95,7 @@ async function reconcileRecentFoodLogEvents(){
 }
 
 async function reconcileRecentWorkoutEvents(){
+    if(!analyticsAllowed())return false;
     const sessions=safeRead(WORKOUT_LOG_KEY);
     if(!Array.isArray(sessions))return;
     const cutoff=Date.now()-31*86400000;
@@ -129,6 +133,7 @@ function countWorkingSets(session){
 }
 
 async function flushEventQueue(){
+    if(!analyticsAllowed())return false;
     const token=sessionToken(),queue=safeRead(EVENT_QUEUE_KEY);
     if(!token||!navigator.onLine||!Array.isArray(queue)||!queue.length)return;
     const remaining=[];
@@ -155,6 +160,7 @@ function captureFirstTouch(){
 }
 
 async function submitAcquisition(){
+    if(!analyticsAllowed())return false;
     const token=sessionToken(),first=safeRead(FIRST_TOUCH_KEY),reported=safeRead(REPORTED_KEY);
     if(!token||!first||!navigator.onLine)return false;
     const fingerprint=JSON.stringify([token.slice(-12),first,reported]);

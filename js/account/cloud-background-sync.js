@@ -1,3 +1,4 @@
+import {reportBasic} from "../privacy/basic-engagement.js";
 import { BACKUP_UPLOAD_JOURNAL_KEY, backupAccountId, backupFingerprint, prepareBackupUpload, verifyPendingBackup, forgetBackupUpload } from "./backup-upload-journal.js?v=1";
 import {
     createBackupSnapshot,
@@ -188,7 +189,7 @@ function scheduleBackup(delay) {
 async function recordActivity() {
     if (authBlocked || isRecoveryLaunch() || !navigator.onLine || !getSession()) return;
     try {
-        await api("/v1/activity", { method: "POST" });
+        await reportBasic("active");
     }
     catch (error) {
         if (error.status === 401) scheduleBackup(0);

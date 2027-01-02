@@ -1,3 +1,4 @@
+import "../privacy/analytics-consent.js?v=usage-review-1";
 import { backupAccountId, backupFingerprint, prepareBackupUpload, forgetBackupUpload } from "./backup-upload-journal.js?v=1";
 import "../core/native-capabilities.js?v=lock-screen-timers-2";
 import { clearLocalAppData, createBackupSnapshot, restoreBackupSnapshot, verifyBackupSnapshot } from "../core/backup-manager.js?v=pwa-reauth-data-safety-2";

@@ -1,6 +1,6 @@
 const API='https://api.leveluphypertrophy.com';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const n=v=>v==null?'—':Number(v).toLocaleString();
+const n=v=>v==null?'—':typeof v==='string'&&/^\d+%$/.test(v)?v:Number(v).toLocaleString();
 const dateToday=()=>{const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Halifax',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());return ['year','month','day'].map(k=>parts.find(p=>p.type===k).value).join('-');};
 export function renderFirstPartyAnalytics() {
   return `<section class="admin-analytics-card admin-analytics-wide" id="first-party-analytics" aria-labelledby="first-party-title">
@@ -52,6 +52,9 @@ export function renderReport(d) {
     ${lineChart(rows)}
     ${d.warnings?.length?'<p class="fp-note">Some additional reports are temporarily unavailable: '+esc(d.warnings.join(', '))+'. Missing data is displayed as —, not zero.</p>':''}
     <div class="fp-kpis">${box('New accounts',sum('signups'),'Selected dates')}${box('New iOS signups',sum('ios_signups'),'Selected dates')}${box('Workout logging days',sum('workout_users'),'Distinct accounts per day, summed')}${box('Meal logging days',sum('meal_users'),'Distinct accounts per day, summed')}</div>
+    <h4>Signup to first workout</h4><div class="fp-kpis">${box('New accounts',sum('cohort_signups'),'Signup cohorts in selected dates')}${box('Completed first recorded workout',sum('first_workout_signups'),'New accounts with at least one recorded completed workout by end date')}${box('Recorded conversion',sum('cohort_signups')>0&&sum('first_workout_signups')!=null?Math.round(100*sum('first_workout_signups')/sum('cohort_signups'))+'%':null,'Confirmed signup-to-first-workout minimum')}</div>
+    <p class="fp-note">Signups are account creations, not downloads. A missing or unreported workout is unknown. Each signup is counted only once.</p>
+    <div class="fp-table-wrap"><table class="fp-table"><thead><tr><th>Signup date</th><th>New accounts</th><th>First workout reported</th><th>Conversion</th></tr></thead><tbody>${[...rows].reverse().map(r=>'<tr><td>'+esc(r.day)+'</td><td>'+n(r.cohort_signups)+'</td><td>'+n(r.first_workout_signups)+'</td><td>'+pct(r.first_workout_signups,r.cohort_signups)+'</td></tr>').join('')}</tbody></table></div>
     <h4>Paywall and conversion</h4><div class="fp-kpis">${box('Paywall viewer-days',sum('paywall_users'),'Distinct accounts per day, summed')}${box('Trials started',sum('trial_starts'),'Verified production Apple trials')}${box('Paid subscriptions',sum('subscriptions_started'),'First paid transaction, including trial conversion')}</div>
     <p class="fp-note">Period counts, not a same-user attribution funnel. Renewals, Sandbox transactions and free promo codes are not paid starts.</p>
     <h4>Daily activity</h4><div class="fp-table-wrap"><table class="fp-table"><thead><tr>${['Date','Active users','App opens','Opened · no log reported','Signups','Workout users','Meal users','Paywall users','Trials','Paid'].map(t=>'<th>'+t+'</th>').join('')}</tr></thead><tbody>${[...rows].reverse().map(r=>'<tr><td>'+esc(r.day)+'</td>'+['dau','opened_users','opened_without_reported_log','signups','workout_users','meal_users','paywall_users','trial_starts','subscriptions_started'].map(k=>'<td>'+n(r[k])+'</td>').join('')+'</tr>').join('')}</tbody></table></div>

@@ -1,4 +1,5 @@
 import {ingestFirstPartyEvents,firstPartyReport,observedActive,observedSignalsOnDay} from "./first-party-analytics.js";
+import {currentMembershipStatuses} from "./owner-activity-membership.js";
 import {massEmailRoute, publicMassEmailRoute} from "./mass-email.js";
 import { summarizeOnboarding } from "./onboarding-metrics.js";
 import { readAiCoachSnapshot } from "./ai-coach-snapshot.js";
@@ -302,8 +303,8 @@ async function handleRequest(request, env, ctx) {
         return websiteTrafficSummary(url,request,env);
     }
     if (url.pathname === "/v1/engagement/consent" && request.method === "GET") {
-        const preference = await env.DB.prepare("SELECT allowed,action_flags,events_v1 FROM engagement_preferences WHERE user_id=?").bind(user.id).first();
-        return json({allowed:preference ? Number(preference.allowed)===1 : null,actionFlags:Number(preference?.allowed)===1&&Number(preference?.action_flags)===1,eventsV1:Number(preference?.allowed)===1&&Number(preference?.events_v1)===1},200,request,env);
+        const preference = await env.DB.prepare("SELECT allowed,action_flags,events_v1,detailed_allowed FROM engagement_preferences WHERE user_id=?").bind(user.id).first();
+        return json({allowed:preference ? Number(preference.allowed)===1 : null,actionFlags:Number(preference?.allowed)===1&&Number(preference?.action_flags)===1,eventsV1:Number(preference?.allowed)===1&&Number(preference?.events_v1)===1,detailedAllowed:Number(preference?.allowed)===1&&Number(preference?.detailed_allowed)===1},200,request,env);
     }
     if (url.pathname === "/v1/engagement/consent" && request.method === "PUT") {
         const body = await readJson(request, 1024);
@@ -312,9 +313,16 @@ async function handleRequest(request, env, ctx) {
         if (body.eventsV1 !== undefined && typeof body.eventsV1 !== "boolean") return json({error:"Explicit event choice required."},400,request,env);
         // Legacy consent is not expanded: only the new explicit action choice grants the richer scope.
         const flags=body.allowed&&body.actionFlags===true;
-        await env.DB.prepare("INSERT INTO engagement_preferences(user_id,allowed,updated_at,action_flags,events_v1) VALUES(?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET allowed=excluded.allowed,updated_at=excluded.updated_at,action_flags=CASE WHEN excluded.allowed=0 THEN 0 WHEN ?=1 THEN excluded.action_flags ELSE engagement_preferences.action_flags END,events_v1=CASE WHEN excluded.allowed=0 THEN 0 WHEN ?=1 THEN excluded.events_v1 ELSE engagement_preferences.events_v1 END").bind(user.id,Number(body.allowed),new Date().toISOString(),Number(flags),Number(flags&&body.eventsV1===true),Number(body.actionFlags!==undefined),Number(body.eventsV1!==undefined)).run();
+        await env.DB.prepare("INSERT INTO engagement_preferences(user_id,allowed,updated_at,action_flags,events_v1) VALUES(?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET allowed=excluded.allowed,updated_at=excluded.updated_at,action_flags=CASE WHEN excluded.allowed=0 THEN 0 WHEN ?=1 THEN excluded.action_flags ELSE engagement_preferences.action_flags END,events_v1=CASE WHEN excluded.allowed=0 THEN 0 WHEN ?=1 THEN excluded.events_v1 ELSE engagement_preferences.events_v1 END,detailed_allowed=CASE WHEN excluded.allowed=0 THEN 0 ELSE engagement_preferences.detailed_allowed END").bind(user.id,Number(body.allowed),new Date().toISOString(),Number(flags),Number(flags&&body.eventsV1===true),Number(body.actionFlags!==undefined),Number(body.eventsV1!==undefined)).run();
         const saved=await env.DB.prepare("SELECT allowed,action_flags,events_v1 FROM engagement_preferences WHERE user_id=?").bind(user.id).first();
         return json({ok:true,actionFlags:Number(saved?.allowed)===1&&Number(saved?.action_flags)===1,eventsV1:Number(saved?.allowed)===1&&Number(saved?.events_v1)===1},200,request,env);
+    }
+    if (url.pathname === "/v1/engagement/detailed-consent" && request.method === "PUT") {
+        const body=await readJson(request,1024);
+        if(typeof body?.allowed!=="boolean")return json({error:"Explicit choice required."},400,request,env);
+        await env.DB.prepare("UPDATE engagement_preferences SET detailed_allowed=CASE WHEN allowed=1 THEN ? ELSE 0 END WHERE user_id=?").bind(Number(body.allowed),user.id).run();
+        const saved=await env.DB.prepare("SELECT allowed,detailed_allowed FROM engagement_preferences WHERE user_id=?").bind(user.id).first();
+        return json({ok:true,detailedAllowed:Number(saved?.allowed)===1&&Number(saved?.detailed_allowed)===1},200,request,env);
     }
     if (url.pathname === "/v1/first-party/events" && request.method === "POST") {
         const result=await ingestFirstPartyEvents(env.DB,user.id,await readJson(request,24*1024));
@@ -346,7 +354,7 @@ async function handleRequest(request, env, ctx) {
             const timestamp=Number(preference.action_flags)===1?now:null;
             await env.DB.prepare(`INSERT INTO daily_engagement(user_id,day,kind,first_seen_at,last_seen_at) VALUES(?,?,?,?,?)
             ON CONFLICT(user_id,day,kind) DO UPDATE SET first_seen_at=COALESCE(daily_engagement.first_seen_at,excluded.first_seen_at),last_seen_at=excluded.last_seen_at
-            WHERE excluded.last_seen_at IS NOT NULL AND (daily_engagement.last_seen_at IS NULL OR (excluded.kind='active' AND daily_engagement.last_seen_at <= ?))`).bind(user.id,day,kind,timestamp,timestamp,new Date(Date.now()-30*60*1000).toISOString()).run();
+            WHERE excluded.last_seen_at IS NOT NULL AND daily_engagement.last_seen_at IS NULL`).bind(user.id,day,kind,timestamp,timestamp).run();
         }
         return json({ok:true},200,request,env);
     }
@@ -435,6 +443,16 @@ async function handleRequest(request, env, ctx) {
             row.open_reported=signal?.opened||0;
             row.log_reported=signal?.logged||0;
         }
+        // Latest direct event time is authoritative; date-only legacy reports
+        // retain their lack of a time. Current Pro status is queried read-only.
+        const directLatest=await env.DB.prepare("SELECT user_id,MAX(ts) AS latest FROM first_party_events WHERE ts>=? AND ts<? GROUP BY user_id").bind(selectedDay.start,selectedDay.end).all();
+        for(const row of directLatest.results||[]){
+            const found=byId.get(row.user_id);
+            if(found&&(!found.last_observed_at||row.latest>found.last_observed_at))found.last_observed_at=row.latest;
+        }
+        let memberships=new Map();
+        try{memberships=await currentMembershipStatuses(env.DB,[...confirmedIds]);}catch(error){console.warn("Owner membership status unavailable");}
+        for(const row of users)if(row.is_active===1)row.membership_tier=memberships.get(row.user_id)||"unknown";
         const coverage = await env.DB.prepare('SELECT COUNT(*) AS total, SUM(CASE WHEN p.allowed=1 THEN 1 ELSE 0 END) AS basic_enabled, SUM(CASE WHEN p.allowed=1 AND p.action_flags=1 THEN 1 ELSE 0 END) AS basic_actions_enabled, SUM(CASE WHEN p.allowed=0 THEN 1 ELSE 0 END) AS basic_declined, SUM(CASE WHEN p.allowed IS NULL THEN 1 ELSE 0 END) AS basic_unset FROM users u LEFT JOIN engagement_preferences p ON p.user_id=u.id').first();
         const selfPreference = await env.DB.prepare('SELECT allowed,action_flags FROM engagement_preferences WHERE user_id=?').bind(user.id).first();
         const selfBackup = await env.DB.prepare('SELECT updated_at FROM backups WHERE user_id=?').bind(user.id).first();
@@ -487,14 +505,20 @@ async function handleRequest(request, env, ctx) {
         return importRedditSource(body, request, env);
     }
     if (url.pathname === "/v1/activity" && request.method === "POST") {
+        const analyticsPreference=await env.DB.prepare("SELECT allowed,action_flags FROM engagement_preferences WHERE user_id=?").bind(user.id).first();
+        if(Number(analyticsPreference?.allowed)!==1)return json({ok:true,analyticsRecorded:false},200,request,env);
         const body = await readOptionalJson(request, 8 * 1024);
         return recordActivity(user.id, body, request, env);
     }
     if (url.pathname === "/v1/acquisition" && request.method === "PUT") {
+        const analyticsPreference=await env.DB.prepare("SELECT allowed,detailed_allowed FROM engagement_preferences WHERE user_id=?").bind(user.id).first();
+        if(Number(analyticsPreference?.allowed)!==1||Number(analyticsPreference?.detailed_allowed)!==1)return json({ok:true,analyticsRecorded:false},200,request,env);
         const body = await readJson(request, 8 * 1024);
         return putAcquisition(user.id, body, request, env);
     }
     if (url.pathname === "/v1/events" && request.method === "POST") {
+        const analyticsPreference=await env.DB.prepare("SELECT allowed,detailed_allowed FROM engagement_preferences WHERE user_id=?").bind(user.id).first();
+        if(Number(analyticsPreference?.allowed)!==1||Number(analyticsPreference?.detailed_allowed)!==1)return json({ok:true,analyticsRecorded:false},200,request,env);
         const body = await readJson(request, 8 * 1024);
         return recordProductEvent(user.id, body, request, env);
     }
@@ -2649,25 +2673,14 @@ async function recordSatisfactionFeedback(userId, body, request, env) {
 }
 
 async function recordActivity(userId, body, request, env) {
-    const now = new Date().toISOString();
-    const day = localDateKey(now, analyticsTimeZone(env));
-    const metadata = analyticsClientMetadata(body);
-    const eventKey = `${day}:${metadata.platform}`;
-    await env.DB.batch([
-        env.DB.prepare(`
-            UPDATE users SET
-                last_active_at = ?,
-                first_ios_at = CASE WHEN ? = 'ios' THEN COALESCE(first_ios_at, ?) ELSE first_ios_at END,
-                first_pwa_at = CASE WHEN ? = 'pwa' THEN COALESCE(first_pwa_at, ?) ELSE first_pwa_at END
-            WHERE id = ?
-        `).bind(now, metadata.platform, now, metadata.platform, now, userId),
-        env.DB.prepare(`
-            INSERT INTO usage_events (id, user_id, event_name, event_key, occurred_at, metadata_json, created_at)
-            VALUES (?, ?, 'app_active', ?, ?, ?, ?)
-            ON CONFLICT(user_id, event_name, event_key) DO NOTHING
-        `).bind(crypto.randomUUID(), userId, eventKey, now, JSON.stringify(metadata), now)
-    ]);
-    return json({ ok: true, lastActiveAt: now }, 200, request, env);
+    const now=new Date().toISOString(),day=localDateKey(now,analyticsTimeZone(env));
+    // Old clients can still report a basic day after an explicit account grant,
+    // but do not write detailed metadata or continuously update the account.
+    await env.DB.prepare(`INSERT INTO daily_engagement(user_id,day,kind,first_seen_at,last_seen_at)
+        SELECT ?,?,'active',CASE WHEN action_flags=1 THEN ? END,CASE WHEN action_flags=1 THEN ? END
+        FROM engagement_preferences WHERE user_id=? AND allowed=1
+        ON CONFLICT(user_id,day,kind) DO NOTHING`).bind(userId,day,now,now,userId).run();
+    return json({ok:true},200,request,env);
 }
 
 function authClientMetadata(value, request, forcedPlatform = "") {

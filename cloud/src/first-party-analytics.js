@@ -1,11 +1,10 @@
 // Account-linked first-party analytics. No cross-app identifiers, attributes,
 // content, device fingerprint, or client-supplied user identity is trusted.
 const CLIENT_EVENTS = new Set(['app_open','workout_started','workout_finished','meal_logged','paywall_viewed']);
-const INTERVAL = 30 * 60 * 1000;
 const MAX_AGE = 30 * 86400000;
 export const FIRST_PARTY_INSERT = `INSERT OR IGNORE INTO first_party_events(id,user_id,event,ts,app_version,platform)
  SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM engagement_preferences WHERE user_id=? AND allowed=1 AND action_flags=1 AND (events_v1=1 OR ?='app_open'))
- AND (? <> 'app_open' OR NOT EXISTS(SELECT 1 FROM first_party_events WHERE user_id=? AND event='app_open' AND ts>? AND ts<?))`;
+ AND (? <> 'app_open' OR NOT EXISTS(SELECT 1 FROM first_party_events WHERE user_id=? AND event='app_open' AND ts>=? AND ts<?))`;
 export function validateEvent(raw,userId,now=Date.now()) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw) || Object.keys(raw).some(k=>!['id','event','user_id','ts','app_version','platform'].includes(k))) return null;
   if (!CLIENT_EVENTS.has(raw.event) || raw.user_id !== userId || raw.platform !== 'ios') return null;
@@ -22,11 +21,11 @@ export async function ingestFirstPartyEvents(db,userId,body,now=Date.now()) {
   if(events.some(e=>!e)) return {status:400,body:{error:'Invalid event.'}};
   const permission=await db.prepare('SELECT allowed,action_flags,events_v1 FROM engagement_preferences WHERE user_id=?').bind(userId).first();
   if(Number(permission?.allowed)!==1 || Number(permission?.action_flags)!==1 || (Number(permission?.events_v1)!==1 && events.some(e=>e.event!=='app_open'))) return {status:403,body:{error:'Basic activity choice not enabled.'}};
-  // A server-side time-window check inside the insert is atomic and works for
-  // retries, concurrent devices and offline events arriving out of order.
+  // Count no more than one app-open event per Atlantic calendar day per account.
+  // The atomic insert still handles retries, multiple devices and offline events.
   const statements=events.sort((a,b)=>a.time-b.time).map(e=>db.prepare(FIRST_PARTY_INSERT).bind(
     e.id,e.userId,e.event,e.ts,e.appVersion,e.platform,userId,e.event,e.event,userId,
-    new Date(e.time-INTERVAL).toISOString(),new Date(e.time+INTERVAL).toISOString()));
+    dateBounds(localKey(e.time)).start,dateBounds(localKey(e.time)).end));
   await db.batch(statements);
   return {status:200,body:{ok:true}};
 }
@@ -141,6 +140,18 @@ export const RETENTION_SQL = `WITH cohorts_dates AS (SELECT json_extract(value,'
  CASE WHEN MAX(e7)<=? THEN SUM(EXISTS(SELECT 1 FROM observed a WHERE a.user_id=members.id AND a.day=d7day)) END d7,
  CASE WHEN MAX(e30)<=? THEN SUM(EXISTS(SELECT 1 FROM observed a WHERE a.user_id=members.id AND a.day=d30day)) END d30
  FROM members GROUP BY day ORDER BY day DESC`;
+// Signup cohort conversion uses only recorded workout completions, not
+// backup contents or an inferred first workout. The denominator is the
+// actual account-creation cohort; missing permission/history is unknown.
+export const SIGNUP_WORKOUT_SQL = `WITH ${DATES_SQL}
+ SELECT d.day,COUNT(u.id) cohort_signups,
+ COALESCE(SUM(CASE WHEN u.id IS NOT NULL AND (
+ EXISTS(SELECT 1 FROM first_party_events e WHERE e.user_id=u.id AND e.event='workout_finished' AND e.ts>=u.created_at AND e.ts<?)
+ OR EXISTS(SELECT 1 FROM product_events e WHERE e.user_id=u.id AND e.event_name='workout_completed' AND e.occurred_at>=u.created_at AND e.occurred_at<?)
+ OR EXISTS(SELECT 1 FROM daily_engagement g WHERE g.user_id=u.id AND g.kind='workout' AND g.day>=d.day AND g.day<=?)
+ ) THEN 1 ELSE 0 END),0) first_workout_signups
+ FROM dates d LEFT JOIN users u ON u.created_at>=d.start AND u.created_at<d.end
+ GROUP BY d.day ORDER BY d.day`;
 export async function firstPartyReport(db,{days=30,end=localKey(Date.now()),now=Date.now()}={}) {
   const today=localKey(now);
   if(end>today)end=today;
@@ -152,12 +163,13 @@ export async function firstPartyReport(db,{days=30,end=localKey(Date.now()),now=
   // Core report must succeed; optional counters may independently report
   // unavailable instead of suppressing active-user metrics.
   const [daily,active]=await Promise.all([db.prepare(DAILY_SQL).bind(rangeJson).all(),observedActive(db,last.day)]);
-  const [details,retention,coverage,...counters]=await Promise.allSettled([
+  const [details,retention,coverage,conversion,...counters]=await Promise.allSettled([
     db.prepare(DETAIL_SQL).bind(rangeJson).all(),
     db.prepare(RETENTION_SQL).bind(rangeJson,horizons,complete,complete,complete).all(),
     db.prepare(`SELECT COUNT(*) AS ios_accounts,SUM(CASE WHEN p.allowed=1 AND p.action_flags=1 THEN 1 ELSE 0 END) AS open_enabled,
       SUM(CASE WHEN p.allowed=1 AND p.action_flags=1 AND p.events_v1=1 THEN 1 ELSE 0 END) AS event_enabled,
       SUM(CASE WHEN p.allowed=0 THEN 1 ELSE 0 END) AS declined FROM users u LEFT JOIN engagement_preferences p ON p.user_id=u.id WHERE u.signup_platform='ios'`).first(),
+    db.prepare(SIGNUP_WORKOUT_SQL).bind(rangeJson,last.end,last.end,last.day).all(),
     ...ACTIVITY_COUNTERS.map(({sql})=>db.prepare(sql).bind(rangeJson).all())
   ]);
   const dayRows=new Map((daily.results||[]).map(r=>[r.day,{...r,observed_dau:r.dau}]));
@@ -169,7 +181,7 @@ export async function firstPartyReport(db,{days=30,end=localKey(Date.now()),now=
       if(key)target[key]=row.n;else Object.assign(target,row);
     }
   };
-  merge(details,null);counters.forEach((result,i)=>merge(result,ACTIVITY_COUNTERS[i].key));
+  merge(details,null);merge(conversion,null);counters.forEach((result,i)=>merge(result,ACTIVITY_COUNTERS[i].key));
   if(retention.status==='rejected')warnings.push('retention');
   if(coverage.status==='rejected')warnings.push('coverage');
   if(warnings.length)console.warn('First-party optional reports unavailable: '+warnings.join(', '));

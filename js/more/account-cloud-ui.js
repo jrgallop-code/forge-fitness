@@ -1,3 +1,5 @@
+import {loadBasicChoice,setBasicChoice,loadDetailedChoice,setDetailedChoice} from "../privacy/basic-engagement.js";
+import {setAnalyticsConsent} from "../privacy/analytics-consent.js";
 import { backupAccountId, backupFingerprint, prepareBackupUpload, forgetBackupUpload } from "../account/backup-upload-journal.js?v=1";
 import {
     createBackupSnapshot,
@@ -36,6 +38,12 @@ export function renderAccountCloud() {
             <span id="account-cloud-updated">Your current data remains stored on this device.</span>
         </div>
     </section>
+    <section class="section-card account-cloud-privacy" id="account-cloud-privacy" hidden>
+        <h3>Usage analytics</h3><p>Share account-linked basic usage to help improve Level Up. No advertising tracking. Changing this setting does not affect your workouts, membership, or backup.</p>
+        <label><input type="checkbox" id="account-usage-sharing" disabled> Share usage analytics</label>
+        <label><input type="checkbox" id="account-extra-sharing" disabled> Additional detailed analytics</label>
+        <p role="status" id="account-usage-status"></p>
+    </section>
     <section class="section-card account-cloud-transfer" id="account-cloud-transfer-section" hidden>
         <span class="eyebrow">MOVE TO IPHONE APP</span><h3>Already use Level Up on the web?</h3>
         <p>Generate a secure one-time code, then enter it on the iPhone app's sign-in screen. Your existing account and cloud backup stay together.</p>
@@ -72,6 +80,16 @@ export function initializeAccountCloud({ onBack } = {}) {
     document.getElementById("account-cloud-delete")?.addEventListener("click", deleteAccount);
     document.getElementById("account-cloud-transfer-create")?.addEventListener("click", createTransferCode);
     document.getElementById("account-cloud-transfer-copy")?.addEventListener("click", copyTransferCode);
+    document.getElementById("account-usage-sharing")?.addEventListener("change",async e=>{
+        const allowed=e.currentTarget.checked;if(!allowed)setAnalyticsConsent(false);
+        try{await setBasicChoice(allowed);}catch{setText("account-usage-status","Could not save usage preference.");return;}
+        void renderUsageSharing();
+    });
+    document.getElementById("account-extra-sharing")?.addEventListener("change",async e=>{
+        const allowed=e.currentTarget.checked;if(!allowed)setAnalyticsConsent(false);
+        try{setAnalyticsConsent(await setDetailedChoice(allowed));}catch{setText("account-usage-status","Could not save detailed preference.");return;}
+        void renderUsageSharing();
+    });
     renderSession();
     window.removeEventListener("levelup:cloud-backup-state-changed", updateVisibleBackupStatus);
     window.addEventListener("levelup:cloud-backup-state-changed", updateVisibleBackupStatus);
@@ -250,7 +268,20 @@ async function copyTransferCode() {
     catch { setTransferMessage("Press and hold the code to copy it.", "error"); }
 }
 
+async function renderUsageSharing(){
+    const basic=document.getElementById("account-usage-sharing"),detail=document.getElementById("account-extra-sharing");
+    if(!basic||!detail)return;
+    const token=getSession()?.token;
+    document.getElementById("account-cloud-privacy")?.toggleAttribute("hidden",!token);
+    basic.disabled=true;detail.disabled=true;
+    if(!token)return;
+    const allowed=await loadBasicChoice(),extra=await loadDetailedChoice();
+    if(!basic.isConnected||getSession()?.token!==token)return;
+    basic.checked=allowed===true;basic.disabled=false;detail.checked=extra===true;detail.disabled=allowed!==true;
+    setText("account-usage-status",allowed===true?"Usage sharing on.":"Usage sharing off or not yet enabled.");
+}
 function renderSession() {
+    void renderUsageSharing();
     const session = getSession();
     const account = readJson(ACCOUNT_KEY);
     const signedIn = Boolean(session?.token && account?.email);
