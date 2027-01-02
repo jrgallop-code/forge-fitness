@@ -3,6 +3,7 @@ const KEY="level_up_cloud_session";
 const INTERVAL=30*60*1000;
 let token="",choice=null,actionFlags=false,eventsV1=false,loading=null,revision=0,pendingDisable=false;
 const sent=new Map(),inflight=new Set();
+let refreshing=null;
 const funnelNames=new Set(["onboarding_started","onboarding_completed","onboarding_paywall_viewed","onboarding_membership_choice"]);
 const funnelChoices=new Set(["trial_selected","paid_selected","free","pro_confirmed"]);
 function currentToken(){try{return JSON.parse(localStorage.getItem(KEY)||"null")?.token||""}catch{return ""}}
@@ -40,12 +41,20 @@ export async function reportBasicFunnel(kind,stage=""){
 async function refreshActivity(){
  const t=syncToken();if(!t||document.hidden)return;
  if(pendingDisable){try{await setBasicChoice(false);}catch{}return;}
- const v=revision;try{const r=await request("/v1/engagement/consent","GET",null,t);if(currentToken()!==t||v!==revision)return;applyPreference(r);if(choice===true)await reportBasic("active");}catch{}
+ const v=revision;if(refreshing?.token===t&&refreshing.revision===v)return refreshing.promise;
+ const promise=(async()=>{try{const r=await request("/v1/engagement/consent","GET",null,t);if(currentToken()!==t||v!==revision)return;applyPreference(r);if(choice===true)await reportBasic("active");}catch{}})();
+ refreshing={token:t,revision:v,promise};try{await promise;}finally{if(refreshing?.promise===promise)refreshing=null;}
 }
+// Native storage may restore an existing sign-in after the web modules start.
+// This checks local state only; there is no new network traffic unless the
+// authenticated token changes. No report is sent without the existing grant.
+function checkRestoredSession(){if(!document.hidden&&currentToken()!==token)void refreshActivity();}
 window.addEventListener("levelup:cloud-session-started",()=>void refreshActivity());
 window.addEventListener("online",()=>void refreshActivity());
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)void refreshActivity()});
 window.addEventListener("levelup:workout-completed",e=>{if(e.detail?.sessionId)void reportBasic("workout");});
 window.addEventListener("levelup:food-log-updated",e=>{if(e.detail?.action==="foods_added"&&e.detail?.entryIds?.length)void reportBasic("food");});
+try{window.Capacitor?.Plugins?.App?.addListener?.("appStateChange",state=>{if(state.isActive)void refreshActivity();})?.catch?.(()=>{});}catch{}
 setTimeout(refreshActivity,1800);
-setInterval(()=>{if(!document.hidden&&choice===true)void refreshActivity();},INTERVAL);
+setInterval(checkRestoredSession,5000);
+setInterval(()=>{if(!document.hidden&&currentToken()&&choice!==false)void refreshActivity();},INTERVAL);

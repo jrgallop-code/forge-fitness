@@ -82,7 +82,7 @@ function install() {
     send:async(events,token)=>(await fetch(API+'/v1/first-party/events',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({events})})).status});
   let preferenceRequest=null, lastPreferenceAt=0, lastPreferenceToken="";
   async function refreshPreference(){
-    const owner=identity();if(!owner){queue.clear();return;}
+    const owner=identity();if(!owner){return;} // native storage may still be hydrating; explicit sign-out clears the queue
     if(navigator.onLine===false){await queue.record('app_open');return;}
     if(preferenceRequest)return preferenceRequest;
     if(lastPreferenceToken===owner.token&&Date.now()-lastPreferenceAt<INTERVAL){if(!document.hidden)await queue.record("app_open");void queue.flush();return;}
@@ -115,6 +115,11 @@ function install() {
   try{window.Capacitor?.Plugins?.App?.addListener?.('appStateChange',state=>{if(state.isActive)foreground();})?.catch?.(()=>{});}catch{}
   window.addEventListener('levelup:cloud-session-ended',()=>{lastPreferenceAt=0;lastPreferenceToken='';queue.clear();});
   setTimeout(foreground,300);
+  // A restored account can become available after the initial 300 ms startup tick.
+  // Only inspect local storage on the short interval; network traffic is limited
+  // to a new authenticated token. Existing permission checks remain authoritative.
+  let checkedToken="";
+  setInterval(()=>{if(document.hidden)return;const current=identity()?.token||"";if(current!==checkedToken){checkedToken=current;if(current&&current!==lastPreferenceToken)foreground();}},5000);
   setInterval(()=>{if(!document.hidden&&navigator.onLine!==false)void queue.flush();},120000);
 }
 if(typeof window!=='undefined'&&typeof document!=='undefined')install();
