@@ -123,14 +123,15 @@ function renderHub(preferred, backLabel) {
     const chosen = months.indexOf(preferred) >= 0 ? preferred : months[0];
     const report = buildMonthlyReport(chosen);
     const previous = months.filter(function (month) { return month !== chosen; });
+    const hasAnnualReview = hasAnnualReviewActivity(2026);
     return '<header class="monthly-report-screen-head">' +
         '<button type="button" class="monthly-report-back" data-monthly-hub-back>← ' + escapeHtml(backLabel) + '</button>' +
         '<span class="eyebrow">LEVEL UP REPORTS</span><h2>Reports</h2>' +
-        '<p>Your monthly performance reports and annual recap.</p></header>' +
+        '<p>Your monthly performance reports' + (hasAnnualReview ? ' and annual recap.' : '.') + '</p></header>' +
         '<section class="monthly-report-featured"><div><span>' + (report.isCurrent ? "CURRENT MONTH" : "LATEST REPORT") + '</span>' +
         '<h3>' + escapeHtml(report.label) + '</h3><p>' + escapeHtml(hubSummary(report)) + '</p></div>' +
         '<button class="primary-btn" type="button" data-monthly-view="' + chosen + '">View Report</button></section>' +
-        '<button type="button" class="monthly-report-history-row annual-report-entry" data-annual-review-reopen><span><strong>2026 Year in Review</strong><small>Revisit your animated annual recap</small></span><b aria-hidden="true">›</b></button>' +
+        (hasAnnualReview ? '<button type="button" class="monthly-report-history-row annual-report-entry" data-annual-review-reopen><span><strong>2026 Year in Review</strong><small>Revisit your animated annual recap</small></span><b aria-hidden="true">›</b></button>' : '') +
         '<div class="monthly-report-history-head"><h3>Previous Reports</h3><small>Rebuilt from your saved Level Up history</small></div>' +
         '<div class="monthly-report-history">' +
         (previous.length ? previous.map(function (month) { return renderHistoryRowForMonth(month); }).join("") :
@@ -550,6 +551,17 @@ export function buildMonthlyReport(monthKey) {
     };
 }
 
+// Eligibility is a cheap local check. It does not calculate PRs, volume or report charts.
+export function hasAnnualReviewActivity(year = 2026) {
+    const prefix = String(year) + "-";
+    const inYear = date => String(date || "").startsWith(prefix);
+    if (readArray(SESSION_KEY).some(session => session && session.isDemo !== true && inYear(session.date))) return true;
+    if (readArray(WEIGHT_KEY).some(entry => entry && entry.isDemo !== true && validWeight(entry) && inYear(entry.date))) return true;
+    if (!isNutritionEnabled()) return false;
+    return Object.entries(readFoodLog() || {}).some(([date, entries]) =>
+        inYear(date) && Array.isArray(entries) && entries.some(entry => entry && entry.isDemo !== true));
+}
+
 // Annual review uses the same report helpers and workout-volume calculator.
 export function buildAnnualReview(year = 2026) {
     const prefix = String(year) + "-";
@@ -609,8 +621,8 @@ export function buildAnnualReview(year = 2026) {
     }
     const weekDate=value=>new Date(value).toISOString().slice(0,10);
     const favorite = [...uses].sort((a,b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
-    const weights = readArray(WEIGHT_KEY).filter(validWeight).filter(entry => String(entry.date).startsWith(prefix));
-    const foodDays = isNutritionEnabled() ? Object.entries(readFoodLog() || {}).filter(([date, entries]) => date.startsWith(prefix) && Array.isArray(entries) && entries.length).length : 0;
+    const weights = readArray(WEIGHT_KEY).filter(entry => entry && entry.isDemo !== true && validWeight(entry) && String(entry.date).startsWith(prefix));
+    const foodDays = isNutritionEnabled() ? Object.entries(readFoodLog() || {}).filter(([date, entries]) => date.startsWith(prefix) && Array.isArray(entries) && entries.some(entry => entry && entry.isDemo !== true)).length : 0;
     return {
         year, workouts: sessions.length, activeDays: days.size, streak: longestDateStreak([...days]),
         sets: sessions.reduce((total, session) => total + countRecordedSets(session), 0),

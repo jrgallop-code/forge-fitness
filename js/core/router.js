@@ -1,4 +1,4 @@
-import { initializeAnnualReviewCard, openAnnualReview } from "../progress/annual-review.js?v=2026-4";
+import { initializeAnnualReviewCard, openAnnualReview } from "../progress/annual-review.js?v=2026-5";
 import { isSimulatedLocked, renderLockedFeature, openProPreview } from "./membership-simulator.js";
 import { measureProgress } from "../progress/progress-diagnostics.js";
 import { initializeMuscleOverviewDestination } from "../progress/muscle-overview-v2.js?v=strength-legend-1";
@@ -18,7 +18,7 @@ import { initializeWorkoutLandingLive } from "../workouts/workout-landing-live.j
 import { initializeWorkoutLandingLivePolish } from "../workouts/workout-landing-live-polish.js?v=standalone-discovery-1-calendar-6";
 import { renderProgress, renderStepsProgressDestination, renderPhotosProgressDestination } from "../progress/progress-ui.js?v=progress-streamlined-1";
 import { initializeStepsProgress } from "../progress/steps-progress-carousel.js?v=steps-progress-standalone-2";
-import { initializeMonthlyReports, initializeMonthlyReportDashboardPrompt } from "../progress/monthly-report.js?v=monthly-report-anatomy-6";
+import { initializeMonthlyReports, initializeMonthlyReportDashboardPrompt } from "../progress/monthly-report.js?v=monthly-report-anatomy-7";
 import { initializeWeightTracker, selectProgressTab } from "../progress/weight-tracker.js?v=steps-tab-cardio-1";
 import { initializePhotoJournal } from "../progress/photo-journal.js?v=progress-photo-share-1";
 import { initializeCardioAnalytics } from "../progress/cardio-analytics.js?v=theme-accent-calendar-1";
@@ -40,7 +40,7 @@ import { renderCaloriesHub, initializeFoodLog } from "../nutrition/food-log.js?v
 import { initializeProteinTargetExplanation } from "../nutrition/protein-target-ui.js?v=protein-target-1";
 import { initializeNutritionPlanUI } from "../nutrition/nutrition-plan-ui-v4.js?v=current-goal-1-weekly-informational-checkin-1";
 import { initializeUnifiedGoalsCalories } from "../nutrition/unified-goals-calories.js?v=calorie-target-rounding-1";
-import { renderMore, initializeMore } from "../more/more-ui-v2.js?v=adaptive-onboarding-1-owner-simulator-2-reports-1";
+import { renderMore, initializeMore } from "../more/more-ui-v2.js?v=adaptive-onboarding-1-owner-simulator-2-reports-2";
 import { renderWorkoutHistory, initializeWorkoutHistory } from "../workouts/workout-history.js?v=history-feed-1-calendar-1";
 import { initializeWorkoutPrBadges } from "../workouts/workout-pr-badges.js?v=workout-pr-badges-2";
 import { initializeBackupManager } from "./backup-manager.js?v=backup-complete-7";

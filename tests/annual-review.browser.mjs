@@ -15,12 +15,16 @@ try{
   await page.route("https://review.test/**",route=>{
    const path=new URL(route.request().url()).pathname.slice(1);
    if(!path)return route.fulfill({contentType:"text/html",body:`<!doctype html><html data-theme-mode="${theme}" data-theme="elevate-${theme}"><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}</style></head><body><main id="content"><header>Dashboard</header></main><script type="module">import {initializeAnnualReviewCard} from "/js/progress/annual-review.js";initializeAnnualReviewCard(document.querySelector("main"));</script></body></html>`});
-   if(path==="js/progress/monthly-report.js")return route.fulfill({contentType:"text/javascript",body:"export function buildAnnualReview(){return "+JSON.stringify(fixture)+";}"});
+   if(path==="js/progress/monthly-report.js")return route.fulfill({contentType:"text/javascript",body:"export function hasAnnualReviewActivity(){return localStorage.getItem('review-test-has-history')==='1';} export function buildAnnualReview(){return "+JSON.stringify(fixture)+";}"});
    if(!existsSync(new URL(path,root)))return route.fulfill({status:404,body:"not found"});
    const contentType=path.endsWith(".js")?"text/javascript":path.endsWith(".css")?"text/css":path.endsWith(".webp")?"image/webp":path.endsWith(".png")?"image/png":"application/octet-stream";
    return route.fulfill({contentType,body:read(path)});
   });
   await page.goto("https://review.test/");
+  await page.waitForFunction(()=>document.readyState==="complete");
+  assert.equal(await page.locator("[data-annual-review-card]").count(),0);
+  await page.evaluate(()=>localStorage.setItem("review-test-has-history","1"));
+  await page.reload();
   await page.locator("[data-annual-review-card]").click();
   assert.equal(await page.locator(".annual-review-dialog[open]").count(),1);
   await page.getByRole("button",{name:"Close review"}).click();

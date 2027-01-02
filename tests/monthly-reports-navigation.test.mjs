@@ -137,3 +137,17 @@ test("Dashboard report prompt deep-links to the completed month, without mountin
     assert.match(content.innerHTML,/Dashboard/);
     assert.equal(nav.find(b=>b.dataset.page==="home").active,true);
 });
+
+test("annual replay is absent without 2026 history and appears after historical restore",()=>{
+ const {context,content,store}=fixture();
+ store.delete("forge_workout_sessions");
+ context.navigate("monthly-reports");
+ assert.doesNotMatch(content.firstElementChild.innerHTML,/2026 Year in Review/);
+ store.set("forge_workout_sessions",JSON.stringify([{date:"2027-01-01",exercises:[]}]));
+ context.navigate("monthly-reports");
+ assert.doesNotMatch(content.firstElementChild.innerHTML,/2026 Year in Review/);
+ store.set("forge_workout_sessions",JSON.stringify([{date:"2026-01-01",exercises:[]}]));
+ store.set("level_up_annual_review_dismissed_2026:guest","1");
+ context.navigate("monthly-reports");
+ assert.match(content.firstElementChild.innerHTML,/2026 Year in Review/);
+});

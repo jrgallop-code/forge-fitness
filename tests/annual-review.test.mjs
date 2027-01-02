@@ -30,7 +30,22 @@ test("dashboard dismissal persists per local owner without removing the recap",(
  store.set("level_up_local_data_owner","second-user");assert.equal(context.isAnnualReviewDismissed(),false);
  context.dismissAnnualReviewDashboard();assert.equal(context.isAnnualReviewDismissed(),true);
  store.set("level_up_local_data_owner","third-user");assert.equal(context.isAnnualReviewDismissed(),false);
- assert.match(ui,/if \(!root \|\| isAnnualReviewDismissed\(\)/);
+ assert.match(ui,/isAnnualReviewDismissed\(\) \|\| !hasAnnualReviewActivity\(YEAR\)/);
  assert.match(ui,/pages.length\)\{dismissAnnualReviewDashboard\(\);dialog.close\(\)/);
  assert.match(read("js/progress/monthly-report.js"),/data-annual-review-reopen/);
+});
+
+test("annual eligibility requires real 2026 activity, including restored history",()=>{
+ const source=read("js/progress/monthly-report.js");
+ const fn=source.slice(source.indexOf("export function hasAnnualReviewActivity"),source.indexOf("// Annual review uses")).replace("export ","");
+ const data={sessions:[],weights:[]};let food={},nutrition=true;
+ const context={SESSION_KEY:"sessions",WEIGHT_KEY:"weights",readArray:key=>data[key],validWeight:entry=>Number(entry.weight)>0,isNutritionEnabled:()=>nutrition,readFoodLog:()=>food};
+ const eligible=vm.runInNewContext(fn+"\nhasAnnualReviewActivity",context);
+ assert.equal(eligible(),false);
+ data.sessions=[{date:"2027-01-01"},{date:"2026-01-01",isDemo:true}];data.weights=[{date:"2026-01-01",weight:0},{date:"2026-01-01",weight:165,isDemo:true}];food={"2026-01-01":[{isDemo:true}],"2027-01-01":[{}]};
+ assert.equal(eligible(),false);
+ data.sessions.push({date:"2026-12-31"});assert.equal(eligible(),true);
+ data.sessions=[];data.weights.push({date:"2026-01-01",weight:165});assert.equal(eligible(),true);
+ data.weights=[];food={"2026-04-01":[{}]};assert.equal(eligible(),true);
+ nutrition=false;assert.equal(eligible(),false);
 });

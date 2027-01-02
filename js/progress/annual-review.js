@@ -1,4 +1,4 @@
-import { buildAnnualReview } from "./monthly-report.js?v=monthly-report-anatomy-6";
+import { buildAnnualReview, hasAnnualReviewActivity } from "./monthly-report.js?v=monthly-report-anatomy-7";
 import { detailedBodyMarkup } from "../core/detailed-anatomy.js?v=body-test-2";
 import { getAnatomyConfig } from "../core/anatomy-profile.js?v=female-recovery-parity-1";
 import { displayMass, formatMass, massUnit, UNIT_KINDS } from "../core/unit-system.js?v=granular-units-1";
@@ -50,7 +50,13 @@ function monthlyVolumeChart(r) {
 const caption = (s)=>`<p class="annual-caption">${escape(s)}</p>`;
 
 export function initializeAnnualReviewCard(root) {
-    if (!root || isAnnualReviewDismissed() || root.querySelector("[data-annual-review-card]")) return;
+    if (!root) return;
+    const existing = root.querySelector("[data-annual-review-banner]");
+    if (isAnnualReviewDismissed() || !hasAnnualReviewActivity(YEAR)) {
+        existing?.remove();
+        return;
+    }
+    if (existing) return;
     const banner=document.createElement("div");
     banner.className="annual-review-banner";banner.dataset.annualReviewBanner="";
     const card=document.createElement("button");
@@ -127,7 +133,7 @@ export function annualReviewSlides(r) {
 }
 
 export function openAnnualReview(trigger,review=buildAnnualReview(YEAR)) {
-    if(document.querySelector(".annual-review-dialog"))return;
+    if(document.querySelector(".annual-review-dialog") || !(review.workouts || review.foodDays || review.weighIns))return;
     const pages=annualReviewSlides(review);
     const dialog=document.createElement("dialog");dialog.className="annual-review-dialog";
     dialog.setAttribute("aria-label","2026 Level Up year in review");
