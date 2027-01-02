@@ -1,3 +1,4 @@
+import { calculateWorkoutVolume } from "../workouts/volume-calculator.js?v=two-dumbbells-1";
 import { isSimulatedLocked, openProPreview } from "../core/membership-simulator.js";
 import { getAllExercises } from "../workouts/exercise-library.js?v=exercise-library-catalogue-2";
 import { getExerciseImpacts } from "../workouts/plan-muscle-volume.js?v=plan-volume-shared-1";
@@ -543,6 +544,40 @@ export function buildMonthlyReport(monthKey) {
         keepDoing: snapshot && Array.isArray(snapshot.keepDoing) ? snapshot.keepDoing : generatedKeepDoing,
         improvements: improvements,
         overviewLine: overviewLine(training, strength, weight, nutrition)
+    };
+}
+
+// Annual review uses the same report helpers and workout-volume calculator.
+export function buildAnnualReview(year = 2026) {
+    const prefix = String(year) + "-";
+    const all = readArray(SESSION_KEY).filter(session => session && session.isDemo !== true);
+    const sessions = all.filter(session => String(session.date || "").startsWith(prefix)).sort(byDate);
+    const days = new Set(sessions.map(session => String(session.date).slice(0, 10)));
+    const counts = calculatePrCounts(all);
+    const uses = new Map();
+    for (const session of sessions) {
+        const exercises = new Set();
+        for (const exercise of session.exercises || []) {
+            const id = String(exercise.exerciseId || exercise.id || "");
+            if (!id || exercise.trackingType === "notes" || !(exercise.sets || []).some(isRecordedSet)) continue;
+            exercises.add(id);
+        }
+        for (const id of exercises) uses.set(id, (uses.get(id) || 0) + 1);
+    }
+    const favorite = [...uses].sort((a,b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
+    const weights = readArray(WEIGHT_KEY).filter(validWeight).filter(entry => String(entry.date).startsWith(prefix));
+    const foodDays = isNutritionEnabled() ? Object.entries(readFoodLog() || {}).filter(([date, entries]) => date.startsWith(prefix) && Array.isArray(entries) && entries.length).length : 0;
+    return {
+        year, workouts: sessions.length, activeDays: days.size, streak: longestDateStreak([...days]),
+        sets: sessions.reduce((total, session) => total + countRecordedSets(session), 0),
+        minutes: sessions.reduce((total, session) => total + Math.max(0, Number(session.durationMinutes) || Number(session.durationMs) / 60000 || 0), 0),
+        volume: sessions.reduce((total, session) => total + calculateWorkoutVolume(session), 0),
+        prs: sessions.reduce((total, session) => total + (counts.get(String(session.id)) || 0), 0),
+        strength: strengthSummary(sessions).best,
+        muscles: muscleSummary(sessions, monthBounds(prefix + "12")).rows.filter(row => row.sets > 0),
+        favorite: favorite ? { name: exerciseName(favorite[0]), sessions: favorite[1] } : null,
+        months: Array.from({length:12}, (_, i) => sessions.filter(session => String(session.date).slice(5,7) === String(i+1).padStart(2,"0")).length),
+        foodDays, weighIns: weights.length
     };
 }
 

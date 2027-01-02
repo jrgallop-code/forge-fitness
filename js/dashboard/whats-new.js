@@ -1,3 +1,4 @@
+import { detailedBodyMarkup } from "../core/detailed-anatomy.js?v=body-test-2";
 const RELEASE_VERSION = "1.0.8";
 const RELEASE_DATE = "December 11, 2026";
 const VIEW_KEY = "level_up_whats_new_seen_ios_" + RELEASE_VERSION + "_community";
@@ -82,7 +83,7 @@ function strengthPreview() {
     ["info","Strength reflects performance trends, not direct muscle growth"]
   ];
   return '<div class="whats-new-strength-preview" aria-label="Illustrative Muscle Strength preview">' +
-    '<div class="whats-new-strength-bodies"><img src="assets/recovery/front-view.svg" alt="Front muscle anatomy"><img src="assets/recovery/back-view.svg" alt="Back muscle anatomy"></div>' +
+     '<div class="whats-new-strength-bodies">'+["front","back"].map(side=>detailedBodyMarkup("male",side,"whats-new-body",side+" muscle anatomy",()=>null)).join("")+'</div>'  +
     '<div class="whats-new-strength-chart"><b>Muscle Strength</b><small>Illustrative trend</small><svg viewBox="0 0 160 90" role="img" aria-label="Example upward strength trend"><g stroke="currentColor" opacity=".18"><path d="M5 15h150M5 40h150M5 65h150M5 85h150"/></g><path d="M5 80L25 73 43 76 65 56 87 60 110 36 130 39 155 15V85H5Z" fill="currentColor" opacity=".10"/><path d="M5 80L25 73 43 76 65 56 87 60 110 36 130 39 155 15" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg></div></div>' +
     '<div class="whats-new-strength-features">' + features.map(([icon,label])=>'<div>'+ICONS[icon]+'<span>'+label+'</span></div>').join("") + '</div>';
 }

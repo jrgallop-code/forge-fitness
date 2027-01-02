@@ -76,6 +76,7 @@ function fixture() {
         initializeGoogleDriveSync:noop,showWhatsNewIfEligible:()=>true,showPWAReleaseIfEligible:()=>true,showSatisfactionSurveyIfEligible:noop,setTimeout:noop
     });
     // Each production source has module-local bindings. Keep them separate as in the app.
+    context.initializeAnnualReviewCard = () => {};
     vm.runInContext("(()=>{\n"+strip(reports)+"\nObject.assign(this,{initializeMonthlyReports,initializeMonthlyReportDashboardPrompt});\n})()",context);
     vm.runInContext("(()=>{\n"+strip(router)+"\nthis.navigate=navigate;\n})()",context);
     return {context,content,appRoot,nav,events,store,scrolls};

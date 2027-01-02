@@ -47,6 +47,8 @@ jobs:
         run: node --test tests/detailed-anatomy.test.mjs tests/logger-live-summary.test.mjs
       - name: Verify visual equipment picker and offline artwork
         run: node --test tests/equipment-visual-picker.test.mjs
+      - name: Verify annual review scope and metrics
+        run: node --test tests/annual-review.test.mjs
       - name: Verify direct Monthly Reports navigation
         run: node --test tests/monthly-reports-navigation.test.mjs tests/monthly-report-anatomy.test.mjs
       - name: Verify shared exercise graph machine and context filters

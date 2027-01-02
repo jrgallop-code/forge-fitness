@@ -1,3 +1,4 @@
+import { initializeAnnualReviewCard } from "../progress/annual-review.js?v=2026-1";
 import { isSimulatedLocked, renderLockedFeature, openProPreview } from "./membership-simulator.js";
 import { measureProgress } from "../progress/progress-diagnostics.js";
 import { initializeMuscleOverviewDestination } from "../progress/muscle-overview-v2.js?v=strength-legend-1";
@@ -119,6 +120,7 @@ export function navigate(page, { tab = null, reportMonth = null, reportOrigin = 
                 safeInitialize("Workout performance", initializeWorkoutPerformance);
                 safeInitialize("Workout schedule", () => initializeWorkoutSchedule(content));
                 safeInitialize("Monthly report prompt", () => initializeMonthlyReportDashboardPrompt(content));
+                safeInitialize("Annual review", () => initializeAnnualReviewCard(content));
                 const dashboardEpoch = navigationEpoch;
                 setTimeout(() => {
                     if (dashboardEpoch !== navigationEpoch) return;
@@ -257,6 +259,7 @@ export function navigate(page, { tab = null, reportMonth = null, reportOrigin = 
                 content.innerHTML = renderDashboardWithPerformance(); safeInitialize("Dashboard nutrition targets", initializeDashboardNutritionTargets); safeInitialize("Workout performance", initializeWorkoutPerformance);
                 safeInitialize("Workout schedule", () => initializeWorkoutSchedule(content));
                 safeInitialize("Monthly report prompt", () => initializeMonthlyReportDashboardPrompt(content));
+                safeInitialize("Annual review", () => initializeAnnualReviewCard(content));
                 if (!safeInitialize("What's New", showWhatsNewIfEligible)) {
                     safeInitialize("Satisfaction survey", () => showSatisfactionSurveyIfEligible(content));
                 }

@@ -1,0 +1,20 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import vm from "node:vm";
+const read=p=>readFileSync(p,"utf8");
+test("annual data excludes other years and demo sessions, reuses authoritative metrics",()=>{
+ const source=read("js/progress/monthly-report.js");
+ const fn=source.slice(source.indexOf("export function buildAnnualReview"),source.indexOf("function trainingSummary(")).replace("export ","");
+ const workout=(id,date,isDemo=false)=>({id,date,isDemo,durationMinutes:60,exercises:[{exerciseId:"bench",sets:[{weight:100,reps:10}]}]});
+ const data={sessions:[workout("a","2026-01-01"),workout("b","2026-01-02"),workout("c","2027-01-01"),workout("demo","2026-01-03",true)],weights:[{date:"2026-05-01",weight:165}]};
+ const context={SESSION_KEY:"sessions",WEIGHT_KEY:"weights",readArray:key=>data[key],byDate:(a,b)=>a.date.localeCompare(b.date),calculatePrCounts:()=>new Map([["b",1]]),isRecordedSet:()=>true,validWeight:()=>true,isNutritionEnabled:()=>true,readFoodLog:()=>({"2026-02-01":[{}],"2027-02-01":[{}]}),longestDateStreak:()=>2,countRecordedSets:()=>1,calculateWorkoutVolume:()=>1000,strengthSummary:()=>({best:null}),muscleSummary:()=>({rows:[{name:"Chest",sets:2}]}),monthBounds:()=>({}),exerciseName:()=>"Bench press"};
+ const r=vm.runInNewContext(fn+"\nbuildAnnualReview(2026)",context);
+ assert.equal(r.workouts,2);assert.equal(r.activeDays,2);assert.equal(r.sets,2);assert.equal(r.minutes,120);assert.equal(r.volume,2000);assert.equal(r.prs,1);assert.equal(r.foodDays,1);assert.equal(r.weighIns,1);assert.equal(r.favorite.sessions,2);assert.equal(r.months[0],2);assert.equal(r.months[1],0);
+});
+test("dashboard, service worker, accessibility and native sharing are wired",()=>{
+ const router=read("js/core/router.js"),ui=read("js/progress/annual-review.js"),css=read("css/annual-review.css"),sw=read("service-worker.js");
+ assert.equal((router.match(/initializeAnnualReviewCard\(content\)/g)||[]).length,2);
+ assert.match(ui,/showModal\(\)/);assert.match(ui,/shareNativeImageFile/);assert.match(ui,/detailedBodyMarkup/);
+ assert.match(css,/prefers-reduced-motion/);assert.match(sw,/annual-review\.js/);assert.match(sw,/annual-review\.css/);
+});
