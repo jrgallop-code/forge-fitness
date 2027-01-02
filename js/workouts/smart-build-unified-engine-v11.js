@@ -278,12 +278,15 @@ function showCoachBuildTransition() {
   const host = document.querySelector("[data-smart-step]");
   if (!host || !generated) return;
   clearCoachBuildTimer();
-  const coach = VIRTUAL_COACHES[state.coachId] || VIRTUAL_COACHES.maya;
   const heading = document.querySelector("[data-smart-heading]");
   const progress = document.querySelector("[data-smart-progress]");
-  if (heading) heading.textContent = `Coach ${coach.name} is building your program`;
-  if (progress) progress.style.width = "100%";
+  if (heading) heading.textContent = "Smart Build";
+  const caption = document.querySelector("[data-smart-step-caption]");
+  if (caption) caption.textContent = "Building your program";
+  if (progress) { progress.style.width = "100%"; progress.parentElement?.setAttribute("aria-valuenow","6"); }
   host.innerHTML = `<section class="smart-coach-build-card" role="status" aria-live="polite"><div class="smart-coach-loader" aria-hidden="true"><svg class="smart-coach-ring" viewBox="0 0 160 160"><circle class="smart-coach-ring-track" cx="80" cy="80" r="68"></circle><circle class="smart-coach-ring-progress" cx="80" cy="80" r="68" pathLength="100"></circle></svg><svg class="smart-coach-dumbbell" viewBox="0 0 128 64"><path d="M38 25h52v14H38z"></path><path d="M18 19h13v26H18zM97 19h13v26H97z"></path><path d="M8 14h10v36H8zM110 14h10v36h-10z"></path></svg></div><span class="smart-coach-kicker">PROGRAM DESIGN</span><h4>Your coach is building your program</h4><div class="smart-coach-build-status"><i></i><span>Personalizing your training week</span></div></section>`;
+  host.dataset.smartRenderedStep = "6";
+  host.closest("[data-smart-build-wizard]")?.scrollIntoView({block:"start",behavior:"auto"});
   coachBuildTimer = window.setTimeout(() => {
     coachBuildTimer = 0;
     renderReview();
@@ -1090,17 +1093,37 @@ function renderReview() {
   if (!host || !generated) return;
   const heading = document.querySelector("[data-smart-heading]");
   const progress = document.querySelector("[data-smart-progress]");
-  if (heading) heading.textContent = `${GOAL_LABELS[state.goal]} Program`;
-  if (progress) progress.style.width = "100%";
+  if (heading) heading.textContent = "Smart Build";
+  const caption = document.querySelector("[data-smart-step-caption]");
+  if (caption) caption.textContent = "Your program";
+  if (progress) { progress.style.width = "100%"; progress.parentElement?.setAttribute("aria-valuenow","6"); }
   const map = new Map(getAllExercises().map(exercise => [exercise.id, exercise]));
   const valid = generated.validation.passed;
 
-  const dayRows = generated.days.map(day => {
+  const dayRows = generated.days.map((day, index) => {
     const minutes = estimateMinutes(day.exercises, map, state.supersets);
-    return `<details class="smart-review-day" open><summary><strong>${escapeHtml(day.name)}</strong><span>${day.exercises.length} exercises · ${totalDaySets(day)} sets · ~${Math.round(minutes)} min</span></summary><div>${day.exercises.map(item => `<p class="${item.supersetGroup ? "is-superset" : ""}"><strong>${item.supersetGroup ? `<em>${item.supersetGroup}</em> ` : ""}${escapeHtml(map.get(item.id)?.name || item.id)}</strong><span>${item.sets} × ${escapeHtml(item.reps)} · ${escapeHtml(displayMuscle(item.primaryMuscle))}</span></p>`).join("")}</div></details>`;
+    return `<details class="smart-review-day" ${index===0?"open":""}><summary><span class="smart-day-index" aria-hidden="true">${String(index+1).padStart(2,"0")}</span><strong>${escapeHtml(day.name)}</strong><span class="smart-day-meta">${day.exercises.length} exercises · ${totalDaySets(day)} sets · ~${Math.round(minutes)} min</span><span class="smart-day-chevron" aria-hidden="true"></span></summary><div>${day.exercises.map(item => `<p class="${item.supersetGroup ? "is-superset" : ""}"><strong>${item.supersetGroup ? `<em>${item.supersetGroup}</em> ` : ""}${escapeHtml(map.get(item.id)?.name || item.id)}</strong><span>${item.sets} × ${escapeHtml(item.reps)} · ${escapeHtml(displayMuscle(item.primaryMuscle))}</span></p>`).join("")}</div></details>`;
   }).join("");
 
-  host.innerHTML = `<div class="smart-review"><span class="eyebrow">YOUR PROGRAM</span><h3>${escapeHtml(generated.name)}</h3><div class="smart-review-meta"><span>Coach ${escapeHtml((VIRTUAL_COACHES[state.coachId] || VIRTUAL_COACHES.maya).name)}</span><span>${state.days} days/week</span><span>${escapeHtml(generated.split.label)}</span><span>~${state.duration} min/session</span><span>${capitalize(state.experience)}</span><span>${escapeHtml(GOAL_LABELS[state.goal])}</span></div><h4>Workout days</h4><div class="smart-review-days">${dayRows}</div>${renderMuscleSetBreakdown(generated.effective)}<div class="smart-review-actions"><button class="secondary-btn" type="button" data-smart-edit>Edit Answers</button><button class="secondary-btn" type="button" data-smart-regenerate-exercises>New Exercises</button><button class="secondary-btn" type="button" data-smart-regenerate-program>New Program</button><button class="primary-btn" type="button" data-smart-save ${valid ? "" : "disabled"}>${valid ? "Next" : "Adjust Settings"}</button></div></div>`;
+  host.innerHTML = `<div class="smart-review smart-step-enter"><div class="smart-review-hero"><span class="smart-ready-mark" aria-hidden="true">✓</span><h3>${escapeHtml(generated.name)}</h3><p>${capitalize(state.experience)} training level</p><div class="smart-review-meta"><span><strong>${state.days}</strong><small>Days / week</small></span><span><strong>~${state.duration} min</strong><small>Session length</small></span><span><strong>${escapeHtml(generated.split.label)}</strong><small>Split</small></span><span><strong>${escapeHtml(GOAL_LABELS[state.goal])}</strong><small>Goal</small></span></div></div><h4>Workout days</h4><div class="smart-review-days">${dayRows}</div>${renderMuscleSetBreakdown(generated.effective)}<div class="smart-review-actions"><button class="secondary-btn" type="button" data-smart-edit>Edit Answers</button><button class="secondary-btn" type="button" data-smart-regenerate-exercises>New Exercises</button><button class="secondary-btn" type="button" data-smart-regenerate-program>New Program</button><button class="primary-btn" type="button" data-smart-save ${valid ? "" : "disabled"}>${valid ? "Next" : "Adjust Settings"}</button></div></div>`;
+  host.dataset.smartRenderedStep = "7";
+  animateVisibleBreakdown(host);
+  host.closest("[data-smart-build-wizard]")?.scrollIntoView({block:"start",behavior:"auto"});
+}
+
+// Reveal the set bars when the reader actually reaches the chart.
+function animateVisibleBreakdown(host) {
+  const chart = host.querySelector?.(".smart-set-breakdown");
+  if (!chart || typeof IntersectionObserver !== "function" || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+  const observer = new IntersectionObserver(entries => {
+    if (!chart.isConnected) { observer.disconnect(); return; }
+    if (entries.some(entry => entry.isIntersecting)) {
+      chart.classList.add("smart-bars-visible");
+      observer.disconnect();
+    }
+  }, {threshold: 0.08});
+  observer.observe(chart);
+  window.setTimeout(() => observer.disconnect(), 60000);
 }
 
 function renderMuscleSetBreakdown(effective = {}) {
@@ -1110,7 +1133,7 @@ function renderMuscleSetBreakdown(effective = {}) {
     .sort((a, b) => b[1] - a[1] || displayMuscle(a[0]).localeCompare(displayMuscle(b[0])));
   const maximum = Math.max(1, ...rows.map(([, sets]) => sets));
 
-  return `<section class="smart-set-breakdown" aria-label="Weekly muscle set breakdown"><div class="smart-set-breakdown-heading"><span class="eyebrow">WEEKLY SET DISTRIBUTION</span><h4>Muscle Breakdown</h4><p>Primary 1.0 · Secondary 0.5</p></div><div class="smart-set-breakdown-list">${rows.map(([muscle, sets]) => `<div class="smart-set-breakdown-row"><div><strong>${escapeHtml(displayMuscle(muscle))}</strong><span>${formatNumber(sets)} sets</span></div><i aria-hidden="true"><b style="${setBandStyle(sets)};width:${(sets / maximum * 100).toFixed(1)}%"></b></i></div>`).join("")}</div></section>`;
+  return `<section class="smart-set-breakdown" aria-label="Weekly set distribution"><div class="smart-set-breakdown-heading"><h4>Muscle Breakdown</h4><p>Primary 1.0 · Secondary 0.5</p></div><div class="smart-set-breakdown-list">${rows.map(([muscle, sets]) => `<div class="smart-set-breakdown-row"><div><strong>${escapeHtml(displayMuscle(muscle))}</strong><span>${formatNumber(sets)} sets</span></div><i aria-hidden="true"><b style="${setBandStyle(sets)};width:${(sets / maximum * 100).toFixed(1)}%"></b></i></div>`).join("")}</div></section>`;
 }
 
 function savePlan(button) {

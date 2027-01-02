@@ -35,7 +35,7 @@ function selectPreference(value, { persist = true } = {}) {
 
 function splitOptions(buttonClass) {
   return Object.entries(LABELS).map(([value, label]) => `
-    <button class="${buttonClass} compact-split-option ${selected === value ? "selected" : ""}" type="button" data-split="${value}">
+    <button class="${buttonClass} compact-split-option ${selected === value ? "selected" : ""}" type="button" data-split="${value}" aria-pressed="${selected === value}">
       <strong>${label}</strong>
     </button>`).join("");
 }

@@ -20,7 +20,7 @@ test("coach builder ends the plan output with a weekly muscle-set graph", async 
   const source = await read("js/workouts/smart-build-unified-engine-v11.js");
 
   assert.match(source, /renderMuscleSetBreakdown\(generated\.effective\)/);
-  assert.match(source, /WEEKLY SET DISTRIBUTION/);
+  assert.match(source, /aria-label="Weekly set distribution"/);
   assert.match(source, /<h4>Muscle Breakdown<\/h4>/);
   assert.match(source, /Primary 1\.0 · Secondary 0\.5/);
   assert.match(source, /sets \/ maximum \* 100/);

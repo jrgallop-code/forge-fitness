@@ -13,6 +13,7 @@ function engine(plans = presetPlans) {
   const context = {
     getAllExercises, presetPlans: plans, MAX_WORKING_SETS, clampWorkingSets, normalizeGeneratedDayNames,
     getTrainingPreferences: () => ({}), renderMusclePriorityChoice: () => '',
+    openProgramDetails: (plan,{onSave}) => onSave(plan), returnToMyRoutines() {},
     localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) },
     document: { addEventListener() {}, querySelector() { return null; }, documentElement: {} },
     window: {}, MutationObserver: class { observe() {} }, setTimeout() {},

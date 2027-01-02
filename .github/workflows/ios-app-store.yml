@@ -49,6 +49,8 @@ jobs:
         run: node --test tests/equipment-visual-picker.test.mjs
       - name: Verify annual review scope and metrics
         run: node --test tests/annual-review.test.mjs tests/smart-build-promo.test.mjs
+      - name: Verify Smart Build presentation and program constraints
+        run: node --test tests/smart-build-polish.test.mjs tests/smart-builder-clean-results.test.mjs tests/smart-builder-session-limits.test.mjs
       - name: Verify direct Monthly Reports navigation
         run: node --test tests/monthly-reports-navigation.test.mjs tests/monthly-report-anatomy.test.mjs
       - name: Verify shared exercise graph machine and context filters
@@ -120,6 +122,10 @@ jobs:
         run: |
           node tests/workout-history-feed.browser.mjs
           HISTORY_ENGINE=webkit node tests/workout-history-feed.browser.mjs
+      - name: Verify Smart Build choices and layout in both Elevate themes
+        run: |
+          node tests/smart-build-polish.browser.mjs
+          SMART_BUILD_ENGINE=webkit node tests/smart-build-polish.browser.mjs
       - name: Verify Program Builder footer in both Elevate themes
         run: |
           node --test tests/routine-builder-footer.test.mjs

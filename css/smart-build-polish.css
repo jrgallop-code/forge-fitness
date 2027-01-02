@@ -1,0 +1,226 @@
+/* Smart Build only — uses the same Elevate surfaces, type and accent as the
+   dashboard and workout screens. The manual builder and onboarding are not affected. */
+html[data-theme] #content .smart-build-dedicated-page {
+  border:0!important;box-shadow:none!important;background:transparent!important;
+  padding:0!important;margin:0 auto!important;width:100%;max-width:620px;
+}
+html[data-theme] #content [data-smart-build-wizard]:not([hidden]) {
+  margin:0!important;padding:0 clamp(0px,1vw,6px) calc(22px + env(safe-area-inset-bottom,0px))!important;
+  color:var(--text);min-width:0;
+}
+body:has(.smart-build-dedicated-page [data-smart-build-wizard]:not([hidden])) .bottom-nav {display:none!important}
+html[data-theme] #content [data-smart-build-wizard] .smart-build-topbar {
+  align-items:center;gap:12px;margin:0 0 12px;min-height:50px;
+}
+html[data-theme] #content [data-smart-build-wizard] .smart-build-topbar h3 {
+  color:var(--heading)!important;font-size:var(--lu-type-page,25px)!important;font-weight:650!important;
+  letter-spacing:-.035em!important;line-height:1.14;margin:0!important;
+}
+html[data-theme] #content [data-smart-build-wizard] .smart-step-caption {
+  display:block;margin-top:4px;color:var(--muted)!important;font-size:13px;font-weight:500;line-height:1.25;
+}
+html[data-theme] #content [data-smart-build-wizard] .smart-build-close {
+  min-height:44px;min-width:62px;border:1px solid var(--line)!important;border-radius:12px!important;
+  background:var(--card)!important;color:var(--text)!important;box-shadow:none!important;font-size:14px;font-weight:600;
+}
+html[data-theme] #content [data-smart-build-wizard] .smart-coach-context {
+  background:var(--card)!important;border:1px solid var(--line)!important;box-shadow:none!important;
+  margin:0 0 14px;padding:9px 12px;gap:10px;border-radius:14px;color:var(--text)!important;
+}
+html[data-theme] #content [data-smart-build-wizard] .smart-coach-context img {width:38px;height:38px;border-radius:50%;object-fit:cover}
+html[data-theme] #content [data-smart-build-wizard] .smart-coach-context small {color:var(--muted)!important;font-size:10px;letter-spacing:.04em;font-weight:600}
+html[data-theme] #content [data-smart-build-wizard] .smart-coach-context strong {color:var(--text)!important;font-size:13px;font-weight:600;line-height:1.3}
+html[data-theme] #content [data-smart-build-wizard] .smart-build-progress {
+  height:5px;margin:0 0 20px;background:var(--line)!important;border-radius:4px;overflow:hidden;
+}
+html[data-theme] #content [data-smart-build-wizard] .smart-build-progress span {
+  background:var(--accent)!important;border-radius:4px;transition:width .35s cubic-bezier(.22,.75,.25,1);
+}
+html[data-theme] #content [data-smart-build-wizard] :is(.smart-question-card,.smart-review) {
+  padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;color:var(--text)!important;
+}
+html[data-theme] #content [data-smart-build-wizard] .smart-question-card>h4 {
+  font-size:clamp(23px,6vw,29px)!important;line-height:1.16!important;font-weight:650!important;
+  letter-spacing:-.035em!important;color:var(--heading)!important;margin:0 0 8px!important;
+}
+html[data-theme] #content [data-smart-build-wizard] .smart-question-card>p {
+  color:var(--text-secondary)!important;font-size:15px;line-height:1.45;margin:0 0 20px!important;
+}
+html[data-theme] #content [data-smart-build-wizard] .smart-question-body {gap:10px}
+html[data-theme] #content [data-smart-build-wizard] .smart-option-stack {gap:10px;margin:0}
+html[data-theme] #content [data-smart-build-wizard] :is(.smart-option,.smart-chip,.smart-picker-toggle,.smart-search-row,.smart-superset-toggle) {
+  color:var(--text)!important;background:var(--card)!important;border:1px solid var(--line)!important;
+  border-radius:13px!important;box-shadow:none!important;
+}
+html[data-theme] #content [data-smart-build-wizard] .smart-option:not(.compact-split-option) {
+  position:relative;min-height:74px;display:grid;align-content:center;gap:5px;
+  padding:14px 48px 14px 14px!important;text-align:left;transition:background .16s,border-color .16s,transform .16s;
+}
+html[data-theme] #content [data-smart-build-wizard] .smart-option:not(.compact-split-option)::after {
+  content:"";position:absolute;top:50%;right:15px;transform:translateY(-50%);
+  width:21px;height:21px;border:1.5px solid var(--muted);border-radius:50%;box-sizing:border-box;
+}
+html[data-theme] #content [data-smart-build-wizard] .smart-option:not(.compact-split-option).selected::after {
+  background:var(--accent);border:5px solid var(--accent);box-shadow:inset 0 0 0 2.5px var(--card);
+}
+html[data-theme] #content [data-smart-build-wizard] :is(.smart-option,.smart-chip).selected {
+  background:var(--accent-soft)!important;border-color:var(--accent)!important;color:var(--accent-text)!important;
+}
+html[data-theme] #content [data-smart-build-wizard] .smart-option strong {font-size:16px;font-weight:650;line-height:1.2;color:var(--heading)!important}
+html[data-theme] #content [data-smart-build-wizard] .smart-option small {font-size:13px;line-height:1.4;color:var(--text-secondary)!important}
+html[data-theme] #content [data-smart-build-wizard] .smart-field-label {color:var(--heading)!important;font-weight:600;font-size:15px;margin:8px 0 0}
+html[data-theme] #content [data-smart-build-wizard] .smart-helper {color:var(--muted)!important;font-size:13px;line-height:1.45;margin:4px 0 8px}
+html[data-theme] #content [data-smart-build-wizard] .smart-chip-grid {gap:7px}
+html[data-theme] #content [data-smart-build-wizard] .smart-chip {
+  min-height:46px;padding:10px 11px;font-size:14px;font-weight:600;line-height:1.2;
+  transition:background .16s,border-color .16s,transform .16s;
+}
+html[data-theme] #content [data-smart-build-wizard] .smart-schedule-compact .smart-chip {padding:9px 2px!important;font-size:12px;min-height:46px}
+html[data-theme] #content [data-smart-build-wizard] .smart-schedule-compact .smart-question-body {gap:9px}
+html[data-theme] #content [data-smart-build-wizard] .smart-split-preference {margin-top:17px}
+html[data-theme] #content [data-smart-build-wizard] .compact-split-option strong {font-size:13px;line-height:1.25}
+html[data-theme] #content [data-smart-build-wizard] .split-selected-copy strong {color:var(--heading)!important}
+html[data-theme] #content [data-smart-build-wizard] .smart-equipment-grid {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:stretch;
+}
+html[data-theme] #content [data-smart-build-wizard] .smart-equipment-choice {
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;
+  padding:9px 4px 10px!important;text-align:center;white-space:normal;font-size:12px;min-width:0;line-height:1.25;
+}
+html[data-theme] #content [data-smart-build-wizard] .smart-equipment-image {
+  width:min(100%,72px);aspect-ratio:1;border-radius:50%;background:var(--surface-raised);display:grid;place-items:center;overflow:hidden;
+}
+html[data-theme] #content [data-smart-build-wizard] .smart-equipment-image img {
+  display:block;width:83%;height:83%;object-fit:contain;pointer-events:none;
+}
+html[data-theme] #content [data-smart-build-wizard] .smart-equipment-choice.selected::after {
+  content:"✓";position:absolute;top:7px;right:7px;display:grid;place-items:center;border-radius:50%;
+  width:17px;height:17px;font-size:11px;background:var(--accent);color:var(--accent-contrast);
+}
+html[data-theme] #content [data-smart-build-wizard] .muscle-priority-grid {grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+html[data-theme] #content [data-smart-build-wizard] .muscle-priority-card {
+  background:var(--card)!important;border:1px solid var(--line)!important;box-shadow:none!important;
+  color:var(--text)!important;border-radius:13px;min-height:0;gap:4px;padding:7px 5px 0;
+}
+html[data-theme] #content [data-smart-build-wizard] .muscle-priority-card.selected {background:var(--accent-soft)!important;border-color:var(--accent)!important}
+html[data-theme] #content [data-smart-build-wizard] .muscle-priority-visual {height:90px}
+html[data-theme] #content [data-smart-build-wizard] .muscle-priority-label {
+  width:100%;min-height:32px;padding:6px 0;background:transparent!important;border:0!important;
+  color:var(--heading)!important;text-shadow:none!important;font-size:12px;font-weight:600;line-height:1.2;
+}
+html[data-theme] #content [data-smart-build-wizard] .muscle-priority-check {
+  top:5px;right:5px;background:var(--accent)!important;color:var(--accent-contrast)!important;height:18px;width:18px;
+}
+html[data-theme] #content [data-smart-build-wizard] .muscle-priority-visual .form-guide-muscle-highlight {fill:var(--accent)!important;filter:none!important}
+html[data-theme] #content [data-smart-build-wizard] .smart-picker-toggle {min-height:48px;font-size:14px;font-weight:600;padding:12px}
+html[data-theme] #content [data-smart-build-wizard] .smart-picker-panel {background:var(--card)!important;border:1px solid var(--line)!important}
+html[data-theme] #content [data-smart-build-wizard] .smart-picker-panel input {background:var(--surface-raised)!important;color:var(--text)!important;border-color:var(--line)!important;min-height:44px;font-size:15px}
+html[data-theme] #content [data-smart-build-wizard] .smart-search-row button {min-height:44px;background:var(--surface-raised)!important;color:var(--text)!important;border-color:var(--line)!important}
+html[data-theme] #content [data-smart-build-wizard] .smart-selected-chip {min-height:38px;font-size:12px}
+html[data-theme] #content [data-smart-build-wizard] .smart-volume-summary {
+  border:1px solid var(--line)!important;border-radius:14px;background:var(--card)!important;padding:4px 12px;
+  grid-template-columns:1fr;gap:0;box-shadow:none!important;
+}
+html[data-theme] #content [data-smart-build-wizard] .smart-volume-summary div {
+  background:transparent!important;color:var(--text)!important;border:0!important;border-bottom:1px solid var(--line)!important;
+  border-radius:0;padding:9px 0;font-size:13px;
+}
+html[data-theme] #content [data-smart-build-wizard] .smart-volume-summary div:last-child {border-bottom:0!important}
+html[data-theme] #content [data-smart-build-wizard] .smart-volume-summary span {color:var(--text-secondary)!important}
+html[data-theme] #content [data-smart-build-wizard] .smart-superset-toggle {padding:14px;align-items:center;font-size:14px;line-height:1.35}
+html[data-theme] #content [data-smart-build-wizard] .smart-superset-toggle input {accent-color:var(--accent);width:20px;height:20px;flex:none;margin:0}
+html[data-theme] #content [data-smart-build-wizard] .smart-superset-toggle small {font-size:12px;color:var(--muted)!important}
+html[data-theme] #content [data-smart-build-wizard] :is(.smart-question-actions,.smart-review-actions) {
+  margin:22px 0 0!important;gap:9px;display:grid;grid-template-columns:1fr 1.7fr;
+}
+html[data-theme] #content [data-smart-build-wizard] .smart-question-actions>span:empty {display:none}
+html[data-theme] #content [data-smart-build-wizard] .smart-question-actions>span:empty+.primary-btn {grid-column:1/-1}
+html[data-theme] #content [data-smart-build-wizard] :is(.smart-question-actions,.smart-review-actions) button {
+  min-height:50px;border-radius:13px!important;font-size:14px;font-weight:650;line-height:1.25;min-width:0;white-space:normal;
+}
+html[data-theme] #content [data-smart-build-wizard] :is(.smart-question-actions,.smart-review-actions) .primary-btn {
+  color:var(--accent-contrast)!important;background:var(--accent)!important;border:1px solid var(--accent)!important;box-shadow:none!important;
+}
+html[data-theme] #content [data-smart-build-wizard] :is(.smart-question-actions,.smart-review-actions) .secondary-btn {
+  color:var(--text)!important;background:var(--card)!important;border:1px solid var(--line)!important;box-shadow:none!important;
+}
+html[data-theme] #content [data-smart-build-wizard] button:focus-visible {outline:2px solid var(--accent)!important;outline-offset:2px}
+html[data-theme] #content [data-smart-build-wizard] :is(.smart-option,.smart-chip,.muscle-priority-card,.primary-btn,.secondary-btn,.smart-picker-toggle):active {transform:scale(.985)}
+/* Build transition: restrained ring + rising copy, no flashing or extra delay. */
+html[data-theme] #content [data-smart-build-wizard] .smart-coach-build-card {
+  background:var(--card)!important;border:1px solid var(--line)!important;color:var(--text)!important;
+  box-shadow:none!important;border-radius:18px;min-height:clamp(310px,54dvh,440px);padding:32px 20px;
+  animation:smart-build-enter .38s cubic-bezier(.22,.75,.25,1) both;
+}
+html[data-theme] #content [data-smart-build-wizard] .smart-coach-loader {width:140px;height:140px;margin-bottom:22px}
+html[data-theme] #content [data-smart-build-wizard] .smart-coach-ring circle {stroke-width:3.5}
+html[data-theme] #content [data-smart-build-wizard] .smart-coach-ring-progress {filter:none!important}
+html[data-theme] #content [data-smart-build-wizard] .smart-coach-dumbbell {width:84px;filter:none}
+html[data-theme] #content [data-smart-build-wizard] .smart-coach-build-card h4 {font-size:25px!important;line-height:1.17;font-weight:650;letter-spacing:-.035em}
+html[data-theme] #content [data-smart-build-wizard] .smart-coach-kicker {font-size:11px;letter-spacing:.08em}
+html[data-theme] #content [data-smart-build-wizard] .smart-coach-build-status {font-size:13px;min-height:40px;margin-top:20px}
+/* Result view: fewer nested cards, readable exercise rows and accordion days. */
+html[data-theme] #content [data-smart-build-wizard] .smart-review-hero {
+  padding:18px;background:var(--card);border:1px solid var(--line);border-radius:18px;margin-bottom:24px;
+}
+html[data-theme] #content [data-smart-build-wizard] .smart-ready-mark {
+  display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--accent-soft);color:var(--accent-text);font-size:21px;font-weight:600;margin-bottom:12px;
+  animation:smart-build-check .42s .08s cubic-bezier(.2,.75,.3,1.1) both;
+}
+html[data-theme] #content [data-smart-build-wizard] .smart-review h3 {font:650 clamp(22px,6vw,28px)/1.18 var(--lu-type-family,system-ui)!important;color:var(--heading)!important;letter-spacing:-.035em;margin:0 0 8px!important;overflow-wrap:anywhere}
+html[data-theme] #content [data-smart-build-wizard] .smart-review-hero>p {font-size:13px;color:var(--muted)!important;margin:0 0 15px}
+html[data-theme] #content [data-smart-build-wizard] .smart-review-meta {display:grid;grid-template-columns:1fr 1fr;gap:0;margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+html[data-theme] #content [data-smart-build-wizard] .smart-review-meta span {display:flex;flex-direction:column;gap:4px;border-radius:0!important;background:transparent!important;padding:11px;min-width:0}
+html[data-theme] #content [data-smart-build-wizard] .smart-review-meta span:nth-child(odd) {border-right:1px solid var(--line)}
+html[data-theme] #content [data-smart-build-wizard] .smart-review-meta span:nth-child(-n+2) {border-bottom:1px solid var(--line)}
+html[data-theme] #content [data-smart-build-wizard] .smart-review-meta strong {font-size:15px;color:var(--heading)!important;font-weight:650;overflow-wrap:anywhere;line-height:1.3}
+html[data-theme] #content [data-smart-build-wizard] .smart-review-meta small {font-size:12px;color:var(--muted)!important;line-height:1.2}
+html[data-theme] #content [data-smart-build-wizard] .smart-review h4 {font-size:19px!important;font-weight:650!important;color:var(--heading)!important;margin:0 0 12px!important}
+html[data-theme] #content [data-smart-build-wizard] .smart-review-days {gap:9px}
+html[data-theme] #content [data-smart-build-wizard] .smart-review-day {border:1px solid var(--line)!important;background:var(--card)!important;border-radius:14px!important;box-shadow:none!important}
+html[data-theme] #content [data-smart-build-wizard] .smart-review-day summary {
+  display:grid;grid-template-columns:35px minmax(0,1fr) 16px;grid-template-rows:auto auto;align-items:center;gap:4px 10px;
+  padding:13px;list-style:none;min-height:64px;color:var(--heading)!important;
+}
+html[data-theme] #content [data-smart-build-wizard] .smart-review-day summary::-webkit-details-marker {display:none}
+html[data-theme] #content [data-smart-build-wizard] .smart-review-day .smart-day-index {
+  display:grid;place-items:center;grid-row:1/3;width:35px;height:35px;background:var(--surface-raised);border-radius:10px;font-size:13px;color:var(--accent-text)!important;font-weight:650;
+}
+html[data-theme] #content [data-smart-build-wizard] .smart-review-day summary>strong {font-size:15px;font-weight:650;line-height:1.3;grid-column:2;color:var(--heading)!important}
+html[data-theme] #content [data-smart-build-wizard] .smart-review-day .smart-day-meta {font-size:12px;line-height:1.3;grid-column:2;color:var(--muted)!important;white-space:normal}
+html[data-theme] #content [data-smart-build-wizard] .smart-day-chevron {grid-row:1/3;grid-column:3;justify-self:center;width:8px;height:8px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(45deg);transition:transform .2s}
+html[data-theme] #content [data-smart-build-wizard] details[open] .smart-day-chevron {transform:rotate(225deg)}
+html[data-theme] #content [data-smart-build-wizard] .smart-review-day>div {padding:0 13px 7px}
+html[data-theme] #content [data-smart-build-wizard] .smart-review-day p {
+  display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:10px 0;margin:0;border-top:1px solid var(--line);background:none!important;color:var(--text)!important;
+}
+html[data-theme] #content [data-smart-build-wizard] .smart-review-day p strong {font-size:14px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+html[data-theme] #content [data-smart-build-wizard] .smart-review-day p span {font-size:12px;color:var(--muted)!important;white-space:normal}
+html[data-theme] #content [data-smart-build-wizard] .smart-review-day[open]>div {animation:smart-build-enter .22s ease-out both}
+html[data-theme] #content [data-smart-build-wizard] .smart-set-breakdown {border:1px solid var(--line)!important;background:var(--card)!important;padding:17px 14px;gap:17px;margin:24px 0 0;border-radius:14px;box-shadow:none!important}
+html[data-theme] #content [data-smart-build-wizard] .smart-set-breakdown h4 {margin:0!important}
+html[data-theme] #content [data-smart-build-wizard] .smart-set-breakdown-heading p {color:var(--muted)!important;font-size:12px;font-weight:500}
+html[data-theme] #content [data-smart-build-wizard] .smart-set-breakdown-row strong {font-size:14px;font-weight:600;color:var(--text)!important}
+html[data-theme] #content [data-smart-build-wizard] .smart-set-breakdown-row span {font-size:13px;font-weight:600;color:var(--text-secondary)!important}
+html[data-theme] #content [data-smart-build-wizard] .smart-set-breakdown-row>i {height:7px;background:var(--surface-raised)!important}
+html[data-theme] #content [data-smart-build-wizard] .smart-bars-visible .smart-set-breakdown-row>i>b {
+  transform-origin:left;animation:smart-build-bar .65s .15s cubic-bezier(.2,.7,.3,1) both;
+}
+html[data-theme] #content [data-smart-build-wizard] .smart-review-actions {grid-template-columns:repeat(2,minmax(0,1fr))}
+html[data-theme] #content [data-smart-build-wizard] .smart-review-actions [data-smart-edit] {grid-column:1/-1}
+html[data-theme] #content [data-smart-build-wizard] .smart-review-actions [data-smart-save] {grid-column:1/-1}
+html[data-theme] #content [data-smart-build-wizard] .smart-review-actions button:disabled {opacity:.5}
+html[data-theme] #content [data-smart-build-wizard] .smart-step-enter {animation:smart-build-enter .28s cubic-bezier(.22,.75,.25,1) both}
+@keyframes smart-build-enter {from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+@keyframes smart-build-check {from{opacity:0;transform:scale(.72)}to{opacity:1;transform:none}}
+@keyframes smart-build-bar {from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media(max-width:350px) {
+  html[data-theme] #content [data-smart-build-wizard] .muscle-priority-visual {height:75px}
+  html[data-theme] #content [data-smart-build-wizard] .smart-schedule-compact .smart-chip {font-size:11px}
+  html[data-theme] #content [data-smart-build-wizard] .smart-equipment-choice {font-size:11px}
+}
+@media(prefers-reduced-motion:reduce) {
+  html[data-theme] #content [data-smart-build-wizard] *,
+  html[data-theme] #content [data-smart-build-wizard] *::before,
+  html[data-theme] #content [data-smart-build-wizard] *::after {animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
