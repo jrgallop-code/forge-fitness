@@ -3613,7 +3613,7 @@ async function getAdminAnalytics(user, url, request, env) {
         campaignReport(env.DB,"Production",{users:campaignUsers}).catch(()=>{console.warn("Promo campaign report unavailable");return null;})
     ]);
     const localTotals = { ...(totals || {}), repeat_users: usageSummary.repeatUsers, ...confirmed };
-    const selectedConfirmed=await observedUsersOnDay(env.DB,selectedDay.date);
+    const selectedConfirmed=await observedSignalsOnDay(env.DB,selectedDay.date);
     return json({
         days,
         since,

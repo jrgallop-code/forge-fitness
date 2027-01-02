@@ -128,3 +128,11 @@ test('signup cohort counts each first observed workout once, across sources and 
  assert.equal(r.daily.find(x=>x.day==='2026-12-29').first_workout_signups,1);
 });
 
+
+
+test("additional owner analytics uses the imported daily activity helper",()=>{
+ const worker=readFileSync(new URL("../src/index.js",import.meta.url),"utf8");
+ assert.match(worker,/import\s*\{[^}]*observedSignalsOnDay[^}]*\}\s*from\s*["\']\.\/first-party-analytics\.js["\']/);
+ assert.match(worker,/const selectedConfirmed=await observedSignalsOnDay\(env\.DB,selectedDay\.date\)/);
+ assert.match(worker,/activeUsers: selectedConfirmed\.size/);
+});
