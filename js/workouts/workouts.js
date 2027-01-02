@@ -1,3 +1,4 @@
+import { ensureRoutineDayIds, newRoutineDayId, removeRoutineDay, restoreRoutineDay, remapRoutineSchedule } from './routine-day-identity.js';
 import { returnToMyRoutines } from "./program-save-navigation.js";
 import { openProgramDetails } from "./program-details-editor.js";
 import { allowProgramAction, programTier, programTierBadge } from "./program-access.js";
@@ -411,6 +412,7 @@ function loadPreset(planId) {
         );
 
 
+    ensureRoutineDayIds(workingPlan);
     workingPlan.sourceTemplateId = preset.id;
     workingPlan.accessTier = programTier(preset);
     delete workingPlan.id;
@@ -510,6 +512,7 @@ function editSavedPlan(plan) {
         );
 
 
+    ensureRoutineDayIds(workingPlan);
     beginSupersetEditing(workingPlan);
 
     showBuilder();
@@ -619,10 +622,13 @@ function closeBuilder({
 
 function addWorkoutDay() {
 
+    const names = new Set(workingPlan.days.map(day=>day.name));
+    let number = workingPlan.days.length + 1;
+    while(names.has(`Day ${number}`)) number++;
     workingPlan.days.push({
-
+        routineDayId: newRoutineDayId(),
         name:
-            `Day ${workingPlan.days.length + 1}`,
+            `Day ${number}`,
 
         exercises: []
 
@@ -630,6 +636,7 @@ function addWorkoutDay() {
 
 
     renderWorkoutDays();
+    document.dispatchEvent(new CustomEvent('levelup:routine-day-selected',{detail:{dayIndex:workingPlan.days.length-1}}));
 
 }
 
@@ -675,6 +682,18 @@ function removeExercise(
 
 }
 
+
+function changeRoutineDay(index,removed = null) {
+    // Sync any pending legacy superset controls before shifting day indices.
+    applySupersetsToPlan(workingPlan);
+    const result = removed ? restoreRoutineDay(workingPlan,removed) : removeRoutineDay(workingPlan,index);
+    if (result == null || result === -1) return null;
+    beginSupersetEditing(workingPlan);
+    renderWorkoutDays();
+    const next = removed ? result : Math.min(index,workingPlan.days.length-1);
+    document.dispatchEvent(new CustomEvent('levelup:routine-day-selected',{detail:{dayIndex:next}}));
+    return result;
+}
 
 function renderWorkoutDays() {
 
@@ -856,7 +875,7 @@ function renderWorkoutDays() {
 
     attachBuilderListeners();
     decorateBuilder(container);
-    initializeRoutineEditor({plan: workingPlan, render: renderWorkoutDays, remove: removeExercise, duplicate: di => {const index=duplicateRoutineDay(workingPlan,di);if(index<0)return;beginSupersetEditing(workingPlan);renderWorkoutDays();document.dispatchEvent(new CustomEvent('levelup:routine-day-selected',{detail:{dayIndex:index}}));}, changed: () => beginSupersetEditing(workingPlan)});
+    initializeRoutineEditor({plan: workingPlan, render: renderWorkoutDays, remove: removeExercise, removeDay: index => changeRoutineDay(index), restoreDay: removed => changeRoutineDay(removed.index,removed), duplicate: di => {const index=duplicateRoutineDay(workingPlan,di);if(index<0)return;beginSupersetEditing(workingPlan);renderWorkoutDays();document.dispatchEvent(new CustomEvent('levelup:routine-day-selected',{detail:{dayIndex:index}}));}, changed: () => beginSupersetEditing(workingPlan)});
     document.dispatchEvent(new CustomEvent("levelup:plan-builder-rendered"));
 
 }
@@ -1267,7 +1286,17 @@ function savePlanWithDetails(plan) {
         );
 
 
+    const scheduleKey = "level_up_workout_schedule_v1";
+    const originalSchedule = localStorage.getItem(scheduleKey);
+    let remapped = null, scheduleChanged = false;
     if (existingIndex >= 0) {
+        const before = plans[existingIndex];
+        ensureRoutineDayIds(workingPlan);
+        if (originalSchedule) {
+            const schedule = JSON.parse(originalSchedule);
+            remapped = remapRoutineSchedule(schedule,before,workingPlan);
+            scheduleChanged = remapped !== schedule;
+        }
 
         plans[existingIndex] =
             workingPlan;
@@ -1283,11 +1312,15 @@ function savePlanWithDetails(plan) {
     }
 
 
-    localStorage.setItem(
-        PLAN_STORAGE_KEY,
-        JSON.stringify(plans)
-    );
-
+    // Commit calendar and plan together; roll back the calendar if the plan write fails.
+    if (scheduleChanged) localStorage.setItem(scheduleKey,JSON.stringify(remapped));
+    try {
+        localStorage.setItem(PLAN_STORAGE_KEY,JSON.stringify(plans));
+    } catch (error) {
+        if (scheduleChanged) localStorage.setItem(scheduleKey,originalSchedule);
+        throw error;
+    }
+    if (scheduleChanged) document.dispatchEvent(new CustomEvent("levelup:workout-schedule-changed"));
 
     renderSavedPlans(plans);
 

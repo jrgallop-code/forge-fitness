@@ -124,6 +124,9 @@ jobs:
         run: |
           node --test tests/routine-builder-footer.test.mjs
           node tests/routine-builder-footer.browser.mjs
+          node --test tests/routine-day-removal.test.mjs
+          node tests/routine-day-removal.browser.mjs
+          REVIEW_ENGINE=webkit node tests/routine-day-removal.browser.mjs
       - name: Verify computed colours in Elevate Light and Dark
         run: node tests/elevate-theme-leaks.browser.mjs
       - name: Verify section-based layouts in both Elevate themes

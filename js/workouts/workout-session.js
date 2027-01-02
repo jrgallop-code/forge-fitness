@@ -1,3 +1,4 @@
+import { dayIdentity, sessionDayIdentity } from './routine-day-identity.js';
 import { cancelNativeAlarm, reconcileNativeRestAlarms } from "../core/native-capabilities.js?v=lock-screen-timers-3";
 import { isSetEntryField, focusNextWorkingSet, revealWorkingSetField } from "./logger-set-entry-focus.js?v=next-set-keyboard-1";
 import { allowProgramAction } from "./program-access.js";
@@ -582,6 +583,7 @@ function createActiveSession(plan, logger, preferredDayIndex = 0) {
             clone(plan),
         trainingDayIndex:
             dayIndex,
+        trainingDayId: day?.routineDayId,
         trainingDayName:
             day?.name ||
             `Day ${dayIndex + 1}`,
@@ -770,7 +772,7 @@ function renderSessionExercises({
     bindEquipmentProfileEvents(logger);
 
     const previousHistory = String(plan.id).startsWith('level-up-circuit-') ? null :
-        previousPerformanceHistory(plan.id, dayIndex, editingSessionId || session.resumedFromSessionId);
+        previousPerformanceHistory(plan.id, dayIndex, editingSessionId || session.resumedFromSessionId, dayIdentity(day,dayIndex));
 
     container.innerHTML = `
         ${editingSessionId ? "" : renderRestTimerPanel(session)}
@@ -1632,6 +1634,7 @@ function saveCompletedSession({
             classifyWorkoutSource(plan),
         trainingDayIndex:
             Number(session.trainingDayIndex) || 0,
+        trainingDayId: session.trainingDayId || completedDay?.routineDayId,
         trainingDayName:
             session.trainingDayName ||
             plan.days?.[session.trainingDayIndex]?.name ||
@@ -2137,13 +2140,13 @@ async function notifyRestComplete() {
 }
 
 
-function previousPerformanceHistory(planId, dayIndex, excludedSessionId) {
+function previousPerformanceHistory(planId, dayIndex, excludedSessionId, identity = "legacy-day-" + dayIndex) {
     return resumeProgressionHistory(getSavedSessions(), getActiveWorkout())
             .filter(session =>
                 session.id !== excludedSessionId &&
                 session.planId === planId &&
                 session.adaptiveGuidance?.isDeload !== true &&
-                Number(session.trainingDayIndex) === Number(dayIndex)
+                sessionDayIdentity(session) === identity
             )
             .sort(compareSessionsNewest);
 }
@@ -2233,7 +2236,9 @@ function getPlanForSession(session) {
             item.id === session.planId
         );
     if (plan) {
-        return clone(plan);
+        const index = Number(session.trainingDayIndex)||0;
+        const day = plan.days?.[index];
+        if (day && (!day.routineDayId || day.routineDayId === (session.trainingDayId || 'legacy-day-' + index))) return clone(plan);
     }
 
     const trainingDayIndex =
@@ -2243,6 +2248,7 @@ function getPlanForSession(session) {
         );
 
     const fallbackDay = {
+        routineDayId: session.trainingDayId || "legacy-day-" + trainingDayIndex,
         name: session.trainingDayName || "Workout",
         exercises:
             (session.exercises || []).map(exercise => ({

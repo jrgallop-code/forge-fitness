@@ -1,3 +1,4 @@
+import { ensureRoutineDayIds, newRoutineDayId } from './routine-day-identity.js';
 // Planned targets never become recorded performance. All weights use canonical lb.
 export const REST_INTERVALS = Object.freeze([60, 90, 120, 180]);
 export const restLabel = seconds => seconds ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}` : 'Off';
@@ -74,7 +75,9 @@ export function sessionTargetState(planned, index) {
 export function duplicateRoutineDay(plan,index){
  const days=plan?.days,original=days?.[index];
  if(!original?.exercises?.length||original.exercises.some(e=>!e.id||e.id==='__add_custom__'))return -1;
+ ensureRoutineDayIds(plan);
  const copied=JSON.parse(JSON.stringify(original));
+ copied.routineDayId=newRoutineDayId();
  const base=String(original.name||'Day '+(index+1)).replace(/\s+\(Repeat(?:\s+\d+)?\)$/i,'');
  const names=new Set(days.map(d=>d.name));let name=base+' (Repeat)',n=2;
  while(names.has(name))name=base+' (Repeat '+n+++')';

@@ -62,7 +62,7 @@
             date: logger?.querySelector('#session-date')?.value || active.date || new Date(now).toISOString().slice(0,10),
             planId: active.planId || plan.id, planName: active.planName || plan.name,
             planSnapshot: copy(plan), workoutSource: source(plan, active),
-            trainingDayIndex: dayIndex, trainingDayName: active.trainingDayName || day?.name || 'Workout',
+            trainingDayIndex: dayIndex, trainingDayId: active.trainingDayId || day?.routineDayId, trainingDayName: active.trainingDayName || day?.name || 'Workout',
             startedAt: active.resumedCompletedSnapshot?.startedAt || active.startedAt || null,
             badgeWeeklyTarget: active.resumedCompletedSnapshot?.badgeWeeklyTarget ?? active.badgeWeeklyTarget ?? null,
             badgeLocalStartMinutes: active.resumedCompletedSnapshot?.badgeLocalStartMinutes ?? active.badgeLocalStartMinutes ?? null,

@@ -1,3 +1,4 @@
+import { sessionMatchesRoutineDay } from '../workouts/routine-day-identity.js';
 import { routineLockLabel, showRoutineLock } from "../core/membership-simulator.js";
 import { openGymTools } from "./ios-gym-tools.js?v=stopwatch-blank-20261120";
 import { canonicalMass, displayMass, massUnit } from "./unit-system.js?v=granular-units-1";
@@ -172,16 +173,16 @@ function scheduledWorkout(plans) {
     const selectedDay = plan.days[Number(index)];
     if (!selectedDay) return null;
     const alreadyCompleted = getWorkoutSessions().some(item =>
-        item.date === date && String(item.planId) === String(plan.id)
-        && Number(item.trainingDayIndex) === Number(index) && item.status !== "in_progress");
+        item.date === date && sessionMatchesRoutineDay(item,plan,Number(index)) && item.status !== "in_progress");
     return alreadyCompleted ? null : { plan, dayIndex: Number(index), day: selectedDay };
 }
 function planFromHistory(session, plans) {
     if (Array.isArray(session?.planSnapshot?.days) && session.planSnapshot.days.length) return session.planSnapshot;
     const saved = plans.find(item => String(item.id) === String(session?.planId));
-    if (saved) return saved;
     const index = Math.max(0, Number(session?.trainingDayIndex) || 0);
+    if (saved && sessionMatchesRoutineDay(session,saved,index)) return saved;
     const day = {
+        routineDayId: session?.trainingDayId || "legacy-day-" + index,
         name: session?.trainingDayName || "Previous Workout",
         exercises: (session?.exercises || []).filter(item => item?.exerciseId).map(item => ({
             id: item.exerciseId,

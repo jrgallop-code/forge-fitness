@@ -1,4 +1,4 @@
-const CACHE_VERSION = "logger-thumbnail-frame-fill-20261228-1-backup-ack-20261229-1-form-guide-preview-20261229-2-full-size-20261229-3-equipment-visual-20261229-4-guide-preload-20261230-1-apple-signin-20261230-1-startup-auth-20261230-2-auth-recovery-20261231-1-section-layout-20261230-1-selective-cards-20261230-1-outlined-workout-20261231-1-cardio-keypad-20261231-1-motion-first-20261230-1-first-party-20261230-1-square-recap-20261230-1-social-export-3-stories0261230-2-translucent-nav-20261230-1-stories-flat-plans-20261230-1-full-thumbnails-20261230-1-logger-keypad-20261230-4-typography-20261231-1-dashboard-outlined-20261231-1-history-feed-20261231-1-strength-legend-20261231-1-detailed-anatomy-test-20261231-2-live-anatomy-20261231-3-single-live-summary-20261231-1-round-equipment-20261231-1-owner-simulator-20270101-2-voice-save-20270101-1-calendar-20270101-6-report-anatomy-20270101-2-activity-calendar-20270101-3-usage-foreground-1-usage-review-20270101-1-annual-review-face-20270102-5";
+const CACHE_VERSION = "logger-thumbnail-frame-fill-20261228-1-backup-ack-20261229-1-form-guide-preview-20261229-2-full-size-20261229-3-equipment-visual-20261229-4-guide-preload-20261230-1-apple-signin-20261230-1-startup-auth-20261230-2-auth-recovery-20261231-1-section-layout-20261230-1-selective-cards-20261230-1-outlined-workout-20261231-1-cardio-keypad-20261231-1-motion-first-20261230-1-first-party-20261230-1-square-recap-20261230-1-social-export-3-stories0261230-2-translucent-nav-20261230-1-stories-flat-plans-20261230-1-full-thumbnails-20261230-1-logger-keypad-20261230-4-typography-20261231-1-dashboard-outlined-20261231-1-history-feed-20261231-1-strength-legend-20261231-1-detailed-anatomy-test-20261231-2-live-anatomy-20261231-3-single-live-summary-20261231-1-round-equipment-20261231-1-owner-simulator-20270101-2-voice-save-20270101-1-calendar-20270101-6-report-anatomy-20270101-2-activity-calendar-20270101-3-usage-foreground-1-usage-review-20270101-1-annual-review-face-20270102-5-routine-day-remove-1";
 const CACHE_PREFIX = "level-up-";
 const SHELL_CACHE = `${CACHE_PREFIX}shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `${CACHE_PREFIX}runtime-${CACHE_VERSION}`;
@@ -71,7 +71,7 @@ const CORE_ASSETS = [
 
     "./js/account/backup-upload-journal.js?v=1",
     "./js/core/storage-capacity.js?v=1",
-    "./js/workouts/workout-finish-authority.js?v=2",
+    "./js/workouts/workout-finish-authority.js?v=3",
     "./css/progress-streamlined.css?v=8",
     "./css/elevate-section-layout.css?v=6",
     "./css/elevate-translucent-nav.css?v=1",
@@ -84,8 +84,9 @@ const CORE_ASSETS = [
     "./js/onboarding/measurement-ruler.js",
     "./js/core/paywall-feature-previews.js",
     "./privacy.html",
-    "./css/routine-builder.css?v=ios-routine-1",
+    "./css/routine-builder.css?v=ios-routine-day-remove-1",
     "./js/workouts/routine-builder-model.js",
+    "./js/workouts/routine-day-identity.js",
     "./js/workouts/exercise-rest-settings.js",
     "./js/workouts/exercise-thumbnails.js",
     "./js/workouts/exercise-thumbnail-manifest.js",

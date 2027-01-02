@@ -1,3 +1,4 @@
+import { dayIdentity } from './routine-day-identity.js';
 import "./exercise-library-expansion.js?v=exercise-library-expansion-1";
 import { getExerciseById } from "./exercise-library.js?v=exercise-library-catalogue-2";
 import {
@@ -739,7 +740,9 @@ function applyVolumeRecommendation(sessionId, recommendationId) {
     const plans = readPlans();
     const session = result.sessions[result.sessionIndex];
     const plan = plans.find(item => item.id === session?.planId);
-    const exercise = plan?.days?.[recommendation.targetDayIndex]?.exercises?.find(item => item.id === recommendation.targetExerciseId);
+    const targetIdentity = recommendation.targetRoutineDayId || "legacy-day-" + recommendation.targetDayIndex;
+    const targetDay = plan?.days?.find((day,index)=>dayIdentity(day,index)===targetIdentity);
+    const exercise = targetDay?.exercises?.find(item => item.id === recommendation.targetExerciseId);
     if (!exercise) return false;
     exercise.sets = Math.max(1, (Number(exercise.sets) || 1) + Number(recommendation.delta || 0));
     plan.updatedAt = new Date().toISOString();

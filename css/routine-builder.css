@@ -49,3 +49,17 @@ html[data-theme] #plan-builder.routine-builder:not([hidden]) {
 #plan-builder.routine-builder [data-routine-status]:empty {display:none;}
 #plan-builder.routine-builder .routine-builder-scroll > #add-day-btn {width:100%;margin-top:10px;position:static;}
 body.manual-picker-open #plan-builder.routine-builder > .builder-footer {display:none!important;}
+
+/* Day actions stay visible beside the selected day count; no gesture required. */
+.routine-builder [data-routine-toolbar]{gap:6px;flex-wrap:wrap}
+.routine-day-actions{display:flex;align-items:center;gap:6px;margin-left:auto}
+.routine-builder [data-routine-remove-day]{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;color:#c62d39;background:transparent;border:1px solid var(--line);border-radius:10px;font-weight:650;white-space:nowrap}
+[data-theme-mode="dark"] .routine-builder [data-routine-remove-day],[data-theme="elevate-dark"] .routine-builder [data-routine-remove-day]{color:#ff8991}
+.routine-builder [data-routine-remove-day]:disabled{opacity:.42}
+.routine-builder [data-routine-day-undo]{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;margin-bottom:10px;background:var(--surface);border:1px solid var(--line);border-radius:10px;color:var(--text);font-size:.8rem}
+.routine-builder [data-routine-day-undo][hidden],.manual-picker-open .routine-builder [data-routine-day-undo]{display:none!important}
+.routine-builder [data-routine-day-undo] button{color:var(--accent);min-height:40px;font-weight:700;background:transparent;border:0}
+.routine-remove-confirm{display:grid;gap:10px}
+.routine-remove-confirm p{color:var(--text);line-height:1.45;margin:0}
+.routine-remove-confirm button{min-height:48px;border-radius:12px;font-weight:700}
+.routine-sheet .routine-remove-confirm-btn{background:#c62838!important;color:#fff!important;border:0!important}

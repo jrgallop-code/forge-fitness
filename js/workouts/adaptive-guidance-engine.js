@@ -1,3 +1,4 @@
+import { routineDayIndexForSession } from './routine-day-identity.js';
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export function parseRepRange(value) {
@@ -228,7 +229,7 @@ function weeklyDirectSets(plan, muscle, getExercise) {
 }
 
 function findVolumeTarget(plan, previousExposure, muscle, getExercise) {
-    const dayIndex = Number(previousExposure?.trainingDayIndex);
+    const dayIndex = routineDayIndexForSession(plan,previousExposure);
     const day = plan?.days?.[Number.isFinite(dayIndex) ? dayIndex : -1];
     if (!day) return null;
     const candidates = (day.exercises || [])
@@ -243,6 +244,7 @@ function findVolumeTarget(plan, previousExposure, muscle, getExercise) {
     const selected = candidates[0];
     return {
         targetDayIndex: dayIndex,
+        targetRoutineDayId: day.routineDayId || "legacy-day-" + dayIndex,
         targetExerciseId: selected.item.id,
         targetExerciseName: selected.exercise?.name || "Exercise",
         currentSets: Math.max(1, Number(selected.item.sets) || 1)

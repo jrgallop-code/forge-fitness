@@ -1,3 +1,4 @@
+import { sessionMatchesRoutineDay } from './routine-day-identity.js';
 // Date-only values are local calendar dates, not UTC instants.
 export const ART_KEYS = ["push","pull","legs","upper","arms","core","full","cardio","recovery"];
 export const ART_LABELS = {push:"Push",pull:"Pull",legs:"Lower body",upper:"Upper body",arms:"Arms",core:"Core",full:"Full body",cardio:"Cardio",recovery:"Recovery"};
@@ -100,7 +101,7 @@ export function calendarDay(date,schedule,plans,sessions=[],today=dateKey()) {
     const occurrence=scheduledDay(date,schedule,plans);
     const {dayIndex,kind,plan}=occurrence;
     const completed=sessions.filter(s=>s?.date===date&&s.status!=="in_progress");
-    const matching=dayIndex!=null&&completed.some(s=>String(s.planId)===String(plan?.id)&&s.trainingDayIndex!=null&&Number(s.trainingDayIndex)===dayIndex);
+    const matching=dayIndex!=null&&completed.some(s=>sessionMatchesRoutineDay(s,plan,dayIndex));
     const pending=dayIndex!=null&&!matching;
     const state=completed.length?"completed":kind==="scheduled"&&date<today?"unlogged":kind;
     return {...occurrence,date,state,completed,pending,matched:matching,day:dayIndex==null?null:plan.days[dayIndex]};

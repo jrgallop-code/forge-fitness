@@ -5,7 +5,7 @@ import {effectiveRestSetting, restOptions, restLabel} from './exercise-rest-sett
 import {getEquipmentProfiles, supportsEquipmentProfiles, addEquipmentProfile} from './equipment-profiles.js?v=equipment-profiles-1';
 import {massUnit, UNIT_KINDS, canonicalMass, displayMass} from '../core/unit-system.js?v=granular-units-1';
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let context, selectedDay = 0;
+let context, selectedDay = 0, removedDay = null;
 const root = () => document.getElementById('plan-builder');
 const definition = p => getExerciseById(p.id);
 const cards = () => [...document.querySelectorAll('#workout-days > .workout-day-card')];
@@ -31,9 +31,9 @@ export function initializeRoutineEditor(next) {
  builder.classList.add('manual-catalogue','routine-builder');
  mountRoutineLayout(builder);
  if (!document.querySelector('link[data-routine-builder]')) {
-  const link=document.createElement('link');link.rel='stylesheet';link.href='css/routine-builder.css?v=ios-routine-footer-2';link.dataset.routineBuilder='';document.head.append(link);
+  const link=document.createElement('link');link.rel='stylesheet';link.href='css/routine-builder.css?v=ios-routine-day-remove-1';link.dataset.routineBuilder='';document.head.append(link);
  }
- const heading=builder.querySelector('.builder-heading h3');if(heading)heading.textContent=builder.dataset.editingPlan==='true'?'Edit Routine':'Build Routine';
+ const heading=builder.querySelector('.builder-heading h3');if(heading)heading.textContent=Boolean(next.plan.id)?'Edit Routine':'Build Routine';
  builder.querySelector('.builder-heading p')?.setAttribute('hidden','');
  builder.querySelector('#close-plan-builder-btn')?.replaceChildren(document.createTextNode('Close'));
  builder.querySelector('#save-plan-btn')?.replaceChildren(document.createTextNode('Next'));
@@ -49,12 +49,43 @@ export function initializeRoutineEditor(next) {
   [...card.querySelectorAll('.exercise-builder-row')].forEach((row,ei)=>decorateRow(row,day.exercises[ei],di,ei));
  });
  let toolbar=builder.querySelector('[data-routine-toolbar]');if(!toolbar){toolbar=document.createElement('div');toolbar.dataset.routineToolbar='';tabs.after(toolbar);}
- const day=next.plan.days[selectedDay];toolbar.innerHTML=`<small>${day?.exercises?.length||0} exercises</small><button type="button" data-routine-reorder>Reorder</button>`;
- toolbar.querySelector('button').onclick=()=>openReorder(selectedDay);
+ const day=next.plan.days[selectedDay];
+ const count=day?.exercises?.filter(ex=>ex.id&&ex.id!=='__add_custom__').length||0;
+ toolbar.innerHTML=`<small>${count} exercise${count===1?'':'s'}</small><div class="routine-day-actions"><button type="button" data-routine-reorder ${count<2?'disabled':''}>Reorder</button><button type="button" data-routine-remove-day ${next.plan.days.length<=1?'disabled title="Keep at least one training day"':''}><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 10v6M14 10v6"/></svg> Remove Day</button></div>`;
+ toolbar.querySelector('[data-routine-reorder]').onclick=()=>openReorder(selectedDay);
+ toolbar.querySelector('[data-routine-remove-day]').onclick=()=>requestDayRemoval(selectedDay);
+ let undo=builder.querySelector('[data-routine-day-undo]');
+ if(!undo){undo=document.createElement('div');undo.dataset.routineDayUndo='';undo.setAttribute('role','status');toolbar.after(undo);}
+ undo.hidden=!removedDay;
+ undo.replaceChildren();
+ if(removedDay){
+  const label=document.createElement('span');label.textContent=(removedDay.day.name||'Training day')+' removed';
+  const button=document.createElement('button');button.type='button';button.textContent='Undo';
+  button.onclick=()=>{const item=removedDay;removedDay=null;context.restoreDay(item);};
+  undo.append(label,button);
+ }
  if (!builder.dataset.routineBound) {
   builder.dataset.routineBound='1';
   builder.addEventListener('input',e=>{if(e.target.id==='plan-name')context.plan.name=e.target.value;});
  }
+}
+function requestDayRemoval(index) {
+ const plan=context.plan, day=plan.days[index];
+ if(!day||plan.days.length<=1)return;
+ const remove=()=>{
+  if(context.plan!==plan||plan.days[index]!==day)return;
+  const result=context.removeDay(index);
+  if(!result)return;
+  removedDay=result;initializeRoutineEditor(context);
+  root()?.querySelector('[data-routine-days] [aria-selected="true"]')?.focus({preventScroll:true});
+ };
+ const count=day.exercises.filter(ex=>ex.id&&ex.id!=='__add_custom__').length;
+ if(!count){remove();return;}
+ const name=day.name||'Day '+(index+1);
+ const dialog=sheet('Remove '+name+'?',`<div class="routine-remove-confirm"><p>Remove this day and its ${count} planned exercise${count===1?'':'s'} from your routine.</p>${plan.id?'<p>Previously completed workouts and personal records will not be affected. Upcoming appointments for this day will be removed when you save.</p>':''}<button type="button" class="routine-remove-confirm-btn" data-confirm-day-remove>Remove Day</button><button type="button" class="secondary-btn" data-cancel-day-remove>Cancel</button></div>`);
+ dialog.setAttribute('aria-label','Remove '+name+'?');
+ dialog.querySelector('[data-confirm-day-remove]').onclick=()=>{dialog.close();remove();};
+ dialog.querySelector('[data-cancel-day-remove]').onclick=()=>dialog.close();
 }
 function decorateRow(row,p,di,ei) {
  const ex=definition(p);if(!ex)return;
@@ -163,7 +194,7 @@ function openDrops(p) {
  d.querySelector('[data-after-set]').onchange=render;d.querySelector('[data-add-drop]').onclick=()=>{const i=Number(d.querySelector('[data-after-set]').value);if(draft[i].length<5){draft[i].push({weight:null,reps:''});render();}};
  d.querySelector('[data-sheet-save]').onclick=()=>{p.setTargets.forEach((t,i)=>t.dropSets=draft[i]);update(true);d.close();};render();
 }
-document.addEventListener('levelup:plan-builder-opened',()=>{selectedDay=0;if(context)initializeRoutineEditor(context);});
+document.addEventListener('levelup:plan-builder-opened',()=>{selectedDay=0;removedDay=null;});
 document.addEventListener('levelup:routine-day-selected',e=>{selectedDay=Number(e.detail.dayIndex)||0;if(context)initializeRoutineEditor(context);});
 
 // Single model-backed repeat action; do not simulate Add Day or open the picker.
