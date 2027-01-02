@@ -23,6 +23,10 @@ try{
   await page.goto("https://review.test/");
   await page.locator("[data-annual-review-card]").click();
   assert.equal(await page.locator(".annual-review-dialog[open]").count(),1);
+  await page.getByRole("button",{name:"Close review"}).click();
+  await page.locator(".annual-review-dialog").waitFor({state:"detached"});
+  assert.equal(await page.locator("[data-annual-review-card]").count(),1);
+  await page.locator("[data-annual-review-card]").click();
   await page.getByRole("button",{name:"Begin review →"}).click();
   const seen=new Set();
   for(let i=0;i<12;i++){
@@ -55,7 +59,18 @@ try{
    await page.getByRole("button",{name:"Next →",exact:true}).click();
   }
   assert.deepEqual([...seen],["volume","strength","program","muscle","calendar","streak","nutrition","final"]);
-  await page.locator(".annual-review-dialog").waitFor({state:"detached"});assert.deepEqual(errors,[]);
+  await page.locator(".annual-review-dialog").waitFor({state:"detached"});
+  assert.equal(await page.locator("[data-annual-review-card]").count(),0);
+  assert.equal(await page.evaluate(()=>localStorage.getItem("level_up_annual_review_dismissed_2026:guest")),"1");
+  await page.reload();
+  await page.waitForFunction(()=>document.readyState==="complete");
+  assert.equal(await page.locator("[data-annual-review-card]").count(),0);
+  await page.evaluate(()=>localStorage.removeItem("level_up_annual_review_dismissed_2026:guest"));
+  await page.reload();
+  await page.getByRole("button",{name:"Dismiss 2026 recap from dashboard"}).click();
+  assert.equal(await page.locator("[data-annual-review-card]").count(),0);
+  assert.equal(await page.locator(".annual-review-dialog").count(),0);
+  assert.deepEqual(errors,[]);
   await page.close();
  }
  console.log(engine.name()+": annual recap layout and text contrast pass in both Elevate themes.");

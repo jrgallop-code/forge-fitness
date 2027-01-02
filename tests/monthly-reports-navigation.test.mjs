@@ -77,21 +77,27 @@ function fixture() {
     });
     // Each production source has module-local bindings. Keep them separate as in the app.
     context.initializeAnnualReviewCard = () => {};
+    context.openAnnualReview = trigger => events.push({type:"annual-review-opened",trigger});
     vm.runInContext("(()=>{\n"+strip(reports)+"\nObject.assign(this,{initializeMonthlyReports,initializeMonthlyReportDashboardPrompt});\n})()",context);
     vm.runInContext("(()=>{\n"+strip(router)+"\nthis.navigate=navigate;\n})()",context);
     return {context,content,appRoot,nav,events,store,scrolls};
 }
 
 test("More opens current and historical reports immediately; back returns to More", () => {
-    const {context,content,appRoot,nav,store}=fixture();
+    const {context,content,appRoot,nav,store,events}=fixture();
     context.navigate("monthly-reports");
     const screen=content.firstElementChild;
     assert.ok(screen);
     assert.equal(screen.dataset.monthlyReportScreen,"");
-    assert.match(screen.innerHTML, /<h2>Monthly Reports<\/h2>/);
+    assert.match(screen.innerHTML, /<h2>Reports<\/h2>/);
     assert.match(screen.innerHTML, /December 2026/);
     assert.match(screen.innerHTML, /November 2026/);
     assert.match(screen.innerHTML, /← More/);
+    assert.match(screen.innerHTML, /2026 Year in Review/);
+    const annual=screen.querySelector("[data-annual-review-reopen]");
+    assert.ok(annual);
+    annual.click();
+    assert.equal(events.find(event=>event.type==="annual-review-opened").trigger,annual);
     assert.equal(appRoot.scrollTop,0);
     assert.equal(nav.find(b=>b.dataset.page==="more").active,true);
 
@@ -105,7 +111,7 @@ test("More opens current and historical reports immediately; back returns to Mor
     assert.ok(JSON.parse(store.get("level_up_monthly_report_seen_v1")).includes("2026-11"));
     appRoot.scrollTop=300;
     screen.querySelector("[data-monthly-report-back]").click();
-    assert.match(screen.innerHTML,/<h2>Monthly Reports<\/h2>/);
+    assert.match(screen.innerHTML,/<h2>Reports<\/h2>/);
     assert.equal(appRoot.scrollTop,0);
     screen.querySelector("[data-monthly-hub-back]").click();
     assert.equal(content.innerHTML,"<h2>More</h2>");

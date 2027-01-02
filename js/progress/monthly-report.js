@@ -28,9 +28,9 @@ const REPORT_VERSION = 1;
 const STYLE_ID = "level-up-monthly-report-style";
 
 // Mount Reports as its own destination. Never render or hide Progress beneath it.
-export function initializeMonthlyReports(root, { monthKey = null, backLabel = "More", onBack } = {}) {
+export function initializeMonthlyReports(root, { monthKey = null, backLabel = "More", onBack, onAnnualReview } = {}) {
     ensureStyles();
-    const options = { backLabel, onBack };
+    const options = { backLabel, onBack, onAnnualReview };
     const requested = availableMonths().includes(monthKey) ? monthKey : null;
     const preferred = requested || preferredMonthKey();
     const screen = document.createElement("section");
@@ -125,11 +125,12 @@ function renderHub(preferred, backLabel) {
     const previous = months.filter(function (month) { return month !== chosen; });
     return '<header class="monthly-report-screen-head">' +
         '<button type="button" class="monthly-report-back" data-monthly-hub-back>← ' + escapeHtml(backLabel) + '</button>' +
-        '<span class="eyebrow">LEVEL UP REPORTS</span><h2>Monthly Reports</h2>' +
-        '<p>Your training, nutrition and progress—organized into a useful month-by-month review.</p></header>' +
+        '<span class="eyebrow">LEVEL UP REPORTS</span><h2>Reports</h2>' +
+        '<p>Your monthly performance reports and annual recap.</p></header>' +
         '<section class="monthly-report-featured"><div><span>' + (report.isCurrent ? "CURRENT MONTH" : "LATEST REPORT") + '</span>' +
         '<h3>' + escapeHtml(report.label) + '</h3><p>' + escapeHtml(hubSummary(report)) + '</p></div>' +
         '<button class="primary-btn" type="button" data-monthly-view="' + chosen + '">View Report</button></section>' +
+        '<button type="button" class="monthly-report-history-row annual-report-entry" data-annual-review-reopen><span><strong>2026 Year in Review</strong><small>Revisit your animated annual recap</small></span><b aria-hidden="true">›</b></button>' +
         '<div class="monthly-report-history-head"><h3>Previous Reports</h3><small>Rebuilt from your saved Level Up history</small></div>' +
         '<div class="monthly-report-history">' +
         (previous.length ? previous.map(function (month) { return renderHistoryRowForMonth(month); }).join("") :
@@ -152,6 +153,8 @@ function renderHistoryRowForMonth(monthKey) {
 function bindHub(screen, options, preferred) {
     const back = screen.querySelector("[data-monthly-hub-back]");
     if (back) back.addEventListener("click", function () { closeMonthlyScreen(screen, options); });
+    const annual = screen.querySelector("[data-annual-review-reopen]");
+    if (annual) annual.addEventListener("click", function () { options.onAnnualReview?.(annual); });
     screen.querySelectorAll("[data-monthly-view]").forEach(function (button) {
         button.addEventListener("click", function () { renderReportView(screen, options, button.dataset.monthlyView || preferred); });
     });

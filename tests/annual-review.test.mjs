@@ -18,3 +18,19 @@ test("dashboard, service worker, accessibility and motion controls are wired wit
  assert.match(ui,/showModal\(\)/);assert.doesNotMatch(ui,/shareNativeImageFile|annual-share|Share your recap|calendar-art\//i);assert.match(ui,/requestAnimationFrame/);assert.match(ui,/annualReviewSlides/);assert.match(ui,/Pause automatic advance/);assert.match(ui,/detailedBodyMarkup/);
  assert.match(css,/prefers-reduced-motion/);assert.match(ui,/monthlyVolumeChart/);assert.doesNotMatch(ui,/annual-plates/);assert.match(css,/--heading:var\(--fg\);--text:var\(--fg\)/);assert.match(sw,/annual-review\.js/);assert.match(sw,/annual-review\.css/);
 });
+
+test("dashboard dismissal persists per local owner without removing the recap",()=>{
+ const ui=read("js/progress/annual-review.js");
+ const source=ui.slice(ui.indexOf("const YEAR ="),ui.indexOf("const number =")).replace(/^export /gm,"");
+ const store=new Map();let removed=0;
+ const context=vm.createContext({localStorage:{getItem:key=>store.get(key)||null,setItem:(key,value)=>store.set(key,value)},document:{querySelectorAll:()=>[{remove:()=>removed++}]}});
+ vm.runInContext(source+"\nObject.assign(this,{isAnnualReviewDismissed,dismissAnnualReviewDashboard});",context);
+ assert.equal(context.isAnnualReviewDismissed(),false);
+ context.dismissAnnualReviewDashboard();assert.equal(removed,1);assert.equal(context.isAnnualReviewDismissed(),true);
+ store.set("level_up_local_data_owner","second-user");assert.equal(context.isAnnualReviewDismissed(),false);
+ context.dismissAnnualReviewDashboard();assert.equal(context.isAnnualReviewDismissed(),true);
+ store.set("level_up_local_data_owner","third-user");assert.equal(context.isAnnualReviewDismissed(),false);
+ assert.match(ui,/if \(!root \|\| isAnnualReviewDismissed\(\)/);
+ assert.match(ui,/pages.length\)\{dismissAnnualReviewDashboard\(\);dialog.close\(\)/);
+ assert.match(read("js/progress/monthly-report.js"),/data-annual-review-reopen/);
+});

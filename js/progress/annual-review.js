@@ -1,9 +1,29 @@
-import { buildAnnualReview } from "./monthly-report.js?v=monthly-report-anatomy-5";
+import { buildAnnualReview } from "./monthly-report.js?v=monthly-report-anatomy-6";
 import { detailedBodyMarkup } from "../core/detailed-anatomy.js?v=body-test-2";
 import { getAnatomyConfig } from "../core/anatomy-profile.js?v=female-recovery-parity-1";
 import { displayMass, formatMass, massUnit, UNIT_KINDS } from "../core/unit-system.js?v=granular-units-1";
 
 const YEAR = 2026;
+// Local presentation preference, scoped to the data owner; the recap itself remains available.
+const DISMISS_KEY = "level_up_annual_review_dismissed_" + YEAR;
+const dismissedInMemory = new Set();
+function annualDismissKey(){
+    let owner="guest";
+    try{owner=localStorage.getItem("level_up_local_data_owner")||owner;}catch{}
+    return DISMISS_KEY+":"+owner;
+}
+export function isAnnualReviewDismissed(){
+    const key=annualDismissKey();
+    if(dismissedInMemory.has(key))return true;
+    try{return localStorage.getItem(key)==="1";}catch{return false;}
+}
+export function dismissAnnualReviewDashboard(){
+    const key=annualDismissKey();
+    dismissedInMemory.add(key);
+    try{localStorage.setItem(key,"1");}catch{}
+    document.querySelectorAll("[data-annual-review-banner]").forEach(banner=>banner.remove());
+}
+
 const number = n => Math.round(n).toLocaleString();
 const escape = s => String(s ?? "").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const unit = () => massUnit(UNIT_KINDS.LIFTING_WEIGHT);
@@ -30,12 +50,20 @@ function monthlyVolumeChart(r) {
 const caption = (s)=>`<p class="annual-caption">${escape(s)}</p>`;
 
 export function initializeAnnualReviewCard(root) {
-    if (!root || root.querySelector("[data-annual-review-card]")) return;
+    if (!root || isAnnualReviewDismissed() || root.querySelector("[data-annual-review-card]")) return;
+    const banner=document.createElement("div");
+    banner.className="annual-review-banner";banner.dataset.annualReviewBanner="";
     const card=document.createElement("button");
     card.type="button";card.className="annual-review-card";card.dataset.annualReviewCard="";
     card.innerHTML=`<span class="annual-cover-grid" aria-hidden="true"></span><span class="annual-cover-orbit" aria-hidden="true"><i></i><i></i><i></i></span><span class="annual-cover-copy"><span class="annual-brand">YOUR YEAR IN REVIEW</span><strong>2026<span>.</span></strong><span class="annual-cover-title">The work adds up.</span><span class="annual-cover-link">Relive your year <span aria-hidden="true">↗</span></span></span>`;
+    const dismiss=document.createElement("button");
+    dismiss.type="button";dismiss.className="annual-review-dismiss";dismiss.dataset.annualReviewDismiss="";
+    dismiss.setAttribute("aria-label","Dismiss 2026 recap from dashboard");
+    dismiss.textContent="Dismiss ×";
+    dismiss.addEventListener("click",dismissAnnualReviewDashboard);
+    banner.append(card,dismiss);
     const first=root.firstElementChild;
-    if(first)first.after(card);else root.prepend(card);
+    if(first)first.after(banner);else root.prepend(banner);
     card.addEventListener("click",()=>openAnnualReview(card));
 }
 
@@ -142,13 +170,13 @@ export function openAnnualReview(trigger,review=buildAnnualReview(YEAR)) {
         updatePause();animateCounters();
         if(index>0&&index<pages.length-1)frame=requestAnimationFrame(tick);
     }
-    function move(delta){if(index+delta>=pages.length){dialog.close();return;}if(index+delta<0)return;index+=delta;render();}
+    function move(delta){if(index+delta>=pages.length){dismissAnnualReviewDashboard();dialog.close();return;}if(index+delta<0)return;index+=delta;render();}
     prev.onclick=()=>move(-1);next.onclick=()=>move(1);
     pause.onclick=()=>{paused=!paused;started=0;updatePause();};
     dialog.querySelector(".annual-close").onclick=()=>dialog.close();
     const resetClock=()=>{started=0;};
     document.addEventListener("visibilitychange",resetClock);
-    dialog.addEventListener("close",()=>{stop();generation++;document.removeEventListener("visibilitychange",resetClock);dialog.remove();trigger?.focus();},{once:true});
+    dialog.addEventListener("close",()=>{stop();generation++;document.removeEventListener("visibilitychange",resetClock);dialog.remove();if(trigger?.isConnected)trigger.focus();},{once:true});
     dialog.addEventListener("keydown",e=>{if(e.key==="ArrowRight"){e.preventDefault();move(1);}else if(e.key==="ArrowLeft"){e.preventDefault();move(-1);}});
     page.addEventListener("touchstart",e=>{startX=e.changedTouches[0].clientX;},{passive:true});
     page.addEventListener("touchend",e=>{if(startX===null)return;const dx=e.changedTouches[0].clientX-startX;startX=null;if(Math.abs(dx)>65)move(dx<0?1:-1);},{passive:true});

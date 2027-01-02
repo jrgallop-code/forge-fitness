@@ -66,3 +66,10 @@ html body .annual-review-dialog .annual-story .annual-next{color:var(--bg)!impor
 html body .annual-review-dialog .annual-story :is(.annual-close,.annual-prev,.annual-pause){color:var(--fg)!important}
 html body .annual-review-card :is(.annual-cover-copy>strong,.annual-cover-title,.annual-cover-link){color:#fff!important}
 html body .annual-review-dialog .annual-story .annual-volume-column.peak .annual-volume-month{color:var(--accent)!important}
+
+/* The dismissal control is a sibling, not an interactive element nested in a button. */
+.annual-review-banner{position:relative;isolation:isolate;margin:10px 0 18px}
+.annual-review-banner .annual-review-card{margin:0}
+.annual-review-dismiss{position:absolute;top:10px;right:10px;z-index:2;min-height:44px;min-width:44px;padding:7px 11px;border:1px solid #ffffff66;border-radius:22px;color:#fff!important;background:#101c4cdd;font:inherit;font-size:11px;font-weight:750;cursor:pointer}
+.annual-review-dismiss:focus-visible{outline:2px solid #75e6ca;outline-offset:2px}
+.annual-report-entry{margin-top:12px}
