@@ -4,7 +4,7 @@
 const API='https://api.leveluphypertrophy.com';
 const STORE='level_up_first_party_events_v1';
 const SESSION='level_up_cloud_session', ACCOUNT='level_up_cloud_account';
-const INTERVAL=30*60*1000, MAX_AGE=30*86400000, MAX_QUEUE=400;
+const INTERVAL=30*60*1000, DAY=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Halifax',year:'numeric',month:'2-digit',day:'2-digit'}), MAX_AGE=30*86400000, MAX_QUEUE=400;
 const EVENT_NAMES=new Set(['app_open','workout_started','workout_finished','meal_logged','paywall_viewed']);
 export function createFirstPartyQueue({storage,identity,now=Date.now,uuid,version,send,online=()=>true}) {
   let running=null;
@@ -32,14 +32,14 @@ export function createFirstPartyQueue({storage,identity,now=Date.now,uuid,versio
     const start=now();
     const state=stateFor(owner.id);
     if(!state.openAllowed||(event!=='app_open'&&!state.actionsAllowed))return false;
-    if(event==='app_open'&&state.lastOpen!==null&&Number.isFinite(state.lastOpen)&&start-state.lastOpen<INTERVAL)return false;
+    if(event==='app_open'&&state.lastOpen!==null&&Number.isFinite(state.lastOpen)&&DAY.format(new Date(start))===DAY.format(new Date(state.lastOpen)))return false;
     const appVersion=await version();
     if(identity()?.id!==owner.id||identity()?.token!==owner.token)return false;
     // Re-read after the asynchronous native version lookup, guarding both the
     // user choice and simultaneous app-state/visibility events.
     const updated=stateFor(owner.id);
     if(!updated.openAllowed||(event!=='app_open'&&!updated.actionsAllowed))return false;
-    if(event==='app_open'&&updated.lastOpen!==null&&Number.isFinite(updated.lastOpen)&&start-updated.lastOpen<INTERVAL)return false;
+    if(event==='app_open'&&updated.lastOpen!==null&&Number.isFinite(updated.lastOpen)&&DAY.format(new Date(start))===DAY.format(new Date(updated.lastOpen)))return false;
     updated.events.push({id:uuid(),event,user_id:owner.id,ts:new Date(start).toISOString(),app_version:String(appVersion||'0').slice(0,32),platform:'ios'});
     // Preserve opens when trimming a very long offline queue, and prevent an
     // unbounded storage write from competing with workout logging.

@@ -11,7 +11,7 @@ test('queues authenticated events offline, expires repeat app opens, retries on 
   const f=fixture();f.enable();
   assert.equal(await f.q.record('app_open'),true);
   assert.equal(await f.q.record('app_open'),false);
-  await f.q.record('meal_logged');f.clock(30*60*1000);assert.equal(await f.q.record('app_open'),true);
+  await f.q.record('meal_logged');f.clock(30*60*1000);assert.equal(await f.q.record('app_open'),false);f.clock(24*60*60*1000);assert.equal(await f.q.record('app_open'),true);
   assert.equal(f.sent.length,0);
   f.connect();await f.q.flush();await wait();
   assert.deepEqual(f.sent.flatMap(x=>x.events.map(e=>e.event)),['app_open','meal_logged','app_open']);

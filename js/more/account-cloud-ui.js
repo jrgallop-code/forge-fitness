@@ -1,5 +1,5 @@
 import { backupAccountId, backupFingerprint, prepareBackupUpload, forgetBackupUpload } from "../account/backup-upload-journal.js?v=1";
-import {loadBasicChoice,loadBasicActionChoice,loadBasicEventChoice,setBasicChoice} from "../privacy/basic-engagement.js";
+import {loadBasicChoice,loadBasicActionChoice,loadBasicEventChoice,setBasicChoice,loadDetailedChoice,setDetailedChoice} from "../privacy/basic-engagement.js";
 import { openMembershipOffer, simulatorAvailable } from "../core/membership-simulator.js";
 import { membershipDetails, restoreSubscription, store, refreshVerifiedMembership } from "../core/referral-membership.js";
 import {
@@ -55,10 +55,10 @@ export function renderAccountCloud() {
     </section>` : ""}
     <section class="section-card account-cloud-privacy">
         <span class="eyebrow">PRIVACY</span><h3>App activity and privacy</h3>
-        <p>Basic activity and detailed analytics are independent. Core features and backups work regardless of your choice.</p>
+        <p>Choose whether to share first-party usage analytics. Turn it off at any time without losing access to workouts, subscriptions or cloud backup.</p>
         <div class="account-analytics-choice">
             <label><input id="account-analytics-consent" type="checkbox" disabled><span>Detailed analytics<small id="account-analytics-status" aria-live="polite">Workout and program details, food-logging events, appearance and acquisition.</small></span></label>
-            <div class="account-basic-activity-choice"><p>Basic first-party activity reports app opens, workout starts and finishes, food-log and paywall events, plus daily weigh-in and onboarding indicators. Only account ID, event time, app version and platform are included, never workout names, entered foods or weight values. No advertising tracking.</p><label><input id="account-basic-engagement" type="checkbox" disabled><span>Share basic activity<small id="account-basic-status" aria-live="polite">Checking your preferences…</small></span></label><button class="secondary-btn" id="account-basic-review" type="button" hidden>Review and enable event counts</button></div>
+            <div class="account-basic-activity-choice"><p>Basic first-party activity reports app opens, workout starts and finishes, food-log and paywall events, plus daily weigh-in and onboarding indicators. Only account ID, event time, app version and platform are included, never workout names, entered foods or weight values. No advertising tracking.</p><label><input id="account-basic-engagement" type="checkbox" disabled><span>Share usage analytics<small id="account-basic-status" aria-live="polite">Checking your preferences…</small></span></label><button class="secondary-btn" id="account-basic-review" type="button" hidden>Review and enable event counts</button></div>
         </div>
     </section>
     <section class="section-card account-cloud-transfer" id="account-cloud-transfer-section" hidden>
@@ -352,14 +352,17 @@ function openAccountLogin() {
     window.location.reload();
 }
 
-function updateAnalyticsChoice(event) {
-    setAnalyticsConsent(Boolean(event.currentTarget.checked));
+async function updateAnalyticsChoice(event) {
+    const allowed=Boolean(event.currentTarget.checked);
+    if(!allowed)setAnalyticsConsent(false);
+    try{const saved=await setDetailedChoice(allowed);setAnalyticsConsent(saved);}catch{setText("account-analytics-status","Could not save detailed analytics preference.");}
     void renderAnalyticsChoice(Boolean(getSession()?.token));
 }
 async function updateBasicActivity(event) {
     const allowed=Boolean(event.currentTarget.checked);
     const box=document.getElementById("account-basic-engagement");
     if(box)box.disabled=true;
+    if(!allowed)setAnalyticsConsent(false);
     try{await setBasicChoice(allowed);await renderAnalyticsChoice(Boolean(getSession()?.token));}
     catch{await renderAnalyticsChoice(Boolean(getSession()?.token));setText("account-basic-status","Could not save basic activity preference. Try again.");}
 }
@@ -422,6 +425,7 @@ async function renderAnalyticsChoice(signedIn) {
     const allowed=await loadBasicChoice(),flags=await loadBasicActionChoice(),eventCounts=await loadBasicEventChoice();
     if(!basic.isConnected||getSession()?.token!==token)return;
     basic.checked=allowed===true;basic.disabled=false;
+    detailed.disabled=allowed!==true;detailed.checked=allowed===true&&await loadDetailedChoice()&&analyticsAllowed();
     if(review)review.hidden=!(allowed===true&&!eventCounts);
     setText("account-basic-status",allowed===true?(eventCounts?"On · first-party opens and event counts.":flags?"On · app-use times and existing daily indicators. Review to enable new event counts.":"On · existing app-use dates only. Review to enable app-use times and event counts."):"Off · no basic usage reporting.");
 }

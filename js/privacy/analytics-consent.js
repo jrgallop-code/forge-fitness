@@ -1,4 +1,4 @@
-import { setBasicChoice } from "./basic-engagement.js";
+import { setBasicChoice,loadBasicChoice,basicPreferenceKnown,detailedAnalyticsEnabled } from "./basic-engagement.js";
 const CONSENT_KEY = "level_up_analytics_consent";
 const SESSION_KEY = "level_up_cloud_session";
 const GUEST_MODE_KEY = "level_up_guest_mode";
@@ -14,7 +14,7 @@ const OPTIONAL_ANALYTICS_KEYS = [
 ];
 
 export function analyticsAllowed() {
-    return localStorage.getItem(CONSENT_KEY) === "granted";
+    return localStorage.getItem(CONSENT_KEY) === "granted" && detailedAnalyticsEnabled();
 }
 
 export function analyticsConsentChoice() {
@@ -37,10 +37,12 @@ export function clearAnalyticsConsent() {
     OPTIONAL_ANALYTICS_KEYS.forEach(key => localStorage.removeItem(key));
 }
 
-export function initializeAnalyticsConsentPrompt() {
+export async function initializeAnalyticsConsentPrompt() {
     ensureConsentStyles();
     if (!hasSignedInSession() || localStorage.getItem(GUEST_MODE_KEY) === "1") return;
-    if (analyticsConsentChoice() !== "unset" || document.getElementById("level-up-analytics-consent")) return;
+    if (document.getElementById("level-up-analytics-consent")) return;
+    const existing=await loadBasicChoice();
+    if(!hasSignedInSession()||!basicPreferenceKnown()||existing!==null||document.getElementById("level-up-analytics-consent"))return;
     const show = () => {
         if (!document.body || document.getElementById("level-up-analytics-consent")) return;
         document.body.insertAdjacentHTML("beforeend", consentMarkup());
@@ -87,19 +89,20 @@ function consentMarkup() {
         <section class="analytics-consent-card">
             <span class="eyebrow">YOUR PRIVACY</span>
             <h2 id="analytics-consent-title">Your privacy</h2>
-            <p>Help us understand how Level Up is used and improve the features you rely on. We never sell your data. Basic activity and detailed analytics are independent choices.</p>
+            <p>Help us improve Level Up by sharing basic first-party usage analytics. This is not advertising tracking. Your choice does not affect your account, subscription, workouts or cloud backup.</p>
             <p><strong>Basic activity:</strong> account-linked app opens, workout starts and finishes, food-log and paywall events, plus daily weigh-in and onboarding indicators. We record event time, app version and platform, not workout names, exercises, food names or weight values. Verified purchases and trials come from Apple. We use this for first-party usage, retention and conversion reports; no advertising tracking.</p>
-            <p><strong>Detailed analytics:</strong> workout completion details, program use, food-logging events, appearance and acquisition source. Entered foods, weight values, measurements and photos are not sent as analytics. Either choice can be changed in Account &amp; Cloud. Declining does not affect core app features or cloud backup.</p>
+            <p><strong>Detailed analytics:</strong> workout completion details, program use, food-logging events, appearance and acquisition source. Entered foods, weight values, measurements and photos are not sent as analytics. Additional detailed analytics is off unless you enable it separately in Account &amp; Cloud. You can turn sharing off at any time.</p>
             <div class="analytics-consent-actions">
-                <button class="primary-btn" id="level-up-analytics-allow" type="button">Share basic and detailed analytics</button>
-                <button class="secondary-btn" id="level-up-analytics-basic" type="button">Share basic activity only</button>
-                <button class="secondary-btn" id="level-up-analytics-decline" type="button">No thanks</button>
+                <button class="primary-btn" id="level-up-analytics-basic" type="button">Share usage analytics and continue</button>
+                <button class="secondary-btn" id="level-up-analytics-decline" type="button">Continue without sharing</button>
             </div>
             <p data-consent-status role="status"></p>
-            <a href="privacy.html">Read the Privacy Policy</a>
+            <a href="https://leveluphypertrophy.com/privacy.html">Read the Privacy Policy</a>
         </section>
     </div>`;
 }
 
 window.addEventListener("levelup:cloud-session-started", initializeAnalyticsConsentPrompt);
 initializeAnalyticsConsentPrompt();
+window.addEventListener("online",initializeAnalyticsConsentPrompt);
+setTimeout(initializeAnalyticsConsentPrompt,5000);

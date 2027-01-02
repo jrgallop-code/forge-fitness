@@ -24,9 +24,9 @@ test("explicit basic action grant sends only categorical indicators and deduplic
  const {api,calls}=setup({allowed:true,actionFlags:true});await api.reportBasic("active");await api.reportBasic("active");await api.reportBasic("workout");await api.reportBasic("workout");await api.reportBasic("food");await api.reportBasicFunnel("onboarding_paywall_viewed");await api.reportBasicFunnel("onboarding_membership_choice","trial_selected");await api.reportBasicFunnel("onboarding_membership_choice","sensitive value");await api.setBasicChoice(false);await api.reportBasic("workout");
  assert.deepEqual(calls.filter(c=>c.method==="POST").map(c=>c.body),[{kind:"active"},{kind:"workout"},{kind:"food"},{kind:"onboarding_paywall_viewed"},{kind:"onboarding_membership_choice",stage:"trial_selected"}]);
 });
-test("detailed choice never changes basic choice in account settings",()=>{
+test("detailed choice does not enable master; master off disables detailed reporting",()=>{
  const ui=read("js/more/account-cloud-ui.js"),a=ui.slice(ui.indexOf("function updateAnalyticsChoice"),ui.indexOf("async function updateBasicActivity"));assert.match(a,/setAnalyticsConsent/);assert.doesNotMatch(a,/setBasicChoice/);
- const b=ui.slice(ui.indexOf("async function updateBasicActivity"),ui.indexOf("async function createTransferCode"));assert.match(b,/setBasicChoice/);assert.doesNotMatch(b,/setAnalyticsConsent/);
+ const b=ui.slice(ui.indexOf("async function updateBasicActivity"),ui.indexOf("async function createTransferCode"));assert.match(b,/setBasicChoice/);assert.match(b,/if\(!allowed\)setAnalyticsConsent\(false\)/);
  const p=read("js/privacy/analytics-consent.js");assert.match(p,/finishChoice\(true,false\)/);assert.match(p,/finishChoice\(false,false\)/);
 });
 
