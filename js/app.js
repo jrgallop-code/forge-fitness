@@ -11,6 +11,8 @@ import { initializeMaintenanceCheckInAlert } from "./nutrition/maintenance-check
 import { initializeSatisfactionSurvey } from "./feedback/satisfaction-survey.js?v=satisfaction-survey-1";
 import { applyAppFeaturePreferences } from "./core/app-feature-preferences.js?v=nutrition-feature-choice-1";
 
+import { initializeSmartBuildPromotion } from "./core/smart-build-promo.js?v=1";
+
 applyAppFeaturePreferences();
 
 const FILLED_ICON = paths => `<svg class="app-inline-icon" viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
@@ -64,6 +66,7 @@ document.body.insertAdjacentHTML("beforeend",renderNavbar());
 initializeNavbar();
 // Bind navigation before rendering the first screen; decorate only once.
 navigate("home");
+initializeSmartBuildPromotion();
 // The mutation observer already schedules decoration of newly rendered content.
 // Do not synchronously traverse the dashboard a second time on cold launch.
 
