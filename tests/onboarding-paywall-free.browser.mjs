@@ -5,7 +5,8 @@ const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const html=read('index.html');
 const css=[...html.matchAll(/href="(css\/[^"?]+\.css)(?:\?[^"]*)?"/g)].map(m=>m[1]).filter(p=>existsSync(new URL('../'+p,import.meta.url))).map(read).join('\n');
 const code=read('js/core/membership-simulator.js').replace(/^import .*\n/gm,'').replace(/^export \{membershipMode\};\n/m,'').replace(/\bexport /g,'');
-const visuals=read('js/core/paywall-feature-previews.js').replace(/^export /gm,'');
+const stripModules=source=>source.replace(/^import .*\n/gm,'').replace(/^export /gm,'');
+const visuals=['js/core/detailed-anatomy-masks.js','js/core/detailed-anatomy.js','js/core/paywall-feature-previews.js'].map(p=>stripModules(read(p))).join('\n');
 const engine=process.env.PAYWALL_ENGINE==='webkit'?webkit:firefox;
 const browser=await engine.launch({headless:true});
 try{
@@ -15,7 +16,7 @@ try{
   await page.addScriptTag({content:'window.Capacitor={getPlatform:()=>"ios"}; window.purchaseCalls=0; window.selection=null; const testingPurchases=()=>true,hasVerifiedPro=()=>false,membershipMode=()=>"free",productIds=["levelup.pro.annual","levelup.pro.monthly"],store=()=>({products:async()=>{'+(unavailable?'throw Error("offline");':'return {products:productIds.map(id=>({id,displayPrice:"$5.99",purchaseEnabled:true,introTrialEligible:true}))};')+'}}),startSubscription=()=>{window.purchaseCalls++;},restoreSubscription=()=>{window.purchaseCalls++;},refreshVerifiedMembership=()=>{},paywallFeatureVisual=(()=>{ '+visuals+'\nreturn paywallFeatureVisual;})();'+code+'\nopenMembershipOffer({onboarding:true,complimentaryPlanReady:true,onSelect:s=>window.selection=s});'});
   assert.equal(await page.locator('.sim-pro-highlights .sim-pro-visual').count(),8);
   assert.ok(await page.locator('.sim-pro-visual--muscle svg polyline').count());
-  assert.ok(await page.locator('.sim-pro-visual--volume svg image[href$="front-view.svg"]').count());
+  assert.ok(await page.locator('.sim-pro-visual--volume svg image[href$="male-front-light.webp"]').count());
   assert.ok(await page.locator('.sim-pro-visual--premium img[src$="strength-big-three.webp"]').count());
   await page.getByRole('button',{name:unavailable?'Plans unavailable':'Start 14-day free trial'}).waitFor();
   const visibility=await page.evaluate(()=>{
