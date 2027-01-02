@@ -1,4 +1,4 @@
-const CACHE_VERSION = "monthly-reports-dedicated-20261228-web-backup-ack-20261229-1-form-guide-preview-1-full-size-20261229-3-equipment-visual-20261229-4-usage-review-1";
+const CACHE_VERSION = "monthly-reports-dedicated-20261228-web-backup-ack-20261229-1-form-guide-preview-1-full-size-20261229-3-equipment-visual-20261229-4-usage-review-20270101-1";
 const CACHE_PREFIX = "level-up-";
 const SHELL_CACHE = `${CACHE_PREFIX}shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `${CACHE_PREFIX}runtime-${CACHE_VERSION}`;
