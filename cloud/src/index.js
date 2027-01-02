@@ -3424,16 +3424,28 @@ async function getAggregateBusinessMetrics(db,today,since,now) {
 // Operational service counters use existing account and backup metadata only.
 // They describe service demand and reliability, not app openings or user behaviour.
 async function getOperationalServiceSummary(db, today, since) {
-    return db.prepare(`WITH signins AS (
-         SELECT COUNT(DISTINCT CASE WHEN created_at >= ? THEN user_id END) AS accounts_signed_in_today,
-                COUNT(DISTINCT user_id) AS accounts_signed_in_7d
-         FROM sessions WHERE created_at >= ? AND created_at < ?
-    ), backup_recency AS (
-         SELECT COUNT(CASE WHEN updated_at >= ? THEN 1 END) AS accounts_backed_up_today,
-                COUNT(*) AS accounts_backed_up_7d
-         FROM backups WHERE updated_at >= ? AND updated_at < ?
+    // Existing necessary service metadata only; no additional app-use event,
+    // fitness content, consent-dependent analytics, or per-account profile.
+    // The union prevents a sign-in plus a backup from counting the same
+    // account twice. Only recent indexed metadata is read.
+    return db.prepare(`WITH signins AS MATERIALIZED (
+         SELECT user_id,MAX(created_at) AS latest FROM sessions
+         WHERE created_at >= ? AND created_at < ? GROUP BY user_id
+    ), backup_recency AS MATERIALIZED (
+         SELECT user_id,updated_at AS latest FROM backups
+         WHERE updated_at >= ? AND updated_at < ?
+    ), service_accounts AS (
+         SELECT user_id,MAX(latest) AS latest FROM (
+             SELECT user_id,latest FROM signins
+             UNION ALL SELECT user_id,latest FROM backup_recency
+         ) GROUP BY user_id
     )
-    SELECT * FROM signins CROSS JOIN backup_recency`).bind(today.start, since, today.end, today.start, since, today.end).first();
+    SELECT (SELECT COUNT(*) FROM signins WHERE latest>=?) AS accounts_signed_in_today,
+           (SELECT COUNT(*) FROM signins) AS accounts_signed_in_7d,
+           (SELECT COUNT(*) FROM backup_recency WHERE latest>=?) AS accounts_backed_up_today,
+           (SELECT COUNT(*) FROM backup_recency) AS accounts_backed_up_7d,
+           (SELECT COUNT(*) FROM service_accounts WHERE latest>=?) AS accounts_service_today,
+           (SELECT COUNT(*) FROM service_accounts) AS accounts_service_7d`).bind(since,today.end,since,today.end,today.start,today.start,today.start).first();
 }
 
 async function getAdminAnalytics(user, url, request, env) {
