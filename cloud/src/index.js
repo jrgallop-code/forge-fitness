@@ -1,4 +1,4 @@
-import {ingestFirstPartyEvents,firstPartyReport,observedActive,observedUsersOnDay} from "./first-party-analytics.js";
+import {ingestFirstPartyEvents,firstPartyReport,observedActive,observedSignalsOnDay} from "./first-party-analytics.js";
 import {massEmailRoute, publicMassEmailRoute} from "./mass-email.js";
 import { summarizeOnboarding } from "./onboarding-metrics.js";
 import { readAiCoachSnapshot } from "./ai-coach-snapshot.js";
@@ -399,7 +399,8 @@ async function handleRequest(request, env, ctx) {
             ORDER BY is_active DESC, workout_logs DESC, food_logs DESC, u.created_at DESC
             `).bind(selectedDay.start, selectedDay.end,selectedDay.date).all();
         const users = result.results || [];
-        const confirmedIds=await observedUsersOnDay(env.DB,selectedDay.date);
+        const confirmedSignals=await observedSignalsOnDay(env.DB,selectedDay.date);
+        const confirmedIds=new Set(confirmedSignals.keys());
         const listedIds=new Set(users.map(row=>row.user_id));
         const missingIds=[...confirmedIds].filter(id=>!listedIds.has(id));
         // Pick up accounts that have only a new event or a weight-day indicator.
@@ -429,13 +430,18 @@ async function handleRequest(request, env, ctx) {
             if(existing){existing.weight_logs=1;}
             else {const entry={...row,is_active:Number(confirmedIds.has(row.user_id)),is_new:Number(row.created_at>=selectedDay.start&&row.created_at<selectedDay.end),food_logs:0,workout_logs:0,weight_logs:1};users.push(entry);byId.set(row.user_id,entry);}
         }
+        for(const row of users){
+            const signal=confirmedSignals.get(row.user_id);
+            row.open_reported=signal?.opened||0;
+            row.log_reported=signal?.logged||0;
+        }
         const coverage = await env.DB.prepare('SELECT COUNT(*) AS total, SUM(CASE WHEN p.allowed=1 THEN 1 ELSE 0 END) AS basic_enabled, SUM(CASE WHEN p.allowed=1 AND p.action_flags=1 THEN 1 ELSE 0 END) AS basic_actions_enabled, SUM(CASE WHEN p.allowed=0 THEN 1 ELSE 0 END) AS basic_declined, SUM(CASE WHEN p.allowed IS NULL THEN 1 ELSE 0 END) AS basic_unset FROM users u LEFT JOIN engagement_preferences p ON p.user_id=u.id').first();
         const selfPreference = await env.DB.prepare('SELECT allowed,action_flags FROM engagement_preferences WHERE user_id=?').bind(user.id).first();
         const selfBackup = await env.DB.prepare('SELECT updated_at FROM backups WHERE user_id=?').bind(user.id).first();
         coverage.no_confirmed_record=Math.max(0,Number(coverage.total||0)-users.filter(row=>Number(row.is_active)===1).length);
         coverage.owner_permission = selfPreference ? Number(selfPreference.allowed)===1 : null;
         coverage.owner_backup_updated_at = selfBackup?.updated_at || null;
-        return json({selectedDay:{date:selectedDay.date,coverage,activeUsers:users.filter(row=>Number(row.is_active)===1).length,newUsers:users.filter(row=>Number(row.is_new)===1).length,workoutUsers:users.filter(row=>Number(row.workout_logs)>0).length,foodUsers:users.filter(row=>Number(row.food_logs)>0).length,weightUsers:users.filter(row=>Number(row.weight_logs)>0).length,users}},200,request,env);
+        return json({selectedDay:{date:selectedDay.date,coverage,openedUsers:users.filter(row=>row.open_reported===1).length,openedWithoutReportedLog:users.filter(row=>row.open_reported===1&&row.log_reported!==1).length,activeUsers:users.filter(row=>Number(row.is_active)===1).length,newUsers:users.filter(row=>Number(row.is_new)===1).length,workoutUsers:users.filter(row=>Number(row.workout_logs)>0).length,foodUsers:users.filter(row=>Number(row.food_logs)>0).length,weightUsers:users.filter(row=>Number(row.weight_logs)>0).length,users}},200,request,env);
     }
     if (url.pathname === "/v1/admin/analytics" && request.method === "GET") {
         return getAdminAnalytics(user, url, request, env);

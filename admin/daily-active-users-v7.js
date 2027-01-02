@@ -3,6 +3,7 @@ const SESSION_KEY = "level_up_owner_session";
 const PANEL_ID = "admin-daily-user-query";
 let selectedDate = localToday();
 let weightOnly = false;
+let opensOnly = false;
 
 let requestSequence = 0;
 let todayPayload = null;
@@ -21,7 +22,7 @@ function attachPanel() {
   const panel = document.createElement("details");
   panel.id = PANEL_ID;
   panel.className = "admin-analytics-card admin-analytics-wide admin-daily-user-query";
-  panel.innerHTML = `<summary>Daily activity by user · weight, food and workouts</summary>` + panelShell("Choose a date to see its users.");
+  panel.innerHTML = `<summary>Daily active users · app opens and logging</summary>` + panelShell("Choose a date to see its users.");
   grid.appendChild(panel);
   bindPanel(panel);
   panel.addEventListener("toggle", () => { if (panel.open) void loadSelectedDay(); });
@@ -41,6 +42,7 @@ function bindPanel(panel) {
     if (!input?.value || !input.validity.valid) return;
     selectedDate = input.value;
     weightOnly = false;
+    opensOnly = false;
 
     void loadSelectedDay();
   };
@@ -110,14 +112,15 @@ async function loadSelectedDay() {
 
 function renderResults(target, data) {
   const allUsers = (Array.isArray(data.users) ? data.users : []).filter(user=>Number(user.is_active)===1);
-  const users = allUsers.filter(user=>!weightOnly||Number(user.weight_logs)>0);
+  const users = allUsers.filter(user=>(!weightOnly||Number(user.weight_logs)>0)&&(!opensOnly||Number(user.open_reported)===1));
   users.sort((a,b)=>String(b.last_observed_at||"").localeCompare(String(a.last_observed_at||""))||personName(a).localeCompare(personName(b)));
-  target.innerHTML = `<div class="admin-daily-user-summary" style="grid-template-columns:repeat(auto-fit,minmax(115px,1fr))"><div><span>Confirmed active</span><strong>${number(allUsers.length)}</strong></div><div><span>No confirmed record</span><strong>${data.coverage?.no_confirmed_record==null?"—":number(data.coverage.no_confirmed_record)}</strong></div><div><span>Logged weight</span><strong>${data.weightUsers == null ? "—" : number(data.weightUsers)}</strong></div><div><span>Completed workouts</span><strong>${number(data.workoutUsers)}</strong></div><div><span>Logged food</span><strong>${number(data.foodUsers)}</strong></div><div><span>New accounts</span><strong>${number(data.newUsers)}</strong></div></div>
-    <label class="admin-daily-user-filter"><input type="checkbox" data-weight-only ${weightOnly?"checked":""}> Show weight loggers only</label><h4 style="margin:12px 0 6px">Active on ${escapeHtml(data.date)}</h4>
-    <div class="admin-daily-user-list">${users.map(user=>`<div class="admin-daily-user-row"><div><strong>${escapeHtml(personName(user))}</strong><small>${escapeHtml(user.email||"")}</small><em>${user.last_observed_at?"Last observed "+escapeHtml(formatTime(user.last_observed_at)):"Date only"}${user.first_basic_activity_at?" · First activity "+escapeHtml(formatTime(user.first_basic_activity_at)):""}</em></div><div><span class="is-active">${Number(user.basic_activity)||Number(user.analytics_activity)?"Usage confirmed":"Account activity"}</span>${Number(user.weight_logs)>0?'<span class="is-active">Weight logged</span>':""}${Number(user.workout_logs)>0?'<span class="is-workout">Workout</span>':""}${Number(user.food_logs)>0?'<span class="is-food">Food</span>':""}</div></div>`).join("") || '<p class="admin-daily-user-status">No confirmed activity records for this date.</p>'}</div>
+  target.innerHTML = `<div class="admin-daily-user-summary" style="grid-template-columns:repeat(auto-fit,minmax(115px,1fr))"><div><span>Confirmed active</span><strong>${number(allUsers.length)}</strong></div><div><span>Confirmed opens</span><strong>${data.openedUsers==null?"—":number(data.openedUsers)}</strong></div><div><span>Opened · no log reported</span><strong>${data.openedWithoutReportedLog==null?"—":number(data.openedWithoutReportedLog)}</strong></div><div><span>No confirmed record</span><strong>${data.coverage?.no_confirmed_record==null?"—":number(data.coverage.no_confirmed_record)}</strong></div><div><span>Logged weight</span><strong>${data.weightUsers == null ? "—" : number(data.weightUsers)}</strong></div><div><span>Completed workouts</span><strong>${number(data.workoutUsers)}</strong></div><div><span>Logged food</span><strong>${number(data.foodUsers)}</strong></div><div><span>New accounts</span><strong>${number(data.newUsers)}</strong></div></div>
+    <label class="admin-daily-user-filter"><input type="checkbox" data-weight-only ${weightOnly?"checked":""}> Show weight loggers only</label><label class="admin-daily-user-filter"><input type="checkbox" data-opens-only ${opensOnly?"checked":""}> Show confirmed app opens only</label><h4 style="margin:12px 0 6px">Active on ${escapeHtml(data.date)}</h4>
+    <div class="admin-daily-user-list">${users.map(user=>`<div class="admin-daily-user-row"><div><strong>${escapeHtml(personName(user))}</strong><small>${escapeHtml(user.email||"")}</small><em>${user.last_observed_at?"Last observed "+escapeHtml(formatTime(user.last_observed_at)):"Date only"}${user.first_basic_activity_at?" · First activity "+escapeHtml(formatTime(user.first_basic_activity_at)):""}</em></div><div><span class="is-active">${Number(user.open_reported)===1?"App opened":Number(user.log_reported)===1?"Activity logged":Number(user.basic_activity)||Number(user.analytics_activity)?"Usage confirmed":"Account activity"}</span>${Number(user.weight_logs)>0?'<span class="is-active">Weight logged</span>':""}${Number(user.workout_logs)>0?'<span class="is-workout">Workout</span>':""}${Number(user.food_logs)>0?'<span class="is-food">Food</span>':""}</div></div>`).join("") || '<p class="admin-daily-user-status">No confirmed activity records for this date.</p>'}</div>
     <p class="admin-daily-user-status">Atlantic time. Includes existing account sign-ins and authorized activity records. Accounts not listed have unknown activity, not necessarily inactivity.</p>
     <details><summary>Reporting coverage</summary><p class="admin-daily-user-status">Basic engagement enabled by ${number(data.coverage?.basic_enabled)} of ${number(data.coverage?.total)} registered accounts; ${number(data.coverage?.basic_actions_enabled)} have explicitly enabled basic action indicators. ${number(data.coverage?.basic_declined)} declined and ${number(data.coverage?.basic_unset)} have no recorded choice. Historical sign-in records may be incomplete. Weight activity is reconstructed from currently available synced entry dates for accounts permitting engagement reporting. A recorded date may differ from the actual logging time.</p></details>`;
   target.querySelector("[data-weight-only]")?.addEventListener("change",event=>{weightOnly=event.target.checked;renderResults(target,data);});
+  target.querySelector("[data-opens-only]")?.addEventListener("change",event=>{opensOnly=event.target.checked;renderResults(target,data);});
 }
 
 function sessionToken() {

@@ -65,22 +65,25 @@ const DATES_SQL = `dates AS (SELECT json_extract(value,'$.day') day,json_extract
 // D1 restricts the number of terms in a compound SELECT. Keep each
 // materialized union to at most three sources, including the final union.
 const OBSERVED_SQL = `reported AS MATERIALIZED (
- SELECT d.day,e.user_id FROM dates d JOIN first_party_events e ON e.ts>=d.start AND e.ts<d.end AND e.event IN ('app_open','workout_started','workout_finished','meal_logged','paywall_viewed')
- UNION SELECT d.day,g.user_id FROM dates d JOIN daily_engagement g ON g.day=d.day
- UNION SELECT d.day,g.user_id FROM dates d JOIN daily_weight_engagement g ON g.day=d.day
+ SELECT d.day,e.user_id,e.event='app_open' AS opened,e.event IN ('workout_finished','meal_logged') AS logged FROM dates d JOIN first_party_events e ON e.ts>=d.start AND e.ts<d.end AND e.event IN ('app_open','workout_started','workout_finished','meal_logged','paywall_viewed')
+ UNION SELECT d.day,g.user_id,g.kind='active',g.kind IN ('workout','food') FROM dates d JOIN daily_engagement g ON g.day=d.day
+ UNION SELECT d.day,g.user_id,0,1 FROM dates d JOIN daily_weight_engagement g ON g.day=d.day
 ), detailed AS MATERIALIZED (
- SELECT d.day,e.user_id FROM dates d JOIN usage_events e ON e.occurred_at>=d.start AND e.occurred_at<d.end AND e.event_name IN ('app_active','food_logged')
- UNION SELECT d.day,e.user_id FROM dates d JOIN product_events e ON e.occurred_at>=d.start AND e.occurred_at<d.end AND e.event_name IN ('workout_completed','onboarding_paywall_viewed','onboarding_started','onboarding_completed','onboarding_membership_choice')
+ SELECT d.day,e.user_id,e.event_name='app_active' AS opened,e.event_name='food_logged' AS logged FROM dates d JOIN usage_events e ON e.occurred_at>=d.start AND e.occurred_at<d.end AND e.event_name IN ('app_active','food_logged')
+ UNION SELECT d.day,e.user_id,0,e.event_name='workout_completed' FROM dates d JOIN product_events e ON e.occurred_at>=d.start AND e.occurred_at<d.end AND e.event_name IN ('workout_completed','onboarding_paywall_viewed','onboarding_started','onboarding_completed','onboarding_membership_choice')
 ), account_activity AS MATERIALIZED (
- SELECT d.day,u.id AS user_id FROM dates d JOIN users u ON u.last_active_at>=d.start AND u.last_active_at<d.end
- UNION SELECT d.day,s.user_id FROM dates d JOIN sessions s ON s.created_at>=d.start AND s.created_at<d.end
+ SELECT d.day,u.id AS user_id,0 AS opened,0 AS logged FROM dates d JOIN users u ON u.last_active_at>=d.start AND u.last_active_at<d.end
+ UNION SELECT d.day,s.user_id,0,0 FROM dates d JOIN sessions s ON s.created_at>=d.start AND s.created_at<d.end
+), signals AS MATERIALIZED (
+ SELECT day,user_id,opened,logged FROM reported UNION ALL SELECT day,user_id,opened,logged FROM detailed UNION ALL SELECT day,user_id,opened,logged FROM account_activity
 ), observed AS MATERIALIZED (
- SELECT day,user_id FROM reported UNION SELECT day,user_id FROM detailed UNION SELECT day,user_id FROM account_activity
+ SELECT day,user_id,MAX(opened) opened,MAX(logged) logged FROM signals GROUP BY day,user_id
 )`;
 // Keep headline usage separate from optional event/conversion counters.
 // Some D1 versions enforce compound SELECT limits over the entire statement.
 export const DAILY_SQL = `WITH ${DATES_SQL}, ${OBSERVED_SQL}
- SELECT d.day,COUNT(o.user_id) dau FROM dates d LEFT JOIN observed o ON o.day=d.day GROUP BY d.day ORDER BY d.day`;
+ SELECT d.day,COUNT(o.user_id) dau,COALESCE(SUM(o.opened),0) opened_users,
+ COALESCE(SUM(o.logged),0) logged_users,COALESCE(SUM(o.opened=1 AND o.logged=0),0) opened_without_reported_log FROM dates d LEFT JOIN observed o ON o.day=d.day GROUP BY d.day ORDER BY d.day`;
 export const DETAIL_SQL = `WITH ${DATES_SQL},
  event_daily AS (
    SELECT d.day,COUNT(DISTINCT CASE WHEN e.event='app_open' THEN e.user_id END) direct_open_users,COUNT(*) event_reports,
@@ -120,9 +123,12 @@ export async function observedActive(db,end) {
   const dates=analyticsRange(30,end);
   return db.prepare(ACTIVE_SQL).bind(JSON.stringify(dates),end,shiftDay(end,-6)).first();
 }
+export async function observedSignalsOnDay(db,day) {
+  const result=await db.prepare(`WITH ${DATES_SQL}, ${OBSERVED_SQL} SELECT user_id,opened,logged FROM observed`).bind(JSON.stringify([dateBounds(day)])).all();
+  return new Map((result.results||[]).map(r=>[r.user_id,{opened:Number(r.opened),logged:Number(r.logged)}]));
+}
 export async function observedUsersOnDay(db,day) {
-  const result=await db.prepare(`WITH ${DATES_SQL}, ${OBSERVED_SQL} SELECT user_id FROM observed`).bind(JSON.stringify([dateBounds(day)])).all();
-  return new Set((result.results||[]).map(r=>r.user_id));
+  return new Set((await observedSignalsOnDay(db,day)).keys());
 }
 // D1/D7/D30: same confirmed-account definition as the headline figures.
 export const RETENTION_SQL = `WITH cohorts_dates AS (SELECT json_extract(value,'$.day') day,json_extract(value,'$.start') start,json_extract(value,'$.end') end FROM json_each(?)),
