@@ -1,6 +1,6 @@
 import { initializeAppReviews } from "./feedback/app-reviews.js";
 import "./core/appearance-theme.js?v=appearance-themes-3";
-import { navigate } from "./core/router.js?v=adaptive-onboarding-1-muscle-top-1-owner-simulator-2-voice-save-1-calendar-6-annual-motion-2";
+import { navigate } from "./core/router.js?v=adaptive-onboarding-1-muscle-top-1-owner-simulator-2-voice-save-1-calendar-6-annual-motion-3";
 import { renderNavbar, initializeNavbar } from "./components/navbar.js?v=fluidity-1";
 import { initializeWorkoutRuntime } from "./workouts/workout-session.js?v=history-rir-edit-1";
 import { scheduleIconDecoration } from "./core/icon-decoration-scheduler.js?v=fluidity-1";

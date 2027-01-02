@@ -1,4 +1,4 @@
-import { buildAnnualReview } from "./monthly-report.js?v=monthly-report-anatomy-4";
+import { buildAnnualReview } from "./monthly-report.js?v=monthly-report-anatomy-5";
 import { detailedBodyMarkup } from "../core/detailed-anatomy.js?v=body-test-2";
 import { getAnatomyConfig } from "../core/anatomy-profile.js?v=female-recovery-parity-1";
 import { displayMass, formatMass, massUnit, UNIT_KINDS } from "../core/unit-system.js?v=granular-units-1";
@@ -13,7 +13,20 @@ const count = (n,suffix="",scale=1) => `<span class="annual-counter" data-count=
 const stat = (n,label,suffix="")=>`<strong class="annual-hero-number">${count(n,suffix)}</strong><span class="annual-stat-label">${escape(label)}</span>`;
 const sub = (value,label)=>`<div class="annual-sub-stat"><strong>${escape(value)}</strong><span>${escape(label)}</span></div>`;
 const brand = '<img src="assets/home-icons/elevate-gradient.png" alt="" width="28" height="28"><span>LEVEL UP</span>';
-const plates = () => '<div class="annual-plates" aria-hidden="true">'+Array.from({length:7},(_,i)=>`<i style="--i:${i};--w:${100-i*7}%"></i>`).join("")+'<b></b></div>';
+// A real month-by-month chart, in the user's lifting unit, rather than decorative plates.
+function monthlyVolumeChart(r) {
+    const values = r.monthlyVolume;
+    const peak = Math.max(0,...values);
+    const peakIndex = peak > 0 ? values.indexOf(peak) : -1;
+    const monthNames = Array.from({length:12},(_,i)=>new Date(Date.UTC(r.year,i,1)).toLocaleString(undefined,{month:"short",timeZone:"UTC"}));
+    return `<figure class="annual-volume-chart" aria-label="Logged lifting volume by month">
+        <figcaption><span class="annual-chart-heading">Volume by month</span><span class="annual-chart-unit">${escape(unit())}</span></figcaption>
+        <div class="annual-volume-plot"><div class="annual-volume-grid" aria-hidden="true"><i></i><i></i><i></i></div>
+        ${values.map((value,i)=>`<div class="annual-volume-column ${i===peakIndex?"peak":""}" style="--i:${i}" aria-label="${escape(monthNames[i])}: ${escape(mass(value))}">
+            <span class="annual-volume-track"><i class="annual-volume-bar ${value===0?"zero":""}" style="--h:${peak?value/peak*100:0}%"></i></span><span class="annual-volume-month">${escape(monthNames[i])}</span></div>`).join("")}</div>
+        <div class="annual-volume-peak">${peakIndex>=0?`<span class="annual-chart-dot"></span><span>Highest volume · ${escape(monthNames[peakIndex])}</span><strong>${escape(mass(peak))}</strong>`:"No weighted lifting volume logged."}</div>
+    </figure>`;
+}
 const caption = (s)=>`<p class="annual-caption">${escape(s)}</p>`;
 
 export function initializeAnnualReviewCard(root) {
@@ -72,7 +85,7 @@ export function annualReviewSlides(r) {
     const result=[{theme:"opening",title:"Your 2026",body:`<div class="annual-opening-visual" aria-hidden="true"><div class="annual-opening-orbits"><i></i><i></i><i></i></div><div class="annual-opening-year"><span>20</span><span>26</span></div></div><div class="annual-opening-text"><span class="annual-kicker">YEAR IN REVIEW</span><h2>The work<br>adds up.</h2><p>Look back at the year you put in.</p></div>`}];
     if(r.workouts){
         const lifted=displayMass(r.volume,0,UNIT_KINDS.LIFTING_WEIGHT)||0;
-        result.push({theme:"volume",title:"Every rep added up",body:`<div class="annual-visual annual-volume-scene">${plates()}</div><div class="annual-data"><span class="annual-kicker">TOTAL TRAINING VOLUME</span>${stat(lifted,"Logged lifting volume"," "+unit())}<div class="annual-sub-grid">${sub(duration(r.minutes),"Training time")}${sub(number(r.sets),"Recorded sets")}</div></div>`});
+        result.push({theme:"volume",title:"Every rep added up",body:`<div class="annual-visual annual-volume-scene">${monthlyVolumeChart(r)}</div><div class="annual-data"><span class="annual-kicker">TOTAL TRAINING VOLUME</span>${stat(lifted,"Logged lifting volume"," "+unit())}<div class="annual-sub-grid">${sub(duration(r.minutes),"Training time")}${sub(number(r.sets),"Recorded sets")}</div></div>`});
         if(r.topLifts.length||r.prs||r.strength)result.push({theme:"strength",title:"Strength in numbers",body:`<div class="annual-data"><span class="annual-kicker">PERSONAL RECORDS</span>${stat(r.prs,"PRs recorded")}</div>${r.topLifts.length?'<h3>Heaviest logged sets</h3>'+loadBars(r):''}${r.strength?caption("Biggest estimated 1RM improvement: "+r.strength.name+" · +"+number(r.strength.percent)+"%"):''}`});
         if(r.programs.length)result.push({theme:"program",title:"The routines that moved you",body:`<div class="annual-data"><span class="annual-kicker">PROGRAMS TRAINED</span>${stat(r.programs.length,"Different programs")}</div>${programMix(r)}${r.favorite?caption("Most frequently logged exercise: "+r.favorite.name+" · "+number(r.favorite.sessions)+" workouts"):''}`});
         if(r.muscles.length)result.push({theme:"muscle",title:"Your training signature",body:`<span class="annual-kicker">MOST TRAINED</span><strong class="annual-muscle-name">${escape(r.muscles[0].name)}.</strong>${muscleVisual(r)}${caption("Credited sets by muscle group")}`});

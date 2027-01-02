@@ -554,8 +554,14 @@ export function buildAnnualReview(year = 2026) {
     const sessions = all.filter(session => String(session.date || "").startsWith(prefix)).sort(byDate);
     const days = new Set(sessions.map(session => String(session.date).slice(0, 10)));
     const counts = calculatePrCounts(all);
+    const monthlyVolume = Array(12).fill(0);
+    let totalVolume = 0;
     const uses = new Map(), lifts = new Map(), programs = new Map(), prDays = new Set();
     for (const session of sessions) {
+        const volume = calculateWorkoutVolume(session);
+        totalVolume += volume;
+        const month = Number(String(session.date).slice(5,7)) - 1;
+        if (month >= 0 && month < 12 && Number.isInteger(month)) monthlyVolume[month] += volume;
         if (counts.get(String(session.id)) > 0) prDays.add(String(session.date).slice(0,10));
         const planId = String(session.planId || "");
         const planName = String(session.planName || session.planSnapshot?.name || "").trim();
@@ -606,7 +612,7 @@ export function buildAnnualReview(year = 2026) {
         year, workouts: sessions.length, activeDays: days.size, streak: longestDateStreak([...days]),
         sets: sessions.reduce((total, session) => total + countRecordedSets(session), 0),
         minutes: sessions.reduce((total, session) => total + Math.max(0, Number(session.durationMinutes) || Number(session.durationMs) / 60000 || 0), 0),
-        volume: sessions.reduce((total, session) => total + calculateWorkoutVolume(session), 0),
+        volume: totalVolume, monthlyVolume,
         prs: sessions.reduce((total, session) => total + (counts.get(String(session.id)) || 0), 0),
         strength: strengthSummary(sessions).best,
         muscles: muscleSummary(sessions, monthBounds(prefix + "12")).rows.filter(row => row.sets > 0),
