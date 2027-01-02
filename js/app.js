@@ -12,6 +12,7 @@ import { initializeSatisfactionSurvey } from "./feedback/satisfaction-survey.js?
 import { applyAppFeaturePreferences } from "./core/app-feature-preferences.js?v=nutrition-feature-choice-1";
 
 import { initializeSmartBuildPromotion } from "./core/smart-build-promo.js?v=1";
+import { initializeExpenditureIntroduction } from "./nutrition/expenditure-intro.js?v=1";
 
 applyAppFeaturePreferences();
 
@@ -67,6 +68,7 @@ initializeNavbar();
 // Bind navigation before rendering the first screen; decorate only once.
 navigate("home");
 initializeSmartBuildPromotion();
+initializeExpenditureIntroduction();
 // The mutation observer already schedules decoration of newly rendered content.
 // Do not synchronously traverse the dashboard a second time on cold launch.
 

@@ -1,0 +1,123 @@
+/* Level Up's own animated educational card. No data or layout outside the dialog is changed. */
+#nutrition-expenditure-intro {
+ --nei-ink:#f5f8ff;--nei-sub:#d1e4ff;--nei-accent:#77eaff;--nei-line:#8cbcff38;
+ position:fixed!important;inset:0!important;margin:auto!important;width:min(calc(100% - 20px),460px)!important;max-width:none!important;
+ height:min(780px,calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 20px))!important;
+ max-height:none!important;min-height:0!important;padding:0!important;border:1px solid var(--nei-line)!important;border-radius:28px!important;
+ color:var(--nei-ink)!important;background:radial-gradient(ellipse at 50% 45%,#194da8 0%,#102b6e 43%,#08162e 95%)!important;
+ color-scheme:dark;box-shadow:0 24px 80px #0008;overflow:hidden!important;box-sizing:border-box;text-align:left;
+ font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+}
+#nutrition-expenditure-intro::backdrop {background:#02091cbd;backdrop-filter:blur(8px)}
+#nutrition-expenditure-intro[open]{animation:nei-enter .48s cubic-bezier(.2,.75,.25,1) both}
+#nutrition-expenditure-intro *,#nutrition-expenditure-intro *::before,#nutrition-expenditure-intro *::after{box-sizing:border-box}
+#nutrition-expenditure-intro .nei-layout{display:grid;height:100%;grid-template-rows:auto auto minmax(0,1fr) auto;overflow:hidden}
+#nutrition-expenditure-intro .nei-header{display:flex;align-items:center;justify-content:space-between;padding:13px 19px 0}
+#nutrition-expenditure-intro .nei-brand{display:flex;align-items:center;gap:9px;color:#fff!important;font-size:12px;font-weight:800;letter-spacing:.17em}
+#nutrition-expenditure-intro .nei-brand img{width:36px;height:36px;object-fit:cover;border-radius:10px}
+#nutrition-expenditure-intro .nei-close,#nutrition-expenditure-intro .nei-back{display:grid;place-items:center;min-width:44px;width:44px;height:44px;border-radius:50%;background:#ffffff0c!important;border:1px solid #ffffff45!important;color:#fff!important;font-size:26px;line-height:1;padding:0!important;box-shadow:none}
+#nutrition-expenditure-intro .nei-progress{display:flex;gap:5px;padding:0 19px;height:30px}
+#nutrition-expenditure-intro .nei-progress button{flex:1;background:transparent!important;border:0!important;padding:10px 0!important;min-height:30px;box-shadow:none;border-radius:0}
+#nutrition-expenditure-intro .nei-progress button i{display:block;width:100%;height:4px;border-radius:4px;background:#a7c2ff42;position:relative;overflow:hidden}
+#nutrition-expenditure-intro .nei-progress button[aria-current="step"] i::after{content:"";position:absolute;inset:0;background:var(--nei-accent);transform-origin:left;animation:nei-fill .45s ease-out both}
+#nutrition-expenditure-intro .nei-progress button.is-complete i{background:#77eaffb5}
+#nutrition-expenditure-intro .nei-content{overflow:auto;min-height:0;overscroll-behavior:contain;scrollbar-width:thin}
+#nutrition-expenditure-intro .nei-scene{display:flex;flex-direction:column;min-height:100%;padding:5px 19px 15px;gap:14px;animation:nei-scene .4s cubic-bezier(.2,.75,.25,1) both}
+#nutrition-expenditure-intro .nei-copy{padding:0 2px;flex:none}
+#nutrition-expenditure-intro .nei-kicker{color:var(--nei-accent)!important;font-size:10px!important;font-weight:800;letter-spacing:.14em;margin:0 0 8px!important}
+#nutrition-expenditure-intro h1{color:#fff!important;font:800 clamp(28px,7.8vw,42px)/1.04 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;letter-spacing:-.055em!important;margin:0 0 10px!important}
+#nutrition-expenditure-intro h1 em{color:var(--nei-accent)!important;font-style:normal}
+#nutrition-expenditure-intro .nei-copy>p:last-child{font-size:14px;line-height:1.45;color:var(--nei-sub)!important;margin:0!important;max-width:370px}
+#nutrition-expenditure-intro .nei-visual{position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:center;flex:1 0 auto;min-height:290px;gap:10px}
+#nutrition-expenditure-intro .nei-grid{position:absolute;inset:0 -8px;z-index:-1;background:linear-gradient(#91ccff17 1px,transparent 1px),linear-gradient(90deg,#91ccff17 1px,transparent 1px);background-size:24px 24px;mask-image:radial-gradient(ellipse,#000 20%,transparent 80%);pointer-events:none}
+#nutrition-expenditure-intro .nei-inputs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 42px auto auto;align-content:center;gap:0 10px}
+#nutrition-expenditure-intro .nei-input-card{position:relative;display:flex;min-width:0;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:7px;padding:13px 12px 10px;background:#0b2758e8;border:1px solid #8bbcff65;border-radius:17px;box-shadow:0 10px 22px #0003;animation:nei-rise .58s .13s both;overflow:hidden}
+#nutrition-expenditure-intro .nei-input-card.nei-weight{animation-delay:.35s}
+#nutrition-expenditure-intro .nei-input-card>img,#nutrition-expenditure-intro .nei-scale-icon{width:62px;height:62px;border-radius:50%;object-fit:cover;align-self:center}
+#nutrition-expenditure-intro .nei-scale-icon{display:grid;place-items:center;background:linear-gradient(140deg,#8deeff,#3675f3);color:#092456;box-shadow:inset 0 0 0 1px #e4fcff55}
+#nutrition-expenditure-intro .nei-scale-icon svg{width:38px;height:38px}
+#nutrition-expenditure-intro .nei-input-card strong{font-size:14px;font-weight:750;color:#fff!important;display:block;line-height:1.2}
+#nutrition-expenditure-intro .nei-input-card small{font-size:11px;color:var(--nei-sub)!important;display:block;line-height:1.3;margin-top:2px}
+#nutrition-expenditure-intro .nei-bars{display:flex;align-items:flex-end;gap:4px;height:34px;width:100%;margin-top:3px}
+#nutrition-expenditure-intro .nei-bars i{flex:1;height:var(--h);min-width:0;background:linear-gradient(180deg,#93efff,#367fed);border-radius:4px 4px 2px 2px;transform-origin:bottom;animation:nei-grow .65s calc(.36s + var(--i)*.08s) both}
+#nutrition-expenditure-intro .nei-mini-chart{display:block;width:100%;height:34px;margin-top:3px;overflow:visible}
+#nutrition-expenditure-intro .nei-flow{width:100%;height:42px;grid-column:1/-1;overflow:visible}
+#nutrition-expenditure-intro .nei-flow path{fill:none;stroke:var(--nei-accent);stroke-width:1.5;stroke-dasharray:100;stroke-dashoffset:0;animation:nei-line .65s .8s both}
+#nutrition-expenditure-intro .nei-engine{grid-column:1/-1;justify-self:center;display:flex;align-items:center;gap:10px;padding:12px 18px;border:1px solid #7beaff80;background:#09214b;border-radius:14px;box-shadow:0 0 28px #42cafa25;animation:nei-rise .55s 1.25s both}
+#nutrition-expenditure-intro .nei-engine-icon{width:34px;height:34px;border-radius:10px;background:#77eaff;color:#072452;display:grid;place-items:center}
+#nutrition-expenditure-intro .nei-engine-icon svg{width:22px;height:22px}
+#nutrition-expenditure-intro .nei-engine strong{display:block;color:#fff!important;font-size:14px;font-weight:750}
+#nutrition-expenditure-intro .nei-engine small{display:block;color:var(--nei-sub)!important;font-size:11px;line-height:1.3}
+#nutrition-expenditure-intro .nei-evidence{grid-column:1/-1;text-align:center;color:#d3e9ff!important;font-size:11px;font-weight:600;margin-top:10px;animation:nei-rise .4s 1.6s both}
+#nutrition-expenditure-intro .nei-chart-card{position:relative;background:#09234fe8;border:1px solid #8bbcff58;box-shadow:0 9px 20px #0003;border-radius:17px;padding:13px 12px 11px;overflow:hidden;animation:nei-rise .55s .12s both}
+#nutrition-expenditure-intro .nei-chart-heading{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:8px}
+#nutrition-expenditure-intro .nei-chart-heading strong{font-size:13px;font-weight:750;color:#fff!important;line-height:1.3}
+#nutrition-expenditure-intro .nei-chart-heading span{color:#b6cbf0!important;font-size:10px}
+#nutrition-expenditure-intro .nei-chart{width:100%;display:block;overflow:visible}
+#nutrition-expenditure-intro .nei-chart text{font:11px system-ui;fill:#cfddf7}
+#nutrition-expenditure-intro .nei-chart-grid{stroke:#c4dcff26;fill:none;stroke-width:1}
+#nutrition-expenditure-intro .nei-muted-line{fill:none;stroke:#adc6f6;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;opacity:.66}
+#nutrition-expenditure-intro .nei-noise{stroke-dasharray:100;animation:nei-line .9s .15s both}
+#nutrition-expenditure-intro .nei-point{fill:#c0d8ff;animation:nei-dot .3s calc(.3s + var(--i)*.08s) both;transform-box:fill-box;transform-origin:center}
+#nutrition-expenditure-intro .nei-trend-line{fill:none;stroke:#77eaff;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+#nutrition-expenditure-intro .nei-draw{stroke-dasharray:100;stroke-dashoffset:0;animation:nei-line 1.6s .55s both}
+#nutrition-expenditure-intro .nei-mini-chart .nei-draw{animation-duration:.85s}
+#nutrition-expenditure-intro .nei-scanline{stroke:#81efff;stroke-width:1;opacity:0;animation:nei-scan 1.5s .55s both}
+#nutrition-expenditure-intro .nei-profile-line{stroke:#a6b9e7;stroke-width:1.5;stroke-dasharray:5 5;fill:none;opacity:.8}
+#nutrition-expenditure-intro .nei-area{fill:#57d7ff14;animation:nei-fade 1s 1s both}
+#nutrition-expenditure-intro .nei-hold{stroke:#ffd48b;stroke-width:3;stroke-linecap:round;stroke-dasharray:2 5;fill:none;animation:nei-fade .6s 1.4s both}
+#nutrition-expenditure-intro .nei-last-point{fill:var(--nei-accent);stroke:#e0fbff;stroke-width:2;transform-box:fill-box;transform-origin:center;animation:nei-dot .45s 2s both}
+#nutrition-expenditure-intro .nei-legend{display:flex;flex-wrap:wrap;gap:6px 13px;justify-content:flex-start}
+#nutrition-expenditure-intro .nei-legend span{color:var(--nei-sub)!important;font-size:10px;line-height:1.4;display:flex;gap:5px;align-items:center}
+#nutrition-expenditure-intro .nei-legend-dot{width:7px;height:7px;border-radius:50%;background:#c0d8ff}
+#nutrition-expenditure-intro .nei-legend-solid,#nutrition-expenditure-intro .nei-legend-dash{width:15px;height:0;border-top:2px solid var(--nei-accent)}
+#nutrition-expenditure-intro .nei-legend-dash{border-color:#a6b9e7;border-top-style:dashed}
+#nutrition-expenditure-intro .nei-caption-card{display:flex;align-items:center;gap:12px;background:#0b2755d9;border:1px solid #82b8ff50;border-radius:13px;padding:10px 12px;animation:nei-rise .48s 1.35s both}
+#nutrition-expenditure-intro .nei-interval{display:flex;align-items:center;gap:6px;flex:none;color:var(--nei-accent)!important}
+#nutrition-expenditure-intro .nei-interval b{font-size:33px;letter-spacing:-.06em;line-height:1;font-weight:800}
+#nutrition-expenditure-intro .nei-interval span{font-size:10px;font-weight:650;line-height:1.2}
+#nutrition-expenditure-intro .nei-caption-card>span{font-size:11px;line-height:1.35;color:var(--nei-sub)!important}
+#nutrition-expenditure-intro .nei-output{padding:13px 14px;background:linear-gradient(135deg,#124a9e,#102b69);border:1px solid #79c9ff6b;border-radius:17px;animation:nei-rise .55s .16s both}
+#nutrition-expenditure-intro .nei-output>span{display:block;color:var(--nei-accent)!important;font-size:10px;font-weight:800;letter-spacing:.08em}
+#nutrition-expenditure-intro .nei-output strong{color:#fff!important;font-size:clamp(33px,9vw,46px);font-weight:800;letter-spacing:-.055em;line-height:1.1;display:block;margin-top:5px;font-variant-numeric:tabular-nums}
+#nutrition-expenditure-intro .nei-output strong small{font-size:13px;font-weight:650;letter-spacing:0;color:var(--nei-sub)!important}
+#nutrition-expenditure-intro .nei-output-pill{display:flex;align-items:center;gap:6px;color:#d6e9ff!important;font-size:11px;margin-top:5px}
+#nutrition-expenditure-intro .nei-output-pill i{width:6px;height:6px;border-radius:50%;background:#77eaff;box-shadow:0 0 9px #77eaff}
+#nutrition-expenditure-intro .nei-adapt-chart{animation-delay:.65s}
+#nutrition-expenditure-intro .nei-status-row{display:grid;grid-template-columns:1fr 1fr;gap:7px;animation:nei-rise .45s 1.8s both}
+#nutrition-expenditure-intro .nei-status-row span{display:flex;align-items:center;gap:6px;border:1px solid #88b6ff48;background:#09214bc9;padding:8px;border-radius:10px;color:var(--nei-sub)!important;font-size:10px;font-weight:650;line-height:1.3}
+#nutrition-expenditure-intro .nei-status-row svg{flex:none;width:16px;height:16px;color:var(--nei-accent)}
+#nutrition-expenditure-intro .nei-status-row span:last-child svg{color:#ffd48b}
+#nutrition-expenditure-intro .nei-footer{padding:11px 18px 9px;background:#07152ad9;border-top:1px solid #a8c6ff25;text-align:center}
+#nutrition-expenditure-intro .nei-membership{font-size:12px;font-weight:600;line-height:1.3;color:var(--nei-sub)!important;margin:0 0 8px!important}
+#nutrition-expenditure-intro .nei-footer-actions{display:flex;align-items:center;gap:9px}
+#nutrition-expenditure-intro .nei-action{flex:1;min-height:50px;display:flex;align-items:center;justify-content:center;gap:9px;border-radius:999px;background:#f4f8ff!important;color:#082452!important;border:0!important;font:750 15px system-ui;padding:10px 12px!important;box-shadow:0 8px 24px #0003}
+#nutrition-expenditure-intro .nei-action span{font-size:19px;color:#154bdd!important}
+#nutrition-expenditure-intro .nei-later{min-height:44px;border:0!important;background:transparent!important;color:#d1e4ff!important;font:600 13px system-ui;padding:5px!important;box-shadow:none}
+#nutrition-expenditure-intro [hidden]{display:none!important}
+#nutrition-expenditure-intro button:focus-visible{outline:3px solid var(--nei-accent);outline-offset:3px}
+@keyframes nei-enter{from{opacity:0;transform:translateY(22px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes nei-scene{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes nei-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes nei-grow{from{transform:scaleY(.05)}to{transform:scaleY(1)}}
+@keyframes nei-fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes nei-line{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+@keyframes nei-dot{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:scale(1)}}
+@keyframes nei-fade{from{opacity:0}to{opacity:1}}
+@keyframes nei-scan{0%{transform:none;opacity:0}15%{opacity:.7}85%{opacity:.6}100%{transform:translateX(282px);opacity:0}}
+@media(max-height:690px){
+ #nutrition-expenditure-intro .nei-scene{gap:10px}
+ #nutrition-expenditure-intro h1{font-size:clamp(27px,7.7vw,34px)!important}
+ #nutrition-expenditure-intro .nei-visual{min-height:250px}
+ #nutrition-expenditure-intro .nei-input-card>img,#nutrition-expenditure-intro .nei-scale-icon{width:52px;height:52px}
+}
+@media(max-width:350px){
+ #nutrition-expenditure-intro .nei-scene{padding-inline:13px}
+ #nutrition-expenditure-intro .nei-copy>p:last-child{font-size:13px}
+ #nutrition-expenditure-intro .nei-input-card{padding:9px 8px}
+ #nutrition-expenditure-intro .nei-chart-card{padding:10px 9px}
+}
+@media(prefers-reduced-motion:reduce){
+ #nutrition-expenditure-intro,#nutrition-expenditure-intro *,#nutrition-expenditure-intro *::before,#nutrition-expenditure-intro *::after{animation:none!important;transition:none!important}
+ #nutrition-expenditure-intro .nei-scanline{display:none}
+}
