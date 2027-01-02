@@ -28,6 +28,18 @@ try{
   await page.evaluate(()=>window.enterNutrition());
   const dialog=page.locator('#nutrition-expenditure-intro[open]');
   await dialog.waitFor();
+  const palette=await dialog.evaluate(el=>{
+    const probe=document.createElement('span');
+    probe.style.setProperty('background-color','var(--card)','important');
+    probe.style.setProperty('color','var(--heading)','important');
+    el.append(probe);
+    const expected={background:getComputedStyle(probe).backgroundColor,text:getComputedStyle(probe).color};
+    const actual={background:getComputedStyle(el).backgroundColor,text:getComputedStyle(el.querySelector('h1')).color};
+    probe.remove();return {expected,actual,backgroundImage:getComputedStyle(el).backgroundImage};
+  });
+  assert.deepEqual(palette.actual,palette.expected,theme+" should use current app surfaces and ink");
+  assert.equal(palette.backgroundImage,'none');
+
   for(let i=0;i<3;i++){
    const bounds=await dialog.evaluate(el=>{const r=el.getBoundingClientRect(),b=el.querySelector('[data-nei-next]').getBoundingClientRect();return {dialog:r.top>=0&&r.bottom<=innerHeight+1&&r.left>=0&&r.right<=innerWidth+1,action:b.top>=r.top&&b.bottom<=r.bottom+1&&b.height>=44,animation:getComputedStyle(el.querySelector('.nei-scene')).animationName}});
    assert.equal(bounds.dialog,true);assert.equal(bounds.action,true);assert.equal(bounds.animation,'none');
