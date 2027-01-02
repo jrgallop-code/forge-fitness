@@ -71,8 +71,8 @@ const OBSERVED_SQL = `reported AS MATERIALIZED (
  SELECT d.day,e.user_id,e.event_name='app_active' AS opened,e.event_name='food_logged' AS logged FROM dates d JOIN usage_events e ON e.occurred_at>=d.start AND e.occurred_at<d.end AND e.event_name IN ('app_active','food_logged')
  UNION SELECT d.day,e.user_id,0,e.event_name='workout_completed' FROM dates d JOIN product_events e ON e.occurred_at>=d.start AND e.occurred_at<d.end AND e.event_name IN ('workout_completed','onboarding_paywall_viewed','onboarding_started','onboarding_completed','onboarding_membership_choice')
 ), account_activity AS MATERIALIZED (
- SELECT d.day,u.id AS user_id,0 AS opened,0 AS logged FROM dates d JOIN users u ON u.last_active_at>=d.start AND u.last_active_at<d.end
- UNION SELECT d.day,s.user_id,0,0 FROM dates d JOIN sessions s ON s.created_at>=d.start AND s.created_at<d.end
+ SELECT d.day,u.id AS user_id,0 AS opened,0 AS logged FROM dates d JOIN users u ON u.last_active_at>=d.start AND u.last_active_at<d.end JOIN engagement_preferences p ON p.user_id=u.id AND p.allowed=1 AND p.updated_at<d.end
+ UNION SELECT d.day,s.user_id,0,0 FROM dates d JOIN sessions s ON s.created_at>=d.start AND s.created_at<d.end JOIN engagement_preferences p ON p.user_id=s.user_id AND p.allowed=1 AND p.updated_at<d.end
 ), signals AS MATERIALIZED (
  SELECT day,user_id,opened,logged FROM reported UNION ALL SELECT day,user_id,opened,logged FROM detailed UNION ALL SELECT day,user_id,opened,logged FROM account_activity
 ), observed AS MATERIALIZED (
@@ -187,3 +187,4 @@ export async function firstPartyReport(db,{days=30,end=localKey(Date.now()),now=
   if(warnings.length)console.warn('First-party optional reports unavailable: '+warnings.join(', '));
   return {definition:'confirmed_account_activity_v2',timeZone:'America/Halifax',start:first.day,end:last.day,days:dates.length,daily:[...dayRows.values()],active:active||{},retention:retention.status==='fulfilled'?retention.value.results||[]:[],coverage:coverage.status==='fulfilled'?coverage.value||{}:{},warnings};
 }
+

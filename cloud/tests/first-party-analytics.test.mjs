@@ -78,6 +78,10 @@ test('historical users on every platform count before the new build, without dup
  user.run('month-only',stamp('2026-11-29'),'pwa',null);
  user.run('week-only',stamp('2026-11-29'),'ios',null);
  user.run('no-observation',stamp('2026-12-30'),'ios',null);
+ user.run('declined-signin',stamp('2026-12-29'),'ios',stamp('2026-12-30'));
+ const pref=sql.prepare('INSERT INTO engagement_preferences(user_id,allowed,action_flags,updated_at) VALUES(?,?,?,?)');
+ for(let i=1;i<=10;i++)pref.run('legacy'+i,1,1,stamp('2026-11-29'));
+ pref.run('declined-signin',0,0,stamp('2026-12-29'));
  const daily=sql.prepare('INSERT INTO daily_engagement VALUES(?,?,?)');
  daily.run('legacy1','2026-12-30','active');daily.run('legacy2','2026-12-30','active');daily.run('legacy3','2026-12-30','food');
  daily.run('legacy2','2026-12-29','active');daily.run('week-only','2026-12-25','active');daily.run('month-only','2026-12-02','active');
@@ -87,7 +91,7 @@ test('historical users on every platform count before the new build, without dup
  const product=sql.prepare('INSERT INTO product_events VALUES(?,?,?)');
  product.run('legacy7','workout_completed',stamp('2026-12-30'));product.run('legacy8','onboarding_paywall_viewed',stamp('2026-12-30'));product.run('legacy3','workout_completed',stamp('2026-12-30'));
  const session=sql.prepare('INSERT INTO sessions VALUES(?,?)');
- session.run('legacy9',stamp('2026-12-30'));session.run('legacy10',stamp('2026-12-30'));session.run('legacy1',stamp('2026-12-30'));
+ session.run('declined-signin',stamp('2026-12-30'));session.run('legacy9',stamp('2026-12-30'));session.run('legacy10',stamp('2026-12-30'));session.run('legacy1',stamp('2026-12-30'));
  const r=await firstPartyReport(db,{days:7,now:NOW,end:'2026-12-30'});
  assert.equal(r.definition,'confirmed_account_activity_v2');
  assert.deepEqual({...r.active},{dau:10,wau:11,mau:12});
@@ -100,7 +104,7 @@ test('historical users on every platform count before the new build, without dup
  assert.deepEqual(signals.get('legacy1'),{opened:1,logged:1});
  assert.deepEqual(signals.get('legacy2'),{opened:1,logged:0});
  assert.deepEqual(signals.get('legacy9'),{opened:0,logged:0});
- assert.equal(signals.has('no-observation'),false);
+ assert.equal(signals.has('no-observation'),false);assert.equal(signals.has('declined-signin'),false);
  assert.equal(r.daily.at(-1).event_reports,0);
  assert.equal(r.daily.at(-1).workout_users,2);
  assert.equal(r.daily.at(-1).meal_users,3);
@@ -123,3 +127,4 @@ test('signup cohort counts each first observed workout once, across sources and 
  assert.equal(r.daily.find(x=>x.day==='2026-12-29').cohort_signups,2);
  assert.equal(r.daily.find(x=>x.day==='2026-12-29').first_workout_signups,1);
 });
+
