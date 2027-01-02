@@ -554,16 +554,51 @@ export function buildAnnualReview(year = 2026) {
     const sessions = all.filter(session => String(session.date || "").startsWith(prefix)).sort(byDate);
     const days = new Set(sessions.map(session => String(session.date).slice(0, 10)));
     const counts = calculatePrCounts(all);
-    const uses = new Map();
+    const uses = new Map(), lifts = new Map(), programs = new Map(), prDays = new Set();
     for (const session of sessions) {
+        if (counts.get(String(session.id)) > 0) prDays.add(String(session.date).slice(0,10));
+        const planId = String(session.planId || "");
+        const planName = String(session.planName || session.planSnapshot?.name || "").trim();
+        if (planName && !session.isOneOff && !session.planSnapshot?.isOneOff && !planId.startsWith("one-off-")) {
+            const key = planId || planName;
+            const item = programs.get(key) || { name: planName, sessions: 0 };
+            item.sessions++;
+            programs.set(key,item);
+        }
         const exercises = new Set();
         for (const exercise of session.exercises || []) {
             const id = String(exercise.exerciseId || exercise.id || "");
             if (!id || exercise.trackingType === "notes" || !(exercise.sets || []).some(isRecordedSet)) continue;
             exercises.add(id);
+            const key = id + "::" + String(exercise.equipmentProfileId || "default");
+            for (const set of exercise.sets || []) {
+                const weight = Number(set.weight), reps = Number(set.reps);
+                if (!(weight > 0 && reps > 0 && Number.isFinite(weight) && Number.isFinite(reps)) ||
+                    set.completed === false || set.isWarmup || set.warmup || (set.type || set.setType) === "warmup" || Number(set.durationSeconds) > 0) continue;
+                const previous = lifts.get(key);
+                if (!previous || weight > previous.weight || (weight === previous.weight && reps > previous.reps)) {
+                    const profile = exercise.equipmentProfileName ? " · " + exercise.equipmentProfileName : "";
+                    lifts.set(key,{name:exerciseName(id)+profile,weight,reps,date:String(session.date).slice(0,10)});
+                }
+            }
         }
         for (const id of exercises) uses.set(id, (uses.get(id) || 0) + 1);
     }
+    // Calendar weeks begin Monday; UTC date arithmetic avoids DST gaps.
+    const weekMs = 7 * 86400000, weeks = new Set();
+    for (const day of days) {
+        const date = new Date(day + "T00:00:00Z");
+        if (!Number.isFinite(date.getTime())) continue;
+        weeks.add(date.getTime() - ((date.getUTCDay()+6)%7)*86400000);
+    }
+    let weeklyStreak=0, run=0, previousWeek=null, bestStart=null, bestEnd=null, runStart=null;
+    for (const week of [...weeks].sort((a,b)=>a-b)) {
+        if (previousWeek !== null && week-previousWeek===weekMs) run++;
+        else {run=1;runStart=week;}
+        if(run>weeklyStreak){weeklyStreak=run;bestStart=runStart;bestEnd=week;}
+        previousWeek=week;
+    }
+    const weekDate=value=>new Date(value).toISOString().slice(0,10);
     const favorite = [...uses].sort((a,b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
     const weights = readArray(WEIGHT_KEY).filter(validWeight).filter(entry => String(entry.date).startsWith(prefix));
     const foodDays = isNutritionEnabled() ? Object.entries(readFoodLog() || {}).filter(([date, entries]) => date.startsWith(prefix) && Array.isArray(entries) && entries.length).length : 0;
@@ -577,7 +612,13 @@ export function buildAnnualReview(year = 2026) {
         muscles: muscleSummary(sessions, monthBounds(prefix + "12")).rows.filter(row => row.sets > 0),
         favorite: favorite ? { name: exerciseName(favorite[0]), sessions: favorite[1] } : null,
         months: Array.from({length:12}, (_, i) => sessions.filter(session => String(session.date).slice(5,7) === String(i+1).padStart(2,"0")).length),
-        foodDays, weighIns: weights.length
+        foodDays, weighIns: weights.length,
+        activeDates:[...days].sort(), prDates:[...prDays].sort(),
+        trainingWeeks:[...weeks].sort((a,b)=>a-b).map(weekDate),
+        weeklyStreak, streakStart:bestStart===null?null:weekDate(bestStart),
+        streakEnd:bestEnd===null?null:weekDate(bestEnd+6*86400000),
+        topLifts:[...lifts.values()].sort((a,b)=>b.weight-a.weight || b.reps-a.reps).slice(0,3),
+        programs:[...programs.values()].sort((a,b)=>b.sessions-a.sessions || a.name.localeCompare(b.name))
     };
 }
 

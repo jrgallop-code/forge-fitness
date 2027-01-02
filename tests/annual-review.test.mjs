@@ -6,15 +6,15 @@ const read=p=>readFileSync(p,"utf8");
 test("annual data excludes other years and demo sessions, reuses authoritative metrics",()=>{
  const source=read("js/progress/monthly-report.js");
  const fn=source.slice(source.indexOf("export function buildAnnualReview"),source.indexOf("function trainingSummary(")).replace("export ","");
- const workout=(id,date,isDemo=false)=>({id,date,isDemo,durationMinutes:60,exercises:[{exerciseId:"bench",sets:[{weight:100,reps:10}]}]});
+ const workout=(id,date,isDemo=false)=>({id,date,isDemo,durationMinutes:60,planId:"p1",planName:"Training",exercises:[{exerciseId:"bench",sets:[{weight:100,reps:10}]}]});
  const data={sessions:[workout("a","2026-01-01"),workout("b","2026-01-02"),workout("c","2027-01-01"),workout("demo","2026-01-03",true)],weights:[{date:"2026-05-01",weight:165}]};
  const context={SESSION_KEY:"sessions",WEIGHT_KEY:"weights",readArray:key=>data[key],byDate:(a,b)=>a.date.localeCompare(b.date),calculatePrCounts:()=>new Map([["b",1]]),isRecordedSet:()=>true,validWeight:()=>true,isNutritionEnabled:()=>true,readFoodLog:()=>({"2026-02-01":[{}],"2027-02-01":[{}]}),longestDateStreak:()=>2,countRecordedSets:()=>1,calculateWorkoutVolume:()=>1000,strengthSummary:()=>({best:null}),muscleSummary:()=>({rows:[{name:"Chest",sets:2}]}),monthBounds:()=>({}),exerciseName:()=>"Bench press"};
  const r=vm.runInNewContext(fn+"\nbuildAnnualReview(2026)",context);
- assert.equal(r.workouts,2);assert.equal(r.activeDays,2);assert.equal(r.sets,2);assert.equal(r.minutes,120);assert.equal(r.volume,2000);assert.equal(r.prs,1);assert.equal(r.foodDays,1);assert.equal(r.weighIns,1);assert.equal(r.favorite.sessions,2);assert.equal(r.months[0],2);assert.equal(r.months[1],0);
+ assert.equal(r.workouts,2);assert.equal(r.activeDays,2);assert.equal(r.sets,2);assert.equal(r.minutes,120);assert.equal(r.volume,2000);assert.equal(r.prs,1);assert.equal(r.foodDays,1);assert.equal(r.weighIns,1);assert.equal(r.favorite.sessions,2);assert.equal(r.months[0],2);assert.equal(r.months[1],0);assert.equal(r.weeklyStreak,1);assert.equal(r.activeDates.length,2);assert.equal(r.prDates[0],"2026-01-02");assert.equal(r.topLifts[0].weight,100);assert.equal(r.topLifts[0].reps,10);assert.equal(r.programs[0].sessions,2);
 });
-test("dashboard, service worker, accessibility and native sharing are wired",()=>{
+test("dashboard, service worker, accessibility and motion controls are wired without sharing",()=>{
  const router=read("js/core/router.js"),ui=read("js/progress/annual-review.js"),css=read("css/annual-review.css"),sw=read("service-worker.js");
  assert.equal((router.match(/initializeAnnualReviewCard\(content\)/g)||[]).length,2);
- assert.match(ui,/showModal\(\)/);assert.match(ui,/shareNativeImageFile/);assert.match(ui,/detailedBodyMarkup/);
+ assert.match(ui,/showModal\(\)/);assert.doesNotMatch(ui,/shareNativeImageFile|annual-share|Share your recap|calendar-art\//i);assert.match(ui,/requestAnimationFrame/);assert.match(ui,/annualReviewSlides/);assert.match(ui,/Pause automatic advance/);assert.match(ui,/detailedBodyMarkup/);
  assert.match(css,/prefers-reduced-motion/);assert.match(sw,/annual-review\.js/);assert.match(sw,/annual-review\.css/);
 });

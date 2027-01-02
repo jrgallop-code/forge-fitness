@@ -1,4 +1,4 @@
-import { initializeAnnualReviewCard } from "../progress/annual-review.js?v=2026-1";
+import { initializeAnnualReviewCard } from "../progress/annual-review.js?v=2026-2";
 import { isSimulatedLocked, renderLockedFeature, openProPreview } from "./membership-simulator.js";
 import { measureProgress } from "../progress/progress-diagnostics.js";
 import { initializeMuscleOverviewDestination } from "../progress/muscle-overview-v2.js?v=strength-legend-1";
@@ -18,7 +18,7 @@ import { initializeWorkoutLandingLive } from "../workouts/workout-landing-live.j
 import { initializeWorkoutLandingLivePolish } from "../workouts/workout-landing-live-polish.js?v=standalone-discovery-1-calendar-6";
 import { renderProgress, renderStepsProgressDestination, renderPhotosProgressDestination } from "../progress/progress-ui.js?v=progress-streamlined-1";
 import { initializeStepsProgress } from "../progress/steps-progress-carousel.js?v=steps-progress-standalone-2";
-import { initializeMonthlyReports, initializeMonthlyReportDashboardPrompt } from "../progress/monthly-report.js?v=monthly-report-anatomy-3";
+import { initializeMonthlyReports, initializeMonthlyReportDashboardPrompt } from "../progress/monthly-report.js?v=monthly-report-anatomy-4";
 import { initializeWeightTracker, selectProgressTab } from "../progress/weight-tracker.js?v=steps-tab-cardio-1";
 import { initializePhotoJournal } from "../progress/photo-journal.js?v=progress-photo-share-1";
 import { initializeCardioAnalytics } from "../progress/cardio-analytics.js?v=theme-accent-calendar-1";

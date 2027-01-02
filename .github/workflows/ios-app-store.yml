@@ -157,6 +157,10 @@ jobs:
           PAYWALL_ENGINE=webkit node tests/onboarding-motion.browser.mjs
           node tests/onboarding-measurement-ruler.browser.mjs
           PAYWALL_ENGINE=webkit node tests/onboarding-measurement-ruler.browser.mjs
+      - name: Verify animated annual recap on compact and standard iPhones
+        run: |
+          node tests/annual-review.browser.mjs
+          REVIEW_ENGINE=webkit node tests/annual-review.browser.mjs
       - run: node tests/muscle-map-viewport.browser.mjs
       - name: Check streamlined Progress navigation and chart controls
         run: node tests/progress-streamlined.browser.mjs
